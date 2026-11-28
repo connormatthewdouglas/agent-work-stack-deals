@@ -16,9 +16,10 @@
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
   "last_checked": "2026-11-28T19:16:29Z",
-  "row_count": 6,
+  "row_count": 8,
   "providers": [
     "Lium",
+    "Lyceum",
     "RunPod",
     "Verda (formerly DataCrunch)"
   ],
@@ -101,6 +102,41 @@
         "group": {
           "form_factor": "SXM6",
           "tier": "On-demand (Secure Cloud)",
+          "vram_gb": 288
+        }
+      },
+      {
+        "vram_gb": 288,
+        "provider": "Lyceum",
+        "gpu": "B300",
+        "tier": "On-demand GPU (per GPU hour)",
+        "tier_class": "on-demand",
+        "bucket": "on-demand",
+        "interruptible": false,
+        "hourly_usd_per_gpu": 14.69,
+        "unit": "hour",
+        "price_usd": 14.69,
+        "gpu_count": 1,
+        "min_gpus": 1,
+        "price_status": "listed",
+        "verified_at": "2026-11-28T18:51:02Z",
+        "source_url": "https://lyceum.technology/resources/pricing/",
+        "quote": "NVIDIA B300 288 GB $14.69 $7.39",
+        "availability": {
+          "status": "unknown",
+          "in_stock": null,
+          "checked_at": null,
+          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+          "max_age_hours": null,
+          "max_age_source": "fallback",
+          "availability_expires_at": null,
+          "max_age_reason": "no check time to compute expiry"
+        },
+        "form_factor": "unknown",
+        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
+        "group": {
+          "form_factor": "unknown",
+          "tier": "On-demand GPU (per GPU hour)",
           "vram_gb": 288
         }
       }
@@ -233,6 +269,41 @@
         "group": {
           "form_factor": "unknown",
           "tier": "Marketplace secure node",
+          "vram_gb": 288
+        }
+      },
+      {
+        "vram_gb": 288,
+        "provider": "Lyceum",
+        "gpu": "B300",
+        "tier": "Spot GPU (per GPU hour)",
+        "tier_class": "interruptible",
+        "bucket": "spot-community",
+        "interruptible": true,
+        "hourly_usd_per_gpu": 7.39,
+        "unit": "hour",
+        "price_usd": 7.39,
+        "gpu_count": 1,
+        "min_gpus": 1,
+        "price_status": "listed",
+        "verified_at": "2026-11-28T18:51:02Z",
+        "source_url": "https://lyceum.technology/resources/pricing/",
+        "quote": "NVIDIA B300 288 GB $14.69 $7.39",
+        "availability": {
+          "status": "unknown",
+          "in_stock": null,
+          "checked_at": null,
+          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+          "max_age_hours": null,
+          "max_age_source": "fallback",
+          "availability_expires_at": null,
+          "max_age_reason": "no check time to compute expiry"
+        },
+        "form_factor": "unknown",
+        "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption",
+        "group": {
+          "form_factor": "unknown",
+          "tier": "Spot GPU (per GPU hour)",
           "vram_gb": 288
         }
       }
@@ -401,6 +472,36 @@
       "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
+      "provider": "Lyceum",
+      "gpu": "B300",
+      "vram_gb": 288,
+      "tier": "Spot GPU (per GPU hour)",
+      "tier_class": "interruptible",
+      "bucket": "spot-community",
+      "interruptible": true,
+      "hourly_usd_per_gpu": 7.39,
+      "unit": "hour",
+      "price_usd": 7.39,
+      "gpu_count": 1,
+      "min_gpus": 1,
+      "price_status": "listed",
+      "verified_at": "2026-11-28T18:51:02Z",
+      "source_url": "https://lyceum.technology/resources/pricing/",
+      "quote": "NVIDIA B300 288 GB $14.69 $7.39",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
       "provider": "RunPod",
       "gpu": "B300",
       "vram_gb": 288,
@@ -466,6 +567,36 @@
         "request_method": "GET",
         "operation": "instance-types",
         "record_id": "1B300.30V"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
+      "provider": "Lyceum",
+      "gpu": "B300",
+      "vram_gb": 288,
+      "tier": "On-demand GPU (per GPU hour)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 14.69,
+      "unit": "hour",
+      "price_usd": 14.69,
+      "gpu_count": 1,
+      "min_gpus": 1,
+      "price_status": "listed",
+      "verified_at": "2026-11-28T18:51:02Z",
+      "source_url": "https://lyceum.technology/resources/pricing/",
+      "quote": "NVIDIA B300 288 GB $14.69 $7.39",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
       },
       "form_factor": "unknown",
       "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
