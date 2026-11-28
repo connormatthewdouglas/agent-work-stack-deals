@@ -171,3 +171,12 @@ def test_page_credits_lantern_works_and_keeps_private_names_off():
 def test_page_is_written_by_spec_pages_after_the_changes_page():
     src = (ROOT / "scripts" / "spec_pages.py").read_text(encoding="utf-8")
     assert src.index("write_changes(gen, feeds)") < src.index("gpu_digest_page.write(gen, feeds, quals)")
+
+def test_page_and_source_do_not_claim_prices_are_checked_daily():
+    """Gauge B1: cadence must not claim a daily check when some rows are days old."""
+    src = (ROOT / "scripts" / "gpu_digest_page.py").read_text(encoding="utf-8")
+    page = (ROOT / "gpu" / "digest" / "index.html").read_text(encoding="utf-8")
+    assert "checked daily" not in src.lower()
+    assert "checked daily" not in page.lower()
+    assert "Each price shows when it was last checked and can change after that time." in src
+    assert "Each price shows when it was last checked and can change after that time." in page

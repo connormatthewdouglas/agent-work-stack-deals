@@ -179,7 +179,7 @@ def render(gen, model: dict, accuracy: str = "") -> str:
         f'<nav class="crumbs"><a href="{b}/">Lantern Works</a> › <a href="{b}/gpu/">GPU prices</a> › Price moves digest</nav>',
         "<h1>GPU price moves digest</h1>",
         f'<p class="meta">Biggest GPU rental price moves per GPU-hour among tracked providers. Digest data through {esc(model["digest_day"] or "unknown")}; '
-        f'prices feed generated {esc(et(model["feed_updated_at"]))}. Prices are checked daily and can change after the time shown.</p>',
+        f'prices feed generated {esc(et(model["feed_updated_at"]))}. Each price shows when it was last checked and can change after that time.</p>',
     ]
     for s in model["sections"]:
         parts.append(_section(gen, s))
