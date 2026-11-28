@@ -130,7 +130,14 @@ def price_cell(gen, r) -> str:
         s = f"{m(r['price_usd'])}/mo monthly flat"
     if r.get("interruptible"):
         s += " · may be preempted"
-    return s
+    import gpu_display_notes as gdn
+    return gdn.annotate_price_text(s, r)
+
+
+def price_cell_html(gen, r) -> str:
+    """price_cell wording with source links; plain text is escaped first."""
+    import gpu_display_notes as gdn
+    return gdn.annotate_price_html(gen.esc(price_cell(gen, r)), r, gen.esc)
 
 
 def vendor_link(gen, r) -> str:
@@ -290,7 +297,7 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
             stock_cls = gp.row_stock_class(r)
             stock_lbl = gp.stock_label_html() if stock_cls == "no-stock-reading" and has_av else ""
             av_cell = (gp._avail_cell(gen, r) + stock_lbl) if has_av else ""
-            trs.append(f"<tr class=\"{stock_cls}\"><td data-label=\"Vendor\">{vendor_link(gen, r)}</td><td data-label=\"Variant\">{esc(r['gpu'])}</td><td data-label=\"VRAM\">{r['vram_gb'] or ''} GB</td><td data-label=\"Tier\">{esc(r['tier'])}{srv}</td><td data-label=\"$/GPU-hr\">{esc(price_cell(gen, r))}</td>"
+            trs.append(f"<tr class=\"{stock_cls}\"><td data-label=\"Vendor\">{vendor_link(gen, r)}</td><td data-label=\"Variant\">{esc(r['gpu'])}</td><td data-label=\"VRAM\">{r['vram_gb'] or ''} GB</td><td data-label=\"Tier\">{esc(r['tier'])}{srv}</td><td data-label=\"$/GPU-hr\">{price_cell_html(gen, r)}</td>"
                        f"<td data-label=\"Since {esc(prev)}\">{change_text(gen, ch, key(r), prev)}</td><td data-label=\"Egress / storage\"><small>{ext}</small></td><td data-label=\"Vendor quote\">{gp._quote_html(esc, r)}</td>"
                        f"<td data-label=\"Verified\">{verified_html(r)}</td><td data-label=\"Read\">{gp.read_time_html(r, esc)}</td>" + (f"<td data-label=\"Availability\">{av_cell}</td>" if has_av else "")
                        + f"<td data-label=\"Link\">{link_cell(gen, r)}</td></tr>")
@@ -441,7 +448,7 @@ def write_pair(gen, a, b, feeds, quals) -> str | None:
             fam = family(k[1]); g = f'<a href="{gpu_url(gen, fam)}">{esc(k[1])}</a>' if fam in quals else esc(k[1])
             def _side(r):
                 stock = gp.stock_label_html() if not gp.has_stock_reading(r) else ""
-                return (f"{esc(price_cell(gen, r))} <small>({esc(r['tier'])})</small> verified {verified_html(r)} "
+                return (f"{price_cell_html(gen, r)} <small>({esc(r['tier'])})</small> verified {verified_html(r)} "
                         f"· {gp.read_time_html(r, esc)}{stock} · {link_cell(gen, r)}<br>{gp._quote_html(esc, r)}")
             cls = "no-stock-reading" if (not gp.has_stock_reading(ra) and not gp.has_stock_reading(rb)) else "stock-checked"
             trs.append(f"<tr class=\"{cls}\"><td data-label=\"GPU\">{g}</td><td data-label=\"VRAM\">{k[2] or ''} GB</td><td data-label=\"{esc(sa)} $/GPU-hr\">{_side(ra)}</td>"
