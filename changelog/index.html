@@ -222,6 +222,16 @@
 <li>GPU feed (T62): new vendor Lium (GPU marketplace) from its public nodes API: per model and tier (secure / spot, kept separate), the lowest ask among available nodes with free-GPU stock, node count and minimum rental size. Lium&#x27;s pricing.json reference prices are never used; unknown model strings are quarantined; a model/tier with no available node is held with no price. Collected every 2 hours by the Lium collector workflow.</li>
 <li>/gpu/: availability coverage per model (measured share of rows from vendors with a free stock signal; target 80%), with unmeasurable vendors labelled (no public stock signal / account required). CloudRift stock is counted (T73 rev 4 passed); Hyperstack and Novita count once their rows carry a stock reading; Thunder Compute stays labelled account required.</li>
 </ul>
+<h2>0.6.7 (2026-11-28, PyPI)</h2>
+<ul>
+<li>Publish the current package so the PyPI wheel and hosted Worker match main (package version plus <code>serverInfo.build</code> SHA). 0.6.6 stayed at the #313 install-ID cut while later MCP and site work landed on main. No MCP Registry publish.</li>
+<li>One-line install (<code>uvx lantern-works-deals-mcp</code>) and copy-paste first call <code>find_available_gpus(gpu=&quot;H100&quot;)</code> on the root README, the PyPI long description, and the listing landing pages (#399). That call returns H100 rates with a current in-stock check among tracked providers (ranked by stock freshness, then price). No hardcoded price.</li>
+<li>MCP server instructions open with a short get-started: what Lantern Works answers, the three best first calls (<code>compare_gpu_prices</code>, <code>find_available_gpus</code>, <code>estimate_job_cost</code>) with example arguments, and two example prompts (#398). Tool counts stay 12 local / 19 hosted.</li>
+<li>Helpful first-call argument errors: empty args, unknown or typo&#x27;d GPU names, and bad enums keep the same error codes and <code>{ok, error{code, message}}</code> shape; messages now include close matches and a concrete example call (#400). Validation is not loosened.</li>
+<li><code>find_available_gpus</code> live in-stock tool (#338); <code>get_price_trend</code> (#335); <code>get_price_moves</code> digest (#387); <code>estimate_job_cost</code> <code>job_days</code> and tracked <code>/go/</code> links (#367); rent-here booking links on the top in-stock rows of <code>compare_gpu_prices</code>, <code>find_available_gpus</code>, and <code>estimate_job_cost</code> (#391).</li>
+<li><code>rebuild_quote</code> advertises <code>receipt</code> as an object and also accepts a JSON string that parses to an object (#395).</li>
+<li>Hosted poll-only price alerts (<code>create_alert</code>, <code>check_alerts</code>, <code>delete_alert</code>) (#332).</li>
+</ul>
 <h2>0.6.6 (2026-11-22, PyPI)</h2>
 <ul>
 <li>Opt-in install ID (<code>LANTERN_TELEMETRY=1</code> only).</li>
