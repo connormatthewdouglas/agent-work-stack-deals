@@ -106,3 +106,34 @@ def test_api_and_for_agents_document_rent_here():
     assert 'href="https://thelanternworks.com/for-agents/#rent-here"' in api
     assert 'href="https://thelanternworks.com/api/#rent-here"' in fa
 
+
+
+def test_api_and_for_agents_document_job_interruption():
+    api = (ROOT / "api" / "index.html").read_text(encoding="utf-8")
+    fa = (ROOT / "for-agents" / "index.html").read_text(encoding="utf-8")
+    for s in (api, fa):
+        assert 'id="job-interruption"' in s
+        assert "checkpoint_interval_hours" in s and "acceptable_restarts" in s
+        assert "worst_case_compute_usd" in s
+        assert "zero-interruption floor" in s
+        assert "cost_cap_usd" in s and "within_cost_cap" in s
+        assert "non_comparable_costs" in s
+        assert "Frosty" not in s and "Connor" not in s
+    assert 'href="https://thelanternworks.com/for-agents/#job-interruption"' in api
+    assert 'href="https://thelanternworks.com/api/#job-interruption"' in fa
+
+
+def test_api_and_for_agents_document_horizon():
+    api = (ROOT / "api" / "index.html").read_text(encoding="utf-8")
+    fa = (ROOT / "for-agents" / "index.html").read_text(encoding="utf-8")
+    for s in (api, fa):
+        assert 'id="horizon"' in s
+        assert "needed_until" in s and "needed_from" in s
+        assert "available_past_horizon" in s
+        assert "available_expires_before_horizon" in s
+        assert "available_no_expiry" in s
+        assert "not invented" in s
+        assert "find_available_gpus" in s
+        assert "Frosty" not in s and "Connor" not in s
+    assert 'href="https://thelanternworks.com/for-agents/#horizon"' in api
+    assert 'href="https://thelanternworks.com/api/#horizon"' in fa

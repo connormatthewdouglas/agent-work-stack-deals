@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HOSTED = "https://lantern-works-mcp.lantern-works.workers.dev/stats.json"
 TELEMETRY = "https://lantern-works-telemetry.lantern-works.workers.dev/v1/stats?days=120"
 GO_CLICKS = "https://lantern-works-telemetry.lantern-works.workers.dev/v1/clicks?days=120"
-INTERNAL_REFS = {"ci", "qa", "test", "smoke"}  # plus any ref starting with "house-" or "readonly-": our own checks
+INTERNAL_REFS = {"ci", "qa", "test", "smoke"}  # plus any ref starting with "house-" or "readonly-" (including bare "readonly-"): our own checks
 
 
 def _get(url: str):

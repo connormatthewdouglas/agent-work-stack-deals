@@ -21,6 +21,7 @@ def test_weekly_aggregate_no_pii():
 
 def test_internal_readonly_prefix():
     assert S.internal("readonly-murmur") and S.internal("readonly-p38")
+    assert S.internal("readonly-")  # Gauge nit (a): bare prefix, empty suffix
     assert not S.internal("readonly") and not S.internal("murmur") and not S.internal("x-readonly-murmur")
     assert S.internal("house-gauge") and S.internal("ci") and S.internal("t41")
 
