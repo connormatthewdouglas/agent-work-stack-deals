@@ -77,6 +77,16 @@ Reverse-chronological ships for [Agent work-stack deals](https://thelanternworks
 - GPU feed (T62): new vendor Lium (GPU marketplace) from its public nodes API: per model and tier (secure / spot, kept separate), the lowest ask among available nodes with free-GPU stock, node count and minimum rental size. Lium's pricing.json reference prices are never used; unknown model strings are quarantined; a model/tier with no available node is held with no price. Collected every 2 hours by the Lium collector workflow.
 - /gpu/: availability coverage per model (measured share of rows from vendors with a free stock signal; target 80%), with unmeasurable vendors labelled (no public stock signal / account required). CloudRift stock is counted (T73 rev 4 passed); Hyperstack and Novita count once their rows carry a stock reading; Thunder Compute stays labelled account required.
 
+## 0.6.7 (2026-11-28, PyPI)
+
+- Publish the current package so the PyPI wheel and hosted Worker match main (package version plus `serverInfo.build` SHA). 0.6.6 stayed at the #313 install-ID cut while later MCP and site work landed on main. No MCP Registry publish.
+- One-line install (`uvx lantern-works-deals-mcp`) and copy-paste first call `find_available_gpus(gpu="H100")` on the root README, the PyPI long description, and the listing landing pages (#399). That call returns H100 rates with a current in-stock check among tracked providers (ranked by stock freshness, then price). No hardcoded price.
+- MCP server instructions open with a short get-started: what Lantern Works answers, the three best first calls (`compare_gpu_prices`, `find_available_gpus`, `estimate_job_cost`) with example arguments, and two example prompts (#398). Tool counts stay 12 local / 19 hosted.
+- Helpful first-call argument errors: empty args, unknown or typo'd GPU names, and bad enums keep the same error codes and `{ok, error{code, message}}` shape; messages now include close matches and a concrete example call (#400). Validation is not loosened.
+- `find_available_gpus` live in-stock tool (#338); `get_price_trend` (#335); `get_price_moves` digest (#387); `estimate_job_cost` `job_days` and tracked `/go/` links (#367); rent-here booking links on the top in-stock rows of `compare_gpu_prices`, `find_available_gpus`, and `estimate_job_cost` (#391).
+- `rebuild_quote` advertises `receipt` as an object and also accepts a JSON string that parses to an object (#395).
+- Hosted poll-only price alerts (`create_alert`, `check_alerts`, `delete_alert`) (#332).
+
 ## 0.6.6 (2026-11-22, PyPI)
 
 - Opt-in install ID (`LANTERN_TELEMETRY=1` only).
