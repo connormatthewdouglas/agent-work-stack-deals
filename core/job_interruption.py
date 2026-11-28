@@ -101,8 +101,15 @@ def comparable_fields() -> dict:
     }
 
 
-def annotate_rows(rows: list[dict], *, job_hours: float, interval, restarts, cap) -> dict:
-    """Mutate result rows with worst-case / cap fields. Returns top-level echo fields."""
+def annotate_rows(rows: list[dict], *, job_hours: float, interval, restarts, cap,
+                  cheapest_rank=None) -> dict:
+    """Mutate result rows with worst-case / cap fields. Returns top-level echo fields.
+
+    cheapest_rank, when given, is the same lead tuple estimate_job_cost uses to pick
+    the named cheapest (degraded / sold-out / unresolved / min_gpus). It is applied
+    before worst-case cost so a degraded or sold-out row cannot win while a better
+    lead exists. No new eligibility rule.
+    """
     lost = lost_hours(job_hours, interval, restarts)
     extra = comparable_fields()
     if interval is not None:
@@ -137,7 +144,8 @@ def annotate_rows(rows: list[dict], *, job_hours: float, interval, restarts, cap
             row["worst_case_extra_hours"] = round(extra_h, 4)
             judged = worst
             basis = "worst_case" if interruptible else "not_interruptible"
-            cand = (worst, row.get("vendor") or "", row.get("rate_id") or "")
+            rank = cheapest_rank(row) if cheapest_rank is not None else ()
+            cand = (rank, worst, row.get("vendor") or "", row.get("rate_id") or "")
             if cheapest is None or cand < cheapest[0]:
                 cheapest = (cand, row)
         if cap is not None:

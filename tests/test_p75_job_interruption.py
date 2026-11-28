@@ -100,6 +100,32 @@ def test_worst_case_can_make_spot_more_expensive_than_on_demand():
     assert [r["vendor"] for r in out["results"]] == ["Verda", "Lambda"]
 
 
+def test_cheapest_by_worst_case_skips_sold_out_that_would_otherwise_win():
+    # Sold-out spot is cheaper even after one restart ($9 vs $24). The named
+    # cheapest already uses out_of_stock / lead_key; cheapest_by_worst_case
+    # must reuse that predicate, not pick the sold-out row on worst-case alone.
+    sold = _row("SoldSpot", 1.0, tier_class="interruptible", interruptible=True)
+    sold["availability"] = {
+        "status": "out of stock when checked",
+        "in_stock": False,
+        "checked_at": FRESH,
+        "origin": "scout",
+    }
+    live = _row("FreshOd", 3.0)
+    out = estimate_job_cost(
+        _feed(sold, live), "B200", 1, job_hours=8, allow_interruptible=True, now=NOW,
+        checkpoint_interval_hours=1, acceptable_restarts=1,
+    )
+    by = {r["vendor"]: r for r in out["results"]}
+    assert by["SoldSpot"]["in_stock"] is False
+    assert by["SoldSpot"]["worst_case_compute_usd"] == pytest.approx(9.0)
+    assert by["FreshOd"]["worst_case_compute_usd"] == pytest.approx(24.0)
+    assert by["SoldSpot"]["worst_case_compute_usd"] < by["FreshOd"]["worst_case_compute_usd"]
+    assert out["results"][0]["vendor"] == "FreshOd"
+    assert out["cheapest_by_worst_case"]["vendor"] == "FreshOd"
+    assert out["cheapest_by_worst_case"]["worst_case_compute_usd"] == pytest.approx(24.0)
+
+
 def test_zero_restarts_worst_case_equals_floor_without_interval():
     out = estimate_job_cost(
         _feed(SPOT, OD), "B200", 1, job_hours=200, allow_interruptible=True, now=NOW,

@@ -222,8 +222,12 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
     # then the cheapest fresh row leads whatever its tier.
     prefer_od = not allow_interruptible
     _deg = lambda r: data_age.lead_key(r, now, max_h=max_h)[0]
-    priced.sort(key=lambda r: (_deg(r), _unres(r), out_of_stock(r), min_gpus_unmet(r, gpus_per_job),
-                               prefer_od and tier_class(r) != "on-demand"))
+    def _cheapest_rank(r):
+        # Same lead tuple as the named cheapest / summary pick: degraded, region-unresolved,
+        # sold-out, and min_gpus-unmet rows never win while a better lead exists.
+        return (_deg(r), _unres(r), out_of_stock(r), min_gpus_unmet(r, gpus_per_job),
+                prefer_od and tier_class(r) != "on-demand")
+    priced.sort(key=_cheapest_rank)
     stale_fallback, deg_note = data_age.degraded_note(priced, now, max_h=max_h)
     out_rows = []
     for i, r in enumerate(priced[:top_n], 1):
@@ -244,8 +248,10 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
         if r.get("interruptible") is True:
             row["interruptible"] = True
         out_rows.append(row)
+    priced_by_id = {rate_id(r): r for r in priced}
     interruption = annotate_rows(
         out_rows, job_hours=job_hours, interval=interval, restarts=restarts, cap=cap,
+        cheapest_rank=lambda row, _by=priced_by_id: _cheapest_rank(_by[row["rate_id"]]),
     )
     best = out_rows[0]
     od_note = ""
