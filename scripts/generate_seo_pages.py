@@ -540,6 +540,13 @@ def apply_compliance_gate(feed: dict) -> dict:
 
 def write_for_agents(deals: list[dict], feed: dict) -> Path:
     """/for-agents/: how agents query the feed and API. Facts come only from the feed and schema."""
+    from core import repo_links as rl
+    if rl.is_self():
+        qd_src = f'is published at <a href="{BASE}/query_deals.py">{BASE}/query_deals.py</a>'
+        skill_src_note = ""
+    else:
+        qd_src = f'is in the <a href="{rl.root_url()}">repo</a>'
+        skill_src_note = f'; source <code>skills/lantern-works-deals/SKILL.md</code> in the <a href="{rl.file_url("skills/lantern-works-deals/SKILL.md")}">repo</a>'
     from collections import Counter
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8")) if SCHEMA_PATH.exists() else {}
     dist = Counter(d.get("offer_type") for d in deals)
@@ -640,13 +647,13 @@ def write_for_agents(deals: list[dict], feed: dict) -> Path:
 feed = json.load(urllib.request.urlopen("{v1}"))
 cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd"] &lt;= 10]</pre>
   <pre>python3 query_deals.py --category search --free-tier --json</pre>
-  <p><code>query_deals.py</code> is in the <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals">repo</a>; the feed's <code>query</code> object documents the shared filter contract.</p>
+  <p><code>query_deals.py</code> {qd_src}; the feed's <code>query</code> object documents the shared filter contract.</p>
 
   <h2>Report a wrong price</h2>
-  <p>Report a wrong price: <a href="{BASE}/report-price/">/report-price/</a> (or the <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/issues/new?template=wrong-price.yml">GitHub issue form</a>; agents see <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/docs/REPORT-WRONG-PRICE.md">docs/REPORT-WRONG-PRICE.md</a>). Feeds carry the same links in <code>report_issue</code>; MCP results carry a prefilled <code>report_issue_url</code>.</p>
+  <p>Report a wrong price: <a href="{BASE}/report-price/">/report-price/</a> ({rl.issue_form_html()}agents see <a href="{rl.file_url('docs/REPORT-WRONG-PRICE.md')}">docs/REPORT-WRONG-PRICE.md</a>). Feeds carry the same links in <code>report_issue</code>; MCP results carry a prefilled <code>report_issue_url</code>.</p>
   <h2>Skill and MCP</h2>
   <ul>
-    <li>Agent skill: raw <a href="{BASE}/SKILL.md">{BASE}/SKILL.md</a> (also rendered at <a href="{BASE}/skills/lantern-works-deals/SKILL.html">SKILL.html</a>; source <code>skills/lantern-works-deals/SKILL.md</code> in the <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/skills/lantern-works-deals/SKILL.md">repo</a>). Copy it into your agent's skills folder.</li>
+    <li>Agent skill: raw <a href="{BASE}/SKILL.md">{BASE}/SKILL.md</a> (also rendered at <a href="{BASE}/skills/lantern-works-deals/SKILL.html">SKILL.html</a>{skill_src_note}). Copy it into your agent's skills folder.</li>
     <li>MCP: a read-only <strong>local (stdio)</strong> server with tools <code>search_deals</code>, <code>compare_deals</code> and <code>get_deal</code> (plus GPU price tools). The same tools are also served at a hosted endpoint, <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp</code>, which adds opt-in <a href="#price-watch">price-watch</a> tools. Results are ranked by customer value, never by affiliate status.</li>
   </ul>
 
@@ -706,13 +713,15 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r mcp_server/requirement
 
 def write_about(deals: list[dict]) -> Path:
     """/lanternworks/: human About page. Agent query docs live on /for-agents/."""
+    from core import repo_links as rl
+    about_issues = "" if rl.is_self() else f' or open a <a href="{rl.issues_url()}">GitHub issue</a>'
     n = sum(1 for d in deals if not d.get("example"))
     body = f"""
   <h1>About Lantern Works</h1>
   <p class="lede">Lantern Works checks GPU rental prices and other tools AI agents use, every day, and publishes them in one place you can read and agents can query.</p>
 
   <h2>Who runs it</h2>
-  <p>Lantern Works is a small independent project, with AI agents doing much of the daily checking. A person reviews what goes on the site. Questions, corrections and vendor requests: use <a href="{BASE}/report-price/">/report-price/</a> or open a <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/issues">GitHub issue</a>.</p>
+  <p>Lantern Works is a small independent project, with AI agents doing much of the daily checking. A person reviews what goes on the site. Questions, corrections and vendor requests: use <a href="{BASE}/report-price/">/report-price/</a>{about_issues}.</p>
 
   <h2>Why it exists</h2>
   <p>GPU prices change often and every vendor lists them differently: per GPU or per machine, on-demand or spot, with or without a commitment. Comparing them by hand takes a long time and is easy to get wrong. We wanted one table where an hourly rate means the same thing on every row, with a link to where each number came from.</p>
@@ -2317,6 +2326,7 @@ def render_changelog_markdown(md: str) -> str:
 
 def write_changelog() -> Path:
     """Render CHANGELOG.md → changelog/index.html (maintainable append path)."""
+    from core.repo_links import rewrite as rl_rewrite
     md_path = ROOT / "CHANGELOG.md"
     if not md_path.exists():
         raise RuntimeError("CHANGELOG.md missing — create it before generating")
@@ -2336,7 +2346,7 @@ def write_changelog() -> Path:
     <p>Recent ships for agents and humans. Source of truth: <code>CHANGELOG.md</code> in the repo (append new entries at the top; regen with <code>scripts/generate_seo_pages.py</code>).</p>
   </header>
   <main class="changelog">
-{render_changelog_markdown(md)}
+{rl_rewrite(render_changelog_markdown(md))}
   </main>
 """
     (out_dir / "index.html").write_text(
@@ -2483,6 +2493,8 @@ def main() -> None:
     vendor_sample_reports._llms_update(ROOT)
     import agent_manifest
     agent_manifest.write(ROOT)
+    import selfhost_files  # REPO_LINKS=self: /legal/ and /demos/ copies of repo files the site links to
+    selfhost_files.write_all(sys.modules[__name__])
     import agent_growth_pages
     tool_paths += agent_growth_pages.write_all(sys.modules[__name__])
     import receipts_page

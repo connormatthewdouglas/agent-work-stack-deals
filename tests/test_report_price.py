@@ -5,6 +5,7 @@ from urllib.parse import urlparse, parse_qs
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT))
 import report_price_page as rp  # noqa: E402
 
 
@@ -24,7 +25,12 @@ def test_issue_url_prefills():
 
 def test_page_built_reads_live_feed_no_baked_prices():
     s = (ROOT / rp.PATH / "index.html").read_text(encoding="utf-8")
-    assert "/api/v1/gpu-prices.json" in s and "issues/new" in s and "Frosty" not in s and "Connor" not in s
+    from core import repo_links
+    if repo_links.is_self():  # REPO_LINKS=self: form paused, nothing to prefill and no GitHub issue link
+        assert "paused" in s and "issues/new" not in s and "<form" not in s
+    else:
+        assert "/api/v1/gpu-prices.json" in s and "issues/new" in s
+    assert "Frosty" not in s and "Connor" not in s
     body = s.split("<h1>", 1)[1]
     assert not re.search(r"\$\d", body)
     assert "/report-price/" in (ROOT / "sitemap.xml").read_text(encoding="utf-8")

@@ -15,7 +15,7 @@ GPU availability on the site comes from Lantern Scout snapshots. The pipeline ru
    - **Auth:** it uses the machine's existing `gh` login and prints no credentials.
    - **Unchanged snapshot:** it exits 0 without a commit.
    - **History:** each snapshot is one commit on `scout-data`.
-2. **Import and rebuild.** `.github/workflows/scout-import.yml` runs at :15 past every hour, with a cheap gate first. A run does the work only on a 4-hourly slot (00, 04, 08, 12, 16 or 20 UTC; 08:15 comes before the 10:23 UTC daily refresh), when scout-data has a snapshot not yet imported, when a published stock claim has passed `availability_expires_at`, or when started by hand.
+2. **Import and rebuild.** `.github/workflows/scout-import.yml` is a gated 10-minute backstop. A run does the work only on a 4-hourly slot (00, 04, 08, 12, 16 or 20 UTC, from :10; the 08:00 slot comes before the 10:23 UTC daily refresh), when scout-data has a snapshot not yet imported, when a published stock claim has passed `availability_expires_at`, or when started by hand.
    - **What it imports:** it reads `scout-data:latest/feed_enriched_v2_latest.json` and runs `scripts/import_scout_availability.py`. Only `in_live_feed` rows are imported.
    - **Stale snapshots:** a snapshot older than 8 hours is refused. The current data stays and the refusal is noted in the run summary.
    - **Rebuild:** pages and feeds are rebuilt either way, so expired claims flip to unknown. The tests run before anything is published.

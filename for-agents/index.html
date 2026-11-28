@@ -206,13 +206,13 @@
 feed = json.load(urllib.request.urlopen("https://thelanternworks.com/api/v1/deals.json"))
 cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd"] &lt;= 10]</pre>
   <pre>python3 query_deals.py --category search --free-tier --json</pre>
-  <p><code>query_deals.py</code> is in the <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals">repo</a>; the feed's <code>query</code> object documents the shared filter contract.</p>
+  <p><code>query_deals.py</code> is published at <a href="https://thelanternworks.com/query_deals.py">https://thelanternworks.com/query_deals.py</a>; the feed's <code>query</code> object documents the shared filter contract.</p>
 
   <h2>Report a wrong price</h2>
-  <p>Report a wrong price: <a href="https://thelanternworks.com/report-price/">/report-price/</a> (or the <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/issues/new?template=wrong-price.yml">GitHub issue form</a>; agents see <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/docs/REPORT-WRONG-PRICE.md">docs/REPORT-WRONG-PRICE.md</a>). Feeds carry the same links in <code>report_issue</code>; MCP results carry a prefilled <code>report_issue_url</code>.</p>
+  <p>Report a wrong price: <a href="https://thelanternworks.com/report-price/">/report-price/</a> (agents see <a href="https://thelanternworks.com/legal/REPORT-WRONG-PRICE.txt">docs/REPORT-WRONG-PRICE.md</a>). Feeds carry the same links in <code>report_issue</code>; MCP results carry a prefilled <code>report_issue_url</code>.</p>
   <h2>Skill and MCP</h2>
   <ul>
-    <li>Agent skill: raw <a href="https://thelanternworks.com/SKILL.md">https://thelanternworks.com/SKILL.md</a> (also rendered at <a href="https://thelanternworks.com/skills/lantern-works-deals/SKILL.html">SKILL.html</a>; source <code>skills/lantern-works-deals/SKILL.md</code> in the <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/skills/lantern-works-deals/SKILL.md">repo</a>). Copy it into your agent's skills folder.</li>
+    <li>Agent skill: raw <a href="https://thelanternworks.com/SKILL.md">https://thelanternworks.com/SKILL.md</a> (also rendered at <a href="https://thelanternworks.com/skills/lantern-works-deals/SKILL.html">SKILL.html</a>). Copy it into your agent's skills folder.</li>
     <li>MCP: a read-only <strong>local (stdio)</strong> server with tools <code>search_deals</code>, <code>compare_deals</code> and <code>get_deal</code> (plus GPU price tools). The same tools are also served at a hosted endpoint, <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp</code>, which adds opt-in <a href="#price-watch">price-watch</a> tools. Results are ranked by customer value, never by affiliate status.</li>
   </ul>
 
