@@ -44,10 +44,14 @@ def test_note_does_not_apply_to_other_vendors_or_a_moved_price():
     assert gdn.note_for(_ha(price_usd=1.99, hourly_equiv_usd=1.99)) is None
 
 
-def test_annotate_keeps_suffixes_and_is_idempotent():
+def test_annotate_keeps_unit_on_the_ranked_amount():
+    # '$2.99/hr' must stay parseable as an hourly rate (test_audit_derived).
     text = gdn.annotate_price_text("$2.99/hr", _ha())
-    assert text == f"{PHRASE}/hr"
+    assert text == "$2.99/hr new allocations, grandfathered $1.99"
     assert gdn.annotate_price_text(text, _ha()) == text
+    bare = gdn.annotate_price_text("$2.99", _ha())
+    assert bare == PHRASE
+    assert gdn.annotate_price_text(bare, _ha()) == bare
 
 
 def test_html_links_both_sources_and_omits_capacity_claim():
@@ -76,7 +80,8 @@ def test_rental_and_vendor_pages_show_wording_and_sources():
     for path in (rental, vendor, cheapest):
         text = path.read_text(encoding="utf-8")
         # Linked cells split the phrase across <a> tags; both labels must still appear.
-        assert "$2.99 new allocations" in text and "grandfathered $1.99" in text, path
+        assert ("$2.99 new allocations" in text or "$2.99/hr new allocations" in text), path
+        assert "grandfathered $1.99" in text, path
         assert PRICING in text, path
         assert BLOG in text, path
         assert f'href="{PRICING}"' in text and f'href="{BLOG}"' in text, path

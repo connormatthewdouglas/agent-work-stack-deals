@@ -12,6 +12,7 @@ is withheld rather than restated stale numbers.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -70,18 +71,41 @@ def _ranked_token(note: dict) -> str:
     return usd(note["ranked_price_usd"])
 
 
+def _unit_and_span(text: str, note: dict) -> tuple[str, int, int] | None:
+    """Find the ranked $X.XX and an immediately attached /hr or /mo unit, if any."""
+    token = _ranked_token(note)
+    m = re.search(re.escape(token) + r"(/hr|/mo|/GPU-hr|/GPU-mo)?", text)
+    if not m:
+        return None
+    return (m.group(1) or "", m.start(), m.end())
+
+
+def _phrase_with_unit(note: dict, unit: str = "") -> str:
+    """Keep the unit on the ranked amount ('$2.99/hr new allocations, ...')."""
+    token = _ranked_token(note)
+    phrase = note["phrase"]
+    if not phrase.startswith(token):
+        return phrase
+    return token + unit + phrase[len(token):]
+
+
 def annotate_price_text(text: str, row: dict, notes: list[dict] | None = None) -> str:
-    """Replace the ranked $X.XX once with the two-tier phrase. Idempotent."""
+    """Replace the ranked $X.XX once with the two-tier phrase. Idempotent.
+
+    If the cell already writes a unit next to the amount ('$2.99/hr'), the unit
+    stays on the ranked price so existing '$X.XX/hr' parsers still read it.
+    """
     note = note_for(row, notes)
     if not note or not text:
         return text
     phrase = note["phrase"]
-    if phrase in text:
+    if phrase in text or _phrase_with_unit(note, "/hr") in text or _phrase_with_unit(note, "/mo") in text:
         return text
-    token = _ranked_token(note)
-    if token not in text:
+    found = _unit_and_span(text, note)
+    if not found:
         return text
-    return text.replace(token, phrase, 1)
+    unit, start, end = found
+    return text[:start] + _phrase_with_unit(note, unit) + text[end:]
 
 
 def annotate_price_html(text: str, row: dict, esc, notes: list[dict] | None = None) -> str:
@@ -93,23 +117,26 @@ def annotate_price_html(text: str, row: dict, esc, notes: list[dict] | None = No
     note = note_for(row, notes)
     if not note or not text:
         return text
-    phrase = note["phrase"]
-    if phrase in text:
-        # Already annotated as plain text (e.g. via annotate_price_text); upgrade
-        # the phrase in place to linked labels when we can.
-        html_phrase = _phrase_html(note, esc)
-        return text.replace(phrase, html_phrase, 1)
-    token = _ranked_token(note)
-    if token not in text:
+    for unit in ("/hr", "/mo", "/GPU-hr", "/GPU-mo", ""):
+        phrase = _phrase_with_unit(note, unit)
+        if phrase in text:
+            return text.replace(phrase, _phrase_html(note, esc, unit), 1)
+    found = _unit_and_span(text, note)
+    if not found:
         return text
-    return text.replace(token, _phrase_html(note, esc), 1)
+    unit, start, end = found
+    return text[:start] + _phrase_html(note, esc, unit) + text[end:]
 
 
-def _phrase_html(note: dict, esc) -> str:
+def _phrase_html(note: dict, esc, unit: str = "") -> str:
+    token = _ranked_token(note)
     parts = []
     for src in note.get("sources") or []:
         url = esc(src["url"])
-        label = esc(src["label"])
+        label = src["label"]
+        if unit and label.startswith(token):
+            label = token + unit + label[len(token):]
+        label = esc(label)
         title_bits = []
         if src.get("quote"):
             title_bits.append(src["quote"])
@@ -120,7 +147,7 @@ def _phrase_html(note: dict, esc) -> str:
         title = esc(" — ".join(title_bits)) if title_bits else ""
         title_attr = f' title="{title}"' if title else ""
         parts.append(f'<a href="{url}" rel="noopener"{title_attr}>{label}</a>')
-    return ", ".join(parts) if parts else esc(note["phrase"])
+    return ", ".join(parts) if parts else esc(_phrase_with_unit(note, unit))
 
 
 def source_urls(row: dict, notes: list[dict] | None = None) -> list[str]:
