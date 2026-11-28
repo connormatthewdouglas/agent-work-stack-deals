@@ -5,6 +5,7 @@ Reverse-chronological ships for [Agent work-stack deals](https://thelanternworks
 
 
 ## Unreleased (site)
+- Availability `refresh` copy (2026-11-28, T124 precedent): `availability.refresh` is now `automated check, time shown` or `manual snapshot, time shown`. The false parenthetical `prices checked daily` is removed. Each row already carries its own check time; per-source cadences stay in `core/check_schedule.py` (daily `gpu-refresh`, 2-hourly Lium, 4-hourly Scout).
 
 - Lyceum B200 rows (SDPE-27b, 2026-11-28; Core ruling, Mart option A): Lyceum's on-demand ($10.89) and spot ($5.49) B200 prices per GPU hour, from the same official read of https://lyceum.technology/resources/pricing/ (2026-11-28T18:51:02Z), quote `NVIDIA B200 192 GB $10.89 $5.49`. Listed at 180 GB, the one B200 exception to the official-spec rule, with the standard vram_note; the vendor page states 192 GB and the quote keeps that figure. Price only, no availability claim.
 - House caller prefixes (2026-11-28): `is_house()` also treats `readonly-*`, `qa*` (`qa` and any ref starting with `qa`), and the exact refs `pulse-check` and `job-cost-docs` as house, so they are omitted from daily `callers` counts and weekly caller IDs (both paths use the same function). Existing exact refs `ci`, `qa`, `test`, `smoke`, `house-*` and `t<N>`/`t<N>-*` stay house. The public `callers_note` lists these exclusions and notes that rows recorded before this change may still include readonly/qa test traffic. No schema bump and no D1 rewrite.
