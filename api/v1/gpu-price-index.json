@@ -11932,14 +11932,14 @@
   {
    "date": "2026-11-28",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-11-28.json",
-   "snapshot_sha256": "377fee96dc885b18c8a5ccbf328a386f0942e7460b80091f43e14caba5756188",
+   "snapshot_sha256": "413a2285d9a046b55d04b4cc00838c4e7a6032c42af8ca15b37764f9dcd96226",
    "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
-     "median_usd_per_gpu_hour": 3.5,
-     "monthly_basis_usd": 2555.0,
+     "median_usd_per_gpu_hour": 3.645,
+     "monthly_basis_usd": 2660.85,
      "min_usd_per_gpu_hour": 1.99,
-     "vendors": 13,
+     "vendors": 14,
      "vendor_prices": {
       "99Stack Cloud": 2.8767,
       "Civo": 2.99,
@@ -11949,6 +11949,7 @@
       "Hyperstack": 2.5,
       "Jarvislabs": 3.49,
       "Lambda": 3.79,
+      "Lyceum": 6.19,
       "Nebius": 4.5,
       "Oblivus": 3.5,
       "RunPod": 1.99,
@@ -11958,16 +11959,17 @@
      "low_coverage": false
     },
     "A100": {
-     "median_usd_per_gpu_hour": 1.48,
-     "monthly_basis_usd": 1080.4,
+     "median_usd_per_gpu_hour": 1.49,
+     "monthly_basis_usd": 1087.7,
      "min_usd_per_gpu_hour": 1.09,
-     "vendors": 10,
+     "vendors": 11,
      "vendor_prices": {
       "Civo": 1.79,
       "CoreWeave": 2.7,
       "E2E Networks": 2.1,
       "Hyperstack": 1.35,
       "Jarvislabs": 1.49,
+      "Lyceum": 2.79,
       "Oblivus": 1.47,
       "RunPod": 1.19,
       "Thunder Compute": 1.09,
@@ -11977,14 +11979,15 @@
      "low_coverage": false
     },
     "H200": {
-     "median_usd_per_gpu_hour": 4.935,
-     "monthly_basis_usd": 3602.55,
+     "median_usd_per_gpu_hour": 5.4,
+     "monthly_basis_usd": 3942.0,
      "min_usd_per_gpu_hour": 3.59,
-     "vendors": 6,
+     "vendors": 7,
      "vendor_prices": {
       "CoreWeave": 6.305,
       "DigitalOcean GPU Droplets": 4.47,
       "Hyperstack": 3.99,
+      "Lyceum": 7.99,
       "Nebius": 5.4,
       "RunPod": 3.59,
       "Verda (formerly DataCrunch)": 6.768
@@ -11992,14 +11995,15 @@
      "low_coverage": false
     },
     "L40S": {
-     "median_usd_per_gpu_hour": 1.57,
-     "monthly_basis_usd": 1146.1,
+     "median_usd_per_gpu_hour": 1.685,
+     "monthly_basis_usd": 1230.05,
      "min_usd_per_gpu_hour": 0.69,
-     "vendors": 7,
+     "vendors": 8,
      "vendor_prices": {
       "CloudRift": 0.69,
       "CoreWeave": 2.25,
       "DigitalOcean GPU Droplets": 1.57,
+      "Lyceum": 2.39,
       "Nebius": 1.55,
       "OVHcloud (US)": 1.8,
       "RunPod": 0.79,
@@ -12059,6 +12063,10 @@
     "Jarvislabs|H100 SXM|On-demand|80|1",
     "Lambda|H100 PCIe|On-demand instance (1x GPU)|80|1",
     "Lambda|H100 SXM|On-demand instance (1x GPU)|80|1",
+    "Lyceum|A100|On-demand GPU (per GPU hour)|80|1",
+    "Lyceum|H100|On-demand GPU (per GPU hour)|80|1",
+    "Lyceum|H200|On-demand GPU (per GPU hour)|141|1",
+    "Lyceum|L40S|On-demand GPU (per GPU hour)|48|1",
     "Nebius|H100|On-demand|80|1",
     "Nebius|H200|On-demand|141|1",
     "Nebius|L40S|On-demand (from, Intel CPU)|48|1",
@@ -12231,6 +12239,22 @@
      "excluded_because": "spot/interruptible"
     },
     {
+     "key": "Lyceum|A100|Spot GPU (per GPU hour)|80|1",
+     "excluded_because": "spot/interruptible"
+    },
+    {
+     "key": "Lyceum|H100|Spot GPU (per GPU hour)|80|1",
+     "excluded_because": "spot/interruptible"
+    },
+    {
+     "key": "Lyceum|H200|Spot GPU (per GPU hour)|141|1",
+     "excluded_because": "spot/interruptible"
+    },
+    {
+     "key": "Lyceum|L40S|Spot GPU (per GPU hour)|48|1",
+     "excluded_because": "spot/interruptible"
+    },
+    {
      "key": "Modal|A100|Serverless, preemptible (per second)|80|1",
      "excluded_because": "spot/interruptible"
     },
@@ -12249,6 +12273,14 @@
     {
      "key": "Novita AI|RTX 4090|On-demand|24|1",
      "excluded_because": "held"
+    },
+    {
+     "key": "Packet.ai|A100|Dedicated GPU (whole card, on-demand)|80|1",
+     "excluded_because": "reserved/committed"
+    },
+    {
+     "key": "Packet.ai|RTX 4090|Dedicated GPU (whole card, on-demand)|24|1",
+     "excluded_because": "reserved/committed"
     },
     {
      "key": "Runcrate|RTX 4090|Aggregated lowest live rate (from)|24|1",
@@ -12321,7 +12353,9 @@
      "matched_median_prev": 3.5,
      "matched_median_cur": 3.5,
      "matched_change_pct": 0.0,
-     "vendors_added": [],
+     "vendors_added": [
+      "Lyceum"
+     ],
      "vendors_dropped": []
     },
     "A100": {
@@ -12329,7 +12363,9 @@
      "matched_median_prev": 1.48,
      "matched_median_cur": 1.48,
      "matched_change_pct": 0.0,
-     "vendors_added": [],
+     "vendors_added": [
+      "Lyceum"
+     ],
      "vendors_dropped": []
     },
     "H200": {
@@ -12337,7 +12373,9 @@
      "matched_median_prev": 4.935,
      "matched_median_cur": 4.935,
      "matched_change_pct": 0.0,
-     "vendors_added": [],
+     "vendors_added": [
+      "Lyceum"
+     ],
      "vendors_dropped": []
     },
     "L40S": {
@@ -12345,7 +12383,9 @@
      "matched_median_prev": 1.57,
      "matched_median_cur": 1.57,
      "matched_change_pct": 0.0,
-     "vendors_added": [],
+     "vendors_added": [
+      "Lyceum"
+     ],
      "vendors_dropped": []
     },
     "RTX 4090": {

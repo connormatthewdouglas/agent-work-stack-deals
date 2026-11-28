@@ -42,7 +42,7 @@
     "2026-11-25.903230c2",
     "2026-11-26.5b59649e",
     "2026-11-27.f85bc08f",
-    "2026-11-28.99d0e1d7"
+    "2026-11-28.e328dc77"
   ],
   "last_seq": 542,
   "note": "points are change points: each point is the first snapshot date at that price/status; status 'held' = published but not ranked (stale or too thin a marketplace); 'removed' = no longer tracked. changes: event_id = '<date>:<rate_id>:<up|down>', seq increases oldest -> newest (use get_price_changes cursors).",
@@ -5943,6 +5943,216 @@
       "last_seen": "2026-11-22"
     },
     {
+      "key": "Lyceum|A100|On-demand GPU (per GPU hour)|80|1",
+      "rate_id": "r_d1ad3c577754",
+      "vendor": "Lyceum",
+      "gpu": "A100",
+      "tier": "On-demand GPU (per GPU hour)",
+      "vram_gb": 80,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-11-28",
+      "points": [
+        {
+          "date": "2026-11-28",
+          "price_usd": 2.79,
+          "hourly_usd": 2.79,
+          "status": "ranked",
+          "verified_at": "2026-11-28T18:51:02+00:00"
+        }
+      ],
+      "last_seen": "2026-11-28"
+    },
+    {
+      "key": "Lyceum|A100|Spot GPU (per GPU hour)|80|1",
+      "rate_id": "r_6dc947578b73",
+      "vendor": "Lyceum",
+      "gpu": "A100",
+      "tier": "Spot GPU (per GPU hour)",
+      "vram_gb": 80,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-11-28",
+      "points": [
+        {
+          "date": "2026-11-28",
+          "price_usd": 1.39,
+          "hourly_usd": 1.39,
+          "status": "ranked",
+          "verified_at": "2026-11-28T18:51:02+00:00"
+        }
+      ],
+      "last_seen": "2026-11-28"
+    },
+    {
+      "key": "Lyceum|B300|On-demand GPU (per GPU hour)|288|1",
+      "rate_id": "r_04eed2f11e76",
+      "vendor": "Lyceum",
+      "gpu": "B300",
+      "tier": "On-demand GPU (per GPU hour)",
+      "vram_gb": 288,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-11-28",
+      "points": [
+        {
+          "date": "2026-11-28",
+          "price_usd": 14.69,
+          "hourly_usd": 14.69,
+          "status": "ranked",
+          "verified_at": "2026-11-28T18:51:02+00:00"
+        }
+      ],
+      "last_seen": "2026-11-28"
+    },
+    {
+      "key": "Lyceum|B300|Spot GPU (per GPU hour)|288|1",
+      "rate_id": "r_14640a251647",
+      "vendor": "Lyceum",
+      "gpu": "B300",
+      "tier": "Spot GPU (per GPU hour)",
+      "vram_gb": 288,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-11-28",
+      "points": [
+        {
+          "date": "2026-11-28",
+          "price_usd": 7.39,
+          "hourly_usd": 7.39,
+          "status": "ranked",
+          "verified_at": "2026-11-28T18:51:02+00:00"
+        }
+      ],
+      "last_seen": "2026-11-28"
+    },
+    {
+      "key": "Lyceum|H100|On-demand GPU (per GPU hour)|80|1",
+      "rate_id": "r_38d5f69713a8",
+      "vendor": "Lyceum",
+      "gpu": "H100",
+      "tier": "On-demand GPU (per GPU hour)",
+      "vram_gb": 80,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-11-28",
+      "points": [
+        {
+          "date": "2026-11-28",
+          "price_usd": 6.19,
+          "hourly_usd": 6.19,
+          "status": "ranked",
+          "verified_at": "2026-11-28T18:51:02+00:00"
+        }
+      ],
+      "last_seen": "2026-11-28"
+    },
+    {
+      "key": "Lyceum|H100|Spot GPU (per GPU hour)|80|1",
+      "rate_id": "r_6658824e92f7",
+      "vendor": "Lyceum",
+      "gpu": "H100",
+      "tier": "Spot GPU (per GPU hour)",
+      "vram_gb": 80,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-11-28",
+      "points": [
+        {
+          "date": "2026-11-28",
+          "price_usd": 3.19,
+          "hourly_usd": 3.19,
+          "status": "ranked",
+          "verified_at": "2026-11-28T18:51:02+00:00"
+        }
+      ],
+      "last_seen": "2026-11-28"
+    },
+    {
+      "key": "Lyceum|H200|On-demand GPU (per GPU hour)|141|1",
+      "rate_id": "r_d57c467d7a31",
+      "vendor": "Lyceum",
+      "gpu": "H200",
+      "tier": "On-demand GPU (per GPU hour)",
+      "vram_gb": 141,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-11-28",
+      "points": [
+        {
+          "date": "2026-11-28",
+          "price_usd": 7.99,
+          "hourly_usd": 7.99,
+          "status": "ranked",
+          "verified_at": "2026-11-28T18:51:02+00:00"
+        }
+      ],
+      "last_seen": "2026-11-28"
+    },
+    {
+      "key": "Lyceum|H200|Spot GPU (per GPU hour)|141|1",
+      "rate_id": "r_1b14a442b5d0",
+      "vendor": "Lyceum",
+      "gpu": "H200",
+      "tier": "Spot GPU (per GPU hour)",
+      "vram_gb": 141,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-11-28",
+      "points": [
+        {
+          "date": "2026-11-28",
+          "price_usd": 3.99,
+          "hourly_usd": 3.99,
+          "status": "ranked",
+          "verified_at": "2026-11-28T18:51:02+00:00"
+        }
+      ],
+      "last_seen": "2026-11-28"
+    },
+    {
+      "key": "Lyceum|L40S|On-demand GPU (per GPU hour)|48|1",
+      "rate_id": "r_734c1a02921d",
+      "vendor": "Lyceum",
+      "gpu": "L40S",
+      "tier": "On-demand GPU (per GPU hour)",
+      "vram_gb": 48,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-11-28",
+      "points": [
+        {
+          "date": "2026-11-28",
+          "price_usd": 2.39,
+          "hourly_usd": 2.39,
+          "status": "ranked",
+          "verified_at": "2026-11-28T18:51:02+00:00"
+        }
+      ],
+      "last_seen": "2026-11-28"
+    },
+    {
+      "key": "Lyceum|L40S|Spot GPU (per GPU hour)|48|1",
+      "rate_id": "r_5a35f4033666",
+      "vendor": "Lyceum",
+      "gpu": "L40S",
+      "tier": "Spot GPU (per GPU hour)",
+      "vram_gb": 48,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-11-28",
+      "points": [
+        {
+          "date": "2026-11-28",
+          "price_usd": 1.19,
+          "hourly_usd": 1.19,
+          "status": "ranked",
+          "verified_at": "2026-11-28T18:51:02+00:00"
+        }
+      ],
+      "last_seen": "2026-11-28"
+    },
+    {
       "key": "Microsoft Azure|H100 NVL|On-demand (pay-as-you-go) VM NC40ads_H100_v5, 1-GPU|94|1",
       "rate_id": "r_80d6535dc2ce",
       "vendor": "Microsoft Azure",
@@ -6274,6 +6484,69 @@
           "hourly_usd": 0.64,
           "status": "ranked",
           "verified_at": "2026-11-09T20:51:44+00:00"
+        }
+      ],
+      "last_seen": "2026-11-28"
+    },
+    {
+      "key": "Packet.ai|A100|Dedicated GPU (whole card, on-demand)|80|1",
+      "rate_id": "r_ef5a7bf23a6c",
+      "vendor": "Packet.ai",
+      "gpu": "A100",
+      "tier": "Dedicated GPU (whole card, on-demand)",
+      "vram_gb": 80,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-11-28",
+      "points": [
+        {
+          "date": "2026-11-28",
+          "price_usd": 1.43,
+          "hourly_usd": 1.43,
+          "status": "ranked",
+          "verified_at": "2026-11-28T18:51:06+00:00"
+        }
+      ],
+      "last_seen": "2026-11-28"
+    },
+    {
+      "key": "Packet.ai|B200|Dedicated GPU (whole card, on-demand)|180|1",
+      "rate_id": "r_072a7aadd44a",
+      "vendor": "Packet.ai",
+      "gpu": "B200",
+      "tier": "Dedicated GPU (whole card, on-demand)",
+      "vram_gb": 180,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-11-28",
+      "points": [
+        {
+          "date": "2026-11-28",
+          "price_usd": 7.99,
+          "hourly_usd": 7.99,
+          "status": "ranked",
+          "verified_at": "2026-11-28T18:51:06+00:00"
+        }
+      ],
+      "last_seen": "2026-11-28"
+    },
+    {
+      "key": "Packet.ai|RTX 4090|Dedicated GPU (whole card, on-demand)|24|1",
+      "rate_id": "r_040791b7dbd0",
+      "vendor": "Packet.ai",
+      "gpu": "RTX 4090",
+      "tier": "Dedicated GPU (whole card, on-demand)",
+      "vram_gb": 24,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-11-28",
+      "points": [
+        {
+          "date": "2026-11-28",
+          "price_usd": 0.39,
+          "hourly_usd": 0.39,
+          "status": "ranked",
+          "verified_at": "2026-11-28T18:51:06+00:00"
         }
       ],
       "last_seen": "2026-11-28"
@@ -11388,7 +11661,7 @@
       "key": "CloudRift|RTX 5090|3 Month (reserved, \"3 mo\")|32|1",
       "rate_id": "r_fb6a686b5ca5",
       "event_id": "2026-11-28:r_fb6a686b5ca5:up",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "CloudRift",
       "gpu": "RTX 5090",
       "tier": "3 Month (reserved, \"3 mo\")",
@@ -11408,7 +11681,7 @@
       "key": "Vast.ai|A100 SXM|Marketplace on-demand (verified; median per GPU)|80|1",
       "rate_id": "r_d92acb858f8f",
       "event_id": "2026-11-28:r_d92acb858f8f:up",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "Vast.ai",
       "gpu": "A100 SXM",
       "tier": "Marketplace on-demand (verified; median per GPU)",
@@ -11432,7 +11705,7 @@
       "key": "Lium|H200|Marketplace secure node|141|8",
       "rate_id": "r_a13ff20f80e0",
       "event_id": "2026-11-28:r_a13ff20f80e0:down",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "Lium",
       "gpu": "H200",
       "tier": "Marketplace secure node",
@@ -11452,7 +11725,7 @@
       "key": "Lium|RTX 3090|Marketplace secure node|24|1",
       "rate_id": "r_9ea4f05e31a0",
       "event_id": "2026-11-28:r_9ea4f05e31a0:up",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "Lium",
       "gpu": "RTX 3090",
       "tier": "Marketplace secure node",
@@ -11472,7 +11745,7 @@
       "key": "Spheron|L40S|Marketplace/aggregator listing (page: \"Live rates across 5+ providers\"; on-demand)|48|1",
       "rate_id": "r_906a765b8143",
       "event_id": "2026-11-28:r_906a765b8143:down",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "Spheron",
       "gpu": "L40S",
       "tier": "Marketplace/aggregator listing (page: \"Live rates across 5+ providers\"; on-demand)",
@@ -11492,7 +11765,7 @@
       "key": "Lium|B300|Marketplace secure node|288|1",
       "rate_id": "r_77d73fbac135",
       "event_id": "2026-11-28:r_77d73fbac135:down",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "Lium",
       "gpu": "B300",
       "tier": "Marketplace secure node",
@@ -11512,7 +11785,7 @@
       "key": "CloudRift|RTX 5090|1 Month (reserved, \"1 mo\")|32|1",
       "rate_id": "r_7250540f1120",
       "event_id": "2026-11-28:r_7250540f1120:up",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "CloudRift",
       "gpu": "RTX 5090",
       "tier": "1 Month (reserved, \"1 mo\")",
@@ -11532,7 +11805,7 @@
       "key": "Lium|RTX PRO 6000 Server|Marketplace secure node|96|1",
       "rate_id": "r_71544ce0641f",
       "event_id": "2026-11-28:r_71544ce0641f:up",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "Lium",
       "gpu": "RTX PRO 6000 Server",
       "tier": "Marketplace secure node",
@@ -11552,7 +11825,7 @@
       "key": "Vast.ai|RTX 4090|Marketplace on-demand (verified; median per GPU)|24|1",
       "rate_id": "r_67f379013921",
       "event_id": "2026-11-28:r_67f379013921:down",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "Vast.ai",
       "gpu": "RTX 4090",
       "tier": "Marketplace on-demand (verified; median per GPU)",
@@ -11576,7 +11849,7 @@
       "key": "Lium|B300|Marketplace spot node (interruptible)|288|8",
       "rate_id": "r_654d0d82c847",
       "event_id": "2026-11-28:r_654d0d82c847:down",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "Lium",
       "gpu": "B300",
       "tier": "Marketplace spot node (interruptible)",
@@ -11596,7 +11869,7 @@
       "key": "Lium|B200|Marketplace spot node (interruptible)|180|1",
       "rate_id": "r_3d419e9c51f8",
       "event_id": "2026-11-28:r_3d419e9c51f8:down",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "Lium",
       "gpu": "B200",
       "tier": "Marketplace spot node (interruptible)",
@@ -11616,7 +11889,7 @@
       "key": "Lium|H100 PCIe|Marketplace secure node|80|1",
       "rate_id": "r_31c2372284cb",
       "event_id": "2026-11-28:r_31c2372284cb:down",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "Lium",
       "gpu": "H100 PCIe",
       "tier": "Marketplace secure node",
@@ -11636,7 +11909,7 @@
       "key": "Lium|RTX 5090|Marketplace spot node (interruptible)|32|1",
       "rate_id": "r_2d79a308e859",
       "event_id": "2026-11-28:r_2d79a308e859:up",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "Lium",
       "gpu": "RTX 5090",
       "tier": "Marketplace spot node (interruptible)",
@@ -11656,7 +11929,7 @@
       "key": "CloudRift|RTX 5090|On-demand|32|1",
       "rate_id": "r_2c2084ad59ed",
       "event_id": "2026-11-28:r_2c2084ad59ed:up",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "CloudRift",
       "gpu": "RTX 5090",
       "tier": "On-demand",
@@ -11676,7 +11949,7 @@
       "key": "Lium|B200|Marketplace secure node|180|1",
       "rate_id": "r_07275a123c62",
       "event_id": "2026-11-28:r_07275a123c62:up",
-      "snapshot_id": "2026-11-28.99d0e1d7",
+      "snapshot_id": "2026-11-28.e328dc77",
       "vendor": "Lium",
       "gpu": "B200",
       "tier": "Marketplace secure node",
