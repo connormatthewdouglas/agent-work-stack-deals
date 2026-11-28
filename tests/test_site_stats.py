@@ -21,17 +21,23 @@ def test_weekly_aggregate_no_pii():
 
 def test_internal_readonly_prefix():
     assert S.internal("readonly-murmur") and S.internal("readonly-p38")
+    assert S.internal("readonly-")  # Gauge nit (a): bare prefix, empty suffix
     assert not S.internal("readonly") and not S.internal("murmur") and not S.internal("x-readonly-murmur")
     assert S.internal("house-gauge") and S.internal("ci") and S.internal("t41")
+    assert S.internal("qa-gauge") and S.internal("qa") and S.internal("pulse-check") and S.internal("job-cost-docs")
+    assert not S.internal("install") and not S.internal("readme-t124-qa") and not S.internal("readonly")
 
 
 def test_readonly_refs_excluded_from_external_mcp_tool_calls():
     hosted = {"rows": [{"day": "2026-11-23", "tool": "a", "ref": "readonly-murmur", "n": 20},
                        {"day": "2026-11-23", "tool": "a", "ref": "mcp-registry", "n": 13},
-                       {"day": "2026-11-23", "tool": "a", "ref": "job-cost-docs", "n": 3}]}
+                       {"day": "2026-11-23", "tool": "a", "ref": "install", "n": 3},
+                       {"day": "2026-11-23", "tool": "a", "ref": "job-cost-docs", "n": 4},
+                       {"day": "2026-11-23", "tool": "a", "ref": "qa-gauge", "n": 2},
+                       {"day": "2026-11-23", "tool": "a", "ref": "pulse-check", "n": 1}]}
     w = S.build(hosted, {}, None, 12, datetime.now(timezone.utc))["weeks"][0]
     assert w["week"] == "2026-W48"
-    assert w["external_mcp_tool_calls"] == 16
+    assert w["external_mcp_tool_calls"] == 16  # mcp-registry + install; house prefixes omitted
     assert w["mcp_tool_calls_by_ref"]["readonly-murmur"] == 20
 
 

@@ -2,6 +2,7 @@
 - /gpu/{slug}-rental-price/        (per-gpu-pages-spec.md)
 - /compare/{a}-vs-{b}-gpu-prices/  (vendor-vs-vendor-spec.md)
 - /gpu/changes/ + /gpu/changes.xml (same data as get_price_changes: history.json `changes`)
+- /gpu/digest/ (HTML view of api/v1/gpu-price-digest.json; scripts/gpu_digest_page.py)
 - /docs/watch-gpu-prices/
 Fails closed: a missing feed or an unknown schema version (see SCHEMAS) raises before anything is written.
 Reserved tier is never in a "cheapest" headline or a win count.
@@ -129,7 +130,14 @@ def price_cell(gen, r) -> str:
         s = f"{m(r['price_usd'])}/mo monthly flat"
     if r.get("interruptible"):
         s += " · may be preempted"
-    return s
+    import gpu_display_notes as gdn
+    return gdn.annotate_price_text(s, r)
+
+
+def price_cell_html(gen, r) -> str:
+    """price_cell wording with source links; plain text is escaped first."""
+    import gpu_display_notes as gdn
+    return gdn.annotate_price_html(gen.esc(price_cell(gen, r)), r, gen.esc)
 
 
 def vendor_link(gen, r) -> str:
@@ -289,7 +297,7 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
             stock_cls = gp.row_stock_class(r)
             stock_lbl = gp.stock_label_html() if stock_cls == "no-stock-reading" and has_av else ""
             av_cell = (gp._avail_cell(gen, r) + stock_lbl) if has_av else ""
-            trs.append(f"<tr class=\"{stock_cls}\"><td data-label=\"Vendor\">{vendor_link(gen, r)}</td><td data-label=\"Variant\">{esc(r['gpu'])}</td><td data-label=\"VRAM\">{r['vram_gb'] or ''} GB</td><td data-label=\"Tier\">{esc(r['tier'])}{srv}</td><td data-label=\"$/GPU-hr\">{esc(price_cell(gen, r))}</td>"
+            trs.append(f"<tr class=\"{stock_cls}\"><td data-label=\"Vendor\">{vendor_link(gen, r)}</td><td data-label=\"Variant\">{esc(r['gpu'])}</td><td data-label=\"VRAM\">{r['vram_gb'] or ''} GB</td><td data-label=\"Tier\">{esc(r['tier'])}{srv}</td><td data-label=\"$/GPU-hr\">{price_cell_html(gen, r)}</td>"
                        f"<td data-label=\"Since {esc(prev)}\">{change_text(gen, ch, key(r), prev)}</td><td data-label=\"Egress / storage\"><small>{ext}</small></td><td data-label=\"Vendor quote\">{gp._quote_html(esc, r)}</td>"
                        f"<td data-label=\"Verified\">{verified_html(r)}</td><td data-label=\"Read\">{gp.read_time_html(r, esc)}</td>" + (f"<td data-label=\"Availability\">{av_cell}</td>" if has_av else "")
                        + f"<td data-label=\"Link\">{link_cell(gen, r)}</td></tr>")
@@ -440,7 +448,7 @@ def write_pair(gen, a, b, feeds, quals) -> str | None:
             fam = family(k[1]); g = f'<a href="{gpu_url(gen, fam)}">{esc(k[1])}</a>' if fam in quals else esc(k[1])
             def _side(r):
                 stock = gp.stock_label_html() if not gp.has_stock_reading(r) else ""
-                return (f"{esc(price_cell(gen, r))} <small>({esc(r['tier'])})</small> verified {verified_html(r)} "
+                return (f"{price_cell_html(gen, r)} <small>({esc(r['tier'])})</small> verified {verified_html(r)} "
                         f"· {gp.read_time_html(r, esc)}{stock} · {link_cell(gen, r)}<br>{gp._quote_html(esc, r)}")
             cls = "no-stock-reading" if (not gp.has_stock_reading(ra) and not gp.has_stock_reading(rb)) else "stock-checked"
             trs.append(f"<tr class=\"{cls}\"><td data-label=\"GPU\">{g}</td><td data-label=\"VRAM\">{k[2] or ''} GB</td><td data-label=\"{esc(sa)} $/GPU-hr\">{_side(ra)}</td>"
@@ -496,6 +504,7 @@ def write_changes(gen, feeds) -> str:
     body = (f'<nav class="crumbs"><a href="{gen.BASE}/">Lantern Works</a> › <a href="{gen.BASE}/gpu/">GPU prices</a> › Changes</nav>'
             f"<h1>GPU price changes</h1><p class=\"meta\">Per GPU-hour moves among tracked providers, {esc(h['first_snapshot'])} to {esc(h['last_snapshot'])} ({h['snapshot_count']} daily snapshots). Same data as the <code>get_price_changes</code> MCP tool.</p>"
             f"<p>Subscribe: <a href=\"{gen.BASE}/gpu/changes.xml\">/gpu/changes.xml</a> (RSS) · JSON: {feed_links(gen)}</p>"
+            f"<p>Biggest moves of the week and the day, ranked: <a href=\"{gen.BASE}/gpu/digest/\">GPU price moves digest</a>.</p>"
             + (f"<div class=\"tscroll\"><table class=\"howto sticky1\"><thead><tr><th>Date</th><th>Vendor</th><th>GPU</th><th>Tier</th><th>Old → new</th><th>Change</th></tr></thead><tbody>{trs}</tbody></table></div>" if chs else "<p>No price moves recorded yet.</p>")
             + __import__("gpu_pages").accuracy_html(gen, rankable(feeds["prices"]))
             + f"<p><a href=\"{gen.BASE}/docs/watch-gpu-prices/\">How to watch GPU prices from an agent</a></p>")
@@ -579,6 +588,8 @@ def write_all(gen) -> list[str]:
                   f"{sa} vs {sb} does not currently have enough overlapping live rates to compare.",
                   f"{gen.BASE}/{path}/", body, [])
     write_changes(gen, feeds)
+    import gpu_digest_page
+    gpu_digest_page.write(gen, feeds, quals)
     write_watch_doc(gen)
     written = set(SPEC_PATHS)
     _drop_unpublished(Path(gen.ROOT), "gpu/*-rental-price", written)

@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 RETENTION_DAYS = 120  # same as hits
 HOUSE_REF_RE = re.compile(r"^(ci|qa|test|smoke|house-[a-z0-9_-]*|t\d+(-[a-z0-9_-]*)?)$")
+HOUSE_REF_EXACT = frozenset({"pulse-check", "job-cost-docs"})
 _salt = {}  # isolate cache: {day: salt}; holds at most today's salt
 
 
@@ -20,7 +21,15 @@ def today():
 
 
 def is_house(ref, src_class):
-    return src_class == "house" or bool(HOUSE_REF_RE.match(ref or ""))
+    """True for src_class=house or a house ref: ci, qa*, test, smoke, house-*, readonly-*, t<N>/t<N>-*, pulse-check, job-cost-docs."""
+    r = ref or ""
+    return (
+        src_class == "house"
+        or bool(HOUSE_REF_RE.match(r))
+        or r.startswith("readonly-")
+        or r.startswith("qa")
+        or r in HOUSE_REF_EXACT
+    )
 
 
 def caller_hash(salt, ip, ua):

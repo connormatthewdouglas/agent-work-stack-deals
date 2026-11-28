@@ -787,6 +787,8 @@ def vendor_body(gen, bundle: dict, report: dict) -> str:
             tier = r.get("tier") or ""
             ff = r.get("form_factor") or ""
             mid = f'{e(price)}/hr'
+            import gpu_display_notes as gdn
+            mid = gdn.annotate_price_html(mid, src, e)
             if src.get("price_status") == "marketplace":
                 mid += " · marketplace median, from in-stock listings only"
             if tier:

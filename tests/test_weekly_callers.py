@@ -121,6 +121,34 @@ def test_exclusions():
     assert db.c.execute("SELECT COUNT(*) FROM weekly_callers").fetchone()[0] == 1
 
 
+NEW_HOUSE_REFS = ("readonly-murmur", "readonly-", "qa-gauge", "qa", "pulse-check", "job-cost-docs")
+
+
+def test_new_house_prefixes_excluded_from_weekly_callers():
+    """readonly-*, qa*, pulse-check and job-cost-docs are excluded via is_house() on the weekly path."""
+    db = FakeD1()
+    env = Env(db)
+    for i, ref in enumerate(NEW_HOUSE_REFS):
+        assert W.is_house(ref, "other") or W.excluded(ref, "mcp:cursor", "other"), ref
+        rec(env, ref=ref, ip=f"198.51.100.{i+1}")
+    assert db.c.execute("SELECT COUNT(*) FROM weekly_callers").fetchone()[0] == 0
+
+
+def test_outside_ref_still_counted_weekly():
+    """A normal outside ref is still recorded; qa* is prefix-only (readme-t124-qa stays outside)."""
+    db = FakeD1()
+    env = Env(db)
+    rec(env, ref="install", ip="203.0.113.77")
+    rec(env, ref="install-test", ip="198.51.100.10")
+    rec(env, ref="readme-t124-qa", ip="198.51.101.10")
+    rec(env, ref="readonly", ip="192.0.2.10")
+    assert not W.excluded("install", "mcp:cursor", "other")
+    assert not W.excluded("install-test", "mcp:cursor", "other")
+    assert not W.excluded("readme-t124-qa", "mcp:cursor", "other")
+    assert not W.excluded("readonly", "mcp:cursor", "other")
+    assert db.c.execute("SELECT COUNT(*) FROM weekly_callers").fetchone()[0] == 4
+
+
 def test_counts_distinct_and_3plus_days():
     db = FakeD1()
     env = Env(db)
