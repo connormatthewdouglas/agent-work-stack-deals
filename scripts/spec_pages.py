@@ -2,6 +2,7 @@
 - /gpu/{slug}-rental-price/        (per-gpu-pages-spec.md)
 - /compare/{a}-vs-{b}-gpu-prices/  (vendor-vs-vendor-spec.md)
 - /gpu/changes/ + /gpu/changes.xml (same data as get_price_changes: history.json `changes`)
+- /gpu/digest/ (HTML view of api/v1/gpu-price-digest.json; scripts/gpu_digest_page.py)
 - /docs/watch-gpu-prices/
 Fails closed: a missing feed or an unknown schema version (see SCHEMAS) raises before anything is written.
 Reserved tier is never in a "cheapest" headline or a win count.
@@ -496,6 +497,7 @@ def write_changes(gen, feeds) -> str:
     body = (f'<nav class="crumbs"><a href="{gen.BASE}/">Lantern Works</a> › <a href="{gen.BASE}/gpu/">GPU prices</a> › Changes</nav>'
             f"<h1>GPU price changes</h1><p class=\"meta\">Per GPU-hour moves among tracked providers, {esc(h['first_snapshot'])} to {esc(h['last_snapshot'])} ({h['snapshot_count']} daily snapshots). Same data as the <code>get_price_changes</code> MCP tool.</p>"
             f"<p>Subscribe: <a href=\"{gen.BASE}/gpu/changes.xml\">/gpu/changes.xml</a> (RSS) · JSON: {feed_links(gen)}</p>"
+            f"<p>Biggest moves of the week and the day, ranked: <a href=\"{gen.BASE}/gpu/digest/\">GPU price moves digest</a>.</p>"
             + (f"<div class=\"tscroll\"><table class=\"howto sticky1\"><thead><tr><th>Date</th><th>Vendor</th><th>GPU</th><th>Tier</th><th>Old → new</th><th>Change</th></tr></thead><tbody>{trs}</tbody></table></div>" if chs else "<p>No price moves recorded yet.</p>")
             + __import__("gpu_pages").accuracy_html(gen, rankable(feeds["prices"]))
             + f"<p><a href=\"{gen.BASE}/docs/watch-gpu-prices/\">How to watch GPU prices from an agent</a></p>")
@@ -579,6 +581,8 @@ def write_all(gen) -> list[str]:
                   f"{sa} vs {sb} does not currently have enough overlapping live rates to compare.",
                   f"{gen.BASE}/{path}/", body, [])
     write_changes(gen, feeds)
+    import gpu_digest_page
+    gpu_digest_page.write(gen, feeds, quals)
     write_watch_doc(gen)
     written = set(SPEC_PATHS)
     _drop_unpublished(Path(gen.ROOT), "gpu/*-rental-price", written)
