@@ -155,7 +155,7 @@ For a job: `estimate_job_cost(gpu_family=&quot;H100 SXM&quot;, gpus_per_job=1, j
 Try it without an MCP client (Python 3.10+, standard library only; download and inspect the example first):
 
 ```sh
-curl --fail --location https://raw.githubusercontent.com/connormatthewdouglas/agent-work-stack-deals/main/examples/first_quote.py --output first_quote.py
+curl --fail --location https://thelanternworks.com/demos/first_quote.py --output first_quote.py
 python3 first_quote.py --gpu &#x27;H100 SXM&#x27; --hours 100 --ref partner-readme
 ```
 
@@ -165,7 +165,7 @@ subtotals and list missing costs. Referral links are labeled and never affect ra
 [Small per-model JSON feeds](https://thelanternworks.com/api/v1/gpu/index.json) are available without MCP.
 </code></pre></details>
 <h2>Generate a placement-specific version</h2>
-<p>In the <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals">source repository</a>, run <code>python3 scripts/integration_snippet.py --ref your-project</code>. Add <code>--format quickstart</code> for the runnable example; use <code>--ref hf</code> or <code>--ref kaggle</code> for dataset cards.</p>
+<p>To tag a placement, replace <code>your-project</code> in the examples above, or run the project's generator: <code>python3 scripts/integration_snippet.py --ref your-project</code> (the source repository is not publicly available right now). Add <code>--format quickstart</code> for the runnable example; use <code>--ref hf</code> or <code>--ref kaggle</code> for dataset cards.</p>
 <p>Keep the source/freshness and missing-cost limits beside the example. Use the JSON model index when your application does not support MCP. Client configuration formats vary: link to <a href="https://thelanternworks.com/install/">the client-specific install guide</a>.</p>
 <p><a href="https://thelanternworks.com/quickstart/">Try the first quote</a> · <a href="https://thelanternworks.com/coverage/">Check model coverage</a> · <a href="https://thelanternworks.com/methodology/">Price methodology</a></p>
 </div>

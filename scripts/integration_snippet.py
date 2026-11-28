@@ -5,11 +5,16 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys as _rl_sys
+_rl_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]))
+from core import repo_links as rl  # noqa: E402
 
 BASE = "https://thelanternworks.com"
 MCP = "https://lantern-works-mcp.lantern-works.workers.dev/mcp"
-REPO = "https://github.com/connormatthewdouglas/agent-work-stack-deals"
-RAW = "https://raw.githubusercontent.com/connormatthewdouglas/agent-work-stack-deals/main/examples/first_quote.py"
+
+
+def raw_url() -> str:
+    return rl.file_url('examples/first_quote.py', 'raw')
 
 
 def render(ref: str, *, format: str = "link") -> str:
@@ -38,7 +43,7 @@ For a job: `estimate_job_cost(gpu_family="H100 SXM", gpus_per_job=1, job_hours=1
 Try it without an MCP client (Python 3.10+, standard library only; download and inspect the example first):
 
 ```sh
-curl --fail --location {RAW} --output first_quote.py
+curl --fail --location {raw_url()} --output first_quote.py
 python3 first_quote.py --gpu 'H100 SXM' --hours 100 --ref {ref}
 ```
 

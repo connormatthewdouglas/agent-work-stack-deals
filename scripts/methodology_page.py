@@ -6,6 +6,9 @@ import html
 import json
 import re
 from pathlib import Path
+import sys as _rl_sys
+_rl_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]))
+from core import repo_links as rl  # noqa: E402
 
 PATH = "methodology"
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,7 +86,6 @@ def write(g) -> str:
     stale, market = _const("STALE_DAYS", src), _const("MIN_MARKET_OFFERS", src)
     crons = _crons()
     primary, fallback = (_hhmm(crons[0]), _hhmm(crons[1])) if len(crons) >= 2 else ("daily", "later the same day")
-    repo = "https://github.com/connormatthewdouglas/agent-work-stack-deals"
     body = f"""  <nav class="crumbs"><a href="{base}/">Lantern Works</a> › Methodology</nav>
   <h1>How Lantern Works collects and checks prices</h1>
   <p>This page explains, in plain words, where every price on this site comes from, how it is checked, when it is held back, and how you may reuse the data. The same rules are in the <code>methodology</code> field of the <a href="{base}/api/v1/gpu-prices.json">GPU price feed</a>.</p>
@@ -159,11 +161,11 @@ def write(g) -> str:
   </ul>
 
   <h2 id="license">License</h2>
-  <p>The price and deal data (the JSON feeds under <code>/api/v1/</code>, <code>deals.json</code>, the price history and the tables on this site) are licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">Creative Commons Attribution 4.0 (CC BY 4.0)</a>; see <a href="{repo}/blob/main/LICENSE-DATA" rel="noopener">LICENSE-DATA</a>. You may copy, share and adapt the data, including commercially, as long as you credit <strong>Lantern Works</strong> and link to <a href="{base}/">{html.escape(base.replace("https://", ""))}</a>, for example: &ldquo;GPU price data: Lantern Works, CC BY 4.0&rdquo;. Each JSON feed carries the same terms in its <code>license</code> field.</p>
-  <p>The code (this site's generators and the MCP server package) is released under the <a href="{repo}/blob/main/LICENSE" rel="license noopener">MIT License</a>. Prices change; always confirm on the vendor's page before spending.</p>
-  <p>Report a wrong price: <a href="{base}/report-price/">/report-price/</a> (or the <a href="{repo}/issues/new?template=wrong-price.yml" rel="noopener">GitHub issue form</a>; agents see <a href="{repo}/blob/main/docs/REPORT-WRONG-PRICE.md" rel="noopener">docs/REPORT-WRONG-PRICE.md</a>).</p>
+  <p>The price and deal data (the JSON feeds under <code>/api/v1/</code>, <code>deals.json</code>, the price history and the tables on this site) are licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">Creative Commons Attribution 4.0 (CC BY 4.0)</a>; see <a href="{rl.file_url('LICENSE-DATA')}" rel="noopener">LICENSE-DATA</a>. You may copy, share and adapt the data, including commercially, as long as you credit <strong>Lantern Works</strong> and link to <a href="{base}/">{html.escape(base.replace("https://", ""))}</a>, for example: &ldquo;GPU price data: Lantern Works, CC BY 4.0&rdquo;. Each JSON feed carries the same terms in its <code>license</code> field.</p>
+  <p>The code (this site's generators and the MCP server package) is released under the <a href="{rl.file_url('LICENSE')}" rel="license noopener">MIT License</a>. Prices change; always confirm on the vendor's page before spending.</p>
+  <p>Report a wrong price: <a href="{base}/report-price/">/report-price/</a> ({rl.issue_form_html(' rel="noopener"')}agents see <a href="{rl.file_url('docs/REPORT-WRONG-PRICE.md')}" rel="noopener">docs/REPORT-WRONG-PRICE.md</a>).</p>
 
-  <p class="meta">More: <a href="{base}/for-agents/">For agents</a> (feed schema) · <a href="{base}/install/">Install the MCP server</a> · <a href="{base}/embed/">Embed a price badge</a> · <a href="{repo}">Source code</a></p>
+  <p class="meta">More: <a href="{base}/for-agents/">For agents</a> (feed schema) · <a href="{base}/install/">Install the MCP server</a> · <a href="{base}/embed/">Embed a price badge</a>{rl.sep_root_link('Source code')}</p>
 """
     out = Path(g.ROOT) / PATH / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
