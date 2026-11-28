@@ -2,9 +2,9 @@
   "schema": "lantern-works-coverage/1",
   "license": "CC BY 4.0",
   "source": "/api/v1/gpu-prices.json",
-  "feed_updated_at": "2026-11-28T18:40:15Z",
+  "feed_updated_at": "2026-11-28T18:57:19Z",
   "generation_id": "20261128T151247Z-104dcce9",
-  "as_of": "2026-11-28T18:40:15Z",
+  "as_of": "2026-11-28T18:57:19Z",
   "cell_values": {
     "in stock": "sourced rate and a current in-stock claim at build time",
     "priced": "sourced rate; no current in-stock claim (unknown is not sold out)",
@@ -20,8 +20,8 @@
       "MI250",
       "H200 NVL"
     ],
-    "vendors": 24,
-    "cells_priced_or_in_stock": 103,
+    "vendors": 26,
+    "cells_priced_or_in_stock": 111,
     "cells_in_stock": 15,
     "models_single_vendor": [
       "A10",
@@ -71,10 +71,12 @@
     "Jarvislabs",
     "Lambda",
     "Lium",
+    "Lyceum",
     "Nebius",
     "Nova Cloud",
     "Oblivus",
     "OVHcloud (US)",
+    "Packet.ai",
     "RunC.AI",
     "RunPod",
     "SaladCloud",
@@ -143,6 +145,11 @@
           "checked_at": "2026-11-28T18:40:12Z",
           "stock_checked_at": "2026-11-28T18:40:12Z"
         },
+        "Lyceum": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-28T18:51:02Z"
+        },
         "Nebius": {
           "status": "priced",
           "rows": 1,
@@ -174,7 +181,7 @@
         "RunPod": "listed",
         "Vast.ai": "listed"
       },
-      "vendor_count": 14,
+      "vendor_count": 15,
       "in_stock_vendor_count": 2
     },
     {
@@ -228,10 +235,20 @@
           "checked_at": "2026-11-28T18:40:12Z",
           "stock_checked_at": "2026-11-28T18:40:12Z"
         },
+        "Lyceum": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-28T18:51:02Z"
+        },
         "Oblivus": {
           "status": "priced",
           "rows": 1,
           "checked_at": "2026-11-28T18:00:39Z"
+        },
+        "Packet.ai": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-28T18:51:06Z"
         },
         "RunPod": {
           "status": "priced",
@@ -260,7 +277,7 @@
         "RunPod": "listed",
         "Vast.ai": "listed"
       },
-      "vendor_count": 12,
+      "vendor_count": 14,
       "in_stock_vendor_count": 2
     },
     {
@@ -292,6 +309,11 @@
           "checked_at": "2026-11-28T18:40:12Z",
           "stock_checked_at": "2026-11-28T18:40:12Z"
         },
+        "Lyceum": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-28T18:51:02Z"
+        },
         "Nebius": {
           "status": "priced",
           "rows": 1,
@@ -322,7 +344,7 @@
         "Clore.ai": "listed",
         "RunPod": "listed"
       },
-      "vendor_count": 9,
+      "vendor_count": 10,
       "in_stock_vendor_count": 1
     },
     {
@@ -355,6 +377,11 @@
           "checked_at": "2026-11-28T18:40:12Z",
           "stock_checked_at": "2026-11-28T18:40:12Z"
         },
+        "Lyceum": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-28T18:51:02Z"
+        },
         "Nebius": {
           "status": "priced",
           "rows": 1,
@@ -375,7 +402,7 @@
         "Oblivus": "listed, no sourced price",
         "RunPod": "listed"
       },
-      "vendor_count": 7,
+      "vendor_count": 8,
       "in_stock_vendor_count": 1
     },
     {
@@ -401,6 +428,11 @@
           "status": "priced",
           "rows": 1,
           "checked_at": "2026-11-28T12:53:46Z"
+        },
+        "Packet.ai": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-28T18:51:06Z"
         },
         "RunC.AI": {
           "status": "priced",
@@ -429,7 +461,50 @@
         "RunPod": "listed",
         "Vast.ai": "listed"
       },
-      "vendor_count": 7,
+      "vendor_count": 8,
+      "in_stock_vendor_count": 1
+    },
+    {
+      "model": "B200",
+      "family": "b200",
+      "status": "tracked",
+      "variants": [
+        "B200 180GB"
+      ],
+      "vendors": {
+        "Lambda": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-28T18:00:09Z"
+        },
+        "Lium": {
+          "status": "in stock",
+          "rows": 2,
+          "checked_at": "2026-11-28T18:40:12Z",
+          "stock_checked_at": "2026-11-28T18:40:12Z"
+        },
+        "Packet.ai": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-28T18:51:06Z"
+        },
+        "RunPod": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-28T12:53:43Z"
+        },
+        "Verda (formerly DataCrunch)": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-28T12:53:51Z"
+        }
+      },
+      "vendor_lists": {
+        "Oblivus": "listed, no sourced price",
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 5,
       "in_stock_vendor_count": 1
     },
     {
@@ -520,23 +595,24 @@
       "in_stock_vendor_count": 1
     },
     {
-      "model": "B200",
-      "family": "b200",
+      "model": "B300",
+      "family": "b300",
       "status": "tracked",
       "variants": [
-        "B200 180GB"
+        "B300 268GB",
+        "B300 288GB"
       ],
       "vendors": {
-        "Lambda": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:09Z"
-        },
         "Lium": {
           "status": "in stock",
           "rows": 2,
           "checked_at": "2026-11-28T18:40:12Z",
           "stock_checked_at": "2026-11-28T18:40:12Z"
+        },
+        "Lyceum": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-28T18:51:02Z"
         },
         "RunPod": {
           "status": "priced",
@@ -550,7 +626,6 @@
         }
       },
       "vendor_lists": {
-        "Oblivus": "listed, no sourced price",
         "RunPod": "listed",
         "Vast.ai": "listed"
       },
@@ -592,39 +667,6 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 4,
-      "in_stock_vendor_count": 1
-    },
-    {
-      "model": "B300",
-      "family": "b300",
-      "status": "tracked",
-      "variants": [
-        "B300 268GB",
-        "B300 288GB"
-      ],
-      "vendors": {
-        "Lium": {
-          "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:40:12Z",
-          "stock_checked_at": "2026-11-28T18:40:12Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T12:53:43Z"
-        },
-        "Verda (formerly DataCrunch)": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T12:53:51Z"
-        }
-      },
-      "vendor_lists": {
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
-      "vendor_count": 3,
       "in_stock_vendor_count": 1
     },
     {

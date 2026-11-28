@@ -169,8 +169,8 @@ def test_i1_rtx4090_page_lowest_line_from_feed():
     for h in (10, 100, 730):
         s = _page("rtx-4090", h)
         assert "only 2" not in s and "No &#x27;cheapest" not in s
-    assert ("Lowest on-demand RTX 4090 on this page (not marked out of stock): Nova Cloud and RunC.AI (tie) RTX 4090 24GB at "
-            "$4.20 / $42.00 / $306.60 (10 / 100 / 730 h)") in _page("rtx-4090", 100)
+    assert ("Lowest on-demand RTX 4090 on this page (not marked out of stock): Packet.ai RTX 4090 24GB at "
+            "$3.90 / $39.00 / $284.70 (10 / 100 / 730 h)") in _page("rtx-4090", 100)
     assert "Lowest in-stock" not in "".join(_page(g, 100) for g in ("a100", "h100", "l40s", "rtx-4090"))
     assert "static page label" in (ROOT / "gpu/rtx-4090/index.html").read_text() if (ROOT / "gpu/rtx-4090/index.html").exists() else True
 
@@ -185,7 +185,7 @@ def test_j_site_wording():
     from core.deals import VERSION
     assert "0.3.23" not in inst and "history: tested on version" not in inst and f"version {VERSION}" in inst
     cheap = (ROOT / "gpu/cheapest-rtx-4090-rental/index.html").read_text()
-    assert "Nova Cloud and RunC.AI (tie) RTX 4090" in cheap
+    assert "Packet.ai RTX 4090" in cheap  # SDPE-27: Packet.ai Dedicated $0.39 is now the lowest listed on-demand 4090 (was Nova Cloud / RunC.AI tie at $0.42)
     exp = "Where a status is shown, it is a snapshot from the time in the row, not a guarantee."
     for p in ("gpu/price-comparison/index.html", "gpu/cheapest-rtx-4090-rental/index.html", "tools/gpu-cost-calculator/index.html"):
         t = (ROOT / p).read_text()

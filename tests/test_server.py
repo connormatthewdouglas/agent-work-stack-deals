@@ -254,7 +254,7 @@ def test_i3_i5_region_field_and_tie_named(monkeypatch):
     monkeypatch.setenv("LANTERN_GPU_PRICES_FILE", str(feed_path))
     from mcp_server import server as s
     out = s.compare_gpu_prices("RTX 4090", on_demand_only=True, mode="full")
-    assert "Nova Cloud and RunC.AI (tie) RTX 4090 24GB at $0.42/hr" in out["summary"]
+    assert "Packet.ai RTX 4090 24GB at $0.39/hr" in out["summary"]  # SDPE-27: was the Nova Cloud / RunC.AI tie at $0.42
     nova = [r for r in out["results"] if r["advertiser"] == "Nova Cloud"][0]
     assert nova["region"] and nova["availability"]["in_stock"] is None and nova["availability"]["basis"] == "vendor_static_label"
 
