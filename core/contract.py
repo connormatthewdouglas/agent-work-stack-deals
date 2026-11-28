@@ -245,13 +245,22 @@ _LIVE_ITEM = {"type": "object", "properties": {
     "stock_level": _str, "last_known_in_stock": _bool, "last_known_at": _str, "source_url": _str, "tracked_url": _str, "rent_url": _str, "rent_here": _str,
     "reason": _str, "availability_stale": _bool, "availability_expires_at": _str, "max_age_hours": _num,
     "last_known_expires_at": _str, "last_known_max_age_hours": _num, "last_known_outside_window": _bool,
-     "availability_expires_claim": _str}}
+     "availability_expires_claim": _str,
+     "horizon_bucket": {"type": "string", "enum": ["valid_past_horizon", "expires_before_horizon", "no_expiry"]},
+     "valid_at_call": _bool, "valid_past_start": _bool, "valid_past_finish": _bool}}
 EXTRA_PROPS["find_available_gpus"] = {
     "available": {"type": "array", "items": _LIVE_ITEM},
     "sold_out": {"type": "array", "items": _LIVE_ITEM},
     "unknown": {"type": "array", "items": _LIVE_ITEM},
     "as_of": _str, "availability_collected_at": _str, "available_total": {"type": "integer"},
     "sold_out_total": {"type": "integer"}, "unknown_total": {"type": "integer"},
+    "needed_from": _str, "needed_until": _str,
+    "available_past_horizon": {"type": "array", "items": _LIVE_ITEM},
+    "available_expires_before_horizon": {"type": "array", "items": _LIVE_ITEM},
+    "available_no_expiry": {"type": "array", "items": _LIVE_ITEM},
+    "available_past_horizon_total": {"type": "integer"},
+    "available_expires_before_horizon_total": {"type": "integer"},
+    "available_no_expiry_total": {"type": "integer"},
 }
 
 EXTRA_PROPS["optimize_stack"] = {**_QUOTE, "lines": {**_LINES, "items": {**_LINES["items"], "required": ["status"]}}}
@@ -278,6 +287,21 @@ for _t in ("compare_gpu_prices", "estimate_job_cost"):  # P68/P76 (additive): cl
                                                     "last_known_outside_window", "availability_expires_claim"],)
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):  # P7: top-N Rent here line stays in brief
     SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + ["rent_url", "rent_here"],)
+# P69 (additive): job-window horizon buckets stay in brief when a horizon is given
+SPEC["find_available_gpus"] = (
+    SPEC["find_available_gpus"][0],
+    SPEC["find_available_gpus"][1],
+    SPEC["find_available_gpus"][2],
+    list(SPEC["find_available_gpus"][3]) + [
+        "needed_from", "needed_until",
+        "available_past_horizon", "available_expires_before_horizon", "available_no_expiry",
+        "available_past_horizon_total", "available_expires_before_horizon_total",
+        "available_no_expiry_total",
+    ],
+    list(SPEC["find_available_gpus"][4]) + [
+        "horizon_bucket", "valid_at_call", "valid_past_start", "valid_past_finish",
+    ],
+)
 REFERRAL_DISCLOSURE_SCHEMA = {"type": "string", "description": "One-line referral disclosure, present whenever the result names a "
                               "provider; each provider-naming item then has tracked_url (tagged /go/ redirect)."}
 BRIEF_CHOICE_KEYS = ("rate_id", "vendor", "plan", "monthly_cost_usd", "source_url", "verified_at", "checked_at", "tracked_url")

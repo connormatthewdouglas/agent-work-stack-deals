@@ -655,6 +655,8 @@ cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd
 
   <h3 id="availability-expiry">Stock claims expire</h3>
   <p>Every stock claim (<code>availability.in_stock</code> true or false) in <code>gpu-prices.json</code> and <code>gpu/&lt;family&gt;.json</code> carries <code>checked_at</code> and <code>availability_expires_at</code> (UTC): at most <code>checked_at</code> + 1 h for Lambda, Verda, region and region-derived claims, and + 1 h for Vast marketplace overall claims and + 8 h for Clore. A claim is still valid at the exact expiry instant (now equals <code>availability_expires_at</code>). After that instant &mdash; when now is later than <code>availability_expires_at</code> &mdash; treat the claim as unknown: not in stock, not sold out. The clock is UTC (the current UTC time on the server or worker that applies the rule). There is no grace period and no clock-skew tolerance on this boundary. Static feeds leave out claims within 25 minutes of expiry and are rebuilt on every availability snapshot; that 25-minute cutoff is only for static output, not a consumer-side grace. You must still enforce <code>availability_expires_at</code>; <code>compare_gpu_prices</code> and <code>find_available_gpus</code> apply it at request time and are the source of truth. The pages show the same limit as &ldquo;valid until YYYY-MM-DD HH:MM ET; after that treat as unknown&rdquo; and carry <code>data-av-checked</code> / <code>data-av-expires</code> attributes. Feeds are rebuilt hourly when a claim expires or a new availability snapshot arrives, and the MCP tools re-check expiry on every call (expired rows: <code>in_stock</code> null, <code>availability_stale</code> true).</p>
+  <h3 id="horizon">Job-window horizon on <code>find_available_gpus</code></h3>
+  <p>Optional <code>needed_until</code> (the job&rsquo;s expected finish) and <code>needed_from</code> (its start) are ISO-8601 datetimes on <code>find_available_gpus</code>. The call-time stale guard is unchanged: <code>available</code> is still only unexpired in-stock at the moment of the call. When either horizon is set, those call-time <code>available</code> rows are also classified against the window: <code>available_past_horizon</code> (the claim is still valid at the horizon), <code>available_expires_before_horizon</code> (valid at call time but shorter than the horizon), and <code>available_no_expiry</code> (no <code>availability_expires_at</code>; missing expiry is not invented and is not evidence past the horizon). Only <code>available_past_horizon</code> is evidence for a job through <code>needed_until</code> (or through <code>needed_from</code>, if no finish was given) without a mid-flight re-check. Invalid dates return <code>invalid_argument</code>. Ranking does not change. The same fields are described on the <a href="{BASE}/api/#horizon">public API page</a>.</p>
   <h2>Install the MCP server (local stdio)</h2>
   <p>Published on <a href="https://pypi.org/project/lantern-works-deals-mcp/">PyPI</a> as <code>lantern-works-deals-mcp</code> and in the MCP Registry as <code>io.github.connormatthewdouglas/lantern-works-deals</code>. With <a href="https://docs.astral.sh/uv/">uv</a> installed, run:</p>
   <pre>uvx lantern-works-deals-mcp</pre>
@@ -1577,6 +1579,7 @@ _SITEMAP_SOURCE_SCRIPTS: list[tuple[str, tuple[str, ...]]] = [
     ("gpu/index", ("scripts/gpu_index_page.py",)),
     ("gpu/free-credits", ("scripts/free_credits_page.py",)),
     ("gpu/changes", ("scripts/gpu_changes_feed.py", "scripts/gpu_pages.py")),
+    ("gpu/digest", ("scripts/gpu_digest_page.py", "scripts/gpu_digest_feed.py")),
     ("gpu/price-comparison", ("scripts/gpu_pages.py",)),
     ("docs/watch-gpu-prices", ("scripts/agent_growth_pages.py",)),
     ("api/v1/gpu-price-changes", ("scripts/gpu_changes_feed.py",)),
@@ -1896,7 +1899,7 @@ def sitemap_lastmod_for_loc(loc: str) -> str | None:
     # generator script or a CI merge commit does not move it.
     if stripped in {"gpu/changes.xml", "gpu/changes", "api/v1/gpu-price-changes.xml", "api/v1/gpu-price-changes.json"}:
         return _changes_content_day() or _gpu_feed_day()
-    if stripped in {"api/v1/gpu-price-digest.xml", "api/v1/gpu-price-digest.json"}:
+    if stripped in {"api/v1/gpu-price-digest.xml", "api/v1/gpu-price-digest.json", "gpu/digest"}:
         return _digest_content_day() or _gpu_feed_day()
 
     # Per-deal pages: the deal record is the content source of truth.

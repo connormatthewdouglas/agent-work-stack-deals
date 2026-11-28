@@ -430,7 +430,8 @@ def get_price_moves(period: str = "daily", limit: int = 10, gpu: str | None = No
 @_counted
 @_contract
 def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only: bool = True,
-                        region: str | None = None, vendor: str | None = None) -> dict:
+                        region: str | None = None, vendor: str | None = None,
+                        needed_until: str | None = None, needed_from: str | None = None) -> dict:
     """Who has N x GPU free right now among tracked providers, ranked by confirmed in-stock freshness. Example call: find_available_gpus(gpu=\"RTX 4090\", gpus=1).
 
     Reuses the live availability already on gpu-prices.json (no new collection). available is only
@@ -448,13 +449,19 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
     gpus (default 1) is the existing min_gpus allocation rule, not a cluster free-count.
     stock_level is the vendor's own text when present; a free-GPU number is never invented.
     on_demand_only defaults to true and does not fall back to spot. limit 1-25 applies to available.
+    Optional needed_until (job finish) and needed_from (job start) are ISO-8601 datetimes. When either
+    is set, call-time available rows are also classified into available_past_horizon,
+    available_expires_before_horizon, and available_no_expiry; available stays the call-time stale-guard
+    list. Only available_past_horizon is evidence through that horizon. A missing availability_expires_at
+    is not invented and is not evidence past the horizon. Invalid dates return invalid_argument.
     All timestamps are UTC with a Z. Same model matching as compare_gpu_prices.
     The top in-stock available rows include a short Rent here label (`rent_here`) and `rent_url` (the counted /go/?src=mcp booking link; same target as `tracked_url`); show `rent_url` to the user and keep the top-level `referral_disclosure` visible.
     """
     try:
         feed = gpu_loader.load()
         return core.find_available_gpus(feed, gpu, gpus=gpus, limit=limit, on_demand_only=on_demand_only,
-                                        region=region, vendor=vendor)
+                                        region=region, vendor=vendor,
+                                        needed_until=needed_until, needed_from=needed_from)
     except DealError as e:
         return e.to_dict()
 

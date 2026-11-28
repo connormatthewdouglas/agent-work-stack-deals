@@ -1337,7 +1337,7 @@ def write_hub(gen, rates: list[dict]) -> str:
   <h2>Comparisons</h2>
   <ul>{li(cmps + [(x, x.split("/")[1].replace("-gpu-prices", "").replace("-", " ").title()) for x in __import__("spec_pages").SPEC_PATHS if x.startswith("compare/")])}</ul>
   <h2>Watch prices</h2>
-  <ul><li><a href="{gen.BASE}/gpu/changes/">GPU price changes</a> (<a href="{gen.BASE}/gpu/changes.xml">RSS</a>)</li><li><a href="{gen.BASE}/docs/watch-gpu-prices/">Watch GPU prices (docs)</a></li></ul>
+  <ul><li><a href="{gen.BASE}/gpu/changes/">GPU price changes</a> (<a href="{gen.BASE}/gpu/changes.xml">RSS</a>)</li><li><a href="{gen.BASE}/gpu/digest/">GPU price moves digest</a> (weekly and daily biggest moves; <a href="{gen.BASE}/api/v1/gpu-price-digest.xml">RSS</a>)</li><li><a href="{gen.BASE}/docs/watch-gpu-prices/">Watch GPU prices (docs)</a></li></ul>
   <h2>Deals and data</h2>
   <ul><li><a href="{gen.BASE}/categories/gpu-compute/">GPU &amp; compute deals</a></li><li><a href="{gen.BASE}/api/v1/gpu-prices.json">GPU pricing API (JSON)</a></li><li><a href="{gen.BASE}/api/v1/gpu-prices/history.json">GPU price history (JSON)</a></li><li><a href="{gen.BASE}/api/v1/stack-pricing.json">Stack pricing API (JSON)</a></li></ul>
 """
