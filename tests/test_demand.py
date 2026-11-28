@@ -78,8 +78,15 @@ def test_record_stores_only_bucketed_aggregates():
     run(D.record(db, "compare_gpu_prices", {"gpu": "A100"}, out, "house-t139", "other", "other", day="2026-11-10"))
     run(D.record(db, "compare_gpu_prices", {"gpu": "A100"}, out, "t41", "other", "other", day="2026-11-10"))
     run(D.record(db, "compare_gpu_prices", {"gpu": "A100"}, out, "none", "known-bot", "other", day="2026-11-10"))
+    # new headline exclusions: registry health checks and readonly-* (frozen day)
+    run(D.record(db, "compare_gpu_prices", {"gpu": "A100"}, out, "mcp-registry", "mcp:python-sdk", "other", day="2026-11-10"))
+    run(D.record(db, "compare_gpu_prices", {"gpu": "A100"}, out, "readonly-murmur", "other", "other", day="2026-11-10"))
+    run(D.record(db, "compare_gpu_prices", {"gpu": "A100"}, out, "qa", "other", "other", day="2026-11-10"))
+    run(D.record(db, "compare_gpu_prices", {"gpu": "A100"}, out, "smoke", "other", "other", day="2026-11-10"))
     run(D.record(db, "search_deals", {"query": secret}, {"ok": True}, "none", "other", "other", day="2026-11-10"))
-    rows = run(D.stats(db, day="2026-11-10"))["demand_daily"]
+    st = run(D.stats(db, day="2026-11-10"))
+    assert st["demand_headline_excludes"] == sorted(D.HEADLINE_EXCLUDED)
+    rows = st["demand_daily"]
     assert sorted((r["gpu_family"], r["region_group"], r["price_tier"], r["cheapest_provider"], r["n"]) for r in rows) == [
         ("H100", "north-america", "on-demand", "Hyperstack", 3), ("other", "other", "none", "none", 1)]
     dump = json.dumps(rows) + json.dumps([list(r) for r in db.c.execute("SELECT * FROM demand").fetchall()])
@@ -99,7 +106,7 @@ def test_estimate_and_agent_stack_dims():
 def test_never_raises_before_migration_and_stats_empty():
     db = FakeD1(migrate=False)
     run(D.record(db, "compare_gpu_prices", {"gpu": "H100"}, {"ok": True}, "none", "other", "other"))
-    assert run(D.stats(db)) == {"demand_daily": []}
+    assert run(D.stats(db)) == {"demand_daily": [], "demand_headline_excludes": sorted(D.HEADLINE_EXCLUDED)}
 
 
 def test_retention_drops_old_days():
@@ -118,3 +125,47 @@ def test_entry_wires_demand_after_counting():
     src = (ROOT / "hosted" / "src" / "entry.py").read_text()
     assert "import demand" in src and "await demand.record(env.DB, name, args, out, ref, *cls)" in src
     assert "**await demand.stats(self.env.DB)" in src
+
+
+@pytest.mark.parametrize("ref,ua,src,cls", [
+    ("none", "mcp:python-sdk", "other", "external"),
+    ("lobehub", "mcp:claude", "other", "external"),
+    ("job-cost-docs", "other", "other", "external"),  # not in the written rule
+    ("mcp-registry", "mcp:python-sdk", "other", "mcp-registry"),
+    ("mcp-registry", "other", "other", "mcp-registry"),
+    ("readonly-murmur", "other", "other", "readonly"),
+    ("readonly-p38", "browser", "other", "readonly"),
+    ("house-gauge", "other", "other", "house"),
+    ("none", "house", "house", "house"),
+    ("none", "house", "other", "house"),
+    ("ci", "ci", "house", "house"),  # src/ua house wins over ci ref
+    ("ci", "ci", "other", "ci"),
+    ("qa", "other", "other", "ci"),
+    ("test", "other", "other", "ci"),
+    ("smoke", "other", "other", "ci"),
+    ("t118-verify", "other", "other", "ci"),
+    ("none", "ci", "other", "ci"),
+    ("none", "known-bot", "other", "known-bot"),
+    ("mcp-registry", "known-bot", "other", "known-bot"),  # bot wins over registry
+])
+def test_traffic_class_and_headline_exclusion(ref, ua, src, cls):
+    assert D.traffic_class(ref, ua, src) == cls
+    assert D.excluded(ref, ua, src) is (cls != "external")
+    assert cls in D.TRAFFIC_CLASSES
+
+
+def test_registry_and_readonly_are_not_written_to_demand_but_external_is():
+    """Frozen clock: day is passed in, never wall clock. Registry/readonly/CI stay out of demand;
+    they remain countable only on hits (no demand-table tag column until a migration)."""
+    db = FakeD1()
+    out = {"ok": True, "results": [{"advertiser": "Hyperstack", "tier_class": "on-demand"}]}
+    day = "2026-11-28"
+    run(D.record(db, "compare_gpu_prices", {"gpu": "H100"}, out, "mcp-registry", "mcp:python-sdk", "other", day=day))
+    run(D.record(db, "compare_gpu_prices", {"gpu": "H100"}, out, "readonly-murmur", "other", "other", day=day))
+    run(D.record(db, "compare_gpu_prices", {"gpu": "H100"}, out, "ci", "ci", "other", day=day))
+    run(D.record(db, "compare_gpu_prices", {"gpu": "H100"}, out, "none", "mcp:python-sdk", "other", day=day))
+    rows = run(D.stats(db, day=day))["demand_daily"]
+    assert len(rows) == 1 and rows[0]["n"] == 1 and rows[0]["cheapest_provider"] == "Hyperstack"
+    assert rows[0]["day"] == day
+    raw = [tuple(r) for r in db.c.execute("SELECT * FROM demand").fetchall()]
+    assert len(raw) == 1

@@ -5,7 +5,11 @@ fixed vocabulary or comes from our own published feed, never from the caller:
   - gpu_family: the requested GPU bucketed to GPU_FAMILIES, anything else 'other' (none given: 'any')
   - region_group: the requested region bucketed to REGION_GROUPS, anything else 'other' (none given: 'any')
   - price_tier / cheapest_provider: tier_class and provider of the first-ranked result in OUR answer ('none' if no result)
-House traffic (src_class house or a house ref, same rule as callers.py) and known bots are not counted. Never raises.
+House traffic (src_class house or a house ref, same rule as callers.py), known bots, MCP Registry
+health checks (ref=mcp-registry), and readonly-* refs are not written to demand (they remain
+countable on the hits table, which already stores ref, ua_class and src_class). Never raises.
+Headline counts use traffic_class(...) != "external". Tagging inside the demand table would need
+a new traffic_class column (see hosted/demand-storage-design.md); that migration is not applied.
 """
 import re
 from datetime import datetime, timedelta, timezone
@@ -43,12 +47,42 @@ _REGION_CODE_RE = re.compile(r"^[A-Z]{2,12}([-_][A-Z0-9]{1,12}){0,3}$")
 _PROVIDER_RE = re.compile(r"^[^\x00-\x1f]{1,60}$")
 
 
+# Closed vocabulary stored nowhere today (demand has no traffic_class column). Used to decide
+# whether a call is written to demand and to name the exclusion in tests and stats notes.
+# Never the raw User-Agent or a free-text ref: only ua_class, src_class, and a ref pattern.
+TRAFFIC_CLASSES = ("external", "mcp-registry", "readonly", "house", "ci", "known-bot")
+HEADLINE_EXCLUDED = frozenset(c for c in TRAFFIC_CLASSES if c != "external")
+
+
 def today():
     return datetime.now(timezone.utc).date().isoformat()
 
 
+def traffic_class(ref, ua_class, src_class) -> str:
+    """Classify a call from the identifying fields already on hits: ref, ua_class, src_class.
+
+    Priority: known-bot, house (src/ua or house-* ref), ci (ref ci/qa/test/smoke/t<N>, or
+    ua_class ci), mcp-registry (exact ref), readonly (ref prefix readonly-), else external.
+    """
+    ref = "" if ref is None else str(ref)
+    ua = "" if ua_class is None else str(ua_class)
+    src = "" if src_class is None else str(src_class)
+    if ua == "known-bot":
+        return "known-bot"
+    if src == "house" or ua == "house" or (ref.startswith("house-") and bool(HOUSE_REF_RE.match(ref))):
+        return "house"
+    if ua == "ci" or bool(HOUSE_REF_RE.match(ref)):
+        return "ci"
+    if ref == "mcp-registry":
+        return "mcp-registry"
+    if ref.startswith("readonly-"):
+        return "readonly"
+    return "external"
+
+
 def excluded(ref, ua_class, src_class):
-    return src_class == "house" or ua_class in ("house", "ci", "known-bot") or bool(HOUSE_REF_RE.match(ref or ""))
+    """True when the call must not enter demand (and must not enter headline counts)."""
+    return traffic_class(ref, ua_class, src_class) != "external"
 
 
 def gpu_family(raw):
@@ -138,7 +172,8 @@ def _get(r, k):
 
 async def stats(db, day=None):
     """Daily aggregate rows; empty before the migration is applied."""
-    out = {"demand_daily": []}
+    out = {"demand_daily": [],
+           "demand_headline_excludes": sorted(HEADLINE_EXCLUDED)}
     try:
         cut = (datetime.fromisoformat(day or today()).date() - timedelta(days=RETENTION_DAYS)).isoformat()
         await db.prepare("DELETE FROM demand WHERE day < ?").bind(cut).run()
