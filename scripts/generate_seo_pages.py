@@ -572,8 +572,14 @@ def write_for_agents(deals: list[dict], feed: dict) -> Path:
   </ul>
 
   <h2 id="first-call">Make your first useful call</h2>
-  <p><a href="{BASE}/quickstart/">Get a cited GPU comparison and job estimate with Python's standard library</a>: no package installation, account or API key. Already have a client? Use the <a href="{BASE}/install/">hosted MCP setup</a>.</p>
-  <p>Machine discovery: <a href="{BASE}/agent.json">agent.json</a> · smaller payloads: <a href="{BASE}/api/v1/gpu/index.json">per-model feed index</a> · maintain a tool or dataset? <a href="{BASE}/integrate/">Copy an integration snippet</a>.</p>
+  <p>One-line install, then one tool call. Free, read-only, no API key.</p>
+  <p>Hosted, nothing to install:</p>
+  <pre style="overflow-x:auto"><code>claude mcp add --transport http lantern-works-gpu-prices "https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=for-agents"</code></pre>
+  <p>Local: <code>uvx lantern-works-deals-mcp</code> (or <code>pip install lantern-works-deals-mcp</code>, then <code>lantern-works-deals-mcp</code>).</p>
+  <p>Then copy and paste this first call:</p>
+  <pre style="overflow-x:auto"><code>find_available_gpus(gpu="H100")</code></pre>
+  <p>It returns H100 rates with a current in-stock check among tracked providers, with the hourly price, the vendor source page, and when stock was checked. Prices and stock change; the call always uses the current feed. Confirmed in-stock rows are ranked by stock freshness, then price.</p>
+  <p>No MCP client? <a href="{BASE}/quickstart/">Get a cited GPU comparison with Python's standard library</a>. Client-specific setup: <a href="{BASE}/install/">/install/</a>. Machine discovery: <a href="{BASE}/agent.json">agent.json</a> · smaller payloads: <a href="{BASE}/api/v1/gpu/index.json">per-model feed index</a> · maintain a tool or dataset? <a href="{BASE}/integrate/">Copy an integration snippet</a>.</p>
 
   <h2 id="receipts">Receipts and methodology</h2>
   <ul>
@@ -589,6 +595,9 @@ def write_for_agents(deals: list[dict], feed: dict) -> Path:
 {mcp_tools}
   </ul>
   <p>The hosted endpoint <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp</code> also offers opt-in <a href="#price-watch">price-watch</a> and poll-only price-alert tools ({watch_tools}). <code>get_price_trend(rate_id)</code> is a package tool (stdio and hosted) that returns a 7-day/30-day price trend from existing snapshots. <code>get_price_moves(period="weekly")</code> returns the biggest daily or 7-day tracked price moves (also at <a href="{BASE}/api/v1/gpu-price-digest.json">gpu-price-digest.json</a>). <code>find_available_gpus(gpu, gpus=1)</code> lists who has N × GPU confirmed in stock right now from existing availability (never from a stale or static-label reading). Setup for each client: <a href="{BASE}/install/">/install/</a>.</p>
+
+  <h3 id="rent-here">Rent here links on top price rows</h3>
+  <p>The top 3 in-stock rows of <code>compare_gpu_prices</code> (<code>results[]</code>), <code>find_available_gpus</code> (<code>available[]</code>) and <code>estimate_job_cost</code> (<code>results[]</code>) carry a short <code>rent_here</code> label (the text &quot;Rent here&quot;) and a <code>rent_url</code> field (the counted <code>/go/?src=mcp</code> booking link; same target as <code>tracked_url</code>), in brief and full mode. Sold-out and out-of-stock rows are skipped. Show <code>rent_url</code> to the user. The top-level <code>referral_disclosure</code> is unchanged. Ranking never reads these fields, and quote <code>receipt</code> lines do not include them. These links are for a human to open; agents must not follow them automatically. The same facts are on the <a href="{BASE}/api/#rent-here">public API page</a>.</p>
 
   <h3 id="estimate-job-cost"><code>estimate_job_cost</code>: <code>job_days</code> and <code>tracked_url</code></h3>
   <p><code>job_days</code> is an optional input (number greater than 0; omit it if you pass <code>job_hours</code> or work units). It means wall-clock days: <code>job_hours = job_days &times; 24</code>. Do not pass <code>job_days</code> together with <code>job_hours</code>, or together with <code>work_units</code> / throughput; that is <code>invalid_argument</code>. The resulting hours must be &le; 20,000 (hours, not GPU-hours), so 834 days is rejected. The tool always returns <code>job_days</code> and <code>job_hours</code> at the top level and on each result row (hours &divide; 24, four decimal places) even if you supplied hours. A multi-day total is a compute subtotal at current rates, not a reservation.</p>

@@ -7,7 +7,9 @@ from ERROR_CODES. Shared by the stdio server and the hosted worker (both import 
 from __future__ import annotations
 
 import copy
+import json
 
+from . import arg_hints
 from . import golinks
 
 ERROR_CODES = ("invalid_argument", "invalid_cursor", "cursor_expired", "not_found", "feed_unavailable", "feed_invalid",
@@ -211,6 +213,8 @@ _TREND = {"type": ["object", "null"],
                          "first_snapshot": _str, "last_snapshot": _str}}
 EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"]["trend"] = _TREND
 EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"]["trend_reason"] = _str
+EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"]["rent_url"] = _str
+EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"]["rent_here"] = _str
 EXTRA_PROPS["get_price_moves"] = {
     "period": {"type": "string", "enum": ["daily", "weekly"]},
     "as_of": _str, "window_start": _str, "window_end": _str, "label": _str,
@@ -238,7 +242,7 @@ EXTRA_PROPS["get_price_trend"] = {"windows": {"type": "array", "items": _TREND_W
 _LIVE_ITEM = {"type": "object", "properties": {
     "advertiser": _str, "vendor": _str, "gpu": _str, "tier": _str, "tier_class": _str, "rate_id": _str,
     "hourly_usd": _num, "min_gpus": {"type": ["integer", "null"]}, "in_stock": _bool, "checked_at": _str,
-    "stock_level": _str, "last_known_in_stock": _bool, "last_known_at": _str, "source_url": _str,
+    "stock_level": _str, "last_known_in_stock": _bool, "last_known_at": _str, "source_url": _str, "tracked_url": _str, "rent_url": _str, "rent_here": _str,
     "reason": _str, "availability_stale": _bool, "availability_expires_at": _str, "max_age_hours": _num,
     "last_known_expires_at": _str, "last_known_max_age_hours": _num, "last_known_outside_window": _bool,
      "availability_expires_claim": _str}}
@@ -254,7 +258,7 @@ EXTRA_PROPS["optimize_stack"] = {**_QUOTE, "lines": {**_LINES, "items": {**_LINE
 EXTRA_PROPS["optimize_agent_stack"] = {**_QUOTE, "lines": {**_LINES, "items": {**_LINES["items"], "required": ["component", "status"]}}}
 EXTRA_PROPS["estimate_job_cost"] = {**_QUOTE, "job_days": _num, "results": {"type": "array", "items": {
     "type": "object", "required": SPEC["estimate_job_cost"][2],
-    "properties": {"rate_id": _RATE_ID, "job_hours": _num, "job_days": _num, "tracked_url": _str,
+    "properties": {"rate_id": _RATE_ID, "job_hours": _num, "job_days": _num, "tracked_url": _str, "rent_url": _str, "rent_here": _str,
                    "data_age_hours": _num, "degraded": _bool, "stale": _bool, **_AVAIL_PROPS}}},
     "budget_verdict": {"type": "string", "enum": ["unresolved", "within", "over"]}}
 # T48 (0.4.0, additive): reopenable receipt on the three quoting tools.
@@ -272,6 +276,8 @@ for _t in ("compare_gpu_prices", "estimate_job_cost"):  # P68/P76 (additive): cl
     SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + ["max_age_hours", "availability_expires_at",
                                                     "last_known_expires_at", "last_known_max_age_hours",
                                                     "last_known_outside_window", "availability_expires_claim"],)
+for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):  # P7: top-N Rent here line stays in brief
+    SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + ["rent_url", "rent_here"],)
 REFERRAL_DISCLOSURE_SCHEMA = {"type": "string", "description": "One-line referral disclosure, present whenever the result names a "
                               "provider; each provider-naming item then has tracked_url (tagged /go/ redirect)."}
 BRIEF_CHOICE_KEYS = ("rate_id", "vendor", "plan", "monthly_cost_usd", "source_url", "verified_at", "checked_at", "tracked_url")
@@ -304,6 +310,26 @@ def is_error(out) -> bool:
     return isinstance(out, dict) and out.get("ok") is False
 
 
+
+def coerce_object_arg(name: str, value):
+    """Accept a JSON object, or a JSON string that parses to an object.
+
+    Returns (object, None) on success, or (None, error_envelope) when the value is
+    not valid JSON, or is not an object. Used so rebuild_quote can take either form.
+    """
+    if isinstance(value, dict):
+        return value, None
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError:
+            return None, error("invalid_argument", f"{name} is not valid JSON")
+        if isinstance(parsed, dict):
+            return parsed, None
+        return None, error("invalid_argument", f"{name} must be an object")
+    return None, error("invalid_argument", f"{name} must be an object")
+
+
 def check_args(fn, args) -> dict | None:
     """T44/re26: one argument check for stdio and hosted, run before the tool. Returns the invalid_argument
     envelope for a non-object, a missing required argument, an unknown (extra) argument, or a wrong JSON type;
@@ -317,10 +343,16 @@ def check_args(fn, args) -> dict | None:
     params = inspect.signature(fn).parameters
     extra = sorted(k for k in args if k not in params)
     if extra:
-        return error("invalid_argument", f"unknown argument(s): {', '.join(extra)}; valid: {', '.join(params)}")
+        return error("invalid_argument", arg_hints.format_hint(
+            f"unknown argument(s): {', '.join(extra)}; valid: {', '.join(params)}",
+            example=arg_hints.FIRST_CALL_EXAMPLES.get(getattr(fn, "__name__", "")),
+        ))
     missing = [n for n, p in params.items() if p.default is inspect.Parameter.empty and n not in args]
     if missing:
-        return error("invalid_argument", f"missing required argument(s): {', '.join(missing)}")
+        return error("invalid_argument", arg_hints.format_hint(
+            f"missing required argument(s): {', '.join(missing)}",
+            example=arg_hints.FIRST_CALL_EXAMPLES.get(getattr(fn, "__name__", "")),
+        ))
     try:
         hints = typing.get_type_hints(fn)
     except Exception:  # noqa: BLE001
@@ -332,10 +364,21 @@ def check_args(fn, args) -> dict | None:
         opts = typing.get_args(t) if typing.get_origin(t) in (typing.Union, getattr(__import__("types"), "UnionType", None)) else (t,)
         if v is None and type(None) in opts:
             continue
+        if any(_is_dict_type(o) for o in opts) and isinstance(v, str):
+            obj, err = coerce_object_arg(k, v)
+            if err is not None:
+                return err
+            args[k] = obj
+            continue
         if not any(_type_ok(v, o) for o in opts if o is not type(None)):
             want = " or ".join(_type_name(o) for o in opts)
             return error("invalid_argument", f"{k} must be {want}")
     return None
+
+
+def _is_dict_type(t) -> bool:
+    import typing
+    return t is dict or typing.get_origin(t) is dict
 
 
 def _type_ok(v, t) -> bool:
@@ -518,6 +561,7 @@ def finalize(tool: str, out, mode: str = "full") -> dict:
     _, list_key, _, brief_keys, brief_row = SPEC[tool]
     out = golinks.annotate(copy.deepcopy(out))
     # T136: tagged /go/ link per provider + one referral line (additive, both modes)
+    out = golinks.add_rent_here(out, tool)  # P7: Rent here / rent_url on top N booking rows
     _fill_last_known(out)  # P36: every availability in a result says its last firm stock answer (null when never firm)
     _fill_failure_reason(out)  # P41: keep a failed/no probe's fixed reason (null when the source does not say)
     if mode == "full":
