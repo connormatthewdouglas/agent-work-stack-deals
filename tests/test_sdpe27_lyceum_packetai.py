@@ -47,12 +47,15 @@ def test_every_quote_is_verbatim_and_recites_the_same_price(slug):
 
 def test_lyceum_rows_are_per_gpu_hour_usd_on_demand_and_spot():
     recs = _doc("lyceum")["records"]
-    assert len(recs) == 10
-    assert {(r["gpu"], r["interruptible"]) for r in recs} == {(g, i) for g in ("B300", "H200", "H100", "A100", "L40S") for i in (False, True)}
+    assert len(recs) == 12  # 10 from SDPE-27 + B200 on-demand/spot (SDPE-27b)
+    assert {(r["gpu"], r["interruptible"]) for r in recs} == {(g, i) for g in ("B300", "B200", "H200", "H100", "A100", "L40S") for i in (False, True)}
     assert all(r["billing_unit"] == "hourly" and r["hourly_usd"] == r["price_usd"] for r in recs)
     assert not any("region" in r for r in recs)  # the page shows no region per price: unknown stays unknown
-    # B200 skipped: the page says 192 GB, the feed rule is 180 GB plus a model-level vram_note that per-model JSON rows do not carry
-    assert not any(r["gpu"] == "B200" for r in recs)
+    b200 = {r["tier"]: r for r in recs if r["gpu"] == "B200"}
+    assert {t: r["price_usd"] for t, r in b200.items()} == {"On-demand GPU (per GPU hour)": 10.89, "Spot GPU (per GPU hour)": 5.49}
+    std = "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB"
+    for r in b200.values():  # the page states 192 GB (verbatim in the quote); the feed lists B200 at 180 with the standard model-level note
+        assert r["vram_gb"] == 180 and r["vram_note"] == std and r["quote"] == "NVIDIA B200 192 GB $10.89 $5.49"
 
 
 def test_packet_lists_only_dedicated_whole_card_rows():
@@ -69,7 +72,7 @@ def test_no_gpuhub_file_js_only_page_could_not_be_read():
 def test_feed_rows_make_no_availability_claim():
     feed = json.loads((ROOT / "api/v1/gpu-prices.json").read_text())
     rows = [r for r in _walk(feed) if r.get("advertiser") in ("Lyceum", "Packet.ai")]
-    assert len(rows) == 13  # 10 Lyceum + 3 Packet.ai
+    assert len(rows) == 15  # 12 Lyceum + 3 Packet.ai
     for r in rows:
         a = r.get("availability") or {}
         assert a.get("in_stock") is None and a.get("status") == "unknown", r["gpu"]
