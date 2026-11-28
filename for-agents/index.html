@@ -237,19 +237,6 @@ cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd
   }
 }</pre>
   <p>Without uv: <code>pip install lantern-works-deals-mcp</code>, then use <code>"command": "lantern-works-deals-mcp"</code>.</p>
-  <p>Fallback, from git:</p>
-  <pre>git clone https://github.com/connormatthewdouglas/agent-work-stack-deals.git
-cd agent-work-stack-deals
-python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r mcp_server/requirements.txt</pre>
-  <p>Then point your client at it, using absolute paths:</p>
-  <pre>{
-  "mcpServers": {
-    "lantern-works-deals": {
-      "command": "/ABS/PATH/agent-work-stack-deals/.venv/bin/python",
-      "args": ["/ABS/PATH/agent-work-stack-deals/mcp_server/server.py"]
-    }
-  }
-}</pre>
   <p>The server fetches <code>https://thelanternworks.com/api/v1/deals.json</code> and caches it for 5 minutes. Set <code>LANTERN_DEALS_FILE</code> to a local JSON path to work offline. Errors come back as <code>{"error": {"code", "message"}}</code>; page with <code>next_cursor</code>.</p>
 
   <h2 id="price-watch">GPU price watch (hosted, free, opt-in)</h2>
