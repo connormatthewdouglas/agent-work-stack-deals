@@ -3,10 +3,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from core import repo_links as rl  # noqa: E402
 
 BASE = "https://thelanternworks.com"
 MCP = "https://lantern-works-mcp.lantern-works.workers.dev/mcp"
-REPO = "https://github.com/connormatthewdouglas/agent-work-stack-deals"
 LEGACY_MIRROR = "https://gist.githubusercontent.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e/raw/deals.json"
 
 
@@ -24,7 +27,7 @@ def build() -> dict:
         "documentation": BASE + "/for-agents/",
         "quickstart": BASE + "/quickstart/",
         "integration_guide": BASE + "/integrate/",
-        "repository": REPO,
+        **({"repository": rl.root_url()} if rl.root_url() else {}),
         "package": {"name": "lantern-works-deals-mcp", "version": install_page.TESTED_VERSION,
                     "transport": "stdio", "command": "uvx lantern-works-deals-mcp"},
         "mcp": {"url": MCP + "?ref=agent-manifest", "transport": "streamable-http",

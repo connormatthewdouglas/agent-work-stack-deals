@@ -9,8 +9,7 @@
   },
   "report_issue": {
     "url": "https://thelanternworks.com/report-price/",
-    "issue_form": "https://github.com/connormatthewdouglas/agent-work-stack-deals/issues/new?template=wrong-price.yml",
-    "docs": "https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/docs/REPORT-WRONG-PRICE.md"
+    "docs": "https://thelanternworks.com/legal/REPORT-WRONG-PRICE.txt"
   },
   "source_feed": "https://thelanternworks.com/api/v1/deals.json",
   "feed_updated_at": "2026-11-28T20:40:25Z",
@@ -32,7 +31,7 @@
     "effective_at (additive) is when the vendor started charging the current price, separate from last_verified: effective_at_basis 'vendor_stated' = the vendor's own date (price_effective_at); 'first_observed' = verified_at of the first daily snapshot showing the current price after a different one (an upper bound); null when real data cannot date it. min_bill_usd_per_hour = min_gpus x hourly_equiv_usd (min_bill_basis hourly_rate, per_second_rate, or monthly_equivalent for flat monthly servers); null when an input is missing. Neither affects ranking.",
     "All prices are per GPU. Multi-GPU servers (gpu_count > 1) are divided by gpu_count; server_price_usd / server_hourly_usd give the whole-server price. Each rate's evidence {source_url, quote, checked_at} is the last live check of the vendor page.",
     "Totals exclude storage, egress, extra vCPU and taxes; each vendor's published egress/storage/interruption terms (or \"not published\") are in vendors[].extras with source_url. Confirm on the vendor page before spending.",
-    "Report a wrong price: https://thelanternworks.com/report-price/ (or the GitHub issue form in report_issue.issue_form; agents see report_issue.docs). MCP results carry a prefilled report_issue_url per row."
+    "Report a wrong price: https://thelanternworks.com/report-price/ (agents see report_issue.docs). MCP results carry a prefilled report_issue_url per row."
   ],
   "rates": [
     {
