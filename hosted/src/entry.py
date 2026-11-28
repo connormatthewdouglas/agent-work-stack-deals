@@ -342,7 +342,7 @@ class Default(WorkerEntrypoint):
                                         "rows": await _stats(self.env), "watches": await watch_store.stats(self.env),
                                         "hits_note": "T51: per UTC day x kind (feed/tool/initialize) x path or tool x ref x ua_class x src_class; kept >= 90 days; no IP or user agent stored",
                                         "hits": await _hits(self.env),
-                                        "callers_note": "distinct callers per UTC day (kind feed/mcp x ref x ua_class x src_class); only a daily-salted SHA-256 of IP+user agent is kept, the salt is deleted after its day, never raw IP or user agent; house traffic is not counted",
+                                        "callers_note": "distinct callers per UTC day (kind feed/mcp x ref x ua_class x src_class); only a daily-salted SHA-256 of IP+user agent is kept, the salt is deleted after its day, never raw IP or user agent; house traffic is not counted (src_class=house, or a house ref: ci, qa*, test, smoke, house-*, readonly-*, t<N>/t<N>-*, pulse-check, job-cost-docs). Rows recorded before this change may still include readonly-* or qa* test traffic",
                                         **await callers.stats(self.env.DB),
                                         "demand_note": "P8: daily aggregate demand per UTC day x tool x GPU family (fixed list, else other) x region group x price tier x cheapest provider in our answer; no caller IDs, raw arguments or free text; house traffic, known bots, MCP Registry health checks (ref=mcp-registry) and readonly-* refs not counted in demand_daily",
                                         **await demand.stats(self.env.DB),

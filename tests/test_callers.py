@@ -112,6 +112,34 @@ def test_house_traffic_excluded():
     assert not C.is_house("install-test", "other") and not C.is_house("mcp-registry", "other")
 
 
+NEW_HOUSE_REFS = ("readonly-murmur", "readonly-", "qa-gauge", "qa", "pulse-check", "job-cost-docs")
+
+
+def test_new_house_prefixes_excluded_from_daily_callers():
+    """readonly-*, qa*, pulse-check and job-cost-docs are house on the callers.record path."""
+    db = FakeD1()
+    for ref in NEW_HOUSE_REFS:
+        assert C.is_house(ref, "other"), ref
+        rec(db, "2026-11-10", ref=ref, ip=f"198.51.100.{NEW_HOUSE_REFS.index(ref)+1}")
+    assert db.c.execute("SELECT COUNT(*) FROM callers").fetchone()[0] == 0
+    assert db.c.execute("SELECT COUNT(*) FROM caller_salts").fetchone()[0] == 0
+
+
+def test_outside_ref_still_counted_daily():
+    """A normal outside ref is still recorded; qa* is prefix-only (readme-t124-qa stays outside)."""
+    db = FakeD1()
+    rec(db, "2026-11-10", ref="install")
+    rec(db, "2026-11-10", ref="install-test", ip="198.51.100.2")
+    rec(db, "2026-11-10", ref="readme-t124-qa", ip="198.51.100.3")
+    rec(db, "2026-11-10", ref="readonly", ip="198.51.100.4")  # no hyphen: not readonly-*
+    assert not C.is_house("install", "other")
+    assert not C.is_house("install-test", "other")
+    assert not C.is_house("readme-t124-qa", "other")
+    assert not C.is_house("readonly", "other")
+    refs = {r[0] for r in db.c.execute("SELECT ref FROM callers")}
+    assert refs == {"install", "install-test", "readme-t124-qa", "readonly"}
+
+
 def test_noop_without_migration():
     db = FakeD1(migrate=False)
     db.c.execute("DROP TABLE callers")
@@ -126,3 +154,7 @@ def test_stats_json_keeps_existing_fields_and_adds_callers():
     for k in ('"schema"', '"note"', '"rows"', '"watches"', '"hits_note"', '"hits"', '"callers_note"', "callers.stats("):
         assert k in blk
     assert src.count("await callers.record(") == 2
+    note = src[src.index('"callers_note":'):src.index('"demand_note":')]
+    assert "src_class=house" in note and "readonly-*" in note and "qa*" in note
+    assert "pulse-check" in note and "job-cost-docs" in note
+    assert "Rows recorded before this change may still include readonly-* or qa* test traffic" in note
