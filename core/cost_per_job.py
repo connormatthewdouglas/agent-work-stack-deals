@@ -63,7 +63,10 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
                       workload: str | None = None, allow_interruptible: bool = False, min_vram_gb: int | None = None,
                       runs_per_month: float | None = None, top_n: int = 5, max_data_age_hours: float | None = None,
                       now=None, region: str | None = None, gpu: str | None = None,
-                      job_days: float | None = None) -> dict:
+                      job_days: float | None = None,
+                      checkpoint_interval_hours: float | None = None,
+                      acceptable_restarts: int | None = None,
+                      cost_cap_usd: float | None = None) -> dict:
     # `gpu` is an alias for gpu_family (same name compare_gpu_prices uses); both given must name the same GPU
     if gpu is not None and gpu_family is not None and " ".join(str(gpu).split()).lower() != " ".join(str(gpu_family).split()).lower():
         raise JobCostError("invalid_argument", f"gpu ('{gpu}') and gpu_family ('{gpu_family}') conflict; gpu is an alias "
@@ -94,6 +97,10 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
         max_h = data_age.validate_max_age(max_data_age_hours)
     except ValueError as e:
         raise JobCostError("invalid_argument", str(e))
+    from .job_interruption import annotate_rows, comparable_fields, validate as validate_interruption
+    interval, restarts, cap = validate_interruption(
+        checkpoint_interval_hours, acceptable_restarts, cost_cap_usd,
+    )
     gpu_l = gpu_family.strip()
     assumptions = []
     if job_hours is not None and (work_units is not None or tput is not None):
@@ -197,8 +204,8 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
                             "max_data_age_hours to rank them anyway.") + held_note,
                 "assumptions": assumptions, "citations": [source["url"]] if source else [],
                 "throughput_basis": basis, "throughput_source": source,
-                "missing_costs": ["storage", "egress", "vCPU/RAM add-ons", "tax", "billing minimums/commitments not in feed"],
-                "budget_verdict": "unresolved", "excluded_too_old": too_old, **stale_extra, **held_extra}
+                "budget_verdict": "unresolved", "excluded_too_old": too_old, **stale_extra, **held_extra,
+                **comparable_fields()}
     if not rows:
         from .deals import gpu_models
         _msg = f"No rankable hourly rate tracked for '{gpu_l}'" + (f" ({too_old} older rates excluded by max_data_age_hours)" if too_old else "")
@@ -234,7 +241,12 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
             row["tracked_url"] = t
         if runs:
             row["monthly_subtotal_usd"] = round(r["monthly_cost_usd"] * runs, 2)
+        if r.get("interruptible") is True:
+            row["interruptible"] = True
         out_rows.append(row)
+    interruption = annotate_rows(
+        out_rows, job_hours=job_hours, interval=interval, restarts=restarts, cap=cap,
+    )
     best = out_rows[0]
     od_note = ""
     fresh_cheaper = [r for r in priced if not _deg(r) and not out_of_stock(r) and not _unres(r)
@@ -262,7 +274,7 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
                           if n_ok == 0 and n_un else "") + " ")
     whole_days = abs(job_hours / 24.0 - round(job_hours / 24.0)) < 1e-9
     days_note = (f" ({_job_days(job_hours):g} days)" if days_given or (whole_days and job_hours >= 24) else "")
-    return {"gpu_family": gpu_l, "requested_gpus": gpus_per_job, "job_hours": round(job_hours, 4),
+    out = {"gpu_family": gpu_l, "requested_gpus": gpus_per_job, "job_hours": round(job_hours, 4),
             "job_days": _job_days(job_hours), "count": len(out_rows),
             "results": out_rows, "label": LABEL,
             "summary": region_note + (f"Cheapest{'' if best_ok else ' regardless of region'} among tracked providers: {best['vendor']} {best['gpu']} at ${best['compute_subtotal_usd']:,.2f} "
@@ -272,10 +284,16 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
                         + held_note),
             "assumptions": assumptions, "citations": [source["url"]] if source else [],
             "throughput_basis": basis, "throughput_source": source,
-            "missing_costs": ["storage", "egress", "vCPU/RAM add-ons", "tax", "billing minimums/commitments not in feed"],
             "budget_verdict": "unresolved", "excluded_too_old": too_old, **stale_extra, **held_extra,
             "stale_fallback": stale_fallback,
             "ranking": (("fresh rows first (degraded > %d h never ranked first); " % data_age.DEGRADED_HOURS if max_h is None else "")
                         + ("on-demand before other tiers; " if prefer_od else "") + "then compute subtotal ascending"),
             "region": cons.get("region"), "excluded_other_region": other_region,
             "constraints": {"applied": cons, "eligible_rate_ids": sorted({rate_id(r) for r in priced if EL.evaluate(r, cons, now)["eligible"]})}}
+    out.update(interruption)
+    if interruption.get("worst_case_note") and interruption.get("cheapest_by_worst_case"):
+        c = interruption["cheapest_by_worst_case"]
+        out["summary"] = (out["summary"] + f" Worst-case (after {restarts} restart(s)): cheapest is "
+                          f"{c['vendor']} {c['gpu']} at ${c['worst_case_compute_usd']:,.2f}; "
+                          "compute_subtotal_usd is still the zero-interruption floor.")
+    return out

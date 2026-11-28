@@ -259,8 +259,17 @@ EXTRA_PROPS["optimize_agent_stack"] = {**_QUOTE, "lines": {**_LINES, "items": {*
 EXTRA_PROPS["estimate_job_cost"] = {**_QUOTE, "job_days": _num, "results": {"type": "array", "items": {
     "type": "object", "required": SPEC["estimate_job_cost"][2],
     "properties": {"rate_id": _RATE_ID, "job_hours": _num, "job_days": _num, "tracked_url": _str, "rent_url": _str, "rent_here": _str,
-                   "data_age_hours": _num, "degraded": _bool, "stale": _bool, **_AVAIL_PROPS}}},
-    "budget_verdict": {"type": "string", "enum": ["unresolved", "within", "over"]}}
+                   "data_age_hours": _num, "degraded": _bool, "stale": _bool, **_AVAIL_PROPS,
+                   "interruptible": _bool, "worst_case_compute_usd": _num, "worst_case_job_hours": _num,
+                   "worst_case_extra_hours": _num, "within_cost_cap": _bool, "cost_cap_basis": _str}}},
+    "budget_verdict": {"type": "string", "enum": ["unresolved", "within", "over"]},
+    "checkpoint_interval_hours": _num, "acceptable_restarts": {"type": "integer"}, "cost_cap_usd": _num,
+    "worst_case_extra_hours": _num, "worst_case_job_hours": _num, "worst_case_note": _str,
+    "non_comparable_costs": {"type": "array", "items": _str}, "quotes_comparable": _bool,
+    "quotes_comparable_note": _str, "over_cost_cap_count": {"type": "integer"}, "cost_cap_basis": _str,
+    "cheapest_by_worst_case": {"type": "object", "properties": {
+        "vendor": _str, "gpu": _str, "rate_id": _RATE_ID, "tier_class": _str,
+        "worst_case_compute_usd": _num, "compute_subtotal_usd": _num}}}
 # T48 (0.4.0, additive): reopenable receipt on the three quoting tools.
 _RECEIPT = {"receipt": {"type": "object", "required": ["receipt_version", "tool", "quote_id", "lines", "feed_revision", "receipt_sha256"]}}
 for _t in ("optimize_stack", "optimize_agent_stack", "estimate_job_cost"):
@@ -278,6 +287,22 @@ for _t in ("compare_gpu_prices", "estimate_job_cost"):  # P68/P76 (additive): cl
                                                     "last_known_outside_window", "availability_expires_claim"],)
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):  # P7: top-N Rent here line stays in brief
     SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + ["rent_url", "rent_here"],)
+# P75 (additive): interruption worst-case, cap flags, and non-comparable missing costs stay in brief
+SPEC["estimate_job_cost"] = (
+    SPEC["estimate_job_cost"][0],
+    SPEC["estimate_job_cost"][1],
+    SPEC["estimate_job_cost"][2],
+    list(SPEC["estimate_job_cost"][3]) + [
+        "non_comparable_costs", "quotes_comparable", "quotes_comparable_note",
+        "checkpoint_interval_hours", "acceptable_restarts", "cost_cap_usd",
+        "worst_case_job_hours", "worst_case_extra_hours", "over_cost_cap_count",
+        "cost_cap_basis", "cheapest_by_worst_case",
+    ],
+    list(SPEC["estimate_job_cost"][4]) + [
+        "interruptible", "worst_case_compute_usd", "worst_case_job_hours",
+        "worst_case_extra_hours", "within_cost_cap", "cost_cap_basis",
+    ],
+)
 REFERRAL_DISCLOSURE_SCHEMA = {"type": "string", "description": "One-line referral disclosure, present whenever the result names a "
                               "provider; each provider-naming item then has tracked_url (tagged /go/ redirect)."}
 BRIEF_CHOICE_KEYS = ("rate_id", "vendor", "plan", "monthly_cost_usd", "source_url", "verified_at", "checked_at", "tracked_url")
