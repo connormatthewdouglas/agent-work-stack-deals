@@ -268,3 +268,15 @@ P74 (morpheus404, Brain #1142 and #1172). Computed at serve/read time on `compar
 | `stock_age_hours` | number or null | Hours from the reader clock back to the stock claim time: `last_known_at` when the claim has lapsed or `in_stock` is unknown after a prior firm answer; otherwise `stock_read_at`, or the stock `checked_at` when `stock_read_at` is absent. Null when no stock stamp exists (`never_read`). Not price `data_age_hours`. `probe_attempted_at` and the price row's `verified_at` / `checked_at` are not used. |
 | `stock_age_basis` | `stock_read_at`, `checked_at`, `last_known_at`, or null | Which stock stamp was used. |
 | `stock_read_state` | `never_read`, `read`, or `read_expired` | `never_read`: no stock check timestamp. `read`: a check was taken and the claim has not expired. `read_expired`: a check was taken and the claim has expired (`availability_stale`, or now is after `availability_expires_at`). |
+
+## Lium lowest-minimum-bill rows and min_rentable_gpu_count (additive, P78, Nov 2026)
+
+P78 (Brain #1382). Lium is a node marketplace. The collector keeps the cheapest per-GPU node per model and tier. When a different node that is rentable now (at least `min_rentable_gpu_count` GPUs free) has a lower minimum bill (`price_per_gpu_hour` x `min_rentable_gpu_count`), a second row is published with the tier suffix `(lowest minimum bill)` (spot: `(interruptible; lowest minimum bill)`). Both rows are real nodes from the same public nodes snapshot. If the cheapest per-GPU node is also the lowest minimum bill, there is no extra row. Schema stays `lantern-works-gpu-prices/1`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `min_rentable_gpu_count` | integer | The node's configured minimum rental size, copied from the nodes API. Equals `min_gpus` on Lium rows. Absent on other vendors. |
+| `min_rentable_read_at` | ISO-8601 UTC | When that minimum was read: the nodes snapshot `generated_at`. Not a fresh check stamp; `checked_at` and `verified_at` keep their capture-time meaning. |
+
+`price_usd` stays the per-GPU rate and `min_bill_usd_per_hour` stays `min_gpus` x that rate. The extra row never replaces or re-prices the cheapest per-GPU row.
+
