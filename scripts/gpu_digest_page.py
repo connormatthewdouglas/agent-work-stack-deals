@@ -172,7 +172,7 @@ def install_block(gen) -> str:
         f'See the <a href="{gen.BASE}/api/">API docs</a>.</p>')
 
 
-def render(gen, model: dict) -> str:
+def render(gen, model: dict, accuracy: str = "") -> str:
     b = gen.BASE
     esc = gen.esc
     parts = [
@@ -185,6 +185,8 @@ def render(gen, model: dict) -> str:
         parts.append(_section(gen, s))
     if model["methodology"]:
         parts.append("<h2>How moves are counted</h2><p>" + esc(model["methodology"][0]) + "</p>")
+    if accuracy:
+        parts.append(accuracy)
     parts.append(
         "<h2>Feeds</h2><ul>"
         f'<li><a href="{b}/api/v1/gpu-price-digest.json">Digest JSON</a> (<code>/api/v1/gpu-price-digest.json</code>)</li>'
@@ -200,6 +202,7 @@ def render(gen, model: dict) -> str:
 
 
 def write(gen, feeds: dict, quals: dict) -> str:
+    import gpu_pages as gp
     import spec_pages as sp
     digest = load_digest()
     prices = feeds["prices"]
@@ -216,4 +219,4 @@ def write(gen, feeds: dict, quals: dict) -> str:
                             {"@type": "DataDownload", "contentUrl": f"{gen.BASE}/api/v1/gpu-price-digest.xml", "encodingFormat": "application/rss+xml"}]}]
     return sp.write(gen, PATH, "GPU price moves digest (weekly and daily) | Lantern Works",
                     "Biggest GPU rental price drops and rises this week and today among tracked providers, with old and new per-GPU-hour prices, price age and vendor pricing pages.",
-                    canon, render(gen, model), ld)
+                    canon, render(gen, model, gp.accuracy_html(gen, sp.rankable(prices))), ld)
