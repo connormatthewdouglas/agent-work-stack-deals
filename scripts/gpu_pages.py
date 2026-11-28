@@ -213,11 +213,20 @@ def _rate_str(r: dict) -> str:
                   f"lowest offer {usd(r['lowest_offer_usd'])}/hr, {r['offer_count']} offers)")
         if phrase:
             s += f" ({phrase}; sold only as {min_gpus_count(r)}-GPU instances)"
-        return s
-    n = min_gpus_count(r) if phrase else (r.get("gpu_count") or 1)
-    if phrase or n > 1:
-        return f"{_money(r['price_usd'])}/GPU-mo ({n}x GPU minimum, {n}-GPU server {_money(r['server_price_usd'])}/mo)"
-    return f"{_money(r['price_usd'])}/mo"
+    else:
+        n = min_gpus_count(r) if phrase else (r.get("gpu_count") or 1)
+        if phrase or n > 1:
+            s = f"{_money(r['price_usd'])}/GPU-mo ({n}x GPU minimum, {n}-GPU server {_money(r['server_price_usd'])}/mo)"
+        else:
+            s = f"{_money(r['price_usd'])}/mo"
+    import gpu_display_notes as gdn
+    return gdn.annotate_price_text(s, r)
+
+
+def _rate_cell_html(esc, r: dict) -> str:
+    """Rate cell: same wording as _rate_str, with source links when a display note applies."""
+    import gpu_display_notes as gdn
+    return gdn.annotate_price_html(_rate_str(r), r, esc)
 
 
 
@@ -593,7 +602,7 @@ def _table_one(gen, rows: list[dict], full: dict[tuple, float], show_filter: boo
         trs.append(
             f"<tr data-tier=\"{esc(tc)}\" class=\"{stock_cls}\"><td data-label=\"#\">{i}</td><td data-label=\"GPU\">{esc(display_gpu(r))}{(' ' + str(r['vram_gb']) + ' GB') if r.get('vram_gb') else ''}</td>"
             f"<td data-label=\"Vendor\">{_vendor_link(gen, r)}</td>"
-            f"<td data-label=\"Type\">{esc(r['tier'])}{badge}{srv}</td><td data-label=\"Rate\">{esc(_rate_str(r))}</td>"
+            f"<td data-label=\"Type\">{esc(r['tier'])}{badge}{srv}</td><td data-label=\"Rate\">{_rate_cell_html(esc, r)}</td>"
             f"<td data-label=\"{DEFAULT_HOURS} h/month\"><strong>{_hours_cell(r, r['monthly_cost_usd'], DEFAULT_HOURS)}</strong></td><td data-label=\"Full month\">{_total_cell(r, full[_key(r)], HOURS_PER_MONTH)}</td>"
             f"<td data-label=\"Vendor quote\">{_quote_html(esc, r)}</td>"
             f"<td data-label=\"Verified\">{_verified_cell(r, esc)}</td>"

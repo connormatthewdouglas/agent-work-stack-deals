@@ -1,0 +1,31 @@
+{
+  "_comment": "Page-layer display notes only. They never change ranked prices or the Scout collectors. A note is shown only when the live row still matches vendor, gpu, and ranked_price_usd. capacity_note is omitted when the vendor's current pricing page does not publish a capacity or waitlist status.",
+  "display_notes": [
+    {
+      "id": "hot-aisle-mi300x-two-tier",
+      "match": {
+        "vendor": "Hot Aisle",
+        "gpu": "MI300X"
+      },
+      "ranked_price_usd": 2.99,
+      "phrase": "$2.99 new allocations, grandfathered $1.99",
+      "capacity_note": null,
+      "sources": [
+        {
+          "role": "new_allocations",
+          "label": "$2.99 new allocations",
+          "url": "https://hotaisle.xyz/pricing/",
+          "quote": "Virtual machines $2.99/GPU/hr 1, 2, and 4x MI300X VMs, billed by the minute.",
+          "checked_on": "2026-11-28"
+        },
+        {
+          "role": "grandfathered",
+          "label": "grandfathered $1.99",
+          "url": "https://hotaisle.xyz/blog/why-we-raised-our-mi300x-price",
+          "quote": "All customers pay $2.99 per GPU hour for newly allocated MI300X VM compute. Allocations made before the change remain at $1.99 per GPU hour.",
+          "published_on": "2026-07-14"
+        }
+      ]
+    }
+  ]
+}

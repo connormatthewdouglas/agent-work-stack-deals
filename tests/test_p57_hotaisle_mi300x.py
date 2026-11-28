@@ -1,0 +1,92 @@
+"""P57: Hot Aisle MI300X shows $2.99 new allocations, grandfathered $1.99, with sources."""
+from __future__ import annotations
+
+import html as html_lib
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import gpu_display_notes as gdn  # noqa: E402
+
+PHRASE = "$2.99 new allocations, grandfathered $1.99"
+PRICING = "https://hotaisle.xyz/pricing/"
+BLOG = "https://hotaisle.xyz/blog/why-we-raised-our-mi300x-price"
+
+
+def _ha(**extra):
+    row = {
+        "advertiser": "Hot Aisle",
+        "gpu": "MI300X",
+        "tier": "On-demand VM (1, 2 or 4 GPU)",
+        "price_usd": 2.99,
+        "hourly_equiv_usd": 2.99,
+        "source_url": PRICING,
+    }
+    row.update(extra)
+    return row
+
+
+def test_note_matches_hot_aisle_mi300x_at_listed_price():
+    note = gdn.note_for(_ha())
+    assert note and note["phrase"] == PHRASE
+    assert gdn.source_urls(_ha()) == [PRICING, BLOG]
+    assert note.get("capacity_note") is None
+
+
+def test_note_does_not_apply_to_other_vendors_or_a_moved_price():
+    assert gdn.note_for(_ha(advertiser="DigitalOcean GPU Droplets")) is None
+    assert gdn.note_for(_ha(gpu="MI355X")) is None
+    assert gdn.note_for(_ha(price_usd=3.49, hourly_equiv_usd=3.49)) is None
+    assert gdn.note_for(_ha(price_usd=1.99, hourly_equiv_usd=1.99)) is None
+
+
+def test_annotate_keeps_suffixes_and_is_idempotent():
+    text = gdn.annotate_price_text("$2.99/hr", _ha())
+    assert text == f"{PHRASE}/hr"
+    assert gdn.annotate_price_text(text, _ha()) == text
+
+
+def test_html_links_both_sources_and_omits_capacity_claim():
+    def esc(s):
+        return html_lib.escape(s, quote=True)
+
+    html = gdn.annotate_price_html("$2.99", _ha(), esc)
+    assert PHRASE.replace("$2.99 new allocations", "").strip()  # sanity
+    assert ">$2.99 new allocations</a>, <a " in html
+    assert ">grandfathered $1.99</a>" in html
+    assert f'href="{PRICING}"' in html and f'href="{BLOG}"' in html
+    assert 'rel="noopener"' in html
+    assert "waitlist" not in html.lower()
+    assert "100% capacity" not in html.lower()
+    assert "checked daily" not in html.lower()
+    # Dated attributes stay honest.
+    assert "checked 2026-11-28" in html
+    assert "published 2026-07-14" in html
+
+
+def test_rental_and_vendor_pages_show_wording_and_sources():
+    rental = ROOT / "gpu" / "mi300x-rental-price" / "index.html"
+    vendor = ROOT / "reports" / "vendors" / "hot-aisle" / "index.html"
+    cheapest = ROOT / "gpu" / "cheapest-mi300x-rental" / "index.html"
+    assert rental.is_file() and vendor.is_file() and cheapest.is_file()
+    for path in (rental, vendor, cheapest):
+        text = path.read_text(encoding="utf-8")
+        # Linked cells split the phrase across <a> tags; both labels must still appear.
+        assert "$2.99 new allocations" in text and "grandfathered $1.99" in text, path
+        assert PRICING in text, path
+        assert BLOG in text, path
+        assert f'href="{PRICING}"' in text and f'href="{BLOG}"' in text, path
+        assert "Frosty" not in text and "Connor" not in text
+        assert "checked daily" not in text.lower()
+        # Do not present the July 14 capacity claim as a current status.
+        assert "waitlist" not in text.lower()
+        assert "100% capacity" not in text.lower()
+    # Ranked API price stays $2.99 (new allocations); grandfathered $1.99 is not the compared figure.
+    feed = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text(encoding="utf-8"))
+    ha = [r for r in feed["rates"] if r.get("advertiser") == "Hot Aisle" and r.get("gpu") == "MI300X"]
+    assert len(ha) == 1 and ha[0]["hourly_equiv_usd"] == 2.99 and ha[0]["price_usd"] == 2.99
+    assert ha[0]["source_url"] == PRICING
