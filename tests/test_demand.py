@@ -135,6 +135,8 @@ def test_entry_wires_demand_after_counting():
     ("mcp-registry", "other", "other", "mcp-registry"),
     ("readonly-murmur", "other", "other", "readonly"),
     ("readonly-p38", "browser", "other", "readonly"),
+    ("readonly-", "other", "other", "readonly"),  # bare prefix, empty suffix; matches site_stats.internal()
+    ("core-verify", "other", "other", "external"),  # no sender evidence it is house
     ("house-gauge", "other", "other", "house"),
     ("none", "house", "house", "house"),
     ("none", "house", "other", "house"),
@@ -154,6 +156,14 @@ def test_traffic_class_and_headline_exclusion(ref, ua, src, cls):
     assert cls in D.TRAFFIC_CLASSES
 
 
+def test_bare_readonly_hyphen_matches_site_stats_internal():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import site_stats as S
+    assert S.internal("readonly-") is True
+    assert D.traffic_class("readonly-", "other", "other") == "readonly"
+    assert D.excluded("readonly-", "other", "other") is True
+
+
 def test_registry_and_readonly_are_not_written_to_demand_but_external_is():
     """Frozen clock: day is passed in, never wall clock. Registry/readonly/CI stay out of demand;
     they remain countable only on hits (no demand-table tag column until a migration)."""
@@ -167,5 +177,18 @@ def test_registry_and_readonly_are_not_written_to_demand_but_external_is():
     rows = run(D.stats(db, day=day))["demand_daily"]
     assert len(rows) == 1 and rows[0]["n"] == 1 and rows[0]["cheapest_provider"] == "Hyperstack"
     assert rows[0]["day"] == day
+    raw = [tuple(r) for r in db.c.execute("SELECT * FROM demand").fetchall()]
+    assert len(raw) == 1
+
+
+def test_bare_readonly_is_not_written_and_core_verify_is():
+    """Frozen clock. Bare readonly- is excluded; core-verify stays external until a sender is evidenced."""
+    db = FakeD1()
+    out = {"ok": True, "results": [{"advertiser": "Hyperstack", "tier_class": "on-demand"}]}
+    day = "2026-11-12"
+    run(D.record(db, "compare_gpu_prices", {"gpu": "H100"}, out, "readonly-", "other", "other", day=day))
+    run(D.record(db, "compare_gpu_prices", {"gpu": "H100"}, out, "core-verify", "other", "other", day=day))
+    rows = run(D.stats(db, day=day))["demand_daily"]
+    assert len(rows) == 1 and rows[0]["n"] == 1 and rows[0]["day"] == day
     raw = [tuple(r) for r in db.c.execute("SELECT * FROM demand").fetchall()]
     assert len(raw) == 1

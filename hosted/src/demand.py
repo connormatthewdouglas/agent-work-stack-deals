@@ -62,7 +62,7 @@ def traffic_class(ref, ua_class, src_class) -> str:
     """Classify a call from the identifying fields already on hits: ref, ua_class, src_class.
 
     Priority: known-bot, house (src/ua or house-* ref), ci (ref ci/qa/test/smoke/t<N>, or
-    ua_class ci), mcp-registry (exact ref), readonly (ref prefix readonly-), else external.
+    ua_class ci), mcp-registry (exact ref), readonly (ref prefix readonly-, including bare 'readonly-'), else external.
     """
     ref = "" if ref is None else str(ref)
     ua = "" if ua_class is None else str(ua_class)
@@ -75,7 +75,7 @@ def traffic_class(ref, ua_class, src_class) -> str:
         return "ci"
     if ref == "mcp-registry":
         return "mcp-registry"
-    if ref.startswith("readonly-"):
+    if ref.startswith("readonly-"):  # includes bare "readonly-" (empty suffix); same as site_stats.internal()
         return "readonly"
     return "external"
 
