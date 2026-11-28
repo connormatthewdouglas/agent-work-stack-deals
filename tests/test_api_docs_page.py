@@ -121,3 +121,19 @@ def test_api_and_for_agents_document_job_interruption():
         assert "Frosty" not in s and "Connor" not in s
     assert 'href="https://thelanternworks.com/for-agents/#job-interruption"' in api
     assert 'href="https://thelanternworks.com/api/#job-interruption"' in fa
+
+
+def test_api_and_for_agents_document_horizon():
+    api = (ROOT / "api" / "index.html").read_text(encoding="utf-8")
+    fa = (ROOT / "for-agents" / "index.html").read_text(encoding="utf-8")
+    for s in (api, fa):
+        assert 'id="horizon"' in s
+        assert "needed_until" in s and "needed_from" in s
+        assert "available_past_horizon" in s
+        assert "available_expires_before_horizon" in s
+        assert "available_no_expiry" in s
+        assert "not invented" in s
+        assert "find_available_gpus" in s
+        assert "Frosty" not in s and "Connor" not in s
+    assert 'href="https://thelanternworks.com/for-agents/#horizon"' in api
+    assert 'href="https://thelanternworks.com/api/#horizon"' in fa
