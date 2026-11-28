@@ -1577,6 +1577,7 @@ _SITEMAP_SOURCE_SCRIPTS: list[tuple[str, tuple[str, ...]]] = [
     ("gpu/index", ("scripts/gpu_index_page.py",)),
     ("gpu/free-credits", ("scripts/free_credits_page.py",)),
     ("gpu/changes", ("scripts/gpu_changes_feed.py", "scripts/gpu_pages.py")),
+    ("gpu/digest", ("scripts/gpu_digest_page.py", "scripts/gpu_digest_feed.py")),
     ("gpu/price-comparison", ("scripts/gpu_pages.py",)),
     ("docs/watch-gpu-prices", ("scripts/agent_growth_pages.py",)),
     ("api/v1/gpu-price-changes", ("scripts/gpu_changes_feed.py",)),
@@ -1896,7 +1897,7 @@ def sitemap_lastmod_for_loc(loc: str) -> str | None:
     # generator script or a CI merge commit does not move it.
     if stripped in {"gpu/changes.xml", "gpu/changes", "api/v1/gpu-price-changes.xml", "api/v1/gpu-price-changes.json"}:
         return _changes_content_day() or _gpu_feed_day()
-    if stripped in {"api/v1/gpu-price-digest.xml", "api/v1/gpu-price-digest.json"}:
+    if stripped in {"api/v1/gpu-price-digest.xml", "api/v1/gpu-price-digest.json", "gpu/digest"}:
         return _digest_content_day() or _gpu_feed_day()
 
     # Per-deal pages: the deal record is the content source of truth.
