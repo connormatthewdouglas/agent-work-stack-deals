@@ -139,12 +139,12 @@ def _section(gen, s: dict) -> str:
     head = f"<h2>{esc(s['label'])} ({esc(s['window'])})</h2>"
     if s["count"] == 0:
         return (head + f"<p>No price moves among tracked providers cleared the 2% threshold in this window"
-                + (f" ({s['considered']} rates considered)" if s["considered"] is not None else "")
+                + (f" ({s['considered']} tracked price series considered)" if s["considered"] is not None else "")
                 + ". The digest is empty for this period; nothing is shown in its place.</p>")
     out = [head]
     summary = f"{len(s['rises'])} rise{'s' if len(s['rises']) != 1 else ''} and {len(s['drops'])} drop{'s' if len(s['drops']) != 1 else ''} among tracked providers"
     if s["considered"] is not None:
-        summary += f" (top {s['count']} by size of move, from {s['considered']} rates considered)"
+        summary += f" (top {s['count']} by size of move, from {s['considered']} tracked price series considered)"
     out.append(f"<p>{esc(summary)}.</p>")
     if s["count"] < THIN_BELOW:
         out.append(f"<p><strong>Thin window:</strong> only {s['count']} move{'s' if s['count'] != 1 else ''} cleared the threshold, so treat this as a small sample.</p>")
