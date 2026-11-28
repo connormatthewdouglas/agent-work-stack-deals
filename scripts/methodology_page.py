@@ -163,7 +163,7 @@ def write(g) -> str:
   <p>The code (this site's generators and the MCP server package) is released under the <a href="{repo}/blob/main/LICENSE" rel="license noopener">MIT License</a>. Prices change; always confirm on the vendor's page before spending.</p>
   <p>Report a wrong price: <a href="{base}/report-price/">/report-price/</a> (or the <a href="{repo}/issues/new?template=wrong-price.yml" rel="noopener">GitHub issue form</a>; agents see <a href="{repo}/blob/main/docs/REPORT-WRONG-PRICE.md" rel="noopener">docs/REPORT-WRONG-PRICE.md</a>).</p>
 
-  <p class="meta">More: <a href="{base}/for-agents/">For agents</a> (feed schema) · <a href="{base}/install/">Install the MCP server</a> · <a href="{base}/embed/">Embed a price badge</a> · <a href="{repo}">Source code</a></p>
+  <p class="meta">More: <a href="{base}/for-agents/">For agents</a> (feed schema) · <a href="{base}/install/">Install the MCP server</a> · <a href="{base}/embed/">Embed a price badge</a> · <a href="{base}/hidden-costs/">Hidden costs</a> · <a href="{repo}">Source code</a></p>
 """
     out = Path(g.ROOT) / PATH / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)

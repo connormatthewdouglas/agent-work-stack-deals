@@ -1605,6 +1605,7 @@ _SITEMAP_SOURCE_SCRIPTS: list[tuple[str, tuple[str, ...]]] = [
     ("reports/cheapest-l40s-week-of-2026-11-23", ("scripts/seo_batch1_pages.py",)),
     ("reports/cheapest-a100-week-of-2026-11-23", ("scripts/seo_batch1_pages.py",)),
     ("cost/fine-tune-7b-8b-lora", ("scripts/seo_batch1_pages.py",)),
+    ("hidden-costs", ("scripts/seo_batch3_pages.py", "data/hidden-costs")),
     ("reports", ("scripts/reports_page.py", "scripts/seo_batch1_pages.py")),
     ("install", ("scripts/install_page.py",)),
     ("embed", ("scripts/embed_page.py", "embed/rank.js")),
@@ -1885,6 +1886,9 @@ def sitemap_lastmod_for_loc(loc: str) -> str | None:
     # a squash merge after 19:00 America/New_York would stamp the next UTC day.
     if stripped == "changelog":
         return _changelog_content_day()
+    # Hidden-cost pages are frozen Pulse drafts dated 2026-11-28 (research read + feed snapshot).
+    if stripped == "hidden-costs" or stripped.startswith("hidden-costs/"):
+        return "2026-11-28"
     # Receipts write-up lastmod is the newest tested_at in the Receipts index, not the
     # generator's git date or the clock (a regen or late squash merge must not move it).
     if stripped == "receipts/write-up":
@@ -2472,6 +2476,8 @@ def main() -> None:
     tool_paths += reports_page.write_all(sys.modules[__name__])
     import seo_batch1_pages
     tool_paths += seo_batch1_pages.write_all(sys.modules[__name__])
+    import seo_batch3_pages
+    tool_paths += seo_batch3_pages.write_all(sys.modules[__name__])
     import vendor_sample_reports
     tool_paths += vendor_sample_reports.write_all(sys.modules[__name__])
     vendor_sample_reports._llms_update(ROOT)
