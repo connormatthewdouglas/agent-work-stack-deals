@@ -156,8 +156,8 @@ def claim_hours(checked_at, expires) -> float:
     return round(max(0.0, (x - c).total_seconds() / 3600), 2)
 
 
-REFRESH_AUTOMATED = "automated check, time shown (prices checked daily)"
-REFRESH_MANUAL = "manual snapshot, time shown (prices checked daily)"
+REFRESH_AUTOMATED = "automated check, time shown"
+REFRESH_MANUAL = "manual snapshot, time shown"
 
 
 def regions_expires_at(r: dict | None) -> str | None:
