@@ -1009,7 +1009,9 @@ def _live_item(r: dict, av: dict, reason: str | None = None, now=None) -> dict:
 
 def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
                         on_demand_only: bool = True, region: str | None = None,
-                        vendor: str | None = None, now: datetime | None = None) -> dict:
+                        vendor: str | None = None, now: datetime | None = None,
+                        needed_until: str | None = None,
+                        needed_from: str | None = None) -> dict:
     """Who has N x GPU free right now, among tracked providers, from existing availability only.
 
     Ranks confirmed live in-stock rows by stock freshness then price. Sold-out and unknown
@@ -1035,6 +1037,9 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         raise DealError("invalid_argument", "vendor must be a non-empty string when set")
     if region is not None and (not isinstance(region, str) or not region.strip()):
         raise DealError("invalid_argument", "region must be a non-empty string when set")
+
+    from .horizon import annotate_available, validate_window
+    needed_from_dt, needed_until_dt = validate_window(needed_from, needed_until)
 
     clock = now
     if clock is None:
@@ -1140,7 +1145,17 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
     sold_out.sort(key=_fresh_key)
     unknown.sort(key=lambda x: (x.get("reason") or "", x.get("advertiser") or "", x.get("gpu") or ""))
 
-    return {
+    horizon = annotate_available(
+        available, needed_from=needed_from_dt, needed_until=needed_until_dt, limit=limit,
+    )
+    note = ("available is confirmed live in-stock after the call-time stale guard "
+            "(8h AVAIL_MAX_AGE_H or a shorter claim lifetime). Unknown is not sold out. "
+            "stock_level is the vendor's own text when present, not a computed free-GPU count. "
+            "availability_rate_7d is not used.")
+    if "horizon_note" in horizon:
+        note = note + " " + horizon.pop("horizon_note")
+
+    out = {
         "gpu": gpu,
         "gpus": gpus,
         "vendor": vendor.strip() if vendor else None,
@@ -1164,13 +1179,10 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         "scope": "confirmed in-stock among tracked providers",
         "data_source": GPU_PRICES_URL,
         "feed_updated_at": to_utc_z(data.get("feed_updated_at")),
-        "note": ("available is confirmed live in-stock after the call-time stale guard "
-                 "(8h AVAIL_MAX_AGE_H or a shorter claim lifetime). Unknown is not sold out. "
-                 "stock_level is the vendor's own text when present, not a computed free-GPU count. "
-                 "availability_rate_7d is not used."),
+        "note": note,
     }
-
-
+    out.update(horizon)
+    return out
 
 
 def public_view(deal: dict, fields: tuple[str, ...] = PUBLIC_FIELDS) -> dict:
