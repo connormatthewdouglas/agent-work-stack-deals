@@ -582,7 +582,8 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
                       work_units: float | None = None, throughput_units_per_gpu_hour: float | None = None, workload: str | None = None,
                       allow_interruptible: bool = False, min_vram_gb: int | None = None, runs_per_month: float | None = None,
                       top_n: int = 5, max_data_age_hours: float | None = None, region: str | None = None,
-                      gpu: str | None = None) -> dict:
+                      gpu: str | None = None, checkpoint_interval_hours: float | None = None,
+                      acceptable_restarts: int | None = None, cost_cap_usd: float | None = None) -> dict:
     """Cost of one GPU job (not cost per hour) among tracked providers, cheapest current compute subtotal first. Example call: estimate_job_cost(gpu_family=\"A100\", job_hours=8). The top in-stock results include a short Rent here label (`rent_here`) and `rent_url` (the counted /go/?src=mcp booking link; same target as `tracked_url`); show `rent_url` to the user and keep the top-level `referral_disclosure` visible.
 
     gpu_family (e.g. 'H100', 'A100 80GB') or its alias gpu (same name compare_gpu_prices uses) is required; if both
@@ -602,6 +603,13 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
     offer bill 16). Reserved and held-stale rates are never ranked; spot/interruptible only if allow_interruptible.
     Each result has rate_id, source_url, verified_at, data_age_hours/degraded/stale. Response has assumptions,
     citations, missing_costs, budget_verdict (unresolved: extras unknown) and a quote_id. Compute subtotal only.
+
+    Optional checkpoint_interval_hours and acceptable_restarts (together; or acceptable_restarts=0 alone) add a
+    worst_case_compute_usd on interruptible rows: each restart loses at most min(interval, job_hours) of billed
+    time, so the spot subtotal is not a zero-interruption floor. compute_subtotal_usd is unchanged. Optional
+    cost_cap_usd flags within_cost_cap against the worst case when that model was given, otherwise against the
+    floor. Ranking still uses the zero-interruption floor. missing_costs items that make quotes non-comparable
+    are listed in non_comparable_costs; budget_verdict stays unresolved while those extras are not in the feed.
     """
     alias = gpu
     try:
@@ -611,7 +619,9 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
                                              throughput_units_per_gpu_hour=throughput_units_per_gpu_hour, workload=workload,
                                              allow_interruptible=allow_interruptible, min_vram_gb=min_vram_gb,
                                              runs_per_month=runs_per_month, top_n=top_n, max_data_age_hours=max_data_age_hours,
-                                             region=region or None, gpu=alias)
+                                             region=region or None, gpu=alias,
+                                             checkpoint_interval_hours=checkpoint_interval_hours,
+                                             acceptable_restarts=acceptable_restarts, cost_cap_usd=cost_cap_usd)
     except cost_per_job.JobCostError as e:
         return DealError(e.code, e.message).to_dict()
     except DealError as e:
@@ -626,7 +636,10 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
     out["receipt"] = quote.full_receipt("estimate_job_cost", out["quote_id"], rl, "alternatives", quote.feed_revision(gpu),
                                         {"gpu_family": out["gpu_family"], "gpus_per_job": gpus_per_job, "job_hours": out["job_hours"],
                                          "job_days": out.get("job_days"), "allow_interruptible": allow_interruptible,
-                                         "min_vram_gb": min_vram_gb, "region": region, "top_n": top_n}, None, out.get("missing_costs"))
+                                         "min_vram_gb": min_vram_gb, "region": region, "top_n": top_n,
+                                         "checkpoint_interval_hours": checkpoint_interval_hours,
+                                         "acceptable_restarts": acceptable_restarts, "cost_cap_usd": cost_cap_usd},
+                                        None, out.get("missing_costs"))
     out.update(core.freshness(_gpu_checked_at(gpu)))
     return out
 
