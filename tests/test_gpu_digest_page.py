@@ -1,0 +1,173 @@
+"""/gpu/digest/: the HTML view of the GPU price-moves digest.
+
+Figures are compared with api/v1/gpu-price-digest.json at test time (nothing hardcoded), and the empty,
+thin and one-sided cases are built from synthetic digests so the honest wording is pinned.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import generate_seo_pages as gen  # noqa: E402
+import gpu_digest_page as dp  # noqa: E402
+
+DIGEST = json.loads((ROOT / "api/v1/gpu-price-digest.json").read_text(encoding="utf-8"))
+PRICES = json.loads((ROOT / "api/v1/gpu-prices.json").read_text(encoding="utf-8"))
+PAGE = (ROOT / "gpu/digest/index.html").read_text(encoding="utf-8")
+
+
+def _body(html: str) -> str:
+    return html.split('<nav class="crumbs">', 1)[1]
+
+
+def _model(digest=DIGEST, pages=lambda g: f"{gen.BASE}/gpu/x/"):
+    return dp.build_model(digest, PRICES, pages)
+
+
+def _render(digest) -> str:
+    return dp.render(gen, _model(digest))
+
+
+def _digest(weekly_moves=(), daily_moves=()):
+    d = copy.deepcopy(DIGEST)
+    d["weekly"]["moves"] = list(weekly_moves)
+    d["weekly"]["count"] = len(weekly_moves)
+    d["daily"]["moves"] = list(daily_moves)
+    d["daily"]["count"] = len(daily_moves)
+    return d
+
+
+def _move(i, start, end, vendor="Lium", gpu="H100"):
+    return {"rank": i, "vendor": vendor, "gpu": gpu, "tier": "On-demand", "gpu_count": 1, "start_usd": start, "end_usd": end,
+            "pct": round((end - start) / start * 100, 1), "verified_at": PRICES["feed_updated_at"], "source_url": None}
+
+
+def test_model_matches_digest_feed_row_for_row():
+    m = _model()
+    for s in m["sections"]:
+        block = DIGEST[s["period"]]
+        want = [(x["vendor"], x["gpu"], x["start_usd"], x["end_usd"], x["pct"]) for x in block["moves"]]
+        got = [(r["vendor"], r["gpu"], r["start"], r["end"], r["pct"]) for r in s["rises"] + s["drops"]]
+        assert sorted(got) == sorted(want)
+        assert all(r["delta"] > 0 for r in s["rises"]) and all(r["delta"] < 0 for r in s["drops"])
+        assert s["considered"] == block["considered"]
+
+
+def test_committed_page_shows_every_move_with_old_new_change_pct_and_age():
+    body = _body(PAGE)
+    for period in ("weekly", "daily"):
+        for x in DIGEST[period]["moves"]:
+            start, end = dp._money(x["start_usd"]), dp._money(x["end_usd"])
+            assert f"{start} → {end}" in body, (x["vendor"], x["gpu"])
+            assert dp._signed_pct(x["pct"]) in body
+            assert dp._signed_money(round(x["end_usd"] - x["start_usd"], 6)) in body
+    assert body.count("age at feed update:") == sum(len(DIGEST[p]["moves"]) for p in ("weekly", "daily"))
+    assert DIGEST["weekly"]["window_start"] in body and DIGEST["weekly"]["window_end"] in body
+    assert dp.et(PRICES["feed_updated_at"]) in body
+    assert "among tracked providers" in body
+
+
+def test_links_go_to_existing_gpu_pages_and_vendor_pricing_pages():
+    vendors = {v["vendor"]: v["source_url"] for v in PRICES["vendors"]}
+    hrefs = set(re.findall(r'href="([^"]+)"', _body(PAGE)))
+    for period in ("weekly", "daily"):
+        for x in DIGEST[period]["moves"]:
+            if vendors.get(x["vendor"]):
+                assert vendors[x["vendor"]].replace("&", "&amp;") in hrefs or vendors[x["vendor"]] in hrefs
+    for h in hrefs:
+        m = re.fullmatch(re.escape(gen.BASE) + r"/(gpu/[a-z0-9-]+-rental-price)/", h)
+        if m:
+            assert (ROOT / m.group(1) / "index.html").is_file(), h
+    # no referral or affiliate redirect on this page
+    assert "sponsored" not in _body(PAGE).split("<h2>Feeds", 1)[0]
+
+
+def test_feed_links_and_install_block_come_last():
+    body = _body(PAGE)
+    for url in ("/api/v1/gpu-price-digest.json", "/api/v1/gpu-price-digest.xml", "/gpu/changes.xml"):
+        assert gen.BASE + url in body
+    assert body.index("<h2>Feeds") < body.index("<h2>Get these moves from the MCP server")
+    tail = body.split("<h2>Get these moves from the MCP server", 1)[1]
+    assert "https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=gpu-digest" in tail
+    assert "uvx lantern-works-deals-mcp" in tail
+    assert "get_price_moves(" in tail and "period=" in tail
+
+
+def test_install_block_is_the_last_h2_on_the_page():
+    h2s = re.findall(r"<h2>(.*?)</h2>", _body(PAGE))
+    assert h2s[-1] == "Get these moves from the MCP server"
+
+
+def test_empty_digest_says_so_and_does_not_pad():
+    html = _render(_digest())
+    assert html.count("The digest is empty for this period") == 2
+    assert "<table" not in html and "Biggest rises" not in html
+
+
+def test_thin_digest_is_called_thin_and_one_sided_windows_are_stated():
+    html = _render(_digest(weekly_moves=[_move(1, 1.0, 1.2)], daily_moves=[_move(1, 2.0, 1.5)]))
+    assert html.count("Thin window") == 2
+    assert "No drops in this window." in html and "No rises in this window." in html
+
+
+def test_enough_moves_is_not_called_thin():
+    moves = [_move(i + 1, 1.0, 1.0 + 0.1 * (i + 1)) for i in range(dp.THIN_BELOW)]
+    assert "Thin window" not in _render(_digest(weekly_moves=moves))
+
+
+def test_et_label_follows_daylight_saving():
+    assert dp.et("2026-11-28T12:54:19Z") == "Nov 28, 2026, 7:54 AM ET"  # EST
+    assert dp.et("2026-07-01T16:05:00Z") == "Jul 1, 2026, 12:05 PM ET"  # EDT
+    assert dp.et("2026-11-28T00:30:00Z") == "Nov 27, 2026, 7:30 PM ET"
+    assert dp.et(None) == "unknown"
+
+
+def test_age_is_measured_against_the_feed_stamp_not_the_clock():
+    ref = "2026-11-28T12:54:19Z"
+    assert dp.age_label("2026-11-28T12:16:19Z", ref) == "38 min"
+    assert dp.age_label("2026-11-28T05:50:19Z", ref) == "7 h 4 min"
+    assert dp.age_label("2026-11-25T18:51:19Z", ref) == "2 d 18 h"
+    assert dp.age_label(None, ref) == "unknown"
+    assert dp.age_label("2026-11-29T00:00:00Z", ref) == "checked after feed update"
+
+
+def test_unknown_digest_schema_fails_closed(monkeypatch, tmp_path):
+    (tmp_path / "gpu-price-digest.json").write_text(json.dumps({"schema": "lantern-works-gpu-price-digest/99"}))
+    monkeypatch.setattr(dp, "API", tmp_path)
+    with pytest.raises(SystemExit):
+        dp.load_digest()
+
+
+def test_sitemap_lists_the_page_with_the_digest_content_date_never_in_the_future():
+    sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+    block = sm.split("<loc>https://thelanternworks.com/gpu/digest/</loc>", 1)[1].split("</url>", 1)[0]
+    lastmod = re.search(r"<lastmod>(.*?)</lastmod>", block).group(1)
+    days = [DIGEST["weekly"]["window_end"], DIGEST["daily"]["date"]]
+    assert lastmod == max(days) == gen.sitemap_lastmod_for_loc("https://thelanternworks.com/gpu/digest/")
+    assert lastmod <= PRICES["feed_updated_at"][:10]
+
+
+def test_page_is_linked_from_gpu_hub_changes_page_and_llms_txt():
+    url = "https://thelanternworks.com/gpu/digest/"
+    for f in ("gpu/index.html", "gpu/changes/index.html", "llms.txt"):
+        assert url in (ROOT / f).read_text(encoding="utf-8"), f
+
+
+def test_page_credits_lantern_works_and_keeps_private_names_off():
+    low = PAGE.lower()
+    for bad in ("frosty", "condor", "connor", "/workspace/", "/home/box"):
+        assert bad not in low, bad
+    assert "Lantern Works" in PAGE
+
+
+def test_page_is_written_by_spec_pages_after_the_changes_page():
+    src = (ROOT / "scripts" / "spec_pages.py").read_text(encoding="utf-8")
+    assert src.index("write_changes(gen, feeds)") < src.index("gpu_digest_page.write(gen, feeds, quals)")
