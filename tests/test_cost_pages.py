@@ -260,7 +260,7 @@ def test_0327_new_h100_a100_rows_live_and_sourced():
         s = _page(slug, 100)
         for v in ("Jarvislabs", "Civo", "Oblivus", "E2E Networks"):
             assert v in s or (v, slug.upper()) in held
-    assert "Massed Compute" not in _page("h100", 100)
+    assert "Massed Compute" in _page("h100", 100)  # SDPE-30: re-added from official vm.massedcompute.com/pricing (was pulled 2026-10-29)
 
 
 def test_0327_old_note_cleared_and_tie_rule_shared():
