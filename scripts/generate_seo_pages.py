@@ -792,12 +792,12 @@ def _guarded(src: bytes):
     from core.deals import cite_guard_feed
     from core import repo_links as rl
     feed = cite_guard_feed(json.loads(src))
-    # REPO_LINKS=self: drop the dead gist mirror; github mode leaves query.feed_mirror_url as in the source.
-    if rl.is_self() and isinstance(feed.get("query"), dict):
+    # Never serve query.feed_mirror_url (the gist is 404). Source deals.json no longer carries it.
+    if isinstance(feed.get("query"), dict):
         q = feed["query"]
         q.pop("feed_mirror_url", None)
-        # Source query.how still says "the MCP sketch in-repo"; github mode leaves it.
-        if "in-repo" in q.get("how", ""):
+        # Source query.how still says "the MCP sketch in-repo"; rewrite only in self mode.
+        if rl.is_self() and "in-repo" in q.get("how", ""):
             q["how"] = ("GET this JSON (public, no auth). Filter locally with the contract below, "
                         "or use https://thelanternworks.com/query_deals.py.")
     return feed

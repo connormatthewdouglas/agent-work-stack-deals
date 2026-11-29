@@ -47,17 +47,22 @@ def test_committed_feeds_have_primary_url_and_optional_mirror(path):
     _assert_urls(feed)
 
 
+def test_committed_feeds_do_not_carry_feed_mirror_url():
+    for path in ("deals.json", "api/v1/deals.json"):
+        assert "feed_mirror_url" not in _load(path)["query"]
+
+
 def test_schema_accepts_source_feed_with_and_without_feed_mirror_url():
     """schema.json applies to source deals.json; the served api/v1 copy is cite-guarded."""
     schema = _schema()
     validator = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker())
-    with_mirror = _load("deals.json")
-    validator.validate(with_mirror)
-    without = copy.deepcopy(with_mirror)
-    without["query"].pop("feed_mirror_url", None)
+    without = _load("deals.json")
     assert "feed_mirror_url" not in without["query"]
     validator.validate(without)
     _assert_urls(without)
+    with_mirror = copy.deepcopy(without)
+    with_mirror["query"]["feed_mirror_url"] = "https://example.com/unused-mirror.json"
+    validator.validate(with_mirror)
 
 
 @pytest.mark.parametrize("path", ["deals.json", "api/v1/deals.json"])
