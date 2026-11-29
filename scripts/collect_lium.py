@@ -203,7 +203,10 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
                            "in the public nodes feed, with free-GPU stock and the minimum rental size of that node. "
                            "Where a different node has a lower minimum bill (price per GPU x minimum rentable GPUs), a second row labelled "
                            "'lowest minimum bill' is carried beside it. Lium's pricing.json reference prices are not used."),
-           "records": sorted(recs.values(), key=lambda r: (r["gpu"], r["tier"]))}
+           # Order: (gpu, base tier). Within one model/tier the lowest-minimum-bill row is written BEFORE the cheapest
+           # per-GPU row, so any consumer that keys Lium rows by (gpu, interruptible) and keeps the last one still
+           # sees the cheapest per-GPU row (P78 keeps that row's identity and position of last).
+           "records": sorted(recs.values(), key=lambda r: (r["gpu"], base_of.get(r["tier"], r["tier"]), r["tier"] not in base_of))}
     return doc, log
 
 

@@ -103,3 +103,13 @@ def test_published_feed_carries_min_rentable_fields_and_the_extra_row():
                         if "lowest minimum bill" in r["tier"] or r.get("min_rentable_read_at"))
     low = [r for r in lium if r["tier"].startswith("Marketplace secure node (lowest minimum bill)")]
     assert low and all(r["min_gpus"] == r["min_rentable_gpu_count"] for r in low)
+
+
+def test_cheapest_per_gpu_row_is_last_for_its_model_and_interruptible_identity():
+    """Consumers keying Lium rows by (gpu, interruptible) and keeping the last row (test_lium_collector.rows) keep the cheapest per-GPU row."""
+    doc = build([node("a", 0.50, 3, 4), node("b", 0.58, 1, 2), node("c", 0.30, 8, 8, tier="spot"), node("d", 0.45, 1, 2, tier="spot")])
+    last = {}
+    for r in doc["records"]:
+        last[(r["gpu"], r["interruptible"])] = r
+    assert last[("RTX 5090", False)]["tier"] == "Marketplace secure node" and last[("RTX 5090", False)]["hourly_usd"] == 0.50
+    assert last[("RTX 5090", True)]["tier"] == "Marketplace spot node (interruptible)" and last[("RTX 5090", True)]["hourly_usd"] == 0.30
