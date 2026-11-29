@@ -18,5 +18,5 @@ REPORT_ISSUE = {
 }
 if _rl.is_self():  # no GitHub issue form while the repo is hidden; the on-site page is "url"
     del REPORT_ISSUE["issue_form"]
-REPORT_ISSUE_NOTE = ("Report a wrong price: https://thelanternworks.com/report-price/ (" + ("or the GitHub issue form in report_issue.issue_form; " if not _rl.is_self() else "") +
+REPORT_ISSUE_NOTE = ("Report a wrong price: https://thelanternworks.com/report-price/ (" + ("or the GitHub issue form in report_issue.issue_form; " if not _rl.is_self() else "the form posts to the hosted worker; no GitHub account or email is required; ") +
                      "agents see report_issue.docs). MCP results carry a prefilled report_issue_url per row.")

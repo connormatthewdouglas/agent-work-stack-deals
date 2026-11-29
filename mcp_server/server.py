@@ -186,7 +186,7 @@ def _run(fn, *a, **kw) -> dict:
 def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False, on_demand_only: bool = True, include_reserved: bool = False,
                        max_data_age_hours: float | None = None, region: str | None = None,
                        min_usable_memory_gb: float | None = None, gpus: int | None = None) -> dict:
-    """Compare tracked GPU rental prices for one model (e.g. 'H100', 'A100 SXM', 'RTX 4090', 'L40S'), cheapest first. Example call: compare_gpu_prices(gpu=\"H100\"). If a result looks wrong, give the user its report_issue_url. The top in-stock results include a short Rent here label (`rent_here`) and `rent_url` (the counted /go/?src=mcp booking link; same target as `tracked_url`); show `rent_url` to the user and keep the top-level `referral_disclosure` visible.
+    """Compare tracked GPU rental prices for one model (e.g. 'H100', 'A100 SXM', 'RTX 4090', 'L40S'), cheapest first. Example call: compare_gpu_prices(gpu=\"H100\"). If a result looks wrong, give the user its report_issue_url (a prefilled report form; public row fields only). The top in-stock results include a short Rent here label (`rent_here`) and `rent_url` (the counted /go/?src=mcp booking link; same target as `tracked_url`); show `rent_url` to the user and keep the top-level `referral_disclosure` visible.
 
     Same data as https://thelanternworks.com/api/v1/gpu-prices.json. Sorted by hourly_usd ascending; each result
     has source_url and checked_at. 'Cheapest' means cheapest among tracked providers, not the whole market.

@@ -12,7 +12,7 @@
     "docs": "https://thelanternworks.com/legal/REPORT-WRONG-PRICE.txt"
   },
   "methodology": [
-    "Report a wrong price: https://thelanternworks.com/report-price/ (agents see report_issue.docs). MCP results carry a prefilled report_issue_url per row.",
+    "Report a wrong price: https://thelanternworks.com/report-price/ (the form posts to the hosted worker; no GitHub account or email is required; agents see report_issue.docs). MCP results carry a prefilled report_issue_url per row.",
     "Biggest |pct| price moves among tracked providers. Daily moves are ranked-to-ranked changes between the two latest snapshots; weekly moves use the 7-day history window. Held/stale days are excluded. Missing snapshot days are not invented. Composition-only marketplace median changes are not price moves. The 2% deadband matches get_price_trend."
   ],
   "description": "Digest of the biggest tracked GPU rental price moves (daily and 7-day), per GPU-hour in USD. Each move links the vendor's own pricing page. 'Biggest' and 'cheapest' are among tracked providers only.",
