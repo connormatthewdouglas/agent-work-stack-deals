@@ -160,7 +160,7 @@
   <pre><code>claude mcp add --transport http lantern-works-deals https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=seo-batch1</code></pre>
   <p>Local (stdio, via <code>uvx</code>):</p>
   <pre><code>claude mcp add lantern-works-deals -- uvx lantern-works-deals-mcp</code></pre>
-  <p>You can also run <code>uvx lantern-works-deals-mcp</code> as the local command, or add the hosted URL <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp</code> in any MCP client.</p>
+  <p>You can also run <code>uvx lantern-works-deals-mcp</code> as the local command, or add the hosted URL <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=seo-batch1</code> in any MCP client.</p>
   <h4>Example call: cheapest tracked H100 on-demand rates</h4>
   <p>After install, call <code>compare_gpu_prices</code> with <code>{ &quot;gpu&quot;: &quot;H100&quot;, &quot;on_demand_only&quot;: true }</code>. To include labelled spot and community rows, pass <code>on_demand_only</code> as <code>false</code>. You can also ask: <em>What&#x27;s the cheapest H100 to rent among tracked providers? Show sources.</em></p>
   <p>JSON without an MCP client: <a href="https://thelanternworks.com/api/v1/gpu-prices.json">gpu-prices.json</a>, <a href="https://thelanternworks.com/api/v1/gpu-prices/history.json">history.json</a>, and the <a href="https://thelanternworks.com/api/">API docs</a>.</p>

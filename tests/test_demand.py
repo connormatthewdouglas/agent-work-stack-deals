@@ -149,6 +149,7 @@ def test_entry_wires_demand_after_counting():
     ("none", "ci", "other", "ci"),
     ("none", "known-bot", "other", "known-bot"),
     ("mcp-registry", "known-bot", "other", "known-bot"),  # bot wins over registry
+    ("none", "other", "github-actions", "house"),  # Actions runner CIDRs are house, not external
 ])
 def test_traffic_class_and_headline_exclusion(ref, ua, src, cls):
     assert D.traffic_class(ref, ua, src) == cls

@@ -4,7 +4,7 @@ Set LANTERN_LOCAL=1 to run the local server (uvx lantern-works-deals-mcp) instea
 import asyncio, os, sys
 from llama_index.tools.mcp import BasicMCPClient, McpToolSpec
 
-HOSTED = "https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=install"
+HOSTED = "https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=example-llamaindex"
 
 
 async def main(gpu: str) -> None:

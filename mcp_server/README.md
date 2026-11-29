@@ -10,7 +10,7 @@ Free, read-only, no API key. **GPU price comparison for agents, refreshed regula
 uvx lantern-works-deals-mcp
 ```
 
-Hosted URL: `https://lantern-works-mcp.lantern-works.workers.dev/mcp` (`?ref=` only tags which snippet was used). Local command: `uvx lantern-works-deals-mcp` (or `pip install lantern-works-deals-mcp`, then `lantern-works-deals-mcp`).
+Hosted URL: `https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=pypi-readme` (`?ref=` only tags which snippet was used). Local command: `uvx lantern-works-deals-mcp` (or `pip install lantern-works-deals-mcp`, then `lantern-works-deals-mcp`).
 
 Hosted, nothing to install:
 

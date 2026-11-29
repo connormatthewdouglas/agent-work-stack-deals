@@ -155,6 +155,7 @@ def test_stats_json_keeps_existing_fields_and_adds_callers():
         assert k in blk
     assert src.count("await callers.record(") == 2
     note = src[src.index('"callers_note":'):src.index('"demand_note":')]
-    assert "src_class=house" in note and "readonly-*" in note and "qa*" in note
+    assert "src_class=house or github-actions" in note and "readonly-*" in note and "qa*" in note
     assert "pulse-check" in note and "job-cost-docs" in note
-    assert "Rows recorded before this change may still include readonly-* or qa* test traffic" in note
+    assert "HOUSE_IPS" in note and "classified before any hash is written" in note
+    assert "Rows recorded before the house-ref and IP classification changes may still include those callers until they age out" in note

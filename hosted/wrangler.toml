@@ -6,6 +6,8 @@ compatibility_flags = ["python_workers"]
 workers_dev = true
 
 # Weekly repeat-caller IDs (optional): npx wrangler secret put CALLER_ID_SECRET
+# House egress IPs/CIDRs (optional): npx wrangler secret put HOUSE_IPS
+#   Value is a comma/space/newline list of IPs or CIDRs (e.g. the box egress). Not in git. Classified before hashing.
 # If unset, weekly_callers.py is a no-op and never fails a request. Apply the D1 table once:
 #   npx wrangler d1 execute lantern-works-hosted-mcp-stats --remote --file=migrations/0007_weekly_callers.sql
 

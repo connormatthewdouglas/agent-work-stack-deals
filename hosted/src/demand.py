@@ -61,15 +61,17 @@ def today():
 def traffic_class(ref, ua_class, src_class) -> str:
     """Classify a call from the identifying fields already on hits: ref, ua_class, src_class.
 
-    Priority: known-bot, house (src/ua or house-* ref), ci (ref ci/qa/test/smoke/t<N>, or
+    Priority: known-bot, house (src/ua house, src github-actions, or house-* ref), ci (ref ci/qa/test/smoke/t<N>, or
     ua_class ci), mcp-registry (exact ref), readonly (ref prefix readonly-, including bare 'readonly-'), else external.
+    src_class=github-actions (Actions runner CIDRs) is treated as house so it stays out of headline counts
+    on both the pre-0009 (not written) and post-0009 (written as house, omitted from demand_daily) schemas.
     """
     ref = "" if ref is None else str(ref)
     ua = "" if ua_class is None else str(ua_class)
     src = "" if src_class is None else str(src_class)
     if ua == "known-bot":
         return "known-bot"
-    if src == "house" or ua == "house" or (ref.startswith("house-") and bool(HOUSE_REF_RE.match(ref))):
+    if src in ("house", "github-actions") or ua == "house" or (ref.startswith("house-") and bool(HOUSE_REF_RE.match(ref))):
         return "house"
     if ua == "ci" or bool(HOUSE_REF_RE.match(ref)):
         return "ci"
