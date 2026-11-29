@@ -635,7 +635,7 @@ def _(f, ev):
     for r in fx["rates"]:
         if r.get("gpu", "").startswith("A100") and r.get("tier_class") != "reserved":
             r["availability"] = {"status": "available when checked", "in_stock": True, "checked_at": old, "origin": "scout",
-                                 "note": "fixture", "refresh": "manual snapshot, time shown (prices checked daily)"}
+                                 "note": "fixture", "refresh": "manual snapshot, time shown"}
             n += 1
     if not n: f.append("no A100 rows to build the 9h fixture"); return
     out = D.compare_gpu_prices(fx, "A100", limit=25, now=NOW)

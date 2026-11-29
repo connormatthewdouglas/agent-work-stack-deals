@@ -170,7 +170,8 @@ def test_sitemap_entries_use_content_date_lastmod():
     sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     figs = _figs()
     day = figs["feed_updated_at"][:10]
-    assert day <= "2026-11-28"
+    import datetime as _dt
+    assert day <= (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(days=1)).strftime("%Y-%m-%d")
     for loc in (
         "https://thelanternworks.com/reports/cheapest-h100-week-of-2026-11-23/",
         "https://thelanternworks.com/reports/cheapest-l40s-week-of-2026-11-23/",

@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys as _rl_sys
+_rl_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]))
+from core import repo_links as rl  # noqa: E402
 
 PATH = "api"
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,7 +45,7 @@ def write(g) -> str:
   <p>There is no published rate limit for the public JSON feeds or the hosted MCP endpoint, in response headers or in the worker source for those endpoints. Please use them reasonably.</p>
 
   <h2 id="license">License and attribution</h2>
-  <p>The price and deal data is licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">Creative Commons Attribution 4.0 (CC BY 4.0)</a>; see <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/LICENSE-DATA" rel="noopener">LICENSE-DATA</a>. You may copy, share and adapt the data, including commercially, as long as you credit <strong>Lantern Works</strong> and link to <a href="{base}/">thelanternworks.com</a>. The site's generators and the MCP server package are released under the <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/LICENSE" rel="license noopener">MIT License</a>. The same terms appear in the <code>license</code> field of the JSON feeds and on the <a href="{base}/methodology/#license">Methodology</a> page.</p>
+  <p>The price and deal data is licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">Creative Commons Attribution 4.0 (CC BY 4.0)</a>; see <a href="{rl.file_url('LICENSE-DATA')}" rel="noopener">LICENSE-DATA</a>. You may copy, share and adapt the data, including commercially, as long as you credit <strong>Lantern Works</strong> and link to <a href="{base}/">thelanternworks.com</a>. The site's generators and the MCP server package are released under the <a href="{rl.file_url('LICENSE')}" rel="license noopener">MIT License</a>. The same terms appear in the <code>license</code> field of the JSON feeds and on the <a href="{base}/methodology/#license">Methodology</a> page.</p>
 
   <h2 id="availability-expiry">Stock claims expire</h2>
   <p>Every stock claim (<code>availability.in_stock</code> true or false) in the GPU price feeds carries <code>checked_at</code> and <code>availability_expires_at</code> as UTC instants. A claim is still valid at the exact expiry instant: if now equals <code>availability_expires_at</code>, it is not yet unknown. It becomes unknown only when now is after that instant &mdash; not in stock, and not sold out. The clock is UTC: the current UTC time on the server or worker that applies the rule. There is no grace period and no clock-skew tolerance on this boundary.</p>
