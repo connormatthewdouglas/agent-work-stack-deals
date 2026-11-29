@@ -3,7 +3,13 @@
 Closed public fields only. No raw IP, email or contact field is accepted into the table.
 Abuse control reuses callers.py's per-UTC-day salt (caller_salts) and hashes sha256(salt|ip|ua)
 before insert; at most LIMIT reports per hash per day. 180-day retention is applied on write
-and on stats(). The table is private; /stats.json may publish aggregate counts by reason only.
+and on stats(). The table is private; /stats.json may publish aggregate counts by reason for
+traffic_class=external only.
+
+Rate-limit and hash caveats (accepted, not closed here):
+- The daily cap is COUNT then INSERT, not a single transaction, so two concurrent requests
+  can both see n < LIMIT and both insert (a small burst over five is possible).
+- The hash includes the User-Agent, so rotating UA (or IP) mints a fresh 5/day bucket.
 """
 from __future__ import annotations
 
@@ -21,6 +27,8 @@ NOTE_MAX = 500
 STRING_MAX = 200
 LIMIT = 5
 RETENTION_DAYS = 180
+PRICE_SEEN_MAX = 1_000_000.0
+MAX_BODY = 8192
 SITE_ORIGIN = "https://thelanternworks.com"
 # Closed set persisted or accepted on the wire (email/contact/ip are dropped, never stored).
 PUBLIC_FIELDS = frozenset({
@@ -36,6 +44,28 @@ REPORT_CORS = {
     "access-control-max-age": "86400",
     "vary": "origin",
 }
+
+# Redact before insert. URLs first so an email or IP inside a URL becomes [url] only.
+_URL_RE = re.compile(r"(?i)(?:https?://|www\.)[^\s<>\"']+")
+_EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
+_IPV4_RE = re.compile(
+    r"\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b"
+)
+# At least two colons and a hex group so ISO datetimes like 2026-11-29T12:00:00Z are left alone.
+_IPV6_RE = re.compile(
+    r"(?i)\b(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}"
+    r"|(?:[0-9a-f]{1,4}:){1,7}:"
+    r"|:(?::[0-9a-f]{1,4}){1,7}"
+    r"|(?:[0-9a-f]{1,4}:){1,6}:[0-9a-f]{1,4}"
+    r"|(?:[0-9a-f]{1,4}:){1,5}(?::[0-9a-f]{1,4}){1,2}"
+    r"|(?:[0-9a-f]{1,4}:){1,4}(?::[0-9a-f]{1,4}){1,3}"
+    r"|(?:[0-9a-f]{1,4}:){1,3}(?::[0-9a-f]{1,4}){1,4}"
+    r"|(?:[0-9a-f]{1,4}:){1,2}(?::[0-9a-f]{1,4}){1,5}"
+    r"|[0-9a-f]{1,4}:(?::[0-9a-f]{1,4}){1,6})\b"
+)
+_PHONE_RE = re.compile(
+    r"(?<!\d)(?:\+\d{1,3}[\s.\-]?)?(?:\(?\d{3}\)?[\s.\-]?)?\d{3}[\s.\-]\d{4}(?!\d)"
+)
 
 
 class ReportError(Exception):
@@ -60,13 +90,24 @@ def _ctrl_re():
     return re.compile(r"[\x00-\x1f\x7f]")
 
 
+def redact_note(s: str) -> str:
+    """Replace emails, phones, URLs and IP addresses in a note with [email]/[phone]/[url]/[ip]."""
+    s = _URL_RE.sub("[url]", s)
+    s = _EMAIL_RE.sub("[email]", s)
+    s = _IPV6_RE.sub("[ip]", s)
+    s = _IPV4_RE.sub("[ip]", s)
+    s = _PHONE_RE.sub("[phone]", s)
+    return s
+
+
 def strip_note(raw) -> str | None:
-    """Strip control characters, collapse whitespace, cap at NOTE_MAX. None if empty."""
+    """Strip control characters, redact contact-like tokens, collapse whitespace, cap at NOTE_MAX."""
     if raw is None:
         return None
     if not isinstance(raw, str):
         raise ReportError(400, "invalid_argument", "note must be a string")
     s = _ctrl_re().sub(" ", raw)
+    s = redact_note(s)
     s = re.sub(r"\s+", " ", s).strip()
     if len(s) > NOTE_MAX:
         raise ReportError(400, "invalid_argument", f"note must be at most {NOTE_MAX} characters")
@@ -98,8 +139,8 @@ def _price_seen(raw):
     if isinstance(raw, (int, float)):
         if raw != raw or raw in (float("inf"), float("-inf")):  # noqa: PLR0124
             raise ReportError(400, "invalid_argument", "price_seen must be a finite number")
-        return float(raw)
-    if isinstance(raw, str):
+        v = float(raw)
+    elif isinstance(raw, str):
         s = raw.strip().lstrip("$").replace(",", "")
         try:
             v = float(s)
@@ -107,8 +148,11 @@ def _price_seen(raw):
             raise ReportError(400, "invalid_argument", "price_seen must be a number") from e
         if v != v or v in (float("inf"), float("-inf")):
             raise ReportError(400, "invalid_argument", "price_seen must be a finite number")
-        return v
-    raise ReportError(400, "invalid_argument", "price_seen must be a number")
+    else:
+        raise ReportError(400, "invalid_argument", "price_seen must be a number")
+    if not (0 < v <= PRICE_SEEN_MAX):
+        raise ReportError(400, "invalid_argument", "price_seen must be greater than 0 and at most 1000000")
+    return v
 
 
 def _observed_at(raw) -> str | None:
@@ -118,9 +162,13 @@ def _observed_at(raw) -> str | None:
         raise ReportError(400, "invalid_argument", "observed_at must be an ISO-8601 datetime")
     s = raw.strip()
     try:
-        datetime.fromisoformat(s.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
     except ValueError as e:
         raise ReportError(400, "invalid_argument", "observed_at must be an ISO-8601 datetime") from e
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    if dt > datetime.now(timezone.utc) + timedelta(days=1):
+        raise ReportError(400, "invalid_argument", "observed_at must not be more than 1 day in the future")
     if len(s) > STRING_MAX:
         raise ReportError(400, "invalid_argument", "observed_at must be an ISO-8601 datetime")
     return s
@@ -149,8 +197,9 @@ def parse_body(content_type: str | None, text: str) -> dict:
     else:
         raise ReportError(400, "invalid_argument", "send JSON or application/x-www-form-urlencoded")
     # Drop contact / IP fields; never store them.
+    drop = {x.lower() for x in DROP_FIELDS}
     for k in list(data):
-        if k.lower() in DROP_FIELDS or k.lower() in {x.lower() for x in DROP_FIELDS}:
+        if k.lower() in drop:
             data.pop(k, None)
     return data
 
@@ -185,17 +234,42 @@ def _missing_table(exc: BaseException) -> bool:
     return "no such table" in msg or "no such column" in msg
 
 
+async def read_body(request) -> str:
+    """Read at most MAX_BODY bytes. Over that is 413 invalid_argument."""
+    headers = getattr(request, "headers", None) or {}
+    get = headers.get if hasattr(headers, "get") else lambda *_: None
+    cl = get("content-length")
+    if cl not in (None, ""):
+        try:
+            if int(cl) > MAX_BODY:
+                raise ReportError(413, "invalid_argument", "body must be at most 8 KB")
+        except (TypeError, ValueError) as e:
+            if isinstance(e, ReportError):
+                raise
+            pass
+    text = await request.text()
+    n = len((text or "").encode("utf-8"))
+    if n > MAX_BODY:
+        raise ReportError(413, "invalid_argument", "body must be at most 8 KB")
+    return text or ""
+
+
 async def record(db, fields: dict, *, ip, ua, ua_class, src_class, ref="", day=None) -> str:
-    """Insert one report. Raises ReportError 429 or 503. Never stores ip or ua."""
+    """Insert one report. Raises ReportError 429 or 503. Never stores ip or ua.
+
+    The daily cap is COUNT then INSERT (not one transaction): concurrent requests can
+    race and both insert. The hash is salt+IP+UA, so a new UA or IP is a new bucket.
+    """
     day = day or _today()
     created = _now()
     tclass = demand.traffic_class(ref, ua_class, src_class)
+    # Redact again at the door so a caller of record() cannot skip strip_note.
+    if fields.get("note"):
+        fields = {**fields, "note": redact_note(fields["note"])}
     try:
         salt = await callers._day_salt(db, day)
         h = callers.caller_hash(salt, ip, ua)
     except Exception as e:
-        if _missing_table(e):
-            raise ReportError(503, "report_store_unavailable", "price report store is not available") from e
         raise ReportError(503, "report_store_unavailable", "price report store is not available") from e
 
     try:
@@ -222,20 +296,21 @@ async def record(db, fields: dict, *, ip, ua, ua_class, src_class, ref="", day=N
     except ReportError:
         raise
     except Exception as e:
-        if _missing_table(e):
-            raise ReportError(503, "report_store_unavailable", "price report store is not available") from e
         raise ReportError(503, "report_store_unavailable", "price report store is not available") from e
 
 
 async def stats(db, day=None) -> dict:
-    """Aggregate counts by reason only. Empty if the table is missing. Never returns notes, hashes or IPs."""
+    """Aggregate counts by reason for traffic_class=external only. Empty if the table is missing.
+
+    Never returns notes, hashes or IPs. House, CI and other tagged classes are stored but not published.
+    """
     out = {"n": 0, "by_reason": {r: 0 for r in sorted(REASONS)},
-           "note": "counts of retained reports only; notes, row fields and hashes are not published"}
+           "note": "counts of retained external reports only; notes, row fields and hashes are not published"}
     try:
         cut = (datetime.fromisoformat(day or _today()).date() - timedelta(days=RETENTION_DAYS)).isoformat()
         await db.prepare("DELETE FROM price_reports WHERE day < ?").bind(cut).run()
         rows = (await db.prepare(
-            "SELECT reason, COUNT(*) AS c FROM price_reports GROUP BY reason"
+            "SELECT reason, COUNT(*) AS c FROM price_reports WHERE traffic_class = 'external' GROUP BY reason"
         ).all()).results
         total = 0
         for r in rows:
@@ -251,19 +326,24 @@ async def stats(db, day=None) -> dict:
 
 
 async def submit(request, env, *, ua_class, src_class, ref="") -> tuple[int, dict, dict]:
-    """Parse, validate and store. Returns (status, body, headers) without touching Response."""
+    """Parse, validate and store. Returns (status, body, headers) without touching Response.
+
+    Body-read and parse failures are 400 or 413; store failures are 503. Never raises 500.
+    """
     headers = {**REPORT_CORS, "content-type": "application/json"}
-    if request.method == "OPTIONS":
-        return 204, {}, {**REPORT_CORS}
-    if request.method != "POST":
-        return 405, error_body("invalid_argument", "POST only"), {**headers, "allow": "POST, OPTIONS"}
     try:
-        text = await request.text()
-        ct = request.headers.get("content-type")
+        if request.method == "OPTIONS":
+            return 204, {}, {**REPORT_CORS}
+        if request.method != "POST":
+            return 405, error_body("invalid_argument", "POST only"), {**headers, "allow": "POST, OPTIONS"}
+        text = await read_body(request)
+        ct = request.headers.get("content-type") if request.headers else None
         fields = validate(parse_body(ct, text))
-        ip = request.headers.get("cf-connecting-ip")
-        ua = request.headers.get("user-agent")
+        ip = request.headers.get("cf-connecting-ip") if request.headers else None
+        ua = request.headers.get("user-agent") if request.headers else None
         rid = await record(env.DB, fields, ip=ip, ua=ua, ua_class=ua_class, src_class=src_class, ref=ref)
         return 201, {"ok": True, "id": rid}, headers
     except ReportError as e:
         return e.status, error_body(e.code, e.message), headers
+    except Exception:
+        return 400, error_body("invalid_argument", "could not read report"), headers

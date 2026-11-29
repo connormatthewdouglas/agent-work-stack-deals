@@ -1,21 +1,44 @@
 """T40: prefilled 'wrong price' link per result. Public row fields only: never the user's query,
 workload, conversation or config. A link (not a write tool) keeps a human in the loop.
 
-In REPO_LINKS=self the link opens https://thelanternworks.com/report-price/ with prefill query
-params that page can read (rate_id, series_key, provider, gpu, tier, price_seen, observed_at, reason).
-In github mode it is a prefilled GitHub issue form.
+LW_REPORT_FORM_LIVE (off by default) gates the on-site form. Until it is on, the URL is the
+same as before: a prefilled GitHub issue form, including in REPO_LINKS=self, because the
+live /report-price/ page is still a paused placeholder. When the flag is on and
+REPO_LINKS=self, the link opens https://thelanternworks.com/report-price/ with prefill query
+params that page can read (rate_id, series_key, provider, gpu, tier, price_seen, observed_at,
+reason). GitHub mode always uses the issue form. site_config.json REPORT_FORM_LIVE is the
+same switch; LW_REPORT_FORM_LIVE overrides it.
 """
 from __future__ import annotations
 
+import json
+import os
+from pathlib import Path
 from urllib.parse import urlencode
 
 from . import repo_links as rl
 
 ISSUE = "https://github.com/connormatthewdouglas/agent-work-stack-deals/issues/new"
 SITE_FORM = "https://thelanternworks.com/report-price/"
-# GitHub issue-form field ids (github mode) plus the on-site form's prefill keys (self mode).
+# GitHub issue-form field ids, plus the on-site form's prefill keys (used when the form is live).
 FORM_IDS = ("problem", "vendor", "gpu", "deal_id", "shown_price", "observed_price", "source_url", "page_url", "observed_at", "notes",
             "rate_id", "series_key", "provider", "tier", "price_seen", "reason", "note")
+_TRUTHY = frozenset({"1", "true", "yes", "on"})
+_CONFIG = Path(__file__).resolve().parents[1] / "site_config.json"
+
+
+def form_live() -> bool:
+    """True only when the on-site /report-price/ form is the public reporting channel."""
+    v = os.environ.get("LW_REPORT_FORM_LIVE")
+    if v is not None and str(v).strip() != "":
+        return str(v).strip().lower() in _TRUTHY
+    try:
+        raw = json.loads(_CONFIG.read_text(encoding="utf-8")).get("REPORT_FORM_LIVE", False)
+    except (OSError, ValueError):
+        return False
+    if isinstance(raw, bool):
+        return raw
+    return str(raw).strip().lower() in _TRUTHY
 
 
 def _price(r: dict):
@@ -32,8 +55,8 @@ def _observed_at(r: dict) -> str:
 
 def report_issue_url(r: dict, tool: str = "compare_gpu_prices") -> str:
     vendor = r.get("advertiser") or r.get("vendor") or ""
-    price = _price(r)
-    if rl.is_self():
+    price = r.get("hourly_usd", r.get("hourly_equiv_usd", r.get("price_usd")))
+    if rl.is_self() and form_live():
         q = {
             "rate_id": r.get("rate_id") or "",
             "series_key": r.get("series_key") or "",

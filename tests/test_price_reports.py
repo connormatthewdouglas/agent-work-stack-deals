@@ -192,10 +192,14 @@ def test_stats_are_counts_by_reason_only():
     db = FakeD1()
     rec(db, {"rate_id": "a", "reason": "wrong_price", "note": "secret note"})
     rec(db, {"rate_id": "b", "reason": "wrong_link"}, ip="198.51.100.2")
+    rec(db, {"rate_id": "house", "reason": "other"}, ua_class="house", src_class="house", ref="pulse-check", ip="198.51.100.3")
     s = asyncio.run(P.stats(db, day="2026-11-29"))
     assert s["n"] == 2 and s["by_reason"]["wrong_price"] == 1 and s["by_reason"]["wrong_link"] == 1
+    assert s["by_reason"]["other"] == 0  # house is stored but not published
+    assert "external" in s["note"]
     blob = json.dumps(s)
     assert "secret note" not in blob and IP not in blob and "secret-ua-marker" not in blob
+    assert db.c.execute("SELECT COUNT(*) FROM price_reports").fetchone()[0] == 3
 
 
 class _Req:
@@ -237,3 +241,59 @@ def test_submit_cors_and_status_codes():
     assert st == 429 and body["error"]["code"] == "rate_limited"
     st, body, headers = _submit(FakeD1(), method="GET")
     assert st == 405
+
+def test_note_redacts_email_phone_url_and_ips():
+    out = P.validate({"rate_id": "x", "reason": "other", "note": (
+        "saw https://example.com/p?x=1 and www.vendor.example/x, "
+        "email me at ada@example.com, call +1 555-123-4567, "
+        "host 203.0.113.77 and 2001:db8::ff00:42:8329, "
+        "checked 2026-11-29T12:00:00Z still wrong"
+    )})
+    note = out["note"]
+    assert "https://example.com" not in note and "www.vendor.example" not in note
+    assert "ada@example.com" not in note
+    assert "555-123-4567" not in note and "+1" not in note.replace("+00", "")
+    assert "203.0.113.77" not in note and "2001:db8" not in note
+    assert "[url]" in note and "[email]" in note and "[phone]" in note and "[ip]" in note
+    assert "2026-11-29T12:00:00Z" in note  # ISO timestamp is not an IP
+    db = FakeD1()
+    rec(db, {"rate_id": "x", "reason": "other", "note": "contact ada@example.com at 203.0.113.77"})
+    stored = db.c.execute("SELECT note FROM price_reports").fetchone()[0]
+    assert "ada@example.com" not in stored and "203.0.113.77" not in stored
+    assert "[email]" in stored and "[ip]" in stored
+
+
+def test_price_seen_bounds_and_negative_dollar_is_400():
+    assert P.validate({"rate_id": "x", "reason": "wrong_price", "price_seen": 0.01})["price_seen"] == 0.01
+    assert P.validate({"rate_id": "x", "reason": "wrong_price", "price_seen": 1_000_000})["price_seen"] == 1_000_000
+    for bad in (0, -1, 1_000_000.01, "-$3", "$-3", "-3"):
+        with pytest.raises(P.ReportError) as e:
+            P.validate({"rate_id": "x", "reason": "wrong_price", "price_seen": bad})
+        assert e.value.status == 400 and e.value.code == "invalid_argument"
+
+
+def test_observed_at_rejects_more_than_one_day_future():
+    from datetime import datetime, timedelta, timezone
+    ok = (datetime.now(timezone.utc) + timedelta(hours=23)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    assert P.validate({"rate_id": "x", "reason": "wrong_price", "observed_at": ok})["observed_at"] == ok
+    future = (datetime.now(timezone.utc) + timedelta(days=1, minutes=2)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    with pytest.raises(P.ReportError) as e:
+        P.validate({"rate_id": "x", "reason": "wrong_price", "observed_at": future})
+    assert e.value.status == 400 and "future" in e.value.message
+
+
+def test_body_over_8kb_is_413():
+    db = FakeD1()
+    huge = "n" * (P.MAX_BODY + 1)
+    st, body, _ = _submit(db, body=huge, headers={"content-type": "application/json", "content-length": str(len(huge))})
+    assert st == 413 and body["error"]["code"] == "invalid_argument"
+    st, body, _ = _submit(db, body=huge, headers={"content-type": "application/json"})
+    assert st == 413
+    # a thrown body read never becomes a 500
+    class Boom:
+        method = "POST"
+        headers = {"content-type": "application/json"}
+        async def text(self):
+            raise RuntimeError("boom")
+    st, body, _ = asyncio.run(P.submit(Boom(), _Env(db), ua_class="browser", src_class="other"))
+    assert st == 400 and body["error"]["code"] == "invalid_argument" and st != 500

@@ -341,7 +341,12 @@ class Default(WorkerEntrypoint):
         if path in ("/version", "/version.json"):  # additive: which commit this worker was built from
             return Response(json.dumps({"version": core_deals.VERSION, "build": GIT_SHA}), headers={"content-type": "application/json", **CORS})
         if path.rstrip("/") == "/report-price":
-            status, body, headers = await price_reports.submit(request, self.env, ua_class=uac, src_class=cls[1], ref=ref)
+            try:
+                status, body, headers = await price_reports.submit(request, self.env, ua_class=uac, src_class=cls[1], ref=ref)
+            except Exception:
+                # submit() already turns read/parse/store failures into 400/413/503; this is a last-resort 400, never 500.
+                status, body = 400, price_reports.error_body("invalid_argument", "could not read report")
+                headers = {**price_reports.REPORT_CORS, "content-type": "application/json"}
             return Response("" if status == 204 else json.dumps(body), status=status,
                             headers={**SEC, **headers})
         if path == "/stats.json":
@@ -353,7 +358,7 @@ class Default(WorkerEntrypoint):
                                         **await callers.stats(self.env.DB),
                                         "demand_note": "P8: daily aggregate demand per UTC day x tool x GPU family (fixed list, else other) x region group x price tier x cheapest provider in our answer, plus traffic_class; no caller IDs, raw arguments or free text; demand_daily is traffic_class=external only; tagged classes (house, CI, known-bot, mcp-registry, readonly-*) and pre-migration legacy rows are in demand_daily_by_class; demand_shown is not published here",
                                         **await demand.stats(self.env.DB),
-                                        "price_reports_note": "aggregate counts of retained price-correction reports by reason only; notes, row fields, hashes and IPs are never published",
+                                        "price_reports_note": "aggregate counts of retained external price-correction reports by reason only; notes, row fields, hashes and IPs are never published",
                                         "price_reports": await price_reports.stats(self.env.DB),
                                         "weekly_callers_note": "per ISO week: distinct_callers and callers_3plus_days (hashes seen on 3 or more distinct UTC days). id is a 16-hex HMAC-SHA256 of clientInfo.name|version|IPv4 /24 or IPv6 /48 prefix, keyed by CALLER_ID_SECRET + the ISO week; raw IP, prefix and client name are never stored or logged; house, CI, known bots, GitHub Actions and MCP Registry health checks are not counted; missing secret is a no-op",
                                         **await weekly_callers.stats(self.env.DB)}), headers={"content-type": "application/json", **CORS})
