@@ -5,6 +5,8 @@ import ipaddress
 import re
 
 HOUSE_IPS_ENV = "HOUSE_IPS"  # Worker secret name; value is never written to D1 or logs
+# src_class values that are our own traffic (box IPs, house UA, or GitHub Actions runners)
+HOUSE_SRC_CLASSES = ("house", "github-actions")
 
 
 def parse_house_ips(raw) -> list:
@@ -32,10 +34,17 @@ def house_ips_from_env(env) -> list:
     return parse_house_ips(raw)
 
 
+def as_ip(ip):
+    """Parse an address; unwrap IPv4-mapped IPv6 (::ffff:a.b.c.d) to IPv4. Raises ValueError if invalid."""
+    addr = ipaddress.ip_address((ip or "").strip())
+    mapped = getattr(addr, "ipv4_mapped", None)
+    return mapped if mapped is not None else addr
+
+
 def in_house_ips(ip, env=None, networks=None) -> bool:
     """True when ip is in HOUSE_IPS (or the given networks). Never logs the address."""
     try:
-        addr = ipaddress.ip_address((ip or "").strip())
+        addr = as_ip(ip)
     except ValueError:
         return False
     for net in (networks if networks is not None else house_ips_from_env(env)):
@@ -51,7 +60,7 @@ def gha_contains(gha, ip) -> bool:
     if gha is None:
         return False
     try:
-        return bool(gha.contains(ip or ""))
+        return bool(gha.contains(str(as_ip(ip))))
     except Exception:
         return False
 

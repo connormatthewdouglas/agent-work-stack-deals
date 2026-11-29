@@ -54,6 +54,14 @@ def test_in_house_ips_matches_secret_list_not_others():
     assert not H.in_house_ips("192.0.2.10", _Env(""))  # unset/empty secret
 
 
+def test_in_house_ips_unwraps_ipv4_mapped():
+    env = _Env("192.0.2.10, 2001:db8::/32")
+    assert H.in_house_ips("::ffff:192.0.2.10", env)
+    assert not H.in_house_ips("::ffff:198.51.100.20", env)
+    # native IPv6 is unchanged
+    assert H.in_house_ips("2001:db8::1", env)
+
+
 def test_src_class_order_ua_then_house_ips_then_gha():
     gha = _Gha()
     env = _Env("192.0.2.0/24")
@@ -64,6 +72,10 @@ def test_src_class_order_ua_then_house_ips_then_gha():
     assert H.src_class("192.0.2.10", "other", env, gha) == "house"
     # Actions CIDR
     assert H.src_class("198.51.100.20", "other", _Env(""), gha) == "github-actions"
+    # IPv4-mapped IPv6 of an Actions address is still github-actions
+    assert H.gha_contains(gha, "::ffff:198.51.100.20")
+    assert H.src_class("::ffff:198.51.100.20", "other", _Env(""), gha) == "github-actions"
+    assert not H.gha_contains(gha, "::ffff:192.0.2.10")
     # missing gha module (local tests without a build) is not an error
     assert H.src_class("198.51.100.20", "other", _Env(""), None) == "other"
     assert H.src_class("203.0.113.1", "mcp:python-sdk", _Env(""), gha) == "other"
@@ -116,4 +128,6 @@ def test_gen_gha_ranges_merges_and_contains(tmp_path):
     mod = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(mod)
     assert mod.contains("192.0.2.10") and mod.contains("2001:db8::1")
+    assert mod.contains("::ffff:192.0.2.10")
     assert not mod.contains("198.51.100.20") and not mod.contains("not-an-ip")
+    assert not mod.contains("::ffff:198.51.100.20")

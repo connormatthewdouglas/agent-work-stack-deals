@@ -5,7 +5,7 @@ fixed vocabulary or comes from our own published feed, never from the caller:
   - gpu_family: the requested GPU bucketed to GPU_FAMILIES, anything else 'other' (none given: 'any')
   - region_group: the requested region bucketed to REGION_GROUPS, anything else 'other' (none given: 'any')
   - price_tier / cheapest_provider: tier_class and provider of the first-ranked result in OUR answer ('none' if no result)
-House traffic (src_class house or a house ref, same rule as callers.py), known bots, MCP Registry
+House traffic (src_class house or github-actions, or a house ref, same rule as callers.py), known bots, MCP Registry
 health checks (ref=mcp-registry), and readonly-* refs are not written to demand (they remain
 countable on the hits table, which already stores ref, ua_class and src_class). Never raises.
 Headline counts use traffic_class(...) != "external". Tagging inside the demand table would need

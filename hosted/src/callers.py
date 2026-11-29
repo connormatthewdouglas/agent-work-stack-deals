@@ -9,6 +9,7 @@ import hashlib
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
+from house_net import HOUSE_SRC_CLASSES
 
 RETENTION_DAYS = 120  # same as hits
 HOUSE_REF_RE = re.compile(r"^(ci|qa|test|smoke|house-[a-z0-9_-]*|t\d+(-[a-z0-9_-]*)?)$")
@@ -28,7 +29,7 @@ def is_house(ref, src_class):
     """
     r = ref or ""
     return (
-        src_class in ("house", "github-actions")
+        src_class in HOUSE_SRC_CLASSES
         or bool(HOUSE_REF_RE.match(r))
         or r.startswith("readonly-")
         or r.startswith("qa")
