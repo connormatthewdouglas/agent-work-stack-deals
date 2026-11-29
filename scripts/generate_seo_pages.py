@@ -547,6 +547,9 @@ def write_for_agents(deals: list[dict], feed: dict) -> Path:
     else:
         qd_src = f'is in the <a href="{rl.root_url()}">repo</a>'
         skill_src_note = f'; source <code>skills/lantern-works-deals/SKILL.md</code> in the <a href="{rl.file_url("skills/lantern-works-deals/SKILL.md")}">repo</a>'
+    gist = rl.gist_raw_url()
+    mirror_row = ("" if not gist else
+                  f'    <tr><td>Mirror</td><td><a href="{gist}">gist raw deals.json</a> (byte-identical)</td></tr>\n')
     if rl.is_self():
         git_fallback = ""  # repo is hidden; uvx / pip install and the hosted MCP URL are already on this page
     else:
@@ -638,8 +641,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r mcp_server/requirement
     <tr><td>JSON Schema</td><td><a href="{BASE}/schema.json">{BASE}/schema.json</a> (draft 2020-12, version <code>{esc(schema.get("x-schema-version"))}</code>)</td></tr>
     <tr><td>Install (MCP / skill)</td><td><a href="{BASE}/install/">{BASE}/install/</a> (Claude Code, Claude Desktop, Cursor, VS Code, generic)</td></tr>
     <tr><td>Agent manifest</td><td><a href="{BASE}/agent.json">{BASE}/agent.json</a></td></tr>
-    <tr><td>Mirror</td><td><a href="https://gist.githubusercontent.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e/raw/deals.json">gist raw deals.json</a> (byte-identical)</td></tr>
-  </tbody></table></div>
+{mirror_row}  </tbody></table></div>
   <p>Pin to <code>/api/v1/deals.json</code> for integrations. Check <code>schema_version</code>: minor bumps only add fields or enum values.</p>
 
   <h2>Record shape</h2>
@@ -788,7 +790,17 @@ def _ts(v):
 def _guarded(src: bytes):
     sys.path.insert(0, str(ROOT)) if str(ROOT) not in sys.path else None
     from core.deals import cite_guard_feed
-    return cite_guard_feed(json.loads(src))
+    from core import repo_links as rl
+    feed = cite_guard_feed(json.loads(src))
+    # Never serve query.feed_mirror_url (the gist is 404). Source deals.json no longer carries it.
+    if isinstance(feed.get("query"), dict):
+        q = feed["query"]
+        q.pop("feed_mirror_url", None)
+        # Source query.how still says "the MCP sketch in-repo"; rewrite only in self mode.
+        if rl.is_self() and "in-repo" in q.get("how", ""):
+            q["how"] = ("GET this JSON (public, no auth). Filter locally with the contract below, "
+                        "or use https://thelanternworks.com/query_deals.py.")
+    return feed
 
 
 def api_v1_bytes(src: bytes, state: dict | None = None) -> bytes:
@@ -2093,6 +2105,12 @@ python3 query_deals.py --tag crawl --max-price 20 --json</pre>
 
 
 def write_index(deals: list[dict], feed_updated: str) -> Path:
+    from core import repo_links as rl
+    gist = rl.gist_page_url()
+    if gist:
+        deals_helpers = (f' · helpers in the <a href="{gist}">gist</a> / this repo.')
+    else:
+        deals_helpers = (f' · helper: <a href="{rl.BASE}/query_deals.py">{rl.BASE}/query_deals.py</a>.')
     # Customer-value order within each category (matches feed default sort).
     by_cat = defaultdict(list)
     for d in sort_deals_customer_value(deals):
@@ -2151,7 +2169,7 @@ def write_index(deals: list[dict], feed_updated: str) -> Path:
     <nav style="margin-top:.35rem;">Hubs: {hub_nav}</nav>
     {guides_nav_html()}
     {__import__("compare_pages").nav_html(BASE)}
-    <p class="feed"><strong>Agents:</strong> GET <a href="https://thelanternworks.com/deals.json">https://thelanternworks.com/deals.json</a> · helpers in the <a href="https://gist.github.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e">gist</a> / this repo.</p>
+    <p class="feed"><strong>Agents:</strong> GET <a href="https://thelanternworks.com/deals.json">https://thelanternworks.com/deals.json</a>{deals_helpers}</p>
   </header>
 {site_ui.filter_form_html(cats, [o for o in OFFER_TYPES if any(d.get("offer_type") == o for d in deals)])}
   <main id="content">{body_main}</main>
