@@ -110,6 +110,16 @@ def write_all(g) -> list[str]:
                                 f"Daily median on-demand rental price per GPU-hour for H100, A100, H200, L40S, RTX 4090 and RTX 5090 across tracked vendors. CC BY 4.0.",
                                 f"{base}/{PATH}/", body), encoding="utf-8")
     md = (root / "docs" / "GPU-INDEX-METHODOLOGY.md").read_text(encoding="utf-8")
+    from core import repo_links as rl
+    if rl.is_self():
+        md = md.replace(
+            "```\ngit clone https://github.com/connormatthewdouglas/agent-work-stack-deals repo\n"
+            "python3 repo/scripts/gpu_index.py repo out   # writes out/gpu-price-index.json (audit trail: included/excluded row keys) + .csv\n"
+            "```",
+            "The published index is at https://thelanternworks.com/gpu/index/ and "
+            "https://thelanternworks.com/api/v1/gpu-price-index.json. Local reproduction from the source "
+            "repository is not available while that repository is not public.",
+        )
     mout = root / MPATH / "index.html"
     mout.parent.mkdir(parents=True, exist_ok=True)
     mout.write_text(g.page_shell("GPU Price Index methodology | Lantern Works",

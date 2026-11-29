@@ -157,9 +157,6 @@
   <h2 id="claude-code">Claude Code</h2>
   <div class="codebox"><pre>claude mcp add lantern-works-deals -- uvx lantern-works-deals-mcp</pre></div>
 
-  <p>Or as a Claude Code plugin (skill + MCP server) from our free, self-hosted marketplace:</p>
-  <div class="codebox"><pre>/plugin marketplace add connormatthewdouglas/agent-work-stack-deals
-/plugin install lantern-works-deals@lantern-works</pre></div>
 
   <h2 id="claude-desktop">Claude Desktop</h2>
   <p>Settings → Developer → Edit Config (<code>claude_desktop_config.json</code>):</p>
@@ -262,8 +259,7 @@ mcpServers:
   <p class="meta">The command and URL in these configs are the same ones re-tested above with a plain MCP client; not tested inside Roo Code or Continue themselves.</p>
 
   <h2>Skills-based agents (Claude Code skills, OpenClaw)</h2>
-  <div class="codebox"><pre>npx skills add connormatthewdouglas/agent-work-stack-deals</pre></div>
-  <p>Installs <a href="https://thelanternworks.com/SKILL.md">SKILL.md</a> (checked 2026-10-29 with <code>-a claude-code</code>). For OpenClaw MCP, use the generic stdio config below.</p>
+  <p>Copy the skill from <a href="https://thelanternworks.com/SKILL.md">https://thelanternworks.com/SKILL.md</a> (checked 2026-10-29 with <code>-a claude-code</code>) into your agent's skills folder. For MCP, use <code>uvx lantern-works-deals-mcp</code> or the hosted endpoint <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp</code> (see the generic stdio config below).</p>
 
   <h2 id="generic">Any MCP client (generic)</h2>
   <p>Command <code>uvx</code>, args <code>["lantern-works-deals-mcp"]</code>, transport stdio. pipx: <code>pipx run lantern-works-deals-mcp</code>. Docker: build the repo's <code>Dockerfile</code> and run <code>docker run -i --rm &lt;image&gt;</code>. Optional env: <code>LANTERN_DEALS_FILE</code>, <code>LANTERN_GPU_PRICES_FILE</code> (offline JSON).</p>

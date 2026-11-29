@@ -547,6 +547,23 @@ def write_for_agents(deals: list[dict], feed: dict) -> Path:
     else:
         qd_src = f'is in the <a href="{rl.root_url()}">repo</a>'
         skill_src_note = f'; source <code>skills/lantern-works-deals/SKILL.md</code> in the <a href="{rl.file_url("skills/lantern-works-deals/SKILL.md")}">repo</a>'
+    if rl.is_self():
+        git_fallback = ""  # repo is hidden; uvx / pip install and the hosted MCP URL are already on this page
+    else:
+        git_fallback = """  <p>Fallback, from git:</p>
+  <pre>git clone https://github.com/connormatthewdouglas/agent-work-stack-deals.git
+cd agent-work-stack-deals
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r mcp_server/requirements.txt</pre>
+  <p>Then point your client at it, using absolute paths:</p>
+  <pre>{
+  "mcpServers": {
+    "lantern-works-deals": {
+      "command": "/ABS/PATH/agent-work-stack-deals/.venv/bin/python",
+      "args": ["/ABS/PATH/agent-work-stack-deals/mcp_server/server.py"]
+    }
+  }
+}</pre>
+"""
     from collections import Counter
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8")) if SCHEMA_PATH.exists() else {}
     dist = Counter(d.get("offer_type") for d in deals)
@@ -678,20 +695,7 @@ cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd
   }}
 }}</pre>
   <p>Without uv: <code>pip install lantern-works-deals-mcp</code>, then use <code>"command": "lantern-works-deals-mcp"</code>.</p>
-  <p>Fallback, from git:</p>
-  <pre>git clone https://github.com/connormatthewdouglas/agent-work-stack-deals.git
-cd agent-work-stack-deals
-python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r mcp_server/requirements.txt</pre>
-  <p>Then point your client at it, using absolute paths:</p>
-  <pre>{{
-  "mcpServers": {{
-    "lantern-works-deals": {{
-      "command": "/ABS/PATH/agent-work-stack-deals/.venv/bin/python",
-      "args": ["/ABS/PATH/agent-work-stack-deals/mcp_server/server.py"]
-    }}
-  }}
-}}</pre>
-  <p>The server fetches <code>{v1}</code> and caches it for 5 minutes. Set <code>LANTERN_DEALS_FILE</code> to a local JSON path to work offline. Errors come back as <code>{{"error": {{"code", "message"}}}}</code>; page with <code>next_cursor</code>.</p>
+{git_fallback}  <p>The server fetches <code>{v1}</code> and caches it for 5 minutes. Set <code>LANTERN_DEALS_FILE</code> to a local JSON path to work offline. Errors come back as <code>{{"error": {{"code", "message"}}}}</code>; page with <code>next_cursor</code>.</p>
 
   <h2 id="price-watch">GPU price watch (hosted, free, opt-in)</h2>
   <p>On the hosted endpoint only (<code>https://lantern-works-mcp.lantern-works.workers.dev/mcp</code>; the local server stays keyless): <code>create_watch_key(webhook_url, email?)</code> returns an <code>api_key</code> and a <code>webhook_signing_secret</code> once. No payment; <code>email</code> is optional contact only. Then <code>watch_price(gpu, max_hourly_usd, region?, kinds?)</code>, <code>list_watches</code>, <code>delete_watch(watch_id)</code>, passing <code>api_key</code> or <code>Authorization: Bearer</code>. After the daily refresh the worker POSTs JSON to your public https webhook when a tracked rate crosses at or below your max, or a matching change (<code>down</code>/<code>up</code>/<code>new</code>) lands at or below it. Each <code>event_id</code> is sent at most once per watch. Verify <code>X-Lantern-Signature: t=&lt;unix&gt;,v1=&lt;hex&gt;</code> = HMAC-SHA256(secret, <code>"&lt;t&gt;.&lt;raw body&gt;"</code>) and reject stale <code>t</code>. Limits: 20 watches and 100 alerts per key per day.</p>
