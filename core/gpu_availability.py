@@ -793,11 +793,23 @@ TWO_READ_MIN_S = 60
 
 
 SCOUT_STATUS_KEYS = ("availability_status", "availability_reason", "availability_reason_detail")
+# P77 / P44: unique-host overlap vs previous id-bearing snapshot (counts only; id lists stay on latest.json)
+SHARED_HOST_KEYS = ("host_id_basis", "hosts_shared_with_previous", "hosts_added", "hosts_removed", "previous_snapshot_at")
+
+
+def _copy_shared_hosts(out: dict, r: dict | None) -> dict:
+    """P77: copy shared-host counts onto the availability object when the snapshot row has them."""
+    if r:
+        for k in SHARED_HOST_KEYS:
+            if k in r:
+                out[k] = r[k]
+    return out
 
 
 def _scout(vendor: str, r: dict | None) -> dict:
     """Additive: Scout's own availability_status/reason/reason_detail (schema 3.2) carried through unchanged."""
     out = _scout_base(vendor, r)
+    _copy_shared_hosts(out, r)
     for k in SCOUT_STATUS_KEYS:
         if r and r.get(k) is not None:
             out[k] = r[k]

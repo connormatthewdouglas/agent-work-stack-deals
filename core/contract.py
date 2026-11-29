@@ -76,7 +76,8 @@ SPEC = {
                             ["advertiser", "gpu", "tier", "rate_id", "hourly_usd", "min_gpus", "in_stock", "checked_at",
                              "stock_level", "last_known_in_stock", "last_known_at", "source_url", "reason",
                              "availability_stale", "availability_expires_at", "max_age_hours",
-                             "last_known_expires_at", "last_known_max_age_hours", "last_known_outside_window", "availability_expires_claim"]),
+                             "last_known_expires_at", "last_known_max_age_hours", "last_known_outside_window", "availability_expires_claim",
+                             "host_id_basis", "hosts_shared_with_previous", "hosts_added", "hosts_removed", "previous_snapshot_at"]),
     "optimize_stack": (["lines", "total_monthly_usd", "total_is_complete", "quote_id", "issued_at"], "lines",
                        ["status"],
                        ["lines", "total_monthly_usd", "total_is_complete", "quote_id", "issued_at"],
@@ -152,7 +153,13 @@ _AVAIL = {"type": ["object", "null"], "properties": {"status": _str, "in_stock":
                                                                         "availability_expires_at": {"type": ["string", "null"], "format": "date-time"}}),
                                                      **(_FAILURE_REASON := {  # P41 (additive): core.probe_reason; null when the source does not say
                                                          "failure_reason": {"type": ["string", "null"], "enum": ["sold_out", "region", "quota", "other", None]},
-                                                         "failure_reason_detail": {"type": ["string", "null"]}})}}
+                                                         "failure_reason_detail": {"type": ["string", "null"]}}),
+                                                     **(_SHARED_HOST := {  # P77 / P44 (additive): unique-host overlap vs previous id-bearing snapshot; counts only
+                                                         "host_id_basis": {"type": ["string", "null"], "enum": ["vast_machine_id", "clore_listing_id", "lium_node_id", None]},
+                                                         "hosts_shared_with_previous": {"type": ["integer", "null"], "minimum": 0},
+                                                         "hosts_added": {"type": ["integer", "null"], "minimum": 0},
+                                                         "hosts_removed": {"type": ["integer", "null"], "minimum": 0},
+                                                         "previous_snapshot_at": {"type": ["string", "null"], "format": "date-time"}})}}
 _AVAIL_PROPS = {"availability": _AVAIL, "in_stock": {"type": ["boolean", "null"]}, "availability_note": _str, **_LAST_KNOWN, **_FAILURE_REASON}
 _OPTION = {**_OPTION, "properties": {**_OPTION["properties"], **_AVAIL_PROPS}}
 _LINES = {"type": "array", "items": {"type": "object", "properties": {"choice": _OPTION, "availability_note": _str,
@@ -247,7 +254,12 @@ _LIVE_ITEM = {"type": "object", "properties": {
     "last_known_expires_at": _str, "last_known_max_age_hours": _num, "last_known_outside_window": _bool,
      "availability_expires_claim": _str,
      "horizon_bucket": {"type": "string", "enum": ["valid_past_horizon", "expires_before_horizon", "no_expiry"]},
-     "valid_at_call": _bool, "valid_past_start": _bool, "valid_past_finish": _bool}}
+     "valid_at_call": _bool, "valid_past_start": _bool, "valid_past_finish": _bool,
+     "host_id_basis": {"type": ["string", "null"], "enum": ["vast_machine_id", "clore_listing_id", "lium_node_id", None]},
+     "hosts_shared_with_previous": {"type": ["integer", "null"], "minimum": 0},
+     "hosts_added": {"type": ["integer", "null"], "minimum": 0},
+     "hosts_removed": {"type": ["integer", "null"], "minimum": 0},
+     "previous_snapshot_at": {"type": ["string", "null"], "format": "date-time"}}}
 EXTRA_PROPS["find_available_gpus"] = {
     "available": {"type": "array", "items": _LIVE_ITEM},
     "sold_out": {"type": "array", "items": _LIVE_ITEM},
@@ -467,7 +479,9 @@ BRIEF_AVAIL_AUDIT_KEYS = ("stock_read_at", "price_read_at", "price_at_claim_usd"
                           "last_known_in_stock", "last_known_at",
                           # P68 (additive): the row's claim window, on every row so a client can check it
                           "max_age_hours", "availability_expires_at",
-                          "last_known_expires_at", "last_known_max_age_hours", "last_known_outside_window", "availability_expires_claim")
+                          "last_known_expires_at", "last_known_max_age_hours", "last_known_outside_window", "availability_expires_claim",
+                          # P77 / P44 (additive): shared-host counts; id lists stay out of brief
+                          "host_id_basis", "hosts_shared_with_previous", "hosts_added", "hosts_removed", "previous_snapshot_at")
 
 
 LAST_KNOWN_KEYS = ("last_known_in_stock", "last_known_at")  # same as core.gpu_availability.LAST_KNOWN_KEYS
