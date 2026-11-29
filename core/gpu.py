@@ -635,6 +635,9 @@ def build_rates(deals: list[dict], vendor_docs: list[dict] | None = None, now: d
                                               _vendor_gpu_id(r)),
                 **({"form_class": fc} if (fc := form_class(r["gpu"], f"{r['quote']} {(r.get('evidence') or {}).get('quote') or ''}")) else {}),
                 "price_scope": "gpu_hour_only", **_published_extras(doc),
+                # SDPE-29: a record may carry its own egress note (same {text, source_url, checked_at} shape) when the vendor
+                # publishes the allowance per GPU (DigitalOcean); it replaces the doc-level egress on that rate only.
+                **({"egress": {k: r["egress"].get(k) for k in ("text", "source_url", "checked_at")}} if isinstance(r.get("egress"), dict) and r["egress"].get("text") and r["egress"].get("source_url") else {}),
                 **({k: r[k] for k in ("provider", "availability_note", "platform_fee_note", "region", "vram_note", "price_rotates", "vendor_confirmed", "vendor_confirmed_by", "vendor_confirmed_at", "price_effective_at") if r.get(k)}),
                 **({"cancellation": r["cancellation"]} if r.get("cancellation") else {}),
                 # Manual snapshot vendors (e.g. Clore.ai): not re-checked daily; held automatically after hold_after.

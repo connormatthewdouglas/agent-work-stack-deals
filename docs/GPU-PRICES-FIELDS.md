@@ -268,3 +268,7 @@ P74 (morpheus404, Brain #1142 and #1172). Computed at serve/read time on `compar
 | `stock_age_hours` | number or null | Hours from the reader clock back to the stock claim time: `last_known_at` when the claim has lapsed or `in_stock` is unknown after a prior firm answer; otherwise `stock_read_at`, or the stock `checked_at` when `stock_read_at` is absent. Null when no stock stamp exists (`never_read`). Not price `data_age_hours`. `probe_attempted_at` and the price row's `verified_at` / `checked_at` are not used. |
 | `stock_age_basis` | `stock_read_at`, `checked_at`, `last_known_at`, or null | Which stock stamp was used. |
 | `stock_read_state` | `never_read`, `read`, or `read_expired` | `never_read`: no stock check timestamp. `read`: a check was taken and the claim has not expired. `read_expired`: a check was taken and the claim has expired (`availability_stale`, or now is after `availability_expires_at`). |
+
+## egress per-GPU override (additive, SDPE-29, Nov 2026)
+
+A rate carries `egress` `{text, source_url, checked_at}` from the vendor file. When the vendor publishes the allowance per GPU (DigitalOcean GPU Droplets), the vendor record may carry its own `egress` note, which replaces the vendor-level text on that rate only. Absent means the vendor-level note applies (unknown stays unknown). Schema stays `lantern-works-gpu-prices/1`.
