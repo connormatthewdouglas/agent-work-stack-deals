@@ -39,6 +39,11 @@ def test_checker_flags_missing_target():
     assert check_internal_links.resolve("/gpu/")
     assert not check_internal_links.resolve("/definitely-not-a-page/")
     assert check_internal_links.internal_path("https://example.com/x", "index.html") is None
+    # Generated publish paths are valid when the source snapshot exists (no generate required).
+    assert check_internal_links.resolve("/data/snapshots/index.json")
+    assert check_internal_links.resolve("/data/snapshots/2026-11-29.json")
+    assert not check_internal_links.resolve("/data/snapshots/2026-11-07.json")  # gap in the archive
+    assert not check_internal_links.resolve("/data/snapshots/9999-99-99.json")
 
 
 def test_deal_page_url_matches_generated_pages():
