@@ -50,7 +50,7 @@ It returns H100 rates with a current in-stock check among tracked providers, wit
 
 ## Connect your client
 
-Hosted URL: `https://lantern-works-mcp.lantern-works.workers.dev/mcp` (`?ref=` only tags which snippet was used). Local command: `uvx lantern-works-deals-mcp` (or `pip install lantern-works-deals-mcp`, then `lantern-works-deals-mcp`).
+Hosted URL: `https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=readme` (`?ref=` only tags which snippet was used). Local command: `uvx lantern-works-deals-mcp` (or `pip install lantern-works-deals-mcp`, then `lantern-works-deals-mcp`).
 
 **Claude Code**
 ```bash

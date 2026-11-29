@@ -145,7 +145,7 @@
   </ul>
 
   <h2 id="mcp">Hosted MCP</h2>
-  <p>Streamable HTTP at <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp</code>. The endpoint accepts POST JSON-RPC. A GET request returns 405 and states that Server-sent event streams are not offered; use POST. No API key is required for the public tools: an <code>initialize</code> call with no Authorization header returned HTTP 200.</p>
+  <p>Streamable HTTP at <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=api-docs</code>. The endpoint accepts POST JSON-RPC. A GET request returns 405 and states that Server-sent event streams are not offered; use POST. No API key is required for the public tools: an <code>initialize</code> call with no Authorization header returned HTTP 200.</p>
 
   <h2 id="auth">Authentication</h2>
   <p>No API key is required for the JSON feeds or the hosted MCP server. A GET of <code>/api/v1/gpu-prices.json</code> and an MCP <code>initialize</code> with no Authorization header both returned HTTP 200.</p>
