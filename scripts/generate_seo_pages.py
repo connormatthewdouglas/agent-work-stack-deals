@@ -1618,7 +1618,7 @@ _SITEMAP_SOURCE_SCRIPTS: list[tuple[str, tuple[str, ...]]] = [
     ("reports/cheapest-l40s-week-of-2026-11-23", ("scripts/seo_batch1_pages.py",)),
     ("reports/cheapest-a100-week-of-2026-11-23", ("scripts/seo_batch1_pages.py",)),
     ("cost/fine-tune-7b-8b-lora", ("scripts/seo_batch1_pages.py",)),
-    ("hidden-costs", ("scripts/seo_batch3_pages.py", "data/hidden-costs")),
+    ("hidden-costs", ("scripts/seo_batch3_pages.py", "scripts/seo_batch4_pages.py", "data/hidden-costs")),
     ("reports", ("scripts/reports_page.py", "scripts/seo_batch1_pages.py")),
     ("install", ("scripts/install_page.py",)),
     ("embed", ("scripts/embed_page.py", "embed/rank.js")),
@@ -1899,9 +1899,18 @@ def sitemap_lastmod_for_loc(loc: str) -> str | None:
     # a squash merge after 19:00 America/New_York would stamp the next UTC day.
     if stripped == "changelog":
         return _changelog_content_day()
-    # Hidden-cost pages are frozen Pulse drafts dated 2026-11-28 (research read + feed snapshot).
-    if stripped == "hidden-costs" or stripped.startswith("hidden-costs/"):
+    # Batch-3 hidden-cost articles are frozen Pulse drafts dated 2026-11-28.
+    # The hub and gpu-egress-fees page gained batch-4 per-vendor links on 2026-11-29.
+    # Batch-4 vendor pages mix a 2026-11-29 vendor re-read with live feed tables.
+    if stripped in {
+        "hidden-costs/spot-interruption-verda-saladcloud",
+        "hidden-costs/h100-100-hour-true-cost",
+    }:
         return "2026-11-28"
+    if stripped in {"hidden-costs", "hidden-costs/gpu-egress-fees"}:
+        return "2026-11-29"
+    if stripped.startswith("hidden-costs/does-") and stripped.endswith("-charge-egress"):
+        return _gpu_feed_day() or "2026-11-29"
     # Receipts write-up lastmod is the newest tested_at in the Receipts index, not the
     # generator's git date or the clock (a regen or late squash merge must not move it).
     if stripped == "receipts/write-up":
@@ -2492,6 +2501,8 @@ def main() -> None:
     tool_paths += seo_batch1_pages.write_all(sys.modules[__name__])
     import seo_batch3_pages
     tool_paths += seo_batch3_pages.write_all(sys.modules[__name__])
+    import seo_batch4_pages
+    tool_paths += seo_batch4_pages.write_all(sys.modules[__name__])
     import vendor_sample_reports
     tool_paths += vendor_sample_reports.write_all(sys.modules[__name__])
     vendor_sample_reports._llms_update(ROOT)
