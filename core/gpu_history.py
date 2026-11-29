@@ -84,6 +84,8 @@ def snapshot_rows(docs: list[dict]) -> list[dict]:
                 "verified_at": r.get("verified_at") or (r.get("evidence") or {}).get("checked_at") or r["checked_at"],
                 "source_url": r["source_url"],
                 **snapshot_extras(r),  # P45: keep min and n on marketplace median rows when already known
+                **{k: r[k] for k in ("min_gpus", "min_rentable_gpu_count", "min_bill_usd_per_hour")
+                   if r.get(k) is not None},
             })
     return sorted(rows, key=lambda x: x["key"])
 
