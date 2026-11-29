@@ -5,14 +5,19 @@ fixed vocabulary or comes from our own published feed, never from the caller:
   - gpu_family: the requested GPU bucketed to GPU_FAMILIES, anything else 'other' (none given: 'any')
   - region_group: the requested region bucketed to REGION_GROUPS, anything else 'other' (none given: 'any')
   - price_tier / cheapest_provider: tier_class and provider of the first-ranked result in OUR answer ('none' if no result)
-House traffic (src_class house or github-actions, or a house ref, same rule as callers.py), known bots, MCP Registry
-health checks (ref=mcp-registry), and readonly-* refs are not written to demand (they remain
-countable on the hits table, which already stores ref, ua_class and src_class). Never raises.
-Headline counts use traffic_class(...) != "external". Tagging inside the demand table would need
-a new traffic_class column (see hosted/demand-storage-design.md); that migration is not applied.
+Every written row includes traffic_class (closed vocabulary). House includes src_class
+github-actions (Actions runner CIDRs, see house_net.py). Headline counts are
+SUM(n) WHERE traffic_class = 'external'. House, CI/QA/smoke/t<N>, known-bot, mcp-registry and
+readonly-* rows stay in the table under their class (and on hits). Pre-migration rows are
+traffic_class='legacy' and stay out of the headline until they age out (120 UTC days).
+demand_shown stores a capped JSON array (max 5) of OUR shown result rows and prices.
+Never raises. demand_shown is not attached to public /stats.json (pending privacy review).
 """
+import json
 import re
 from datetime import datetime, timedelta, timezone
+
+import callers
 
 RETENTION_DAYS = 120  # same as hits and callers
 TOOLS = ("compare_gpu_prices", "estimate_job_cost", "optimize_agent_stack")
@@ -42,16 +47,16 @@ REGION_GROUPS = {
     "middle-east-africa": ("ME", "MEA", "AF", "AE", "IL", "ZA", "SAU", "QA"),
 }
 PRICE_TIERS = ("on-demand", "interruptible", "community", "marketplace", "reserved", "dedicated-monthly")
-HOUSE_REF_RE = re.compile(r"^(ci|qa|test|smoke|house-[a-z0-9_-]*|t\d+(-[a-z0-9_-]*)?)$")  # same as callers.py
+HOUSE_REF_RE = callers.HOUSE_REF_RE  # single source: callers.py (do not copy the house-ref list here)
 _REGION_CODE_RE = re.compile(r"^[A-Z]{2,12}([-_][A-Z0-9]{1,12}){0,3}$")
 _PROVIDER_RE = re.compile(r"^[^\x00-\x1f]{1,60}$")
 
 
-# Closed vocabulary stored nowhere today (demand has no traffic_class column). Used to decide
-# whether a call is written to demand and to name the exclusion in tests and stats notes.
-# Never the raw User-Agent or a free-text ref: only ua_class, src_class, and a ref pattern.
+# Closed vocabulary stored on demand.traffic_class (plus 'legacy' for pre-migration rows,
+# never written by traffic_class()). Never the raw User-Agent or a free-text ref.
 TRAFFIC_CLASSES = ("external", "mcp-registry", "readonly", "house", "ci", "known-bot")
 HEADLINE_EXCLUDED = frozenset(c for c in TRAFFIC_CLASSES if c != "external")
+SHOWN_CAP = 5
 
 
 def today():
@@ -61,17 +66,23 @@ def today():
 def traffic_class(ref, ua_class, src_class) -> str:
     """Classify a call from the identifying fields already on hits: ref, ua_class, src_class.
 
-    Priority: known-bot, house (src/ua house, src github-actions, or house-* ref), ci (ref ci/qa/test/smoke/t<N>, or
-    ua_class ci), mcp-registry (exact ref), readonly (ref prefix readonly-, including bare 'readonly-'), else external.
-    src_class=github-actions (Actions runner CIDRs) is treated as house so it stays out of headline counts
-    on both the pre-0009 (not written) and post-0009 (written as house, omitted from demand_daily) schemas.
+    Priority: known-bot, house, ci, mcp-registry, readonly, else external.
+    House uses callers.is_house() (same rule as daily/weekly caller counts), so pulse-check,
+    job-cost-docs and qa-* are house, not external. More-specific later classes still apply:
+    ci (ref ci/qa/test/smoke/t<N>, or ua_class ci), mcp-registry (exact ref), and readonly
+    (ref prefix readonly-, including bare 'readonly-'). src/ua house, src github-actions and house-* stay house.
     """
     ref = "" if ref is None else str(ref)
     ua = "" if ua_class is None else str(ua_class)
     src = "" if src_class is None else str(src_class)
     if ua == "known-bot":
         return "known-bot"
-    if src in ("house", "github-actions") or ua == "house" or (ref.startswith("house-") and bool(HOUSE_REF_RE.match(ref))):
+    if ua == "house" or src in ("house", "github-actions") or (
+        callers.is_house(ref, src)
+        and ua != "ci"
+        and not ref.startswith("readonly-")
+        and not (bool(HOUSE_REF_RE.match(ref)) and not ref.startswith("house-"))
+    ):
         return "house"
     if ua == "ci" or bool(HOUSE_REF_RE.match(ref)):
         return "ci"
@@ -83,7 +94,7 @@ def traffic_class(ref, ua_class, src_class) -> str:
 
 
 def excluded(ref, ua_class, src_class):
-    """True when the call must not enter demand (and must not enter headline counts)."""
+    """True when the call must not enter headline demand_daily (traffic_class is not external)."""
     return traffic_class(ref, ua_class, src_class) != "external"
 
 
@@ -157,32 +168,108 @@ def dims(tool, args, out):
     return (tool, gpu_family(raw), region_group(args.get("region")), price_tier(row), cheapest_provider(row))
 
 
+def _result_rows(tool, out):
+    """Ordered result dicts from OUR answer, for the shown cap. Never caller text."""
+    if not isinstance(out, dict) or out.get("ok") is False:
+        return []
+    if tool in ("compare_gpu_prices", "estimate_job_cost"):
+        rows = out.get("results")
+        return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+    if tool == "optimize_agent_stack":
+        for line in out.get("lines") or []:
+            if not isinstance(line, dict) or line.get("component") != "gpu":
+                continue
+            rows = []
+            if isinstance(line.get("choice"), dict):
+                rows.append(line["choice"])
+            rows.extend(r for r in (line.get("alternatives") or []) if isinstance(r, dict))
+            return rows
+    first = _first_row(out)
+    return [first] if first else []
+
+
+def _price_field(row):
+    """Prefer hourly_usd from our result; otherwise compute_subtotal_usd. Omit if neither is a number."""
+    for key in ("hourly_usd", "hourly_equiv_usd"):
+        v = row.get(key)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return ("hourly_usd", v)
+    v = row.get("compute_subtotal_usd")
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return ("compute_subtotal_usd", v)
+    return None
+
+
+def shown_list(tool, out):
+    """Up to SHOWN_CAP objects: rank, provider, price_tier, and a numeric price field when present."""
+    items = []
+    for i, row in enumerate(_result_rows(tool, out)[:SHOWN_CAP], start=1):
+        item = {"rank": i, "provider": cheapest_provider(row), "price_tier": price_tier(row)}
+        price = _price_field(row)
+        if price:
+            item[price[0]] = price[1]
+        items.append(item)
+    return items
+
+
+def shown_json(tool, out) -> str:
+    return json.dumps(shown_list(tool, out), separators=(",", ":"), ensure_ascii=True)
+
+
 async def record(db, tool, args, out, ref, ua_class, src_class, day=None):
-    if tool not in TOOLS or excluded(ref, ua_class, src_class):
+    if tool not in TOOLS:
         return
     try:
-        await db.prepare("INSERT INTO demand(day, tool, gpu_family, region_group, price_tier, cheapest_provider, n) "
-                         "VALUES (?, ?, ?, ?, ?, ?, 1) ON CONFLICT(day, tool, gpu_family, region_group, price_tier, cheapest_provider) "
-                         "DO UPDATE SET n = n + 1").bind(day or today(), *dims(tool, args, out)).run()
+        day = day or today()
+        cls = traffic_class(ref, ua_class, src_class)
+        d = dims(tool, args, out)
+        await db.prepare(
+            "INSERT INTO demand(day, tool, gpu_family, region_group, price_tier, cheapest_provider, traffic_class, n) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 1) "
+            "ON CONFLICT(day, tool, gpu_family, region_group, price_tier, cheapest_provider, traffic_class) "
+            "DO UPDATE SET n = n + 1"
+        ).bind(day, *d, cls).run()
+        shown = shown_json(tool, out)
+        await db.prepare(
+            "INSERT INTO demand_shown(day, tool, gpu_family, region_group, traffic_class, cheapest_provider, price_tier, shown, n) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1) "
+            "ON CONFLICT(day, tool, gpu_family, region_group, traffic_class, cheapest_provider, price_tier, shown) "
+            "DO UPDATE SET n = n + 1"
+        ).bind(day, d[0], d[1], d[2], cls, d[4], d[3], shown).run()
     except Exception:
-        pass  # counting never breaks a call (also before the migration is applied)
+        pass  # counting never breaks a call (also before the migrations are applied)
 
 
 def _get(r, k):
     return r[k] if isinstance(r, dict) else getattr(r, k)
 
 
-async def stats(db, day=None):
-    """Daily aggregate rows; empty before the migration is applied."""
+async def stats(db, day=None, include_shown=False):
+    """Headline demand_daily is traffic_class='external' only. demand_daily_by_class is all classes
+    (including legacy). demand_shown is omitted unless include_shown=True (not for public /stats.json).
+    Empty before the migrations are applied."""
     out = {"demand_daily": [],
+           "demand_daily_by_class": [],
            "demand_headline_excludes": sorted(HEADLINE_EXCLUDED)}
     try:
         cut = (datetime.fromisoformat(day or today()).date() - timedelta(days=RETENTION_DAYS)).isoformat()
         await db.prepare("DELETE FROM demand WHERE day < ?").bind(cut).run()
-        rows = (await db.prepare("SELECT day, tool, gpu_family, region_group, price_tier, cheapest_provider, n FROM demand "
-                                 "ORDER BY day DESC, n DESC LIMIT 5000").all()).results
-        out["demand_daily"] = [{k: _get(r, k) for k in ("day", "tool", "gpu_family", "region_group", "price_tier", "cheapest_provider", "n")}
-                               for r in rows]
+        await db.prepare("DELETE FROM demand_shown WHERE day < ?").bind(cut).run()
+        keys = ("day", "tool", "gpu_family", "region_group", "price_tier", "cheapest_provider", "traffic_class", "n")
+        rows = (await db.prepare(
+            "SELECT day, tool, gpu_family, region_group, price_tier, cheapest_provider, traffic_class, n FROM demand "
+            "ORDER BY day DESC, n DESC LIMIT 5000"
+        ).all()).results
+        all_rows = [{k: _get(r, k) for k in keys} for r in rows]
+        out["demand_daily_by_class"] = all_rows
+        out["demand_daily"] = [{k: r[k] for k in keys if k != "traffic_class"} for r in all_rows if r["traffic_class"] == "external"]
+        if include_shown:
+            shown_keys = ("day", "tool", "gpu_family", "region_group", "traffic_class", "cheapest_provider", "price_tier", "shown", "n")
+            srows = (await db.prepare(
+                "SELECT day, tool, gpu_family, region_group, traffic_class, cheapest_provider, price_tier, shown, n "
+                "FROM demand_shown ORDER BY day DESC, n DESC LIMIT 5000"
+            ).all()).results
+            out["demand_shown"] = [{k: _get(r, k) for k in shown_keys} for r in srows]
     except Exception:
         pass
     return out

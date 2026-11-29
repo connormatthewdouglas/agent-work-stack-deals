@@ -9,7 +9,9 @@ import copy
 import json
 import re
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -123,20 +125,36 @@ def test_enough_moves_is_not_called_thin():
     assert "Thin window" not in _render(_digest(weekly_moves=moves))
 
 
+# Frozen clock shared by the date-label tests. Inputs are derived from this
+# instant (not the wall clock) so the cases stay consistent if the fixture moves.
+# 2026-11-28 12:54:19 UTC is standard time in America/New_York.
+FROZEN_NOW = datetime(2026, 11, 28, 12, 54, 19, tzinfo=timezone.utc)
+_NY = ZoneInfo("America/New_York")
+
+
+def _iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def test_et_label_follows_daylight_saving():
-    assert dp.et("2026-11-28T12:54:19Z") == "Nov 28, 2026, 7:54 AM ET"  # EST
-    assert dp.et("2026-07-01T16:05:00Z") == "Jul 1, 2026, 12:05 PM ET"  # EDT
-    assert dp.et("2026-11-28T00:30:00Z") == "Nov 27, 2026, 7:30 PM ET"
+    est = FROZEN_NOW
+    edt = FROZEN_NOW.replace(month=7, day=1, hour=16, minute=5, second=0)
+    crosses = FROZEN_NOW.replace(hour=0, minute=30, second=0)
+    assert est.astimezone(_NY).dst() == timedelta(0)
+    assert edt.astimezone(_NY).dst() != timedelta(0)
+    assert dp.et(_iso(est)) == "Nov 28, 2026, 7:54 AM ET"  # EST
+    assert dp.et(_iso(edt)) == "Jul 1, 2026, 12:05 PM ET"  # EDT
+    assert dp.et(_iso(crosses)) == "Nov 27, 2026, 7:30 PM ET"
     assert dp.et(None) == "unknown"
 
 
 def test_age_is_measured_against_the_feed_stamp_not_the_clock():
-    ref = "2026-11-28T12:54:19Z"
-    assert dp.age_label("2026-11-28T12:16:19Z", ref) == "38 min"
-    assert dp.age_label("2026-11-28T05:50:19Z", ref) == "7 h 4 min"
-    assert dp.age_label("2026-11-25T18:51:19Z", ref) == "2 d 18 h"
+    ref = _iso(FROZEN_NOW)
+    assert dp.age_label(_iso(FROZEN_NOW - timedelta(minutes=38)), ref) == "38 min"
+    assert dp.age_label(_iso(FROZEN_NOW - timedelta(hours=7, minutes=4)), ref) == "7 h 4 min"
+    assert dp.age_label(_iso(FROZEN_NOW - timedelta(days=2, hours=18, minutes=3)), ref) == "2 d 18 h"
     assert dp.age_label(None, ref) == "unknown"
-    assert dp.age_label("2026-11-29T00:00:00Z", ref) == "checked after feed update"
+    assert dp.age_label(_iso(FROZEN_NOW + timedelta(hours=11, minutes=5, seconds=41)), ref) == "checked after feed update"
 
 
 def test_unknown_digest_schema_fails_closed(monkeypatch, tmp_path):

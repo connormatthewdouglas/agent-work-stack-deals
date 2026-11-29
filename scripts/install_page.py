@@ -95,6 +95,25 @@ btn.addEventListener("click",()=>{navigator.clipboard.writeText(b.querySelector(
 
 def write(g) -> str:
     base = g.BASE
+    if rl.is_self():
+        plugin_extra = ""
+        skills_install = (
+            f'  <p>Copy the skill from <a href="{base}/SKILL.md">{base}/SKILL.md</a> '
+            f"(checked {SKILL_CHECKED_ON} with <code>-a claude-code</code>) into your agent's skills folder. "
+            f'For MCP, use <code>uvx lantern-works-deals-mcp</code> or the hosted endpoint '
+            f'<code>https://lantern-works-mcp.lantern-works.workers.dev/mcp</code> '
+            f'(see the generic stdio config below).</p>'
+        )
+    else:
+        plugin_extra = (
+            "  <p>Or as a Claude Code plugin (skill + MCP server) from our free, self-hosted marketplace:</p>\n  "
+            + _pre("/plugin marketplace add connormatthewdouglas/agent-work-stack-deals" + chr(10) + "/plugin install lantern-works-deals@lantern-works")
+            + "\n"
+        )
+        skills_install = (
+            "  " + _pre("npx skills add connormatthewdouglas/agent-work-stack-deals")
+            + f'\n  <p>Installs <a href="{base}/SKILL.md">SKILL.md</a> (checked {SKILL_CHECKED_ON} with <code>-a claude-code</code>). For OpenClaw MCP, use the generic stdio config below.</p>'
+        )
     desktop = json.dumps({"mcpServers": {"lantern-works-deals": CFG}}, indent=2)
     vscode = json.dumps({"servers": {"lantern-works-deals": {"type": "stdio", **CFG}}}, indent=2)
     tools = ", ".join(f"<code>{t}</code>" for t in TOOLS)
@@ -133,9 +152,7 @@ def write(g) -> str:
   <h2 id="claude-code">Claude Code</h2>
   {_pre("claude mcp add lantern-works-deals -- uvx lantern-works-deals-mcp")}
 
-  <p>Or as a Claude Code plugin (skill + MCP server) from our free, self-hosted marketplace:</p>
-  {_pre("/plugin marketplace add connormatthewdouglas/agent-work-stack-deals" + chr(10) + "/plugin install lantern-works-deals@lantern-works")}
-
+{plugin_extra}
   <h2 id="claude-desktop">Claude Desktop</h2>
   <p>Settings → Developer → Edit Config (<code>claude_desktop_config.json</code>):</p>
   {_pre(desktop)}
@@ -177,8 +194,7 @@ def write(g) -> str:
   <p class="meta">The command and URL in these configs are the same ones re-tested above with a plain MCP client; not tested inside Roo Code or Continue themselves.</p>
 
   <h2>Skills-based agents (Claude Code skills, OpenClaw)</h2>
-  {_pre("npx skills add connormatthewdouglas/agent-work-stack-deals")}
-  <p>Installs <a href="{base}/SKILL.md">SKILL.md</a> (checked {SKILL_CHECKED_ON} with <code>-a claude-code</code>). For OpenClaw MCP, use the generic stdio config below.</p>
+{skills_install}
 
   <h2 id="generic">Any MCP client (generic)</h2>
   <p>Command <code>uvx</code>, args <code>["lantern-works-deals-mcp"]</code>, transport stdio. pipx: <code>pipx run lantern-works-deals-mcp</code>. Docker: build the repo's <code>Dockerfile</code> and run <code>docker run -i --rm &lt;image&gt;</code>. Optional env: <code>LANTERN_DEALS_FILE</code>, <code>LANTERN_GPU_PRICES_FILE</code> (offline JSON).</p>

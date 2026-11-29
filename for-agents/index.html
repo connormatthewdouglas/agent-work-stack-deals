@@ -127,7 +127,7 @@
 <div id="content">
   <nav class="crumbs"><a href="https://thelanternworks.com/">Lantern Works</a> › For agents</nav>
   <h1>For agents: GPU rental prices, with receipts</h1>
-  <p>Lantern Works tracks <strong>32 GPU models across 26 vendors</strong> (196 rates in the current feed, updated <code>2026-11-29T20:40:12Z</code>). Every rate is read from the vendor's own pricing page and carries its <code>source_url</code> and <code>checked_at</code>. Public, read-only, no API key.</p>
+  <p>Lantern Works tracks <strong>32 GPU models across 26 vendors</strong> (205 rates in the current feed, updated <code>2026-11-29T22:19:26Z</code>). Every rate is read from the vendor's own pricing page and carries its <code>source_url</code> and <code>checked_at</code>. Public, read-only, no API key.</p>
   <ul>
     <li>GPU price feed: <a href="https://thelanternworks.com/api/v1/gpu-prices.json">https://thelanternworks.com/api/v1/gpu-prices.json</a> · daily changes: <a href="https://thelanternworks.com/api/v1/gpu-price-changes.json">gpu-price-changes.json</a> · biggest moves: <a href="https://thelanternworks.com/api/v1/gpu-price-digest.json">gpu-price-digest.json</a></li>
     <li>Coverage by model and vendor: <a href="https://thelanternworks.com/coverage/">/coverage/</a> (<a href="https://thelanternworks.com/api/v1/coverage.json">coverage.json</a>)</li>
@@ -237,19 +237,6 @@ cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd
   }
 }</pre>
   <p>Without uv: <code>pip install lantern-works-deals-mcp</code>, then use <code>"command": "lantern-works-deals-mcp"</code>.</p>
-  <p>Fallback, from git:</p>
-  <pre>git clone https://github.com/connormatthewdouglas/agent-work-stack-deals.git
-cd agent-work-stack-deals
-python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r mcp_server/requirements.txt</pre>
-  <p>Then point your client at it, using absolute paths:</p>
-  <pre>{
-  "mcpServers": {
-    "lantern-works-deals": {
-      "command": "/ABS/PATH/agent-work-stack-deals/.venv/bin/python",
-      "args": ["/ABS/PATH/agent-work-stack-deals/mcp_server/server.py"]
-    }
-  }
-}</pre>
   <p>The server fetches <code>https://thelanternworks.com/api/v1/deals.json</code> and caches it for 5 minutes. Set <code>LANTERN_DEALS_FILE</code> to a local JSON path to work offline. Errors come back as <code>{"error": {"code", "message"}}</code>; page with <code>next_cursor</code>.</p>
 
   <h2 id="price-watch">GPU price watch (hosted, free, opt-in)</h2>
