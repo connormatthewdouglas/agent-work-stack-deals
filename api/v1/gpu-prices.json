@@ -12,11 +12,11 @@
     "docs": "https://thelanternworks.com/legal/REPORT-WRONG-PRICE.txt"
   },
   "source_feed": "https://thelanternworks.com/api/v1/deals.json",
-  "feed_updated_at": "2026-11-29T20:40:12Z",
+  "feed_updated_at": "2026-11-29T21:57:49Z",
   "generation_id": "20261129T184743Z-f2365c9d",
   "wider_generation_id": "20261129T184743Z-f2365c9d",
   "availability_collected_at": "2026-11-29T18:46:38Z",
-  "prices_verified_through": "2026-11-29T20:40:11Z",
+  "prices_verified_through": "2026-11-29T21:57:49Z",
   "deal_feed_updated_at": "2026-11-28T06:21:00Z",
   "hours_per_month": 730,
   "ranking": "Ascending estimated monthly cost for the requested usage. Affiliate status is not a ranking factor.",
@@ -157,6 +157,69 @@
       "effective_at_basis": null,
       "min_bill_usd_per_hour": 1.006,
       "min_bill_basis": "hourly_rate"
+    },
+    {
+      "deal_id": null,
+      "advertiser": "Cirrascale",
+      "gpu": "MI250",
+      "vram_gb": 128,
+      "price_usd": 1169.75,
+      "gpu_count": 4,
+      "server_price_usd": 4679.0,
+      "server_hourly_usd": 6.4096,
+      "min_gpus": 4,
+      "price_status": "listed",
+      "price_basis": null,
+      "unit": "month",
+      "tier": "Reserved monthly term, dedicated 4x MI250 server (minimum 4 GPUs, 1 month)",
+      "hourly_equiv_usd": 1.6024,
+      "billing": "flat monthly (dedicated server)",
+      "billing_unit": "monthly",
+      "price_per_second_usd": null,
+      "interruptible": false,
+      "canonical_model": "MI250",
+      "form_factor": "not stated",
+      "price_scope": "gpu_hour_only",
+      "price_check": "manual snapshot",
+      "snapshot_at": "2026-11-29T21:57:49Z",
+      "hold_after": "2026-12-06T21:57:49Z",
+      "tier_class": "reserved",
+      "offer_type": null,
+      "affiliate": false,
+      "verified_at": "2026-11-29T21:57:49Z",
+      "checked_at": "2026-11-29T21:57:49Z",
+      "source_url": "https://www.cirrascale.com/explore/explore-amd-mi250",
+      "quote_currency": "USD",
+      "fx_date": null,
+      "last_verified": "2026-11-29T21:57:49Z",
+      "redeem_url": "https://www.cirrascale.com/explore/explore-amd-mi250",
+      "basis": "4X AMD Instinct MI250 Monthly Pricing $4,679 6-Month Pricing $4,211 Annual Pricing $3,743 All pricing shown for servers are per server per month.",
+      "evidence": {
+        "source_url": "https://www.cirrascale.com/explore/explore-amd-mi250",
+        "quote": "4X AMD Instinct MI250 Monthly Pricing $4,679 6-Month Pricing $4,211 Annual Pricing $3,743 All pricing shown for servers are per server per month.",
+        "checked_at": "2026-11-29T21:57:49Z"
+      },
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "availability_rate_7d": null,
+      "expected_cost_usd": null,
+      "expected_cost_label": "deprecated (T116): expected_cost_usd is always null; observed stock frequency does not predict a quote, bill, or budget. Use the published hourly rate for compute costs.",
+      "availability_status": null,
+      "availability_reason": null,
+      "availability_reason_detail": null,
+      "price_basis_label": "reserved/commitment list price per GPU-hour, excluded from lowest-price picks; tracked providers only; excludes storage, egress, idle time and preemption",
+      "effective_at": null,
+      "effective_at_basis": null,
+      "min_bill_usd_per_hour": 6.4096,
+      "min_bill_basis": "monthly_equivalent"
     },
     {
       "deal_id": null,
@@ -16063,7 +16126,7 @@
       "vendor": "Cirrascale",
       "deal_id": null,
       "source_url": "https://www.cirrascale.com/explore/explore-amd-mi250",
-      "checked_at": "2026-11-09T04:33:11Z",
+      "checked_at": "2026-11-29T21:57:49Z",
       "billing_granularity": "monthly",
       "extras": {
         "egress": {
@@ -16082,7 +16145,7 @@
           "status": "published",
           "text": "Dedicated 4-GPU server on a monthly term ('All pricing shown for servers are per server per month.'); not hourly, not on-demand.",
           "source_url": "https://www.cirrascale.com/explore/explore-amd-mi250",
-          "checked_at": "2026-11-09T04:33:11Z"
+          "checked_at": "2026-11-29T21:57:49Z"
         }
       },
       "market_note": null
@@ -17003,31 +17066,6 @@
       "expired_reason": "last successful check older than 72 h (hard ceiling); expired, not ranked; source evidence retained"
     },
     {
-      "vendor": "Cirrascale",
-      "deal_id": null,
-      "source_url": "https://www.cirrascale.com/explore/explore-amd-mi250",
-      "checked_at": "2026-11-09T04:33:11Z",
-      "reason": "Manual snapshot not re-verified for > 7 days",
-      "page_last_updated": null,
-      "records": [
-        {
-          "gpu": "MI250",
-          "vram_gb": 128,
-          "hourly_usd": 1.6024,
-          "tier": "Reserved monthly term, dedicated 4x MI250 server (minimum 4 GPUs, 1 month)",
-          "quote": "4X AMD Instinct MI250 Monthly Pricing $4,679 6-Month Pricing $4,211 Annual Pricing $3,743 All pricing shown for servers are per server per month.",
-          "evidence": {
-            "source_url": "https://www.cirrascale.com/explore/explore-amd-mi250",
-            "quote": "4X AMD Instinct MI250 Monthly Pricing $4,679 6-Month Pricing $4,211 Annual Pricing $3,743 All pricing shown for servers are per server per month.",
-            "checked_at": "2026-11-09T04:33:11Z"
-          }
-        }
-      ],
-      "scope": "record",
-      "expired": true,
-      "expired_reason": "last successful check older than 72 h (hard ceiling); expired, not ranked; source evidence retained"
-    },
-    {
       "vendor": "Clore.ai",
       "deal_id": "deal-clore-ai",
       "source_url": "https://api.clore.ai/v1/marketplace",
@@ -17733,11 +17771,11 @@
   ],
   "price_scope": "GPU-hour price only: excludes storage, data egress, extra vCPU/RAM and taxes. Check the vendor pricing page (source_url) for those; storage/egress fields appear on a rate only where that vendor's own page states them.",
   "availability_window_summary": {
-    "no_window_count": 123,
-    "no_stock_source": 113,
+    "no_window_count": 124,
+    "no_stock_source": 114,
     "read_no_usable_signal": 10,
     "signal_no_window_yet": 0,
     "earliest_first_check_at": "2026-11-22T23:49:39Z"
   },
-  "content_build_id": "bda66a2492ec83f7"
+  "content_build_id": "903a5e949857b66b"
 }
