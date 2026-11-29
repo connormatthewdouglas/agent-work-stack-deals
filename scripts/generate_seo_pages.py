@@ -1610,6 +1610,9 @@ _SITEMAP_SOURCE_SCRIPTS: list[tuple[str, tuple[str, ...]]] = [
     ("docs/watch-gpu-prices", ("scripts/agent_growth_pages.py",)),
     ("api/v1/gpu-price-changes", ("scripts/gpu_changes_feed.py",)),
     ("api/v1/gpu-price-digest", ("scripts/gpu_digest_feed.py",)),
+    ("openapi.json", ("scripts/openapi_wellknown.py",)),
+    (".well-known/ai-catalog.json", ("scripts/openapi_wellknown.py",)),
+    ("mcp/server-card.json", ("scripts/openapi_wellknown.py",)),
     # Exact /api/ docs page. Keep this after the api/v1/ prefix so feed lastmods are unchanged.
     ("api", ("scripts/api_docs_page.py",)),
     ("report-price", ("scripts/report_price_page.py",)),
@@ -2526,6 +2529,8 @@ def main() -> None:
     vendor_sample_reports._llms_update(ROOT)
     import agent_manifest
     agent_manifest.write(ROOT)
+    import openapi_wellknown
+    tool_paths += openapi_wellknown.write(sys.modules[__name__])
     import selfhost_files  # REPO_LINKS=self: /legal/ and /demos/ copies of repo files the site links to
     selfhost_files.write_all(sys.modules[__name__])
     import agent_growth_pages
