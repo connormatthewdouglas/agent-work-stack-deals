@@ -16,6 +16,7 @@ CLIENT_TESTED_ON = "2026-11-02"  # T74/rel054: LlamaIndex (hosted + local) last 
 SKILL_CHECKED_ON = "2026-10-29"  # npx skills add check (not re-run in T74)
 import sys as _sys
 _sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from core import repo_links as rl  # noqa: E402
 from core.deals import VERSION as TESTED_VERSION  # noqa: E402  (audit E1: from the package build, can't drift)
 def _server_tools() -> tuple[str, ...]:
     """Tool names straight from mcp_server/server.py (every @mcp.tool function), so the page can't drift (audit T2/M1)."""
@@ -108,7 +109,7 @@ def write(g) -> str:
     <li><a href="{base}/api/v1/gpu-price-changes.json">/api/v1/gpu-price-changes.json</a>: rates that went down, up, newly tracked or dropped out between the last two daily snapshots, each with the vendor's source page (<a href="{base}/api/v1/gpu-price-changes.xml">RSS</a>).</li>
     <li><a href="{base}/api/v1/gpu-price-digest.json">/api/v1/gpu-price-digest.json</a>: digest of the biggest daily and 7-day tracked price moves (<a href="{base}/api/v1/gpu-price-digest.xml">RSS</a>), also via <code>get_price_moves</code>.</li>
     <li><code>compare_gpu_prices(gpu="H100", include_history=true)</code>: today's cheapest rates among tracked providers plus each rate's price history and recent changes.</li>
-    <li><a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/tree/main/examples/gpu-price-monitor">GPU price monitor example</a>: a zero-dependency script that alerts when a tracked rate drops by a set percent. Run it on a daily cron.</li>
+    <li><a href="{rl.file_url('examples/gpu-price-monitor')}">GPU price monitor example</a>: a zero-dependency script that alerts when a tracked rate drops by a set percent. Run it on a daily cron.</li>
   </ul>
   {_pre("uvx lantern-works-deals-mcp")}
   <p class="meta">Jump to: <a href="#first-call">First call</a> · <a href="#hosted">Hosted endpoint</a> · <a href="#claude-code">Claude Code</a> · <a href="#claude-desktop">Claude Desktop</a> · <a href="#cursor">Cursor</a> · <a href="#vscode">VS Code</a> · <a href="#cline">Cline</a> · <a href="#llamaindex">LlamaIndex</a> · <a href="#openwebui">Open WebUI</a> · <a href="#roo-code">Roo Code</a> · <a href="#continue">Continue</a> · <a href="#generic">Any MCP client</a> · <a href="#examples">Framework examples</a> · <a href="{base}/methodology/">How prices are checked</a></p>
@@ -186,24 +187,24 @@ def write(g) -> str:
   <h2>Demo: cheapest H100 for 100 hours</h2>
   <p>A ~30-second terminal recording with live data from 2026-10-28. It starts <code>uvx lantern-works-deals-mcp</code>, calls <code>compare_gpu_prices</code> for H100, then compares the 100-hour total of the cheapest tracked rate with the next one and with the most expensive one. Each rate shows its source and check time, and referral links are labeled. Prices change; tracked providers only.</p>
   <p><img src="/docs/demo/cheapest-h100-100h.gif" alt="Terminal demo: compare_gpu_prices for H100, 100-hour totals for tracked providers" width="1094" height="605" loading="lazy" style="max-width:100%;height:auto"></p>
-  <p>Recording: <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/docs/demo/cheapest-h100-100h.cast">asciinema .cast</a> (play with <code>asciinema play</code>) · script: <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/docs/demo/demo.py">docs/demo/demo.py</a></p>
+  <p>Recording: <a href="{rl.file_url('docs/demo/cheapest-h100-100h.cast')}">asciinema .cast</a> (play with <code>asciinema play</code>) · script: <a href="{rl.file_url('docs/demo/demo.py')}">docs/demo/demo.py</a></p>
 
   <h2 id="examples">Framework examples</h2>
   <ul>
-    <li><a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/tree/main/examples/langgraph-cheapest-h100">LangGraph / LangChain</a>: cheapest H100 via <code>langchain-mcp-adapters</code> (tool called directly, no LLM key needed)</li>
-    <li><a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/tree/main/examples/crewai-cheapest-gpu">CrewAI</a>: cheapest GPU for a described job via <code>MCPServerAdapter</code> (direct tool path tested; LLM agent path untested)</li>
-    <li><a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/tree/main/examples/llamaindex-cheapest-gpu">LlamaIndex</a>: list tools and call <code>compare_gpu_prices</code> via <code>McpToolSpec</code> (direct tool path tested; LLM agent path untested)</li>
-    <li><a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/tree/main/examples/open-webui">Open WebUI</a>: hosted connection or local server via mcpo with <code>--with "mcp&lt;2" --with "fastapi&lt;0.120"</code> (mcpo bridge tested; use inside Open WebUI untested)</li>
-    <li><a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/tree/main/examples/editor-configs">Roo Code and Continue config files</a> (configs parse and the server starts; untested inside the editors)</li>
-    <li><a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/tree/main/examples/openai-agents-cheapest-gpu">OpenAI Agents SDK</a>: cheapest GPU for a described job via <code>MCPServerStdio</code> (direct tool path tested; LLM agent path untested)</li>
-    <li><a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/tree/main/examples/stack-optimizer">Stack optimizer (OpenAI Agents SDK)</a>: describe an agent's job and get the cheapest cited stack via <code>optimize_agent_stack</code> (direct tool path tested; LLM agent path untested). Browser version: <a href="https://thelanternworks.com/stack/">/stack/</a></li>
-    <li><a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/tree/main/examples/gpu-price-watcher">GPU price watcher</a>: prints tracked GPU price moves since a date via <code>get_price_changes</code>, each with the vendor source URL, plus a sample cron line (0.3.8+)</li>
-    <li><a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/tree/main/examples/gpu-price-monitor">GPU price monitor</a>: zero-dependency script that alerts when a tracked rate drops by a set percent, using the <a href="https://thelanternworks.com/api/v1/gpu-prices/history.json">price history API</a></li>
+    <li><a href="{rl.file_url('examples/langgraph-cheapest-h100')}">LangGraph / LangChain</a>: cheapest H100 via <code>langchain-mcp-adapters</code> (tool called directly, no LLM key needed)</li>
+    <li><a href="{rl.file_url('examples/crewai-cheapest-gpu')}">CrewAI</a>: cheapest GPU for a described job via <code>MCPServerAdapter</code> (direct tool path tested; LLM agent path untested)</li>
+    <li><a href="{rl.file_url('examples/llamaindex-cheapest-gpu')}">LlamaIndex</a>: list tools and call <code>compare_gpu_prices</code> via <code>McpToolSpec</code> (direct tool path tested; LLM agent path untested)</li>
+    <li><a href="{rl.file_url('examples/open-webui')}">Open WebUI</a>: hosted connection or local server via mcpo with <code>--with "mcp&lt;2" --with "fastapi&lt;0.120"</code> (mcpo bridge tested; use inside Open WebUI untested)</li>
+    <li><a href="{rl.file_url('examples/editor-configs')}">Roo Code and Continue config files</a> (configs parse and the server starts; untested inside the editors)</li>
+    <li><a href="{rl.file_url('examples/openai-agents-cheapest-gpu')}">OpenAI Agents SDK</a>: cheapest GPU for a described job via <code>MCPServerStdio</code> (direct tool path tested; LLM agent path untested)</li>
+    <li><a href="{rl.file_url('examples/stack-optimizer')}">Stack optimizer (OpenAI Agents SDK)</a>: describe an agent's job and get the cheapest cited stack via <code>optimize_agent_stack</code> (direct tool path tested; LLM agent path untested). Browser version: <a href="https://thelanternworks.com/stack/">/stack/</a></li>
+    <li><a href="{rl.file_url('examples/gpu-price-watcher')}">GPU price watcher</a>: prints tracked GPU price moves since a date via <code>get_price_changes</code>, each with the vendor source URL, plus a sample cron line (0.3.8+)</li>
+    <li><a href="{rl.file_url('examples/gpu-price-monitor')}">GPU price monitor</a>: zero-dependency script that alerts when a tracked rate drops by a set percent, using the <a href="https://thelanternworks.com/api/v1/gpu-prices/history.json">price history API</a></li>
   </ul>
   <p>Some tool results include referral links (<code>affiliate: true</code>, <code>redeem_url</code>). <code>source_url</code> is the vendor's own pricing page.</p>
 
   <h2>Privacy and telemetry</h2>
-  <p>Telemetry is <strong>off by default</strong>. Setting <code>LANTERN_TELEMETRY=1</code> in the server's environment opts in to an anonymous count of tool calls, sent at most once a day. What is sent: tool name, package version, UTC day, call count, a random install id stored locally at <code>~/.config/lantern-works/install_id</code> (or <code>$XDG_CONFIG_HOME/lantern-works/install_id</code>; deletable), and <code>ref</code> from <code>LANTERN_REF</code> (or <code>none</code>). No arguments, IPs, names or hostnames are sent or stored, and telemetry never blocks a tool call. The hosted endpoint is separate: it stores a daily-salted SHA-256 hash of IP + user agent for distinct-caller counts, as described above. Details: <a href="{base}/privacy/">/privacy/</a> and <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/PRIVACY.md">PRIVACY.md</a>.</p>
+  <p>Telemetry is <strong>off by default</strong>. Setting <code>LANTERN_TELEMETRY=1</code> in the server's environment opts in to an anonymous count of tool calls, sent at most once a day. What is sent: tool name, package version, UTC day, call count, a random install id stored locally at <code>~/.config/lantern-works/install_id</code> (or <code>$XDG_CONFIG_HOME/lantern-works/install_id</code>; deletable), and <code>ref</code> from <code>LANTERN_REF</code> (or <code>none</code>). No arguments, IPs, names or hostnames are sent or stored, and telemetry never blocks a tool call. The hosted endpoint is separate: it stores a daily-salted SHA-256 hash of IP + user agent for distinct-caller counts, as described above. Details: <a href="{base}/privacy/">/privacy/</a> and <a href="{rl.file_url('PRIVACY.md')}">PRIVACY.md</a>.</p>
   <h2>No MCP? Use the JSON</h2>
   <ul>
     <li>Deals: <a href="{base}/api/v1/deals.json">{base}/api/v1/deals.json</a></li>

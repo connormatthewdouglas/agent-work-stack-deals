@@ -127,7 +127,7 @@
 <div id="content">
   <nav class="crumbs"><a href="https://thelanternworks.com/">Lantern Works</a> › Privacy</nav>
   <h1>Privacy</h1>
-  <p>This page describes what Lantern Works stores. It matches the code in this repository and the longer notes in <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/PRIVACY.md">PRIVACY.md</a> and <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/docs/MEASUREMENT.md">docs/MEASUREMENT.md</a>.</p>
+  <p>This page describes what Lantern Works stores. It matches the code in this repository and the longer notes in <a href="https://thelanternworks.com/legal/PRIVACY.txt">PRIVACY.md</a> and <a href="https://thelanternworks.com/legal/MEASUREMENT.txt">docs/MEASUREMENT.md</a>.</p>
 
   <h2 id="mcp-telemetry">The MCP package (<code>lantern-works-deals-mcp</code>)</h2>
   <p>Telemetry is <strong>off by default</strong>. With nothing set, the server sends no telemetry and writes no telemetry file. Its only network requests fetch the public feeds, with <code>User-Agent: lantern-works-deals-mcp/&lt;version&gt;</code>.</p>
@@ -147,7 +147,7 @@
   <h2 id="website">This website</h2>
   <p>The site uses Cloudflare Web Analytics for page views; it sets no cookies. Clicks on search, compare, calculator and outbound links are counted as virtual page views under <code>/e/...</code>. Deal links (and the <code>tracked_url</code> field in the feed and MCP results) go through a <code>/go/&lt;deal-id&gt;</code> redirect on the telemetry worker. Vendor links use <code>/go/v/&lt;vendor-slug&gt;</code> (the slug is resolved only from the served GPU feed: a disclosed referral URL, else that vendor&rsquo;s checked source URL, else the redeem URL of the vendor&rsquo;s only deal; never a caller-supplied URL). Both add one to an aggregate counter per UTC day, deal id (vendor links are stored as <code>v:&lt;slug&gt;</code>), provider, <code>src</code> and <code>?ref=</code> tag, then redirect to that listed URL. The counter also keeps a coarse user-agent class (<code>ua_class</code>: browser, bot, script, prefetch or other) worked out from the User-Agent and prefetch headers at request time; the raw user agent is never stored, so automated fetches can be left out of the published click count. No IP address, cookie, user agent or other identifier is stored.</p>
 
-  <p class="meta">More: <a href="https://thelanternworks.com/methodology/">Methodology</a> · <a href="https://thelanternworks.com/install/">Install the MCP server</a> · <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals">Source code</a></p>
+  <p class="meta">More: <a href="https://thelanternworks.com/methodology/">Methodology</a> · <a href="https://thelanternworks.com/install/">Install the MCP server</a></p>
 
 </div>
   <footer>

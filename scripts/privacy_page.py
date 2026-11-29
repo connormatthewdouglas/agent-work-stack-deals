@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys as _rl_sys
+_rl_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]))
+from core import repo_links as rl  # noqa: E402
 
 PATH = "privacy"
 ROOT = Path(__file__).resolve().parents[1]
@@ -9,10 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def write(g) -> str:
     base = g.BASE
-    repo = "https://github.com/connormatthewdouglas/agent-work-stack-deals"
     body = f"""  <nav class="crumbs"><a href="{base}/">Lantern Works</a> › Privacy</nav>
   <h1>Privacy</h1>
-  <p>This page describes what Lantern Works stores. It matches the code in this repository and the longer notes in <a href="{repo}/blob/main/PRIVACY.md">PRIVACY.md</a> and <a href="{repo}/blob/main/docs/MEASUREMENT.md">docs/MEASUREMENT.md</a>.</p>
+  <p>This page describes what Lantern Works stores. It matches the code in this repository and the longer notes in <a href="{rl.file_url('PRIVACY.md')}">PRIVACY.md</a> and <a href="{rl.file_url('docs/MEASUREMENT.md')}">docs/MEASUREMENT.md</a>.</p>
 
   <h2 id="mcp-telemetry">The MCP package (<code>lantern-works-deals-mcp</code>)</h2>
   <p>Telemetry is <strong>off by default</strong>. With nothing set, the server sends no telemetry and writes no telemetry file. Its only network requests fetch the public feeds, with <code>User-Agent: lantern-works-deals-mcp/&lt;version&gt;</code>.</p>
@@ -32,7 +34,7 @@ def write(g) -> str:
   <h2 id="website">This website</h2>
   <p>The site uses Cloudflare Web Analytics for page views; it sets no cookies. Clicks on search, compare, calculator and outbound links are counted as virtual page views under <code>/e/...</code>. Deal links (and the <code>tracked_url</code> field in the feed and MCP results) go through a <code>/go/&lt;deal-id&gt;</code> redirect on the telemetry worker. Vendor links use <code>/go/v/&lt;vendor-slug&gt;</code> (the slug is resolved only from the served GPU feed: a disclosed referral URL, else that vendor&rsquo;s checked source URL, else the redeem URL of the vendor&rsquo;s only deal; never a caller-supplied URL). Both add one to an aggregate counter per UTC day, deal id (vendor links are stored as <code>v:&lt;slug&gt;</code>), provider, <code>src</code> and <code>?ref=</code> tag, then redirect to that listed URL. The counter also keeps a coarse user-agent class (<code>ua_class</code>: browser, bot, script, prefetch or other) worked out from the User-Agent and prefetch headers at request time; the raw user agent is never stored, so automated fetches can be left out of the published click count. No IP address, cookie, user agent or other identifier is stored.</p>
 
-  <p class="meta">More: <a href="{base}/methodology/">Methodology</a> · <a href="{base}/install/">Install the MCP server</a> · <a href="{repo}">Source code</a></p>
+  <p class="meta">More: <a href="{base}/methodology/">Methodology</a> · <a href="{base}/install/">Install the MCP server</a>{rl.sep_root_link('Source code')}</p>
 """
     out = Path(g.ROOT) / PATH / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)

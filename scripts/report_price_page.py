@@ -6,6 +6,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from core import repo_links as rl  # noqa: E402
 
 PATH = "report-price"
 REPO = "https://github.com/connormatthewdouglas/agent-work-stack-deals"
@@ -80,6 +83,18 @@ def write(g) -> str:
   <p class="meta">Agents and scripts can open the same report directly: <code>{REPO}/issues/new?template={TEMPLATE}&amp;vendor=…&amp;gpu=…&amp;shown_price=…&amp;observed_price=…&amp;source_url=…</code></p>
   <style>.report-form label{{display:block;margin:.6em 0;max-width:100%}}.report-form select,.report-form input,.report-form textarea{{width:100%;max-width:32em;box-sizing:border-box;font:inherit;padding:.35em}}.report-form .btn{{display:inline-block;padding:.5em .9em;border:1px solid currentColor;border-radius:6px;text-decoration:none}}</style>
 {JS % {"repo": json.dumps(REPO), "tpl": json.dumps(TEMPLATE)}}"""
+    if rl.is_self():  # REPO_LINKS=self: no on-site report endpoint exists yet, so do not offer a form that goes nowhere
+        body = f"""  <nav class="crumbs"><a href="{base}/">Lantern Works</a> › <a href="{base}/methodology/">Methodology</a> › Report a wrong price</nav>
+  <h1>Report a wrong GPU price</h1>
+  <p>Saw a different price on a vendor's page than the one Lantern Works shows? It is re-checked by hand against the vendor's own page, and nothing changes in the feed until it is verified there (see <a href="{base}/methodology/">how prices are checked</a>).</p>
+  <p><strong>The public report form is paused.</strong> It used to open a prefilled issue on GitHub, and that issue tracker is offline for now. This page will take reports again once a new channel is set up. Until then, the process is written up in <a href="{rl.file_url('docs/REPORT-WRONG-PRICE.md')}">REPORT-WRONG-PRICE</a>.</p>
+  <h2 id="fields">What a report contains</h2>
+  <ul>
+    <li><strong>Vendor</strong>, <strong>GPU</strong> (with VRAM and tier) and the feed <code>deal_id</code></li>
+    <li><strong>Shown price</strong>: our <code>hourly_equiv_usd</code> for that row, read from the live feed</li>
+    <li><strong>Observed price</strong> and the <strong>source URL</strong> where you saw it, plus when you checked</li>
+  </ul>
+"""
     out = Path(g.ROOT) / PATH / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(g.page_shell("Report a wrong GPU price | Lantern Works",
