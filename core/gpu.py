@@ -635,7 +635,7 @@ def build_rates(deals: list[dict], vendor_docs: list[dict] | None = None, now: d
                                               _vendor_gpu_id(r)),
                 **({"form_class": fc} if (fc := form_class(r["gpu"], f"{r['quote']} {(r.get('evidence') or {}).get('quote') or ''}")) else {}),
                 "price_scope": "gpu_hour_only", **_published_extras(doc),
-                **({k: r[k] for k in ("provider", "availability_note", "platform_fee_note", "region", "vram_note", "price_rotates", "vendor_confirmed", "vendor_confirmed_by", "vendor_confirmed_at", "price_effective_at") if r.get(k)}),
+                **({k: r[k] for k in ("provider", "availability_note", "platform_fee_note", "region", "vram_note", "price_rotates", "vendor_confirmed", "vendor_confirmed_by", "vendor_confirmed_at", "price_effective_at", "min_rentable_gpu_count", "min_rentable_read_at") if r.get(k)}),
                 **({"cancellation": r["cancellation"]} if r.get("cancellation") else {}),
                 # Manual snapshot vendors (e.g. Clore.ai): not re-checked daily; held automatically after hold_after.
                 **({"price_check": "manual snapshot", "snapshot_at": r["checked_at"],
