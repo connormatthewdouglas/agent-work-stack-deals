@@ -34,8 +34,9 @@ def report_issue_note() -> str:
 
 
 def __getattr__(name: str):
-    # Lazy, like REPORT_ISSUE: computed from the current flag/link mode at access time,
-    # so a mid-process LW_REPORT_FORM_LIVE flip is not frozen at import.
+    # REPORT_ISSUE_NOTE is computed on attribute access, not at import, so a mid-process
+    # LW_REPORT_FORM_LIVE flip is not frozen. REPORT_ISSUE itself is still a dict built
+    # at import from the current repo-link mode.
     if name == "REPORT_ISSUE_NOTE":
         return report_issue_note()
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

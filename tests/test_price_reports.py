@@ -311,16 +311,27 @@ def test_note_redacts_ipv6_candidates_exactly():
         ("fe80::1%eth0", "host [ip] end"),  # zone id
         ("192.0.2.1", "host [ip] end"),  # IPv4
         ("203.0.113.77", "host [ip] end"),
+        # Trailing sentence punctuation is put back, not swallowed or left on the address.
+        ("2001:db8::1.", "host [ip]. end"),
+        ("::1.", "host [ip]. end"),
+        ("fe80::1.", "host [ip]. end"),
+        ("2001:db8::ff00:42:8329.", "host [ip]. end"),
+        ("::ffff:192.0.2.1.", "host [ip]. end"),
+        ("::1,", "host [ip], end"),
+        ("::1)", "host [ip]) end"),
+        ("(::1)", "host ([ip]) end"),
     ]
     for raw, expected in cases:
         got = P.redact_note(f"host {raw} end")
-        assert raw not in got, raw
-        if "::" in raw:
-            tail = raw.split("::")[-1]
+        # The address itself (no trailing punct) must be gone, including any compressed tail.
+        core = raw.strip("()").rstrip(".,:)")
+        assert core not in got, (raw, got)
+        if "::" in core:
+            tail = core.split("::")[-1]
             if tail:
                 assert tail not in got, (raw, tail, got)
-        last = raw.rstrip(":").split(":")[-1].split("%")[0]
-        if last and last != raw:
+        last = core.rstrip(":").split(":")[-1].split("%")[0]
+        if last and last != core:
             assert last not in got, (raw, last, got)
         assert got == expected, (raw, got, expected)
     for ts in ("12:30:45", "12:00:00", "2026-11-29T12:00:00Z"):
@@ -343,9 +354,19 @@ def test_note_redacts_compact_and_international_phones():
 def test_note_redacts_obfuscated_emails():
     assert P.redact_note("write name [at] domain [dot] com please") == "write [email] please"
     assert P.redact_note("write name (at) domain (dot) com please") == "write [email] please"
-    assert P.redact_note("write name at domain.com please") == "write [email] please"
+    assert P.redact_note("write name {at} domain {dot} com please") == "write [email] please"
+    assert P.redact_note("write name [at] domain dot com please") == "write [email] please"
     assert "name [at] domain [dot] com" not in P.redact_note("write name [at] domain [dot] com please")
-    # Negative: a price, not an email.
+    # Spaces around @.
+    assert P.redact_note("write ada @ example.com please") == "write [email] please"
+    assert "ada @ example.com" not in P.redact_note("write ada @ example.com please")
+    # Bare " at " is not an email: vendor names in price reports must stay.
+    assert P.redact_note("listed at runpod.io today") == "listed at runpod.io today"
+    assert P.redact_note("available at vast.ai today") == "available at vast.ai today"
+    assert P.redact_note("price at lambda.cloud today") == "price at lambda.cloud today"
+    assert P.redact_note("write name at domain.com please") == "write name at domain.com please"
     assert P.redact_note("priced at 3.50 still") == "priced at 3.50 still"
+    assert "runpod.io" in P.redact_note("listed at runpod.io today")
+    assert "vast.ai" in P.redact_note("available at vast.ai today")
+    assert "lambda.cloud" in P.redact_note("price at lambda.cloud today")
     assert "3.50" in P.redact_note("priced at 3.50 still")
-

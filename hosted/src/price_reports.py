@@ -48,15 +48,19 @@ REPORT_CORS = {
 
 # Redact before insert. URLs first so an email or IP inside a URL becomes [url] only.
 _URL_RE = re.compile(r"(?i)(?:https?://|www\.)[^\s<>\"']+")
-_EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
-# name [at] domain [dot] com, (at)/(dot), or " at " plus a dotted letter domain.
+_EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+\s*@\s*[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
+# Obfuscated: [at]/(at)/{at} with [dot]/(dot)/{dot}/ " dot " only. Bare " at " is not an
+# email (so "listed at runpod.io", "available at vast.ai", "price at lambda.cloud" stay).
 _OBFUSCATED_EMAIL_RE = re.compile(
-    r"(?i)\b[A-Za-z0-9._%+\-]+\s*(?:\[at\]|\(at\)|\bat\b)\s*[A-Za-z0-9.\-]+"
-    r"(?:\s*(?:\[dot\]|\(dot\)|\bdot\b)\s*[A-Za-z]{2,}|\.[A-Za-z]{2,})"
+    r"(?i)\b[A-Za-z0-9._%+\-]+\s*(?:\[at\]|\(at\)|\{at\})\s*[A-Za-z0-9.\-]+"
+    r"\s*(?:\[dot\]|\(dot\)|\{dot\}|\bdot\b)\s*[A-Za-z]{2,}"
 )
 # Runs of hex, colons and dots, plus an optional %zone. Validated with ipaddress.ip_address
 # so compressed / leading / trailing :: and mapped v4 forms redact as one token.
 # Timestamps like 12:30:45 and ISO datetimes are not valid IP addresses and are left alone.
+# Trailing '.' or ':' is stripped before validation and put back (so "::1." → "[ip].").
+# Tokens such as a::b, dead::beef, dotted 1.2.3.4 version strings, and 10+ digit SKUs
+# that happen to parse as addresses are also redacted: over-redacting is the safe side for privacy.
 _IP_CANDIDATE_RE = re.compile(
     r"(?i)(?<![A-Za-z0-9])((?:[0-9a-f:.]*:[0-9a-f:.]*)|(?:[0-9]{1,3}\.){3}[0-9]{1,3})"
     r"(?:%[0-9A-Za-z._\-]+)?(?![A-Za-z0-9])"
@@ -107,8 +111,17 @@ def _is_ip_token(token: str) -> bool:
 
 
 def _redact_ip_candidate(m: re.Match) -> str:
+    """Redact a valid IP, leaving trailing '.' or ':' in place (e.g. '::1.' → '[ip].')."""
     token = m.group(0)
-    return "[ip]" if _is_ip_token(token) else token
+    core, punct = token, ""
+    while core and core[-1] in ".:":
+        if _is_ip_token(core):
+            return "[ip]" + punct
+        punct = core[-1] + punct
+        core = core[:-1]
+    if core and _is_ip_token(core):
+        return "[ip]" + punct
+    return token
 
 
 def _redact_phone(m: re.Match) -> str:
