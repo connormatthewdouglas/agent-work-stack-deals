@@ -6,7 +6,8 @@ Checks:
   - no private commission/payout/compliance keys or values anywhere in public output
   - /api/v1/deals.json is /deals.json with core.deals.cite_guard applied (unsourced prices null)
   - sitemap.xml URLs are on https://thelanternworks.com, no github.io hardcodes in public files
-  --gist   : gist mirror raw deals.json is byte-identical to api/v1/deals.json (the served, cite-guarded feed)
+  query.feed_url must be the primary https://thelanternworks.com/deals.json; query.feed_mirror_url is optional (the old gist mirror is gone)
+  --gist / --gist-strict : retired no-ops (accepted so leftover CI invocations stay green; nothing is fetched)
   --links  : redeem_url link check, excluding referral/affiliate URLs (403/429/405/timeouts = warning; 404/410/DNS/5xx-after-retries = error)
 """
 from __future__ import annotations
@@ -29,7 +30,6 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import generate_seo_pages as gen  # noqa: E402
 from core.referrals import has_ref_code  # noqa: E402
 
-GIST_RAW = "https://gist.githubusercontent.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e/raw/deals.json"
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36 LanternWorksLinkCheck/1.0"
 SOFT_STATUSES = {401, 403, 405, 406, 409, 425, 429, 451, 999}  # bot walls / rate limits: warn only
 # Pages that intentionally reference the old host (redirect stubs). Keep empty unless needed.
@@ -175,19 +175,25 @@ def fetch(url: str, method: str = "GET", timeout: int = 20) -> tuple[int | None,
         return None, f"{type(e).__name__}: {str(e)[:120]}"
 
 
-def check_gist(strict: bool = False) -> None:
-    req = urllib.request.Request(GIST_RAW + f"?cb={int(time.time())}", headers={"User-Agent": UA, "Cache-Control": "no-cache"})
-    try:
-        body = urllib.request.urlopen(req, timeout=30).read()
-    except Exception as e:
-        (err if strict else warn)(f"gist fetch failed ({type(e).__name__}); parity not checked")
+PRIMARY_FEED_URL = "https://thelanternworks.com/deals.json"
+
+
+def check_feed_urls(feed: dict) -> None:
+    """Require the primary feed URL; do not require or fetch query.feed_mirror_url (gist retired)."""
+    n_err = len(errors)
+    q = feed.get("query")
+    if not isinstance(q, dict):
+        err("query object missing")
         return
-    # rel053: the gist mirrors the served feed (/deals.json == /api/v1/deals.json, cite-guarded), not the raw source
-    local = (ROOT / "api" / "v1" / "deals.json").read_bytes()
-    if body != local:
-        err(f"gist mirror differs from api/v1/deals.json (gist sha256 {hashlib.sha256(body).hexdigest()[:12]} vs local {hashlib.sha256(local).hexdigest()[:12]})")
-    else:
-        print("gist_parity=ok")
+    feed_url = q.get("feed_url")
+    if feed_url != PRIMARY_FEED_URL:
+        err(f"query.feed_url must be {PRIMARY_FEED_URL}, not {feed_url!r}")
+    # feed_mirror_url may be absent or present; it is never required and never fetched.
+    mirror = q.get("feed_mirror_url", None)
+    if "feed_mirror_url" in q and not isinstance(mirror, str):
+        err(f"query.feed_mirror_url if present must be a string, not {type(mirror).__name__}")
+    if len(errors) == n_err:
+        print("feed_url=ok feed_mirror_url=optional")
 
 
 def check_link(url: str) -> tuple[str, str, str]:
@@ -283,8 +289,8 @@ def check_no_future_timestamps(now=None) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--gist", action="store_true", help="check gist mirror byte parity")
-    ap.add_argument("--gist-strict", action="store_true", help="with --gist: a failed gist fetch is an error (release runs)")
+    ap.add_argument("--gist", action="store_true", help="retired: gist mirror is gone; accepted as a no-op")
+    ap.add_argument("--gist-strict", action="store_true", help="retired: accepted as a no-op")
     ap.add_argument("--links", action="store_true", help="link-check non-referral redeem URLs")
     a = ap.parse_args()
     feed = json.loads((ROOT / "deals.json").read_text(encoding="utf-8"))
@@ -295,8 +301,9 @@ def main() -> int:
     check_gpu_index()
     check_no_future_timestamps()
     check_compliance(feed)
-    if a.gist:
-        check_gist(a.gist_strict)
+    check_feed_urls(feed)
+    if a.gist or a.gist_strict:
+        print("gist_parity=skipped (gist mirror retired; query.feed_mirror_url is not required)")
     if a.links:
         check_links(feed)
     print(f"\nRESULT: {len(errors)} error(s), {len(warnings)} warning(s)")
