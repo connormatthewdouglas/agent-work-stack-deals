@@ -254,6 +254,7 @@ def test_note_redacts_email_phone_url_and_ips():
     assert "ada@example.com" not in note
     assert "555-123-4567" not in note and "+1" not in note.replace("+00", "")
     assert "203.0.113.77" not in note and "2001:db8" not in note
+    assert "ff00:42:8329" not in note  # compressed IPv6 tail must not remain
     assert "[url]" in note and "[email]" in note and "[phone]" in note and "[ip]" in note
     assert "2026-11-29T12:00:00Z" in note  # ISO timestamp is not an IP
     db = FakeD1()
@@ -297,3 +298,54 @@ def test_body_over_8kb_is_413():
             raise RuntimeError("boom")
     st, body, _ = asyncio.run(P.submit(Boom(), _Env(db), ua_class="browser", src_class="other"))
     assert st == 400 and body["error"]["code"] == "invalid_argument" and st != 500
+
+def test_note_redacts_ipv6_candidates_exactly():
+    """Candidate tokens are validated with ipaddress.ip_address; the whole token (and its tail) go."""
+    cases = [
+        ("2001:0db8:85a3:0000:0000:8a2e:0370:7334", "host [ip] end"),  # full
+        ("2001:db8::ff00:42:8329", "host [ip] end"),  # compressed
+        ("::ffff:192.0.2.1", "host [ip] end"),  # leading ::, mapped v4
+        ("::1", "host [ip] end"),  # leading ::
+        ("2001:db8::", "host [ip] end"),  # trailing ::
+        ("fe80::1", "host [ip] end"),
+        ("fe80::1%eth0", "host [ip] end"),  # zone id
+        ("192.0.2.1", "host [ip] end"),  # IPv4
+        ("203.0.113.77", "host [ip] end"),
+    ]
+    for raw, expected in cases:
+        got = P.redact_note(f"host {raw} end")
+        assert raw not in got, raw
+        if "::" in raw:
+            tail = raw.split("::")[-1]
+            if tail:
+                assert tail not in got, (raw, tail, got)
+        last = raw.rstrip(":").split(":")[-1].split("%")[0]
+        if last and last != raw:
+            assert last not in got, (raw, last, got)
+        assert got == expected, (raw, got, expected)
+    for ts in ("12:30:45", "12:00:00", "2026-11-29T12:00:00Z"):
+        got = P.redact_note(f"checked {ts} still")
+        assert got == f"checked {ts} still"
+        assert ts in got
+
+
+def test_note_redacts_compact_and_international_phones():
+    assert P.redact_note("call 5551234567 now") == "call [phone] now"
+    assert P.redact_note("call +15551234567 now") == "call [phone] now"
+    assert P.redact_note("call +44 20 7946 0958 now") == "call [phone] now"
+    assert P.redact_note("call 555-123-4567 now") == "call [phone] now"
+    assert P.redact_note("ext 123.4567 end") == "ext 123.4567 end"
+    assert P.redact_note("vendor runpod-123-4567 end") == "vendor runpod-123-4567 end"
+    assert "123.4567" in P.redact_note("ext 123.4567 end")
+    assert "runpod-123-4567" in P.redact_note("vendor runpod-123-4567 end")
+
+
+def test_note_redacts_obfuscated_emails():
+    assert P.redact_note("write name [at] domain [dot] com please") == "write [email] please"
+    assert P.redact_note("write name (at) domain (dot) com please") == "write [email] please"
+    assert P.redact_note("write name at domain.com please") == "write [email] please"
+    assert "name [at] domain [dot] com" not in P.redact_note("write name [at] domain [dot] com please")
+    # Negative: a price, not an email.
+    assert P.redact_note("priced at 3.50 still") == "priced at 3.50 still"
+    assert "3.50" in P.redact_note("priced at 3.50 still")
+

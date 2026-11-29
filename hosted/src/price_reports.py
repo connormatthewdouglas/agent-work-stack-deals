@@ -13,6 +13,7 @@ Rate-limit and hash caveats (accepted, not closed here):
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
 import secrets
@@ -48,23 +49,24 @@ REPORT_CORS = {
 # Redact before insert. URLs first so an email or IP inside a URL becomes [url] only.
 _URL_RE = re.compile(r"(?i)(?:https?://|www\.)[^\s<>\"']+")
 _EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
+# name [at] domain [dot] com, (at)/(dot), or " at " plus a dotted letter domain.
+_OBFUSCATED_EMAIL_RE = re.compile(
+    r"(?i)\b[A-Za-z0-9._%+\-]+\s*(?:\[at\]|\(at\)|\bat\b)\s*[A-Za-z0-9.\-]+"
+    r"(?:\s*(?:\[dot\]|\(dot\)|\bdot\b)\s*[A-Za-z]{2,}|\.[A-Za-z]{2,})"
+)
+# Runs of hex, colons and dots, plus an optional %zone. Validated with ipaddress.ip_address
+# so compressed / leading / trailing :: and mapped v4 forms redact as one token.
+# Timestamps like 12:30:45 and ISO datetimes are not valid IP addresses and are left alone.
+_IP_CANDIDATE_RE = re.compile(
+    r"(?i)(?<![A-Za-z0-9])((?:[0-9a-f:.]*:[0-9a-f:.]*)|(?:[0-9]{1,3}\.){3}[0-9]{1,3})"
+    r"(?:%[0-9A-Za-z._\-]+)?(?![A-Za-z0-9])"
+)
 _IPV4_RE = re.compile(
     r"\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b"
 )
-# At least two colons and a hex group so ISO datetimes like 2026-11-29T12:00:00Z are left alone.
-_IPV6_RE = re.compile(
-    r"(?i)\b(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}"
-    r"|(?:[0-9a-f]{1,4}:){1,7}:"
-    r"|:(?::[0-9a-f]{1,4}){1,7}"
-    r"|(?:[0-9a-f]{1,4}:){1,6}:[0-9a-f]{1,4}"
-    r"|(?:[0-9a-f]{1,4}:){1,5}(?::[0-9a-f]{1,4}){1,2}"
-    r"|(?:[0-9a-f]{1,4}:){1,4}(?::[0-9a-f]{1,4}){1,3}"
-    r"|(?:[0-9a-f]{1,4}:){1,3}(?::[0-9a-f]{1,4}){1,4}"
-    r"|(?:[0-9a-f]{1,4}:){1,2}(?::[0-9a-f]{1,4}){1,5}"
-    r"|[0-9a-f]{1,4}:(?::[0-9a-f]{1,4}){1,6})\b"
-)
+# At least 10 digits; not adjacent to letters or hyphens (so runpod-123-4567 and 123.4567 stay).
 _PHONE_RE = re.compile(
-    r"(?<!\d)(?:\+\d{1,3}[\s.\-]?)?(?:\(?\d{3}\)?[\s.\-]?)?\d{3}[\s.\-]\d{4}(?!\d)"
+    r"(?<![A-Za-z0-9-])(\+?\(?\d(?:[\s().-]*\d){9,})(?![A-Za-z0-9-])"
 )
 
 
@@ -90,13 +92,40 @@ def _ctrl_re():
     return re.compile(r"[\x00-\x1f\x7f]")
 
 
+def _is_ip_token(token: str) -> bool:
+    """True when the whole token (zone stripped if needed) is a valid IPv4 or IPv6 address."""
+    candidates = (token,)
+    if "%" in token:
+        candidates = (token, token.split("%", 1)[0])
+    for cand in candidates:
+        try:
+            ipaddress.ip_address(cand)
+            return True
+        except ValueError:
+            continue
+    return False
+
+
+def _redact_ip_candidate(m: re.Match) -> str:
+    token = m.group(0)
+    return "[ip]" if _is_ip_token(token) else token
+
+
+def _redact_phone(m: re.Match) -> str:
+    raw = m.group(0)
+    digits = re.sub(r"\D", "", raw)
+    return "[phone]" if len(digits) >= 10 else raw
+
+
 def redact_note(s: str) -> str:
     """Replace emails, phones, URLs and IP addresses in a note with [email]/[phone]/[url]/[ip]."""
     s = _URL_RE.sub("[url]", s)
     s = _EMAIL_RE.sub("[email]", s)
-    s = _IPV6_RE.sub("[ip]", s)
+    s = _OBFUSCATED_EMAIL_RE.sub("[email]", s)
+    # IP candidates (v6 compressed/mapped and v4) before a leftover IPv4 pass and phones.
+    s = _IP_CANDIDATE_RE.sub(_redact_ip_candidate, s)
     s = _IPV4_RE.sub("[ip]", s)
-    s = _PHONE_RE.sub("[phone]", s)
+    s = _PHONE_RE.sub(_redact_phone, s)
     return s
 
 
@@ -227,11 +256,6 @@ def validate(data: dict) -> dict:
         "reason": reason,
         "note": strip_note(data.get("note")),
     }
-
-
-def _missing_table(exc: BaseException) -> bool:
-    msg = str(exc).lower()
-    return "no such table" in msg or "no such column" in msg
 
 
 async def read_body(request) -> str:

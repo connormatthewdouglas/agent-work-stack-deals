@@ -33,4 +33,9 @@ def report_issue_note() -> str:
             "agents see report_issue.docs). MCP results carry a prefilled report_issue_url per row.")
 
 
-REPORT_ISSUE_NOTE = report_issue_note()
+def __getattr__(name: str):
+    # Lazy, like REPORT_ISSUE: computed from the current flag/link mode at access time,
+    # so a mid-process LW_REPORT_FORM_LIVE flip is not frozen at import.
+    if name == "REPORT_ISSUE_NOTE":
+        return report_issue_note()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

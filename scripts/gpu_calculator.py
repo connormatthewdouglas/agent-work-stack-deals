@@ -17,7 +17,7 @@ from core.availability_rate import RATE_FOOTNOTE  # noqa: E402
 from core.data_age import CURRENT_MAX_HOURS as CURRENT_MAX_H  # noqa: E402
 from core.stack import MAX_GPU_HOURS_MONTH  # noqa: E402
 from core.gpu_availability import AVAIL_MAX_AGE_H  # noqa: E402
-from core.data_license import DATA_LICENSE, REPORT_ISSUE, REPORT_ISSUE_NOTE  # noqa: E402
+from core.data_license import DATA_LICENSE, REPORT_ISSUE, report_issue_note  # noqa: E402
 
 PAGE_PATH = "tools/gpu-cost-calculator"
 API_PATH = ROOT / "api" / "v1" / "gpu-prices.json"
@@ -112,7 +112,7 @@ def build_payload(gen, deals: list[dict], feed_updated: str) -> dict:
             "effective_at (additive) is when the vendor started charging the current price, separate from last_verified: effective_at_basis 'vendor_stated' = the vendor's own date (price_effective_at); 'first_observed' = verified_at of the first daily snapshot showing the current price after a different one (an upper bound); null when real data cannot date it. min_bill_usd_per_hour = min_gpus x hourly_equiv_usd (min_bill_basis hourly_rate, per_second_rate, or monthly_equivalent for flat monthly servers); null when an input is missing. Neither affects ranking.",
             "All prices are per GPU. Multi-GPU servers (gpu_count > 1) are divided by gpu_count; server_price_usd / server_hourly_usd give the whole-server price. Each rate's evidence {source_url, quote, checked_at} is the last live check of the vendor page.",
             "Totals exclude storage, egress, extra vCPU and taxes; each vendor's published egress/storage/interruption terms (or \"not published\") are in vendors[].extras with source_url. Confirm on the vendor page before spending.",
-            REPORT_ISSUE_NOTE,
+            report_issue_note(),
         ],
         "rates": data["rates"],
         "vendors": data["vendors"],

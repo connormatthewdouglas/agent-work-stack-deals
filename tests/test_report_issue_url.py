@@ -95,3 +95,34 @@ def test_flag_off_public_copy_matches_main():
         text = (root / rel).read_text(encoding="utf-8")
         assert hint in text
         assert "posts to the hosted worker" not in text
+
+
+def test_env_overrides_site_config(monkeypatch, tmp_path):
+    import json
+    from core.report_issue import form_live
+    cfg = tmp_path / "site_config.json"
+    cfg.write_text(json.dumps({"REPO_LINKS": "self", "REPORT_FORM_LIVE": True}))
+    monkeypatch.setattr("core.report_issue._CONFIG", cfg)
+    monkeypatch.delenv("LW_REPORT_FORM_LIVE", raising=False)
+    assert form_live() is True  # site_config on, no env
+    monkeypatch.setenv("LW_REPORT_FORM_LIVE", "0")
+    assert form_live() is False
+    monkeypatch.setenv("LW_REPORT_FORM_LIVE", "false")
+    assert form_live() is False
+    monkeypatch.setenv("LW_REPORT_FORM_LIVE", "1")
+    assert form_live() is True
+    cfg.write_text(json.dumps({"REPO_LINKS": "self", "REPORT_FORM_LIVE": False}))
+    monkeypatch.setenv("LW_REPORT_FORM_LIVE", "true")
+    assert form_live() is True  # env wins over a false site_config
+
+
+def test_report_issue_note_is_lazy(monkeypatch):
+    import core.data_license as dl
+    monkeypatch.setattr(dl, "_form_live", lambda: False)
+    monkeypatch.setattr(dl._rl, "is_self", lambda: True)
+    off = dl.REPORT_ISSUE_NOTE
+    assert "hosted worker" not in off
+    monkeypatch.setattr(dl, "_form_live", lambda: True)
+    on = dl.REPORT_ISSUE_NOTE
+    assert "the form posts to the hosted worker; no GitHub account or email is required;" in on
+    assert off != on
