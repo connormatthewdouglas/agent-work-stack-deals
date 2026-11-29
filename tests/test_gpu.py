@@ -267,19 +267,21 @@ def test_compare_tool_and_optimizer_rank_ucartz_per_gpu(monkeypatch):
     monkeypatch.setenv("LW_AVAIL_NOW", max(pins))
     data = {**data, "rates": build_rates(FEED, _fixture_docs())["rates"]}
     a100 = _fx("A100")
-    res = compare_gpu_prices(data, "A100", limit=25, gpus=2)["results"]  # Bjorn 1109: Ucartz sells 2-GPU servers; ranks for gpus >= 2
-    # SDPE-30 added two Massed Compute A100 on-demand rows; compare_gpu_prices cap is 25, so the
-    # fixture Ucartz 2x A100 may fall off the capped list. The per-GPU 2x-server claims are still
-    # checked on the built rate (and on the compare row when it remains in the top 25).
-    uc_rate = next(r for r in data["rates"] if r["advertiser"] == "Ucartz" and r["gpu"] == "A100")
-    assert uc_rate["hourly_equiv_usd"] == a100["hourly_usd"] and uc_rate["gpu_count"] == 2 and uc_rate["server_hourly_usd"] == a100["server_hourly_usd"]
-    uc = next((r for r in res if r["advertiser"] == "Ucartz"), None)
-    if uc is not None:
-        assert uc["hourly_usd"] == a100["hourly_usd"] and uc["gpu_count"] == 2 and uc["server_hourly_usd"] == a100["server_hourly_usd"]
-    else:
-        assert len(res) == 25
+    # Production cap stays 25. Two new Massed A100 rows can push the fixture Ucartz 2x A100 past
+    # that cap, so membership is checked on the uncut ranking (same function, test-only MAX_LIMIT
+    # raise). The published top 25 must be exactly the prefix of that ranking; Ucartz must still
+    # appear for gpus>=2 with the per-GPU 2x-server fields, and must still be excluded for 1 GPU.
+    import core.deals as _deals
+    monkeypatch.setattr(_deals, "MAX_LIMIT", 256)
+    full = compare_gpu_prices(data, "A100", limit=256, gpus=2)["results"]
+    uc = next(r for r in full if r["advertiser"] == "Ucartz")
+    assert uc["hourly_usd"] == a100["hourly_usd"] and uc["gpu_count"] == 2 and uc["server_hourly_usd"] == a100["server_hourly_usd"]
+    monkeypatch.setattr(_deals, "MAX_LIMIT", 25)
+    res = compare_gpu_prices(data, "A100", limit=25, gpus=2)["results"]
+    assert [r["rate_id"] for r in res] == [r["rate_id"] for r in full[:25]]
     k = [(r["in_stock"] is False, r["hourly_usd"]) for r in res]
     assert k == sorted(k)  # E5: out-of-stock last
+    assert k == [(r["in_stock"] is False, r["hourly_usd"]) for r in full[:25]]
     assert all(r["advertiser"] != "Ucartz" for r in compare_gpu_prices(data, "A100", limit=25)["results"])  # 1 GPU: excluded
     opts = _gpu_options(data, 730, "A100", set())
     o = next(x for x in opts if x["vendor"] == "Ucartz")
