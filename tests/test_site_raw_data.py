@@ -28,3 +28,21 @@ def test_tampered_manifest_in_subfolder_fails(tmp_path):  # re23 Q2: Gauge's tam
     (tmp_path / "plugins/x/mcp.json").write_text("{}")
     (tmp_path / "api/v1/gpu-prices.json").write_text(json.dumps({"rates": [{"in_stock": True}]}))
     assert subprocess.run([sys.executable, S, "--check", str(tmp_path)]).returncode == 0
+
+
+def test_published_snapshots_are_kept_and_source_tree_is_removed(tmp_path):
+    root = pathlib.Path(__file__).resolve().parent.parent
+    src = root / "data/gpu_pricing/snapshots/2026-11-29.json"
+    raw = src.read_bytes()
+    (tmp_path / "data/gpu_pricing/snapshots").mkdir(parents=True)
+    (tmp_path / "data/gpu_pricing/snapshots/2026-11-29.json").write_bytes(raw)
+    (tmp_path / "data/snapshots").mkdir(parents=True)
+    (tmp_path / "data/snapshots/2026-11-29.json").write_bytes(raw)
+    (tmp_path / "data/snapshots/index.json").write_text(json.dumps({"dates": ["2026-11-29"], "count": 1}) + "\n")
+    (tmp_path / "data/deal_gotchas.json").write_text('{"ok": true}')
+    assert subprocess.run([sys.executable, S, str(tmp_path)]).returncode == 0
+    assert not (tmp_path / "data/gpu_pricing").exists()
+    assert (tmp_path / "data/snapshots/2026-11-29.json").read_bytes() == raw
+    assert (tmp_path / "data/snapshots/index.json").is_file()
+    assert (tmp_path / "data/deal_gotchas.json").is_file()
+    assert subprocess.run([sys.executable, S, "--check", str(tmp_path)]).returncode == 0

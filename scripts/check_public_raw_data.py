@@ -3,7 +3,7 @@
 fields; /data/gpu_availability/latest.json must 404."""
 import json, os, sys, urllib.request, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
-from guard_site_raw_data import has_avail, ALLOW, RAW_DIRS
+from guard_site_raw_data import has_avail, ALLOW, RAW_DIRS, is_allowed, is_snapshot_pub
 BASE = os.environ.get("LW_SITE", "https://thelanternworks.com")
 def get(path):
     try:
@@ -19,8 +19,8 @@ for p in sorted(set(paths)):
     elif code == 200:
         try: o = json.loads(body)
         except Exception: o = None
-        if p not in ALLOW: bad.append(f"{p}: served (200)")
-        elif o is not None and has_avail(o): bad.append(f"{p}: availability fields")
+        if not is_allowed(p): bad.append(f"{p}: served (200)")
+        elif o is not None and has_avail(o) and not is_snapshot_pub(p): bad.append(f"{p}: availability fields")
 # re23 Q2: every repo .json the site may serve outside api/v1 (any folder), plus every .json URL in the sitemap
 from guard_site_raw_data import served_json
 SERVED = {p for p in served_json(".") if not p.startswith(RAW_DIRS)} - set(paths)
@@ -37,7 +37,7 @@ for p in ROOT_JSON:
     if code != 200: continue
     try: o = json.loads(body)
     except Exception: continue
-    if has_avail(o): bad.append(f"{p}: served JSON with in_stock/availability fields")
+    if has_avail(o) and not is_snapshot_pub(p): bad.append(f"{p}: served JSON with in_stock/availability fields")
 print(f"sampled {len(set(paths))} raw paths + {len(ROOT_JSON)} other served JSON")
 if bad: print("PUBLIC_RAW_FAIL"); [print(" ", b) for b in bad]; sys.exit(1)
 print("PUBLIC_RAW_OK")

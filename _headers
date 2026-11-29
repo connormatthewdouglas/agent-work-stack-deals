@@ -3,3 +3,10 @@
   Content-Type: text/plain; charset=utf-8
 /examples/*/README.md
   Content-Type: text/plain; charset=utf-8
+
+# Daily GPU price snapshots (byte-identical copies of data/gpu_pricing/snapshots/).
+# index.json is included; a one-hour cache covers a same-day rewrite of today's file.
+/data/snapshots/*
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600

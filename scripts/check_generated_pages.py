@@ -107,6 +107,9 @@ def _diff_names(src: Path, dest: Path) -> list[str]:
     for line in proc.stdout.splitlines():
         if "scout/secrets" in line or line.endswith(": secrets"):
             continue
+        # Generated public copies of data/gpu_pricing/snapshots/; gitignored, rebuilt each generate.
+        if "data/snapshots" in line.replace("\\", "/"):
+            continue
         rel = next((f for f in _PROVENANCE_FILES if line == f"Files {src / f} and {dest / f} differ"), None)
         if rel and _same_except_provenance(src / rel, dest / rel):
             continue
