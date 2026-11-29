@@ -70,7 +70,7 @@ codex mcp add lantern-works-deals -- uvx lantern-works-deals-mcp
 ### Hosted endpoint (no install)
 
 Streamable HTTP, same read-only tools: `https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=pypi-readme`
-(`claude mcp add --transport http lantern-works-deals https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=pypi-readme`). Free Cloudflare Worker; it stores anonymous daily call counts per tool (no arguments) and, for distinct-caller counts, a daily-salted SHA-256 hash of IP + user agent (raw IP and user agent are never stored; the day's salt is deleted when the UTC day ends; hashes are kept 120 days). Counts are public at https://lantern-works-mcp.lantern-works.workers.dev/stats. See [PRIVACY.md](https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/PRIVACY.md). `?ref=` only tags which link was used.
+(`claude mcp add --transport http lantern-works-deals https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=pypi-readme`). Free Cloudflare Worker; it stores anonymous daily call counts per tool (no arguments) and, for distinct-caller counts, a daily-salted SHA-256 hash of IP + user agent (raw IP and user agent are never stored; the day's salt is deleted when the UTC day ends; hashes are kept 120 days). Counts are public at https://lantern-works-mcp.lantern-works.workers.dev/stats. See [PRIVACY.md](https://thelanternworks.com/legal/PRIVACY.txt). `?ref=` only tags which link was used.
 
 ## Tools
 
@@ -126,16 +126,17 @@ degraded state. Price verification times (`checked_at`, `verified_at`) are separ
 
 Deals: `https://thelanternworks.com/api/v1/deals.json`; stack pricing: `https://thelanternworks.com/api/v1/stack-pricing.json`; GPU prices: `https://thelanternworks.com/api/v1/gpu-prices.json`. Each is cached 5 min (a stale copy is served if a refetch fails). Requests send only `User-Agent: lantern-works-deals-mcp/<version>` (no user, host or install identifiers). Overrides: `LANTERN_DEALS_FILE` / `LANTERN_DEALS_URL`, `LANTERN_GPU_PRICES_FILE` / `LANTERN_GPU_PRICES_URL`, `LANTERN_STACK_PRICING_FILE` / `LANTERN_STACK_PRICING_URL`. Only an allow-list of public fields is returned.
 
-**Telemetry: off by default.** Opt in with `LANTERN_TELEMETRY=1` to send an anonymous daily count of tool calls. What is sent: tool name (`t`), package version (`v`), UTC day (`d`), call count (`n`), a random install id (`install_id`) stored locally at `~/.config/lantern-works/install_id` (or `$XDG_CONFIG_HOME/lantern-works/install_id`; deletable), and `ref` from `LANTERN_REF` (or `none`). No arguments, IPs, names or hostnames. It is batched to at most one request per day and never blocks or breaks a tool call. Details: [PRIVACY.md](https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/PRIVACY.md).
+**Telemetry: off by default.** Opt in with `LANTERN_TELEMETRY=1` to send an anonymous daily count of tool calls. What is sent: tool name (`t`), package version (`v`), UTC day (`d`), call count (`n`), a random install id (`install_id`) stored locally at `~/.config/lantern-works/install_id` (or `$XDG_CONFIG_HOME/lantern-works/install_id`; deletable), and `ref` from `LANTERN_REF` (or `none`). No arguments, IPs, names or hostnames. It is batched to at most one request per day and never blocks or breaks a tool call. Details: [PRIVACY.md](https://thelanternworks.com/legal/PRIVACY.txt).
 
-## From git (fallback)
+## Install from the published package
+
+The GitHub repository is not public. Use the published package or the hosted endpoint:
 
 ```bash
-git clone https://github.com/connormatthewdouglas/agent-work-stack-deals.git
-cd agent-work-stack-deals
-python3 -m venv .venv && .venv/bin/pip install -r mcp_server/requirements.txt
-.venv/bin/python mcp_server/server.py
+uvx lantern-works-deals-mcp
 ```
+
+Without uv: `pip install lantern-works-deals-mcp`, then `"command": "lantern-works-deals-mcp"`. Hosted (no install): `https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=pypi-readme`. More clients: https://thelanternworks.com/install/
 
 ## Test
 

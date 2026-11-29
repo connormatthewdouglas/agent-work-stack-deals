@@ -656,7 +656,9 @@ def _load_snapshot(day: str):
     try:
         if d:
             return json.loads((Path(d) / f"{day}.json").read_text(encoding="utf-8")), f"{d}/{day}.json"
-        url = quote.SNAPSHOT_URL.format(date=day)
+        url = quote.snapshot_url(day)
+        if not url:
+            return None, None
         req = urllib.request.Request(url, headers={"User-Agent": core.USER_AGENT})
         with urllib.request.urlopen(req, timeout=15) as r:
             return json.loads(r.read().decode("utf-8")), url
