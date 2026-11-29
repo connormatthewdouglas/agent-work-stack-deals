@@ -34,8 +34,8 @@ def build() -> dict:
                 "read_only_queries_require_api_key": False,
                 "read_only_tools": readonly, "opt_in_watch_tools": list(install_page.HOSTED_EXTRA),
                 "watch_note": "Watch tools create/manage state and require explicit opt-in; they are not read-only."},
-        "first_call": {"method": "tools/call", "params": {"name": "compare_gpu_prices", "arguments": {
-            "gpu": "H100 SXM", "on_demand_only": True, "limit": 3, "max_data_age_hours": 24, "mode": "brief"}}},
+        "first_call": {"method": "tools/call", "params": {"name": "estimate_job_cost", "arguments": {
+            "gpu_family": "A100", "job_hours": 8, "max_data_age_hours": 24, "top_n": 3}}},
         "feeds": [
             {"type": "application/json", "url": BASE + "/api/v1/gpu/index.json", "rel": "gpu-model-index"},
             {"type": "application/json", "url": BASE + "/api/v1/gpu-prices.json", "rel": "gpu-prices"},

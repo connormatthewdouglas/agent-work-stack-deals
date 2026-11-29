@@ -601,8 +601,8 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r mcp_server/requirement
   <pre style="overflow-x:auto"><code>claude mcp add --transport http lantern-works-gpu-prices "https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=for-agents"</code></pre>
   <p>Local: <code>uvx lantern-works-deals-mcp</code> (or <code>pip install lantern-works-deals-mcp</code>, then <code>lantern-works-deals-mcp</code>).</p>
   <p>Then copy and paste this first call:</p>
-  <pre style="overflow-x:auto"><code>find_available_gpus(gpu="H100")</code></pre>
-  <p>It returns H100 rates with a current in-stock check among tracked providers, with the hourly price, the vendor source page, and when stock was checked. Prices and stock change; the call always uses the current feed. Confirmed in-stock rows are ranked by stock freshness, then price.</p>
+  <pre style="overflow-x:auto"><code>estimate_job_cost(gpu_family="A100", job_hours=8)</code></pre>
+  <p>It returns the cost of one 8-hour A100 job among tracked providers — a compute subtotal, not an hourly rate — lowest current compute subtotal first, each with the vendor source page and check time. Review assumptions and missing_costs (storage, egress, taxes). Prices change; the call always uses the current feed.</p>
   <p>No MCP client? <a href="{BASE}/quickstart/">Get a cited GPU comparison with Python's standard library</a>. Client-specific setup: <a href="{BASE}/install/">/install/</a>. Machine discovery: <a href="{BASE}/agent.json">agent.json</a> · smaller payloads: <a href="{BASE}/api/v1/gpu/index.json">per-model feed index</a> · maintain a tool or dataset? <a href="{BASE}/integrate/">Copy an integration snippet</a>.</p>
 
   <h2 id="receipts">Receipts and methodology</h2>

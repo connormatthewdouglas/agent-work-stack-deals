@@ -12,9 +12,9 @@ Ask one question, get cited prices: a free, read-only MCP server and JSON API th
 
 | Call | What comes back |
 |---|---|
+| `estimate_job_cost(gpu_family="A100", job_hours=8)` | The cost of one job (not per hour) across tracked providers, with assumptions, missing costs and a re-openable quote (`rebuild_quote`). Recommended first call. |
 | `compare_gpu_prices(gpu="H100")` | Rental prices for that model across tracked providers, cheapest first, each with `source_url`, `checked_at` and its data age. Stale prices are flagged and never ranked ahead of fresh ones. |
 | `find_available_gpus(gpu="H100", gpus=8)` | Who has N x that GPU with a current in-stock check. Stock claims expire; unknown stock is never reported as available. |
-| `estimate_job_cost(...)` | The cost of one job (not per hour) across tracked providers, with assumptions, missing costs and a re-openable quote (`rebuild_quote`). |
 | `create_alert(...)` / `check_alerts(...)` | Poll-only price alerts (hosted endpoint only): no webhook, email or account. An alert never fires on a stale price. |
 | `get_price_changes(...)`, `get_price_trend(...)`, `compare_gpu_prices(include_history=true)` | What moved since a date, 7- and 30-day trends, and per-rate price history from daily snapshots. |
 
@@ -39,10 +39,10 @@ Any other MCP client: add the URL `https://lantern-works-mcp.lantern-works.worke
 Then make this first call (copy and paste):
 
 ```
-find_available_gpus(gpu="H100")
+estimate_job_cost(gpu_family="A100", job_hours=8)
 ```
 
-It returns H100 rates with a current in-stock check among tracked providers, with the hourly price, the vendor source page, and when stock was checked. Prices and stock change; the call always uses the current feed. Confirmed in-stock rows are ranked by stock freshness, then price. You can also ask in plain language: *"Who has an H100 in stock right now? Show sources."*
+It returns the cost of one 8-hour A100 job among tracked providers — a compute subtotal, not an hourly rate — lowest current compute subtotal first, each with the vendor source page and check time. Review assumptions and missing_costs (storage, egress, taxes). Prices change; the call always uses the current feed. You can also ask in plain language: *"What would 8 hours on an A100 cost?"*
 
 ![Lantern Works: live GPU rental prices compared across tracked providers](docs/assets/demo.gif)
 
@@ -126,14 +126,14 @@ The full tool contracts, eligibility and stale-price rules, hosted endpoint, ale
 
 | Tool | What it does |
 |---|---|
+| `estimate_job_cost` | Cost of one GPU job among tracked providers, cheapest first, including multi-day multi-GPU jobs (`job_days` or `job_hours`) with tracked `/go/` booking links. |
 | `compare_gpu_prices` | Hourly rental prices for a GPU model across tracked providers, cheapest first. When a result includes `availability_rate_7d`, `window_days` is the planned window and `observed_hours` is the actual coverage (`coverage_note` when coverage is shorter). The output also carries file-level `availability_window_summary` (no-window counts by reason, plus when current windows began) and `content_build_id`. |
+| `find_available_gpus` | Who has N × GPU confirmed in stock right now (never from stale, static-label, no_source, or 7-day stock rates). |
 | `get_price_changes` | GPU price moves among tracked providers, newest first. |
 | `get_price_trend` | 7-day and 30-day price trend for one `rate_id` (existing snapshots; never from stale/held/sold_out/no_source rows). |
 | `get_price_moves` | Biggest daily or 7-day tracked GPU price moves (`period=daily\|weekly`; held/stale days excluded). |
-| `find_available_gpus` | Who has N × GPU confirmed in stock right now (never from stale, static-label, no_source, or 7-day stock rates). |
 | `optimize_stack` | Cheapest tracked plan per usage line, with sources. |
 | `optimize_agent_stack` | Cheapest cited option per component from a plain-text agent description. |
-| `estimate_job_cost` | Cost of one GPU job among tracked providers, cheapest first, including multi-day multi-GPU jobs (`job_days` or `job_hours`) with tracked `/go/` booking links. |
 | `rebuild_quote` | Reopen a past quote and revalidate it against today's feed. |
 | `search_deals` | Search the deals feed by text, category, offer type, price and tags. |
 | `compare_deals` | Compare 2-5 deals by id, best customer value first. |

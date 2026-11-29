@@ -23,7 +23,7 @@ def _server_tools() -> tuple[str, ...]:
     import re
     src = (Path(__file__).resolve().parents[1] / "mcp_server" / "server.py").read_text(encoding="utf-8")
     names = re.findall(r"@mcp\.tool\([^)]*\)\n(?:@\w+\n)*def (\w+)\(", src)
-    order = ["compare_gpu_prices", "get_price_changes", "get_price_trend", "get_price_moves", "find_available_gpus", "optimize_stack", "optimize_agent_stack", "estimate_job_cost", "search_deals", "compare_deals", "get_deal", "rebuild_quote"]
+    order = ["estimate_job_cost", "compare_gpu_prices", "find_available_gpus", "get_price_changes", "get_price_trend", "get_price_moves", "optimize_stack", "optimize_agent_stack", "rebuild_quote", "search_deals", "compare_deals", "get_deal"]
     return tuple(sorted(names, key=lambda n: (order.index(n) if n in order else len(order), n)))
 
 
@@ -134,8 +134,8 @@ def write(g) -> str:
   <p class="meta">Jump to: <a href="#first-call">First call</a> · <a href="#hosted">Hosted endpoint</a> · <a href="#claude-code">Claude Code</a> · <a href="#claude-desktop">Claude Desktop</a> · <a href="#cursor">Cursor</a> · <a href="#vscode">VS Code</a> · <a href="#cline">Cline</a> · <a href="#llamaindex">LlamaIndex</a> · <a href="#openwebui">Open WebUI</a> · <a href="#roo-code">Roo Code</a> · <a href="#continue">Continue</a> · <a href="#generic">Any MCP client</a> · <a href="#examples">Framework examples</a> · <a href="{base}/methodology/">How prices are checked</a></p>
   <h2 id="first-call">First call</h2>
   <p>After you connect, copy and paste this tool call:</p>
-  {_pre('find_available_gpus(gpu="H100")')}
-  <p>It returns H100 rates with a current in-stock check among tracked providers, with the hourly price, the vendor source page, and when stock was checked. Prices and stock change; the call always uses the current feed. Confirmed in-stock rows are ranked by stock freshness, then price. Hosted URL (nothing to install): <code>{HOSTED}?ref=install</code>. Local command: <code>uvx lantern-works-deals-mcp</code>.</p>
+  {_pre('estimate_job_cost(gpu_family="A100", job_hours=8)')}
+  <p>It returns the cost of one 8-hour A100 job among tracked providers — a compute subtotal, not an hourly rate — lowest current compute subtotal first, each with the vendor source page and check time. Review assumptions and missing_costs (storage, egress, taxes). Prices change; the call always uses the current feed. Hosted URL (nothing to install): <code>{HOSTED}?ref=install</code>. Local command: <code>uvx lantern-works-deals-mcp</code>.</p>
   <h2 id="add">Add Lantern Works to your agent</h2>
   <p>Free, read-only, no API key. MCP server: <code>lantern-works-deals-mcp</code> (<a href="https://pypi.org/project/lantern-works-deals-mcp/">PyPI</a>, MIT; MCP Registry <code>io.github.connormatthewdouglas/lantern-works-deals</code>). Needs <a href="https://docs.astral.sh/uv/">uv</a> (or pipx). Tools: {tools} ({len(TOOLS)} tools in the package).</p>
   <p class="meta">Tested {TESTED_ON}: a clean <code>uvx lantern-works-deals-mcp</code> (v{TESTED_ON_VERSION}) initializes over stdio, <code>tools/list</code> returned all {TESTED_TOOLS} package tools and <code>compare_gpu_prices</code> returned results. The current package has {len(TOOLS)} tools; on {TESTED_ON} the hosted endpoint listed {hosted_pkg} plus {len(HOSTED_EXTRA)} hosted-only price-watch tools ({hp} + {len(HOSTED_EXTRA)} = {hp + len(HOSTED_EXTRA)} in total).</p>

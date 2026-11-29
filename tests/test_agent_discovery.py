@@ -22,7 +22,9 @@ def test_generated_manifest_preserves_legacy_links_and_exposes_current_tools():
     assert doc["mcp"]["read_only_tools"] == list(install_page.TOOLS)
     assert set(doc["mcp"]["opt_in_watch_tools"]).isdisjoint(doc["mcp"]["read_only_tools"])
     assert doc["mcp"]["read_only_queries_require_api_key"] is False
-    assert doc["first_call"]["params"]["arguments"]["gpu"] == "H100 SXM"
+    assert doc["first_call"]["params"]["name"] == "estimate_job_cost"
+    assert doc["first_call"]["params"]["arguments"]["gpu_family"] == "A100"
+    assert doc["first_call"]["params"]["arguments"]["job_hours"] == 8
     assert "gpu-model-index" in feeds
     for url in feeds.values():
         if url.startswith(agent_manifest.BASE):
