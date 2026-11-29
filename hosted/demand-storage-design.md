@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS demand (
 
 There is no JSON column, no offers column, and no per-call id. `hits` already stores `day × kind × name × ref × ua_class × src_class × n` (no cheapest provider, no GPU, no price). Retention for `demand` and `hits` is 120 UTC days (`demand.RETENTION_DAYS`).
 
-This file is the write-up for two schema changes that were **not** implemented, per the rule that migrations need Frosty's OK.
+Frosty approved adding these tables (via Bjorn's card). Implemented on `core/demand-migrations` as `0009_demand_traffic_class.sql` and `0010_demand_shown.sql`. Not applied to live D1 in this change (Mart applies and deploys). 0009 copies existing rows as `legacy`, checks that old and new counts match, and only then drops the old table.
 
 ## 1) `traffic_class` on `demand` (so tagged rows stay in the table)
 
