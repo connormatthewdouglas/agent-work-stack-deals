@@ -6,7 +6,7 @@ on:
   pull_request:
   workflow_dispatch:
   schedule:
-    - cron: "17 11 * * *"   # daily link + gist-parity check (does not deploy)
+    - cron: "17 11 * * *"   # daily link check (does not deploy)
 
 permissions:
   contents: read
@@ -77,10 +77,6 @@ jobs:
         run: python3 scripts/check_internal_links.py
       - name: Schema, private-field leak, api/v1 parity, sitemap, old-host hardcode checks
         run: python3 scripts/validate_feed.py
-      - name: Gist mirror parity (Gauge rel054 - on release runs a failed gist fetch fails the job)
-        env:
-          RELEASE_RUN: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
-        run: python3 scripts/validate_feed.py --gist $([ "$RELEASE_RUN" = true ] && echo --gist-strict)
       - name: Redeem URL link check (advisory; flaky vendors such as softshellweb 5xx never fail the job)
         continue-on-error: true
         run: python3 scripts/validate_feed.py --links
@@ -290,7 +286,7 @@ jobs:
     continue-on-error: true  # failures go to the pipeline-failure issue, not a red run (no per-run email)
     outputs:
       ok: ${{ steps.lw_ok.outputs.ok }}
-    # LIVE-site checks (URL migration/key paths/gist==live feed, /SKILL.md frontmatter). These test the deployed
+    # LIVE-site checks (URL migration/key paths, /SKILL.md frontmatter). These test the deployed
     # site, so they run after deploy (or on schedule), never as a pre-deploy gate (live always lags a new commit).
     needs: [deploy]
     if: always() && (needs.deploy.outputs.ok == 'true' || github.event_name == 'schedule')

@@ -42,10 +42,10 @@ def build() -> dict:
             {"type": "application/json", "url": BASE + "/api/v1/gpu-price-changes.json", "rel": "gpu-price-changes"},
             {"type": "application/json", "url": BASE + "/api/v1/coverage.json", "rel": "gpu-coverage"},
             {"type": "application/json", "url": BASE + "/deals.json", "rel": "deals"},
-            {"type": "application/json", "url": LEGACY_MIRROR, "rel": "mirror"},
+            *([{"type": "application/json", "url": LEGACY_MIRROR, "rel": "mirror"}] if rl.gist_raw_url() else []),
         ],
         "tools": [{"name": name, "url": MCP + "?ref=agent-manifest", "protocol": "mcp"} for name in readonly]
-                 + [{"name": "query_deals", "url": "https://gist.github.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e"}],
+                 + [{"name": "query_deals", "url": rl.query_deals_url()}],
         "decision_rules": [
             "Cheapest means among tracked providers, not the whole market. Keep GPU form factor and billing tier comparable.",
             "Check each source_url and checked_at. An empty result is not evidence that a provider or GPU does not exist.",

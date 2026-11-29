@@ -7,7 +7,7 @@ name: Scout availability import
 # imported, (c) a published stock claim has passed availability_expires_at (checked_at + 8 h), or (d) it was started by hand.
 # The importer keeps in_live_feed rows only and refuses a snapshot older than 8 h; a refusal keeps the current data,
 # is logged in the run summary, and the pages and feeds are still rebuilt (expired claims become unknown).
-# Commits only if something changed, then dispatches the gated Pages deploy. deals.json never changes here (gist lockstep).
+# Commits only if something changed, then dispatches the gated Pages deploy. deals.json never changes here (feed integrity: an availability rebuild must not rewrite the deals feed).
 # Own concurrency group so a queued import does not cancel a pending price refresh.
 # Push conflicts are handled by rebasing onto origin/main before push (scripts/rebase_push_main.sh).
 on:
@@ -200,7 +200,7 @@ jobs:
             export LW_AVAIL_NOW="$(python3 -c "import json; print(json.load(open('api/v1/gpu-prices.json'))['feed_updated_at'])")"
             python3 scripts/generate_seo_pages.py > /dev/null || return 3
             if ! git diff --quiet -- deals.json api/v1/deals.json; then
-              echo "::warning::deals.json changed during an availability rebuild; not publishing (gist lockstep)"; return 3
+              echo "::warning::deals.json changed during an availability rebuild; not publishing"; return 3
             fi
             if [ -z "$(git status --porcelain)" ]; then echo "No changes after rebuild." >> "$S"; return 1; fi
             python3 -m pytest -q tests || return 3
