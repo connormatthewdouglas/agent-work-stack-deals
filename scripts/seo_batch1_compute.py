@@ -284,8 +284,8 @@ def daily_cheapest(history: dict, family: str, buck: str = "on-demand", pred=Non
     return days_out
 
 
-def build_figures() -> dict:
-    prices, history = load_snapshots()
+def build_figures(prices_path: Path | None = None, history_path: Path | None = None) -> dict:
+    prices, history = load_snapshots(prices_path, history_path)
     feed_updated_at = prices["feed_updated_at"]
     prices_verified_through = prices["prices_verified_through"]
     license_info = prices["license"]
@@ -365,35 +365,55 @@ def build_figures() -> dict:
             "changes": changes,
         }
 
-    # Calculator rates (single-GPU on-demand, labelled).
+    # Calculator rates (single-GPU on-demand, labelled by the vendor the column names).
+    # A missing vendor rate is unavailable: the column stays in the table with no invented price.
+    # An unknown column id in a template still KeyErrors (broken config, not missing data).
     h100 = families["H100"]
     l40s = families["L40S"]
     a100 = families["A100"]
+
+    def _named(rows, buck, vendor, extra=None):
+        def pred(r, _extra=extra, _vendor=vendor):
+            if r["vendor"] != _vendor:
+                return False
+            return _extra(r) if _extra else True
+        return cheapest_single(rows, buck, pred)
+
     calc_cols = [
         {
             "key": "l40s_cloudrift",
             "label": "L40S · CloudRift on-demand",
-            "row": l40s["cheapest_on_demand_single"],
+            "row": _named(l40s["rows"], "on-demand", "CloudRift"),
         },
         {
             "key": "a100_40_jarvislabs",
             "label": "A100 40GB · Jarvislabs on-demand",
-            "row": a100["extras"]["cheapest_on_demand_40gb"],
+            "row": _named(a100["rows"], "on-demand", "Jarvislabs", lambda r: r.get("vram_gb") == 40),
         },
         {
             "key": "a100_80_thunder",
             "label": "A100 80GB · Thunder Compute on-demand",
-            "row": a100["extras"]["cheapest_on_demand_80gb"],
+            "row": _named(a100["rows"], "on-demand", "Thunder Compute", lambda r: r.get("vram_gb") == 80),
         },
         {
             "key": "h100_pcie_hyperstack",
             "label": "H100 PCIe · Hyperstack on-demand",
-            "row": h100["extras"]["cheapest_on_demand_pcie"],
+            "row": _named(
+                h100["rows"],
+                "on-demand",
+                "Hyperstack",
+                lambda r: "PCIe" in (r["gpu"] or "") or r["form_factor"] == "PCIe",
+            ),
         },
         {
             "key": "h100_sxm_civo",
             "label": "H100 SXM · Civo on-demand",
-            "row": h100["extras"]["cheapest_on_demand_sxm"],
+            "row": _named(
+                h100["rows"],
+                "on-demand",
+                "Civo",
+                lambda r: "SXM" in (r["gpu"] or "") or r["form_factor"] == "SXM",
+            ),
         },
     ]
     calculator = {
@@ -404,7 +424,27 @@ def build_figures() -> dict:
     for col in calc_cols:
         row = col["row"]
         if row is None:
-            raise RuntimeError(f"missing calculator column {col['key']}")
+            # Missing data, not a broken template: keep the known column id, invent no price.
+            entry = {
+                "key": col["key"],
+                "label": col["label"],
+                "row": None,
+                "vendor": None,
+                "gpu": None,
+                "vram_gb": None,
+                "rate_usd": None,
+                "rate": None,
+                "verified_et": None,
+                "source_url": None,
+                "referral": False,
+                "available": False,
+            }
+            calculator["columns"].append(entry)
+            calculator["cells"][col["key"]] = {
+                str(h): {"usd": None, "display": "unavailable"}
+                for h in EXAMPLE_HOURS
+            }
+            continue
         entry = {
             **col,
             "vendor": row["vendor"],
@@ -415,6 +455,7 @@ def build_figures() -> dict:
             "verified_et": row["verified_et"],
             "source_url": row["source_url"],
             "referral": row["referral"],
+            "available": True,
         }
         calculator["columns"].append(entry)
         calculator["cells"][col["key"]] = {
@@ -506,7 +547,10 @@ if __name__ == "__main__":
         summary["headlines"][fam] = {
             "rates": data["rate_count"],
             "vendors": data["vendor_count"],
-            "cheapest_od": f"{od['price']}/hr {od['vendor']} {od['gpu']} vram={od['vram_gb']} verified {od['verified_et']}",
+            "cheapest_od": (
+                f"{od['price']}/hr {od['vendor']} {od['gpu']} vram={od['vram_gb']} verified {od['verified_et']}"
+                if od else "unavailable"
+            ),
             "od_single": len(data["by_bucket"]["on-demand"]["single"]),
             "spot_single": len(data["by_bucket"]["spot"]["single"]),
             "changes": len(data["changes"]),

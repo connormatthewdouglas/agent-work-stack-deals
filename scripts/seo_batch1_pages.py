@@ -172,6 +172,13 @@ def shared_scope(figs: dict) -> str:
 """
 
 
+def rate_or_unavailable(row: dict | None, *, priced: str | None = None) -> str:
+    """Honest missing-data copy. Never invent a price when the snapshot has no matching rate."""
+    if row is None:
+        return "unavailable in this snapshot"
+    return priced if priced is not None else f"{row['price']}/GPU-hr"
+
+
 def complement_blurb(fam: str, figs: dict) -> str:
     live = figs["live_pages"][fam]
     return (
@@ -190,18 +197,29 @@ def cheapest_page(fam: str, figs: dict) -> str:
     week = figs["week_label"]
     title = f"Cheapest {fam} rental this week ({week})"
     if fam == "H100":
-        meta = (
-            f"Cheapest H100 rental this week among tracked providers: {od['vendor']} {od['gpu']} at "
-            f"{od['price']}/GPU-hr, verified {od['verified_et']}. Week-of-Nov-23 snapshot."
-        )
-        extra_lead = (
-            f"The cheapest H100 SXM on-demand rate in the same snapshot is "
-            f"{data['extras']['cheapest_on_demand_sxm']['vendor']} "
-            f"{data['extras']['cheapest_on_demand_sxm']['gpu']} at "
-            f"{data['extras']['cheapest_on_demand_sxm']['price']}/GPU-hr, "
-            f"verified {data['extras']['cheapest_on_demand_sxm']['verified_et']}. "
-            f"H100 NVL (94 GB) is listed separately below and is not the same product as the 80 GB H100."
-        )
+        if od:
+            meta = (
+                f"Cheapest H100 rental this week among tracked providers: {od['vendor']} {od['gpu']} at "
+                f"{od['price']}/GPU-hr, verified {od['verified_et']}. Week-of-Nov-23 snapshot."
+            )
+        else:
+            meta = (
+                "Cheapest H100 rental this week among tracked providers: unavailable in this snapshot "
+                "(no on-demand single-GPU rate). Week-of-Nov-23 snapshot."
+            )
+        sxm = data["extras"]["cheapest_on_demand_sxm"]
+        if sxm:
+            extra_lead = (
+                f"The cheapest H100 SXM on-demand rate in the same snapshot is "
+                f"{sxm['vendor']} {sxm['gpu']} at {sxm['price']}/GPU-hr, "
+                f"verified {sxm['verified_et']}. "
+                f"H100 NVL (94 GB) is listed separately below and is not the same product as the 80 GB H100."
+            )
+        else:
+            extra_lead = (
+                "No H100 SXM on-demand single-GPU rate is in this snapshot; that figure is unavailable. "
+                "H100 NVL (94 GB) is listed separately below and is not the same product as the 80 GB H100."
+            )
         example = (
             "### Example call: cheapest tracked H100 on-demand rates",
             "After install, call `compare_gpu_prices` with `{ \"gpu\": \"H100\", \"on_demand_only\": true }`. "
@@ -209,10 +227,16 @@ def cheapest_page(fam: str, figs: dict) -> str:
             "You can also ask: *What's the cheapest H100 to rent among tracked providers? Show sources.*",
         )
     elif fam == "L40S":
-        meta = (
-            f"Cheapest L40S rental this week among tracked providers: {od['vendor']} at "
-            f"{od['price']}/GPU-hr, verified {od['verified_et']}. Week-of-Nov-23 snapshot; fewer listed rates than H100."
-        )
+        if od:
+            meta = (
+                f"Cheapest L40S rental this week among tracked providers: {od['vendor']} at "
+                f"{od['price']}/GPU-hr, verified {od['verified_et']}. Week-of-Nov-23 snapshot; fewer listed rates than H100."
+            )
+        else:
+            meta = (
+                "Cheapest L40S rental this week among tracked providers: unavailable in this snapshot "
+                "(no on-demand single-GPU rate). Week-of-Nov-23 snapshot; fewer listed rates than H100."
+            )
         n_od = len(data["by_bucket"]["on-demand"]["single"])
         extra_lead = (
             f"L40S coverage among tracked providers is thinner than H100 or A100: this snapshot has "
@@ -227,24 +251,36 @@ def cheapest_page(fam: str, figs: dict) -> str:
         )
     else:
         od80 = data["extras"]["cheapest_on_demand_80gb"]
+        if od:
+            meta_od = f"{od['vendor']} 40GB at {od['price']}/GPU-hr, verified {od['verified_et']}"
+        else:
+            meta_od = "unavailable in this snapshot (no on-demand single-GPU 40GB rate)"
+        meta_80 = f"{od80['vendor']} at {od80['price']}/hr" if od80 else "unavailable"
         meta = (
-            f"Cheapest A100 rental this week among tracked providers: {od['vendor']} 40GB at "
-            f"{od['price']}/GPU-hr, verified {od['verified_et']}. Cheapest 80GB on-demand: {od80['vendor']} at {od80['price']}/hr."
+            f"Cheapest A100 rental this week among tracked providers: {meta_od}. "
+            f"Cheapest 80GB on-demand: {meta_80}."
         )
-        extra_lead = (
-            f"That headline rate is a **40 GB** A100. The cheapest **80 GB** on-demand single-GPU rate "
-            f"in this snapshot is {od80['vendor']} at {od80['price']}/GPU-hr "
-            f"({od80['gpu']}, form {od80['form_factor']}, verified {od80['verified_et']}"
-            f"{'; this row is a referral offer' if od80['referral'] else ''}). "
-            f"40 GB and 80 GB A100s are different products; compare them separately."
-        )
+        if od80:
+            extra_lead = (
+                f"{'That headline rate is a **40 GB** A100. ' if od else ''}"
+                f"The cheapest **80 GB** on-demand single-GPU rate "
+                f"in this snapshot is {od80['vendor']} at {od80['price']}/GPU-hr "
+                f"({od80['gpu']}, form {od80['form_factor']}, verified {od80['verified_et']}"
+                f"{'; this row is a referral offer' if od80['referral'] else ''}). "
+                f"40 GB and 80 GB A100s are different products; compare them separately."
+            )
+        else:
+            extra_lead = (
+                "No 80 GB A100 on-demand single-GPU rate is in this snapshot; that figure is unavailable. "
+                "40 GB and 80 GB A100s are different products; compare them separately."
+            )
         example = (
             "### Example call: cheapest tracked A100 on-demand rates",
             "After install, call `compare_gpu_prices` with `{ \"gpu\": \"A100\", \"on_demand_only\": true }`. "
             "To include labelled spot and community rows, pass `on_demand_only` as `false`.",
         )
 
-    hundred = fmt_usd_mul(od["price_usd"], 100)
+    hundred = fmt_usd_mul(od["price_usd"], 100) if od else None
     spot_line = ""
     if spot:
         pre = " May be preempted." if spot["interruptible"] else ""
@@ -319,12 +355,17 @@ def cheapest_page(fam: str, figs: dict) -> str:
         ),
         "",
         (
-            f"**Cheapest on-demand (single-GPU) among tracked providers:** "
-            f"**{od['price']}/GPU-hr** · {od['vendor']} · {od['gpu']}"
-            f"{'' if od['form_factor']=='not stated' or od['form_factor'] in (od['gpu'] or '') else ' ('+od['form_factor']+')'}"
-            f" · {od['vram_gb']} GB · {od['tier']}, verified **{od['verified_et']}**. "
-            f"A 100 GPU-hour compute subtotal at this rate is {hundred} "
-            f"(GPU-hour price only). Source: {source_link(od['source_url'], od['referral'])}."
+            (
+                f"**Cheapest on-demand (single-GPU) among tracked providers:** "
+                f"**{od['price']}/GPU-hr** · {od['vendor']} · {od['gpu']}"
+                f"{'' if od['form_factor']=='not stated' or od['form_factor'] in (od['gpu'] or '') else ' ('+od['form_factor']+')'}"
+                f" · {od['vram_gb']} GB · {od['tier']}, verified **{od['verified_et']}**. "
+                f"A 100 GPU-hour compute subtotal at this rate is {hundred} "
+                f"(GPU-hour price only). Source: {source_link(od['source_url'], od['referral'])}."
+            )
+            if od else
+            "**Cheapest on-demand (single-GPU) among tracked providers:** unavailable in this snapshot "
+            "(no on-demand single-GPU rate). No price is invented."
         ),
         "",
         extra_lead,
@@ -425,7 +466,13 @@ def cost_page(figs: dict) -> str:
         "Worked examples at 2, 4, 8 and 24 hours use this week's tracked on-demand rates."
     )
     # table
-    headers = ["Job hours (assumed)"] + [c["label"] + f" ({c['rate']}/hr)" for c in calc["columns"]]
+    def _col_available(c):
+        return c.get("available", c.get("rate_usd") is not None)
+
+    headers = ["Job hours (assumed)"] + [
+        c["label"] + (" (unavailable)" if not _col_available(c) else f" ({c['rate']}/hr)")
+        for c in calc["columns"]
+    ]
     lines = ["| " + " | ".join(headers) + " |", "|" + "|".join(["---"] * len(headers)) + "|"]
     for h in calc["hours"]:
         row = [f"{h} hours"]
@@ -436,6 +483,12 @@ def cost_page(figs: dict) -> str:
 
     rate_bits = []
     for c in calc["columns"]:
+        if not _col_available(c):
+            rate_bits.append(
+                f"- **{c['label']}:** unavailable in this snapshot "
+                "(no matching on-demand single-GPU rate among tracked providers). No price is invented."
+            )
+            continue
         ref = " This row is a referral offer." if c["referral"] else ""
         rate_bits.append(
             f"- **{c['label']}:** {c['rate']}/GPU-hr, verified {c['verified_et']}. "
@@ -446,6 +499,10 @@ def cost_page(figs: dict) -> str:
     l40 = figs["families"]["L40S"]["cheapest_on_demand_single"]
     a40 = figs["families"]["A100"]["extras"]["cheapest_on_demand_40gb"]
     a80 = figs["families"]["A100"]["extras"]["cheapest_on_demand_80gb"]
+    l40_h = rate_or_unavailable(l40, priced=f"{l40['price']}/GPU-hr ({l40['vendor']}, verified {l40['verified_et']})" if l40 else None)
+    a40_h = rate_or_unavailable(a40, priced=f"{a40['price']}/GPU-hr ({a40['vendor']}, 40 GB, verified {a40['verified_et']})" if a40 else None)
+    a80_h = rate_or_unavailable(a80, priced=f"{a80['price']}/GPU-hr ({a80['vendor']}, verified {a80['verified_et']})" if a80 else None)
+    h100_h = rate_or_unavailable(h100, priced=f"{h100['price']}/GPU-hr ({h100['vendor']} {h100['gpu']}, verified {h100['verified_et']})" if h100 else None)
 
     example_body = (
         "After install, call `estimate_job_cost` with "
@@ -489,7 +546,7 @@ This is a **job-cost calculator**, not a claim that a named fine-tune takes a fi
 
 {chr(10).join(rate_bits)}
 
-Headline rates in this snapshot, for context: cheapest L40S on-demand {l40['price']}/GPU-hr ({l40['vendor']}, verified {l40['verified_et']}); cheapest A100 on-demand {a40['price']}/GPU-hr ({a40['vendor']}, 40 GB, verified {a40['verified_et']}); cheapest A100 80 GB on-demand {a80['price']}/GPU-hr ({a80['vendor']}, verified {a80['verified_et']}); cheapest H100 on-demand {h100['price']}/GPU-hr ({h100['vendor']} {h100['gpu']}, verified {h100['verified_et']}). Weekly rate tables: [H100]({figs['slugs']['H100']}), [L40S]({figs['slugs']['L40S']}), [A100]({figs['slugs']['A100']}). Live lists: [H100 today]({figs['live_pages']['H100']}), [L40S today]({figs['live_pages']['L40S']}), [A100 today]({figs['live_pages']['A100']}).
+Headline rates in this snapshot, for context: cheapest L40S on-demand {l40_h}; cheapest A100 on-demand {a40_h}; cheapest A100 80 GB on-demand {a80_h}; cheapest H100 on-demand {h100_h}. Weekly rate tables: [H100]({figs['slugs']['H100']}), [L40S]({figs['slugs']['L40S']}), [A100]({figs['slugs']['A100']}). Live lists: [H100 today]({figs['live_pages']['H100']}), [L40S today]({figs['live_pages']['L40S']}), [A100 today]({figs['live_pages']['A100']}).
 
 {shared_scope(figs)}
 
