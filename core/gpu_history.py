@@ -24,7 +24,8 @@ SNAPSHOT_DIR = Path(__file__).resolve().parents[1] / "data" / "gpu_pricing" / "s
 
 # Tier labels renamed on 2026-10-29 (audit): old snapshots map onto the new label so price series continue.
 TIER_ALIASES = {"Secure Cloud": "On-demand (Secure Cloud)", "Community Cloud": "On-demand (Community Cloud)",
-                "on-demand": "On-demand", "Serverless (per second)": "Serverless, preemptible (per second)",
+                "on-demand": "On-demand", "On-Demand": "On-demand",
+                "Serverless (per second)": "Serverless, preemptible (per second)",
                 "dedicated server": "Dedicated server (monthly)",
                 "Lowest (Batch) priority": "Lowest (Batch) priority, interruptible"}
 

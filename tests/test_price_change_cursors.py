@@ -122,6 +122,29 @@ def test_tier_rename_keeps_rate_id_and_config_change_does_not():
     assert len({s["rate_id"] for s in h["series"]}) == 1
 
 
+def test_series_key_maps_on_demand_casing_to_published_typography():
+    # Audit E6 / T41-15: published rates run through normalize_tier ("On-Demand" -> "On-demand").
+    # History and the change log must use the same key, or a "new" row fails T41-15 against the feed.
+    raw = H.series_key("Massed Compute", "A100", "On-Demand", 80, 1)
+    pub = H.series_key("Massed Compute", "A100", "On-demand", 80, 1)
+    assert raw == pub == "Massed Compute|A100|On-demand|80|1"
+    # Existing snapshot files stay raw; load_snapshots maps the alias on read (same path as other tier aliases).
+    snap = {"date": "2026-11-30", "rows": [{
+        "key": "Massed Compute|A100|On-Demand|80|1", "vendor": "Massed Compute", "gpu": "A100",
+        "tier": "On-Demand", "vram_gb": 80, "gpu_count": 1, "billing_unit": "hourly",
+        "price_usd": 1.39, "hourly_usd": 1.39, "status": "ranked",
+        "verified_at": "2026-11-29T22:06:56+00:00", "source_url": "https://vm.massedcompute.com/pricing",
+    }]}
+    import tempfile, json
+    from pathlib import Path as P
+    with tempfile.TemporaryDirectory() as d:
+        (P(d) / "2026-11-30.json").write_text(json.dumps(snap))
+        loaded = H.load_snapshots(P(d))
+    row = loaded[0]["rows"][0]
+    assert row["tier"] == "On-demand"
+    assert row["key"] == "Massed Compute|A100|On-demand|80|1"
+
+
 def test_lium_lowest_minimum_bill_has_distinct_rate_id():
     # P78: a 1x "lowest minimum bill" row is a second concurrent offer, not a cosmetic rename
     # of the cheapest-per-GPU marketplace row (same GPU/VRAM/count/tier class).
