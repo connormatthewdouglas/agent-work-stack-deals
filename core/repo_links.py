@@ -148,9 +148,9 @@ def issue_form_html(attrs: str = "") -> str:
     return f'or the <a href="{issue_url("template=wrong-price.yml")}"{attrs}>GitHub issue form</a>; '
 
 
-# Off until https://thelanternworks.com/data/snapshots/YYYY-MM-DD.json is published live.
-# Flip to True (or set LW_SNAPSHOTS_PUBLISHED=1) once that path is serving the daily files.
-SNAPSHOTS_PUBLISHED = False
+# On-site daily files and index: https://thelanternworks.com/data/snapshots/YYYY-MM-DD.json
+# Live as of 2026-11-30. Set LW_SNAPSHOTS_PUBLISHED=0 to hide the links.
+SNAPSHOTS_PUBLISHED = True
 SNAPSHOT_SITE_PATH = "/data/snapshots/{date}.json"
 
 
@@ -164,8 +164,8 @@ def snapshots_published() -> bool:
 def snapshot_url(date: str) -> str | None:
     """Public URL of the daily GPU price snapshot for YYYY-MM-DD, or None.
 
-    In self mode this is None unless snapshots_published() is on (the on-site path is
-    not live yet). In github mode this is the raw.githubusercontent.com object in the repo.
+    In self mode this is the on-site URL when snapshots_published() is on (live as of
+    2026-11-30), else None. In github mode this is the raw.githubusercontent.com object.
     """
     if not date:
         return None
