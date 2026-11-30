@@ -165,7 +165,7 @@ def install_block(gen) -> str:
         + ip._pre(f"claude mcp add --transport http lantern-works-deals {hosted}")
         + "<p>Local (stdio, via <code>uvx</code>):</p>"
         + ip._pre("claude mcp add lantern-works-deals -- uvx lantern-works-deals-mcp")
-        + f"<p>You can also run <code>uvx lantern-works-deals-mcp</code> as the local command, or add the hosted URL <code>{html.escape(ip.HOSTED)}</code> in any MCP client.</p>"
+        + f"<p>You can also run <code>uvx lantern-works-deals-mcp</code> as the local command, or add the hosted URL <code>{html.escape(hosted)}</code> in any MCP client.</p>"
         "<p>Example call: the biggest price drops over the last 7 days among tracked providers.</p>"
         + ip._pre(EXAMPLE_CALL)
         + f'<p>The tool returns the same moves as the <a href="{gen.BASE}/api/v1/gpu-price-digest.json">digest JSON</a>, with each row\'s vendor source and check time. '

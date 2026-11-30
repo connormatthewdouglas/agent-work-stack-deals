@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 from core import repo_links as rl  # noqa: E402
 
 GH_URL = re.compile(r"https://(?:github\.com|raw\.githubusercontent\.com)/connormatthewdouglas/agent-work-stack-deals[^\"\'<>\s)`]*")
+GIST_URL = re.compile(r"https://(?:gist\.github\.com|gist\.githubusercontent\.com)/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e[^\"\'<>\s)`]*")
 # Repo-install commands that 404 while the repo is hidden. Registry metadata (lhm.plugin.json, server.json) is out of scope.
 REPO_CMD = re.compile(
     r"git clone\s+https://github\.com/connormatthewdouglas/agent-work-stack-deals"
@@ -42,6 +43,22 @@ def test_self_mode_no_github_repo_links_in_generated_output():
     assert GENERATED
     bad = {str(p.relative_to(ROOT)): _repo_url_hits(p) for p in GENERATED if _repo_url_hits(p)}
     assert not bad, bad
+
+
+def test_self_mode_no_dead_gist_links_in_generated_output():
+    bad = {str(p.relative_to(ROOT)): GIST_URL.findall(p.read_text(encoding="utf-8"))
+           for p in GENERATED if GIST_URL.search(p.read_text(encoding="utf-8"))}
+    assert not bad, bad
+
+
+def test_gist_url_helpers(mode):
+    mode("github")
+    assert rl.gist_raw_url() == rl.GIST_RAW
+    assert rl.gist_page_url() == rl.GIST
+    assert rl.query_deals_url() == rl.GIST
+    mode("self")
+    assert rl.gist_raw_url() is None and rl.gist_page_url() is None
+    assert rl.query_deals_url() == f"{rl.BASE}/query_deals.py"
 
 
 def test_self_mode_no_hidden_repo_commands():
