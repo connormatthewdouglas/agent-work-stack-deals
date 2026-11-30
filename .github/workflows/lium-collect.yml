@@ -74,6 +74,7 @@ jobs:
             # regenerate so the committed tree matches that stamp.
             export LW_AVAIL_NOW="$(python3 -c "import json; print(json.load(open('api/v1/gpu-prices.json'))['feed_updated_at'])")"
             python3 scripts/generate_seo_pages.py > /dev/null || return 3
+            # Feed integrity (not gist lockstep): a Lium collect must not rewrite the deals feed.
             git diff --quiet -- deals.json api/v1/deals.json || { echo "::warning::deals.json changed; not publishing"; return 3; }
             [ -n "$(git status --porcelain)" ] || return 1
             python3 scripts/validate_feed.py > /dev/null || return 3

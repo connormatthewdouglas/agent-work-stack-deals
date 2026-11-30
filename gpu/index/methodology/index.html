@@ -144,9 +144,7 @@
 <ul><li>Coverage grew a lot from Oct 27 to Oct 29 (e.g. H100 went from 4 to 9 vendors), so early movement is mostly composition.</li></ul>
 <p>  <strong>Don&#x27;t publish trend claims before 30 days of history</strong> (per T21), and show history length next to any chart.</p>
 <h3>Reproduce</h3>
-<pre style="overflow-x:auto;max-width:100%">git clone https://github.com/connormatthewdouglas/agent-work-stack-deals repo
-python3 repo/scripts/gpu_index.py repo out   # writes out/gpu-price-index.json (audit trail: included/excluded row keys) + .csv</pre>
-<p>No price is entered by hand. Every value traces to a snapshot row with its <code>source_url</code> and <code>verified_at</code>.</p>
+<p>The published index is at <a href="https://thelanternworks.com/gpu/index/" rel="noopener" style="overflow-wrap:anywhere">https://thelanternworks.com/gpu/index/</a> and <a href="https://thelanternworks.com/api/v1/gpu-price-index.json" rel="noopener" style="overflow-wrap:anywhere">https://thelanternworks.com/api/v1/gpu-price-index.json</a>. Local reproduction from the source repository is not available while that repository is not public. No price is entered by hand. Every value traces to a snapshot row with its <code>source_url</code> and <code>verified_at</code>.</p>
 <h3>License and attribution (CC BY 4.0)</h3>
 <p>Data: CC BY 4.0, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" style="overflow-wrap:anywhere">https://creativecommons.org/licenses/by/4.0/</a> . Code: MIT.</p>
 <p>Attribution text (use as-is):</p>

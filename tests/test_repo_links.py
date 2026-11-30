@@ -12,10 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from core import repo_links as rl  # noqa: E402
 
-GH_URL = re.compile(r"https://(?:github\.com|raw\.githubusercontent\.com)/connormatthewdouglas/agent-work-stack-deals[^\"'<>\s)`]*")
-# Commands that name the repo (git clone ...) are not links; registry metadata keeps the repo URL on purpose.
-COMMAND_OK = re.compile(r"\.git$")
-METADATA_OK = {"lhm.plugin.json", "mcp_server/server.json"}
+GH_URL = re.compile(r"https://(?:github\.com|raw\.githubusercontent\.com)/connormatthewdouglas/agent-work-stack-deals[^\"\'<>\s)`]*")
+GIST_URL = re.compile(r"https://(?:gist\.github\.com|gist\.githubusercontent\.com)/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e[^\"\'<>\s)`]*")
+# Repo-install commands that 404 while the repo is hidden. Registry metadata (lhm.plugin.json, server.json) is out of scope.
+REPO_CMD = re.compile(
+    r"git clone\s+https://github\.com/connormatthewdouglas/agent-work-stack-deals"
+    r"|/plugin marketplace add connormatthewdouglas/agent-work-stack-deals"
+    r"|npx skills add connormatthewdouglas/agent-work-stack-deals"
+)
 GENERATED = [p for pat in ("*/index.html", "index.html", "*/*/index.html", "*/*/*/index.html", "agent.json", "api/v1/*.json", "llms.txt")
              for p in ROOT.glob(pat)]
 
@@ -28,8 +32,7 @@ def mode(monkeypatch):
 
 
 def _repo_url_hits(p):
-    text = p.read_text(encoding="utf-8")
-    return [m for m in GH_URL.findall(text) if not COMMAND_OK.search(m) and not re.search(re.escape(m) + r" repo\b", text)]
+    return GH_URL.findall(p.read_text(encoding="utf-8"))
 
 
 def test_flag_is_self_in_repo_config():
@@ -39,6 +42,31 @@ def test_flag_is_self_in_repo_config():
 def test_self_mode_no_github_repo_links_in_generated_output():
     assert GENERATED
     bad = {str(p.relative_to(ROOT)): _repo_url_hits(p) for p in GENERATED if _repo_url_hits(p)}
+    assert not bad, bad
+
+
+def test_self_mode_no_dead_gist_links_in_generated_output():
+    bad = {str(p.relative_to(ROOT)): GIST_URL.findall(p.read_text(encoding="utf-8"))
+           for p in GENERATED if GIST_URL.search(p.read_text(encoding="utf-8"))}
+    assert not bad, bad
+
+
+def test_gist_url_helpers(mode):
+    mode("github")
+    assert rl.gist_raw_url() == rl.GIST_RAW
+    assert rl.gist_page_url() == rl.GIST
+    assert rl.query_deals_url() == rl.GIST
+    mode("self")
+    assert rl.gist_raw_url() is None and rl.gist_page_url() is None
+    assert rl.query_deals_url() == f"{rl.BASE}/query_deals.py"
+
+
+def test_self_mode_no_hidden_repo_commands():
+    bad = {}
+    for p in GENERATED:
+        found = REPO_CMD.findall(p.read_text(encoding="utf-8"))
+        if found:
+            bad[str(p.relative_to(ROOT))] = found
     assert not bad, bad
 
 

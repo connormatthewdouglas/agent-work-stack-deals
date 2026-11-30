@@ -37,6 +37,10 @@ DEMOS = {  # repo source -> /demos/<name>
 }
 OTHER = {"skills/lantern-works-deals/SKILL.md": "/SKILL.md", "query_deals.py": "/query_deals.py"}
 
+# Legacy gist of deals.json / query_deals helpers (404 while the GitHub account/gists are hidden).
+GIST = "https://gist.github.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e"
+GIST_RAW = GIST.replace("https://gist.github.com/", "https://gist.githubusercontent.com/") + "/raw/deals.json"
+
 
 def mode() -> str:
     m = os.environ.get("LW_REPO_LINKS")
@@ -52,6 +56,21 @@ def mode() -> str:
 
 def is_self() -> bool:
     return mode() == "self"
+
+
+def gist_raw_url() -> str | None:
+    """Legacy raw deals.json gist. None in self mode: the gist 404s; the site feed is the source."""
+    return None if is_self() else GIST_RAW
+
+
+def gist_page_url() -> str | None:
+    """Legacy gist page (query_deals helpers). None in self mode."""
+    return None if is_self() else GIST
+
+
+def query_deals_url() -> str:
+    """Where to get query_deals helpers: the gist page, or the published script in self mode."""
+    return f"{BASE}/query_deals.py" if is_self() else GIST
 
 
 def site_path(repo_path: str) -> str:

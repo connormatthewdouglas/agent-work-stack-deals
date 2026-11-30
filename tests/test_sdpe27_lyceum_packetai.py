@@ -1,7 +1,10 @@
-"""SDPE-27: Lyceum and Packet.ai price-only rows. Fixtures are the repo's own page_text() of ONE official read each
-(2026-11-28T18:51Z). Rows are listed prices re-citable by the daily refresh; no availability or in-stock claims."""
+"""SDPE-27: Lyceum and Packet.ai price-only rows. Fixtures are the repo's own page_text() of one official
+read each (tests/fixtures/). Rows are listed prices re-citable by the daily refresh; no availability or in-stock claims."""
 import json
+import os
+import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -19,6 +22,64 @@ CASES = {
 }
 
 
+def _parse_utc(s: str) -> datetime:
+    """Strict UTC ISO-8601 (Z or +00:00). Naive or non-UTC offsets fail."""
+    raw = str(s or "").strip()
+    assert raw, "missing timestamp"
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    ts = datetime.fromisoformat(raw)
+    if ts.tzinfo is None:
+        raise AssertionError(f"timestamp is not timezone-aware UTC ISO: {s!r}")
+    utc = ts.astimezone(timezone.utc)
+    if utc.utcoffset() != timedelta(0) or ts.utcoffset() != timedelta(0):
+        raise AssertionError(f"timestamp is not UTC: {s!r}")
+    return utc
+
+
+def _not_in_the_future(ts: datetime) -> None:
+    now = datetime.now(timezone.utc)
+    horizon = os.environ.get("LW_AVAIL_NOW")
+    if horizon:
+        now = max(now, _parse_utc(horizon))
+    assert ts <= now + timedelta(seconds=2), (ts, now)
+
+
+def _rec_key(r: dict):
+    return (r.get("gpu"), r.get("tier"), r.get("quote"))
+
+
+def _original_capture(slug: str, rec: dict) -> datetime:
+    """Earliest verified_at/checked_at for this row in the vendor file's git history.
+
+    The original capture is read from the data (every committed revision of the file). No clock
+    is hardcoded. A later daily re-verify may advance the stamps, but must not move them earlier
+    than that first value.
+    """
+    rel = f"data/gpu_pricing/{slug}.json"
+    log = subprocess.check_output(["git", "log", "--follow", "--format=%H", "--", rel], text=True, cwd=ROOT)
+    shas = [s for s in log.splitlines() if s]
+    assert shas, f"no git history for {rel}"
+    key = _rec_key(rec)
+    earliest = None
+    for sha in reversed(shas):
+        try:
+            blob = subprocess.check_output(["git", "show", f"{sha}:{rel}"], cwd=ROOT)
+        except subprocess.CalledProcessError:
+            continue
+        doc = json.loads(blob)
+        for r in doc.get("records") or []:
+            if _rec_key(r) != key:
+                continue
+            for field in ("verified_at", "checked_at"):
+                if r.get(field):
+                    ts = _parse_utc(r[field])
+                    if earliest is None or ts < earliest:
+                        earliest = ts
+    assert earliest is not None, (slug, key, "no original capture in git history of the vendor file")
+    return earliest
+
+
 def _doc(slug):
     return json.loads((ROOT / "data/gpu_pricing" / f"{slug}.json").read_text())
 
@@ -32,7 +93,18 @@ def test_doc_valid_and_cited(slug):
     for r in doc["records"]:
         assert r["source_url"] == url and r["evidence"]["source_url"] == url
         assert r["evidence"]["quote"] == r["quote"]
-        assert r["verified_at"] == r["checked_at"] == "2026-11-28T18:51" + r["checked_at"][16:]  # one read, no re-stamp
+        # Stamps are read from the vendor file; original capture is read from that file's git history.
+        assert r["verified_at"] == r["checked_at"]
+        ts = _parse_utc(r["verified_at"])
+        _parse_utc(r["checked_at"])
+        orig = _original_capture(slug, r)
+        assert ts >= orig, (r.get("gpu"), r["verified_at"], orig)
+        _not_in_the_future(ts)
+        if (r.get("evidence") or {}).get("checked_at"):
+            ev = _parse_utc(r["evidence"]["checked_at"])
+            assert ev >= orig
+            assert ev <= ts
+            _not_in_the_future(ev)
 
 
 @pytest.mark.parametrize("slug", CASES)
