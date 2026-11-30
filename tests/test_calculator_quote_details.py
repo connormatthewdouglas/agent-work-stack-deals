@@ -54,19 +54,13 @@ def test_billed_count_and_subtotal_on_billed():
     if not cw:
         require_in_feed(feed, "CoreWeave", "H100")
         cw = [r for r in G.estimate(fresh_rates("CoreWeave"), 10, 9, "H100") if r["advertiser"] == "CoreWeave"]
-        assert cw and cw[0]["billed_gpus"] == 16 and cw[0]["instances"] == 2
-        subtotal = round(cw[0]["price_usd"] * 10 * 16, 2)
-        assert cw[0]["monthly_cost_usd"] == subtotal
-        out = render("?hours=10&gpus=9&gpu=H100&flat=0")
-        # Published calculator may mention a held vendor in notes, but must not rank it as a cost row.
-        assert "2 instances" not in out.get("rows", "") or "CoreWeave" not in out.get("rows", "")
-    else:
-        assert cw and cw[0]["billed_gpus"] == 16 and cw[0]["instances"] == 2
-        subtotal = round(cw[0]["price_usd"] * 10 * 16, 2)
-        assert cw[0]["monthly_cost_usd"] == subtotal
-        out = render("?hours=10&gpus=9&gpu=H100&flat=0")
-        assert "CoreWeave" in out["rows"] and "2 instances" in out["rows"]
-        assert "9 requested, 16 billed" in out["rows"]
+    assert cw and cw[0]["billed_gpus"] == 16 and cw[0]["instances"] == 2
+    subtotal = round(cw[0]["price_usd"] * 10 * 16, 2)
+    assert cw[0]["monthly_cost_usd"] == subtotal
+    # render() injects a frozen fixture that still includes CoreWeave billed math.
+    out = render("?hours=10&gpus=9&gpu=H100&flat=0")
+    assert "CoreWeave" in out["rows"] and "2 instances" in out["rows"]
+    assert "9 requested, 16 billed" in out["rows"]
 
     # Named-quote path: a single 8-GPU on-demand row so the headline pick must bill 16 for 9 requested.
     src = PAGE.read_text(encoding="utf-8")

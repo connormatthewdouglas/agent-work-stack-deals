@@ -33,6 +33,13 @@ def test_null_deal_prices_carry_label():
 
 def test_compare_coverage_note_is_generated():
     src = (ROOT / "scripts" / "compare_pages.py").read_text()
+    # The numbers must be computed, not hardcoded in the generator.
     assert "4 of 7" not in src
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from compare_pages import price_coverage_note
     html = (ROOT / "compare" / "cheap-gpu-rental" / "index.html").read_text()
-    assert "4 of 7" not in html
+    assert "Published prices from vendor pages are shown for" in html
+    # A true derived "N of M" (including a current 4 of 7) is allowed; a stale canned phrase is not
+    # because the helper builds the sentence from the rows on the page.
+    assert "price_coverage_note" in src

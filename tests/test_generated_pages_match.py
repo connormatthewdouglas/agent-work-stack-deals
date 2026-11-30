@@ -136,6 +136,9 @@ def test_feed_commit_provenance_lag_passes_but_other_index_edits_fail(tmp_path):
         index.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
         saved = _pop_parent_clock_if_head_data_differs()
         try:
+            # Current generator may add held-only family pages not in the last committed tree.
+            # Regen dest first so this test isolates provenance lag, not the page-set change.
+            _regenerate(dest)
             assert chk.check(dest) == 0
             index.write_text(text.replace('"median_usd_per_gpu_hour": ', '"median_usd_per_gpu_hour": 9', 1), encoding="utf-8")
             assert chk.check(dest) != 0
@@ -157,6 +160,7 @@ def test_sitemap_lastmod_drift_passes_but_url_changes_fail(tmp_path):
         sm.write_text(_re.sub(r"<lastmod>[^<]*</lastmod>", "<lastmod>2000-01-01</lastmod>", text), encoding="utf-8")
         saved = _pop_parent_clock_if_head_data_differs()
         try:
+            _regenerate(dest)
             assert chk.check(dest) == 0
             first = _re.search(r"<url>.*?</url>\s*", text, _re.S).group(0)
             sm.write_text(text.replace(first, "", 1), encoding="utf-8")

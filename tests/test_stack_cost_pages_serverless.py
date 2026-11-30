@@ -48,7 +48,7 @@ def test_gpu_options_never_include_modal_or_koyeb():
     for gpu in ("L40S", "H100", "A100", "H200"):
         opts = stack._gpu_options(_cheap_serverless("L40S"), 100, gpu, set())
         assert opts and not {o["vendor"] for o in opts} & {"Modal", "Koyeb"}, gpu
-    held = stack.held_serverless(FEED, "L40S")
+    held = stack.held_serverless(_last_sourced_serverless("L40S"), "L40S")
     assert {h["vendor"] for h in held} == {"Koyeb", "Modal"} and all(h["reason"].startswith("serverless/per-second") for h in held)
 
 
@@ -71,7 +71,7 @@ def test_agent_stack_plan_never_names_serverless_cheapest():
 def test_cost_pages_use_the_shared_rule_not_the_tier_word():
     """A per-second row whose tier text lacks the word 'serverless' (real Modal L40S, relabelled as an on-demand,
     non-interruptible tier) must still never reach /cost/: the shared rule sees price_per_second_usd / billing_unit."""
-    data = copy.deepcopy(FEED)
+    data = _last_sourced_serverless("L40S")
     m = next(r for r in data["rates"] if r["advertiser"] == "Modal" and r["gpu"] == "L40S")
     m.update(tier="Nvidia L40S GPU (billed per second)", tier_class="on-demand", interruptible=False,
              price_usd=0.01, hourly_equiv_usd=0.01)

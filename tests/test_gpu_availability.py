@@ -41,7 +41,13 @@ def test_unknown_is_never_out_of_stock_and_has_note():
         require_in_feed(load_feed(), "RunPod")
         rp = [r for r in fresh_rates("RunPod") if "Community" in (r.get("tier") or "")]
     assert rp and all(r["availability"]["status"].startswith("unknown") or r["availability"]["in_stock"] is not None for r in rp)
-    assert any("no stock status" in r["availability"]["note"] or r["availability"].get("availability_stale") for r in rp) and all("out of stock" not in r["availability"]["note"].replace("every region is confirmed out of stock", "") for r in rp)  # the region-derived rule text names the false condition; it is not a claim
+    def _unknown_note(r):
+        n = r["availability"]["note"] or ""
+        return ("no stock status" in n or "No availability signal" in n or "unknown, not sold out" in n
+                or r["availability"].get("availability_stale"))
+    assert any(_unknown_note(r) for r in rp) and all(
+        "out of stock" not in r["availability"]["note"].replace("every region is confirmed out of stock", "") for r in rp
+    )  # the region-derived rule text names the false condition; it is not a claim
 
 
 def test_pages_never_say_out_of_stock():
