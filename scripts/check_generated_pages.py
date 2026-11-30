@@ -97,6 +97,30 @@ def _same_sitemap_except_lastmod(a: Path, b: Path) -> bool:
         return False
 
 
+# GNU diff -rq reports a dir that exists only on one side as
+# "Only in /tmp/lw-pages-…/data: snapshots" (parent path, then the basename),
+# not as a "data/snapshots" substring. Match that form and files under the
+# generated publish dir, without skipping data/gpu_pricing/snapshots.
+_ONLY_IN = re.compile(r"^Only in (.+): (.+)$")
+_FILES_DIFFER = re.compile(r"^Files (.+) and (.+) differ$")
+
+
+def _is_generated_publish_dir(path: str) -> bool:
+    """True if path is data/snapshots or a file under it; not data/gpu_pricing/snapshots."""
+    norm = path.replace("\\", "/").rstrip("/")
+    return bool(re.search(r"(?:^|/)data/snapshots(?:/|$)", norm))
+
+
+def _is_generated_snapshot_diff(line: str) -> bool:
+    only = _ONLY_IN.match(line)
+    if only:
+        return _is_generated_publish_dir(str(Path(only.group(1)) / only.group(2)))
+    files = _FILES_DIFFER.match(line)
+    if files:
+        return _is_generated_publish_dir(files.group(1)) and _is_generated_publish_dir(files.group(2))
+    return _is_generated_publish_dir(line)
+
+
 def _diff_names(src: Path, dest: Path) -> list[str]:
     proc = subprocess.run(
         ["diff", "-rq", "--exclude=.git", "--exclude=__pycache__", "--exclude=.pytest_cache",
@@ -106,6 +130,8 @@ def _diff_names(src: Path, dest: Path) -> list[str]:
     names = []
     for line in proc.stdout.splitlines():
         if "scout/secrets" in line or line.endswith(": secrets"):
+            continue
+        if _is_generated_snapshot_diff(line):
             continue
         rel = next((f for f in _PROVENANCE_FILES if line == f"Files {src / f} and {dest / f} differ"), None)
         if rel and _same_except_provenance(src / rel, dest / rel):

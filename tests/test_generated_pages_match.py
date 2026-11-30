@@ -266,3 +266,20 @@ def test_lium_collect_pytest_after_pin_commit():
     push_at = after.find("rebase_push_main.sh")
     assert 0 <= pytest_at < push_at
 
+
+def test_generated_snapshot_dir_diff_lines_are_ignored():
+    """diff -rq prints 'Only in /tmp/lw-pages-…/data: snapshots', not a 'data/snapshots' substring."""
+    assert chk._is_generated_snapshot_diff("Only in /tmp/lw-pages-abc/data: snapshots")
+    assert chk._is_generated_snapshot_diff("Only in /tmp/lw-pages-abc/data/snapshots: 2026-11-29.json")
+    assert chk._is_generated_snapshot_diff(
+        "Files /repo/data/snapshots/index.json and /tmp/lw-pages-abc/data/snapshots/index.json differ"
+    )
+    # Must not ignore the source archive under data/gpu_pricing/snapshots.
+    assert not chk._is_generated_snapshot_diff("Only in /tmp/lw-pages-abc/data/gpu_pricing: snapshots")
+    assert not chk._is_generated_snapshot_diff(
+        "Only in /tmp/lw-pages-abc/data/gpu_pricing/snapshots: 2026-11-29.json"
+    )
+    assert not chk._is_generated_snapshot_diff(
+        "Files /a/data/gpu_pricing/snapshots/x.json and /b/data/gpu_pricing/snapshots/x.json differ"
+    )
+    assert not chk._is_generated_snapshot_diff("Only in /tmp/lw-pages-abc/api: v1")

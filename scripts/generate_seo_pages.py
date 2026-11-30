@@ -2544,6 +2544,8 @@ def main() -> None:
     tool_paths += seo_batch3_pages.write_all(sys.modules[__name__])
     import seo_batch4_pages
     tool_paths += seo_batch4_pages.write_all(sys.modules[__name__])
+    import publish_snapshots
+    publish_snapshots.write_all(ROOT)  # /data/snapshots/YYYY-MM-DD.json from data/gpu_pricing/snapshots/
     import vendor_sample_reports
     tool_paths += vendor_sample_reports.write_all(sys.modules[__name__])
     vendor_sample_reports._llms_update(ROOT)
