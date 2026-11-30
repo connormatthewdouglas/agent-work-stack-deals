@@ -9,9 +9,6 @@ on:
   # GitHub cron is best-effort: runs can start hours late or be dropped under load. The second slot is a
   # fallback that no-ops when today's (UTC) snapshot already exists; scripts/check_gpu_freshness.py in
   # live-checks warns on a missing snapshot and fails when the last refresh is > 26 h old.
-  schedule:
-    - cron: "23 10 * * *"    # primary
-    - cron: "47 14 * * *"    # fallback (if today's snapshot exists: rebuild pages and feeds only)
   workflow_dispatch:
 
 permissions:
