@@ -11,9 +11,6 @@ name: Scout availability import
 # Own concurrency group so a queued import does not cancel a pending price refresh.
 # Push conflicts are handled by rebasing onto origin/main before push (scripts/rebase_push_main.sh).
 on:
-  schedule:
-    - cron: "*/10 * * * *"  # backstop (GitHub's shortest is 5 min; runs may be delayed): gated, does work only on a 4-hourly slot, a new snapshot or an expired claim
-    - cron: "5-55/10 * * * *"  # fallback: GitHub dropped most scheduled runs since Nov 17; same gate, so extra ticks do nothing unless due
   workflow_dispatch:
     inputs:
       gated:
