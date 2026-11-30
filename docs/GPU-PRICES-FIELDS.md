@@ -294,3 +294,6 @@ P78 (Brain #1382). Lium is a node marketplace. The collector keeps the cheapest 
 
 `price_usd` stays the per-GPU rate and `min_bill_usd_per_hour` stays `min_gpus` x that rate. The extra row never replaces or re-prices the cheapest per-GPU row.
 
+## Receipt `daily_snapshot_url` (T48)
+
+`optimize_stack`, `optimize_agent_stack` and `estimate_job_cost` receipts carry `feed_revision.daily_snapshot_url`. Type: string URL, or `null`. `null` means the public snapshot for that date is not published yet. In `REPO_LINKS=self` the intended path is `https://thelanternworks.com/data/snapshots/YYYY-MM-DD.json`; that path is gated off by default in `core/repo_links.py` until it is serving the daily files. The schema allows `null` (additive).

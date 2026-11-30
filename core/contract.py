@@ -292,7 +292,16 @@ EXTRA_PROPS["estimate_job_cost"] = {**_QUOTE, "job_days": _num, "results": {"typ
         "vendor": _str, "gpu": _str, "rate_id": _RATE_ID, "tier_class": _str,
         "worst_case_compute_usd": _num, "compute_subtotal_usd": _num}}}
 # T48 (0.4.0, additive): reopenable receipt on the three quoting tools.
-_RECEIPT = {"receipt": {"type": "object", "required": ["receipt_version", "tool", "quote_id", "lines", "feed_revision", "receipt_sha256"]}}
+# daily_snapshot_url may be null: the public snapshot path is not published yet (REPO_LINKS=self, flag off).
+_FEED_REV = {"type": "object", "properties": {
+    "gpu_prices_url": _str, "gpu_prices_feed_updated_at": {"type": ["string", "null"]},
+    "generation_id": {"type": ["string", "null"]}, "gpu_rates_sha256": {"type": ["string", "null"]},
+    "daily_snapshot_url": {"type": ["string", "null"]},  # null = public snapshot not published yet
+    "stack_pricing_feed_updated_at": {"type": ["string", "null"]},
+}}
+_RECEIPT = {"receipt": {"type": "object",
+                        "required": ["receipt_version", "tool", "quote_id", "lines", "feed_revision", "receipt_sha256"],
+                        "properties": {"feed_revision": _FEED_REV}}}
 for _t in ("optimize_stack", "optimize_agent_stack", "estimate_job_cost"):
     EXTRA_PROPS[_t] = {**EXTRA_PROPS[_t], **_RECEIPT}
 # T136 (additive): the tagged /go/ link stays in brief rows, and the one referral line stays in brief results

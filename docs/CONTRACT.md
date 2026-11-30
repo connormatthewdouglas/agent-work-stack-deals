@@ -21,7 +21,7 @@ Tool counts: **12** in the local package (stdio, below); **19** on the hosted en
 | `compare_deals` | Compare 2-5 deals by id side by side, best customer value first. |
 | `get_deal` | Return the full public record for one deal id. |
 
-Note on `rebuild_quote`: a receipt issued from an earlier feed generation on a day whose daily snapshot was later re-cut can come back `reproduced: "arithmetic_only"` (`price_mismatch`) even though its price was genuine at the time. That is a safe false negative; it never verifies a forged price.
+Note on `rebuild_quote`: a receipt issued from an earlier feed generation on a day whose daily snapshot was later re-cut can come back `reproduced: "arithmetic_only"` (`price_mismatch`) even though its price was genuine at the time. That is a safe false negative; it never verifies a forged price. `feed_revision.daily_snapshot_url` is the public URL of that date's daily snapshot, or `null` when the public snapshot is not published yet (in `REPO_LINKS=self` the on-site path `/data/snapshots/YYYY-MM-DD.json` is off until it is live).
 
 ### Hosted endpoint (no install)
 
