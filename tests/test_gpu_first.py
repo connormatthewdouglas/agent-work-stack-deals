@@ -151,11 +151,13 @@ def test_mcp_tool_order_and_docs_lead_with_gpu():
     import asyncio
     from mcp_server import server
     names = [t.name for t in asyncio.run(server.mcp.list_tools())]
-    assert names[0] == "compare_gpu_prices" and names[-3:] == ["search_deals", "compare_deals", "get_deal"]
+    assert names[0] == "estimate_job_cost" and names[-3:] == ["search_deals", "compare_deals", "get_deal"]
+    assert names == list(server.TOOL_LIST_ORDER)
     for f in ("README.md", "mcp_server/README.md"):
         t = (ROOT / f).read_text()
         rows = re.findall(r"^\| `(\w+)` \|", t, re.M)
-        assert rows[0] == "compare_gpu_prices" and rows[-3:] == ["search_deals", "compare_deals", "get_deal"], f
+        assert rows[0] == "estimate_job_cost" and rows[-3:] == ["search_deals", "compare_deals", "get_deal"], f
+        assert t.find("estimate_job_cost") < t.find("search_deals"), f
         assert t.find("compare_gpu_prices") < t.find("search_deals"), f
     for f in (".claude-plugin/marketplace.json", ".cursor-plugin/marketplace.json"):
         d = json.loads((ROOT / f).read_text())["plugins"][0]["description"]

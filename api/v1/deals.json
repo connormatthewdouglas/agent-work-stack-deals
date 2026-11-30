@@ -11,9 +11,9 @@
     "code": "MIT",
     "details": "https://thelanternworks.com/methodology/#license"
   },
-  "updated_at": "2026-11-28T01:21-05:00",
+  "updated_at": "2026-11-29T16:58-05:00",
   "query": {
-    "how": "GET this JSON (public, no auth). Filter locally with the contract below, or use query_deals.py / the MCP sketch in-repo.",
+    "how": "GET this JSON (public, no auth). Filter locally with the contract below, or use https://thelanternworks.com/query_deals.py.",
     "feed_url": "https://thelanternworks.com/deals.json",
     "cli": "python3 query_deals.py [--category ...] [--affiliate|--no-affiliate] [--free-tier] [--updated-since ISO8601] [--tag ...] [--agent-only] [--max-price N] [--real-only|--include-examples] [--id ...] [--json]",
     "defaults": {
@@ -53,7 +53,6 @@
     },
     "disclosure": "Listings with affiliate == true use affiliate/referral links; Lantern Works may earn a commission. This does not change your price or the ranking. Commission rates are not published in this feed.",
     "feed_url_v1": "https://thelanternworks.com/api/v1/deals.json",
-    "feed_mirror_url": "https://gist.githubusercontent.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e/raw/deals.json",
     "schema_url": "https://thelanternworks.com/schema.json"
   },
   "deals": [

@@ -24,7 +24,13 @@ def test_existing_fields_unchanged_and_receipt_added():
     for k in ("quoted_price_usd", "source_url", "evidence_quote", "verified_at", "rate_id", "subtotal_usd"):
         assert l[k] is not None, k
     fr = r["feed_revision"]
-    assert fr["gpu_rates_sha256"] and fr["daily_snapshot_url"].endswith(".json")
+    assert fr["gpu_rates_sha256"]
+    url = fr["daily_snapshot_url"]
+    # Self mode (site default): null until /data/snapshots/YYYY-MM-DD.json is published.
+    # Never point this field at the hidden GitHub repo.
+    assert url is None or (isinstance(url, str) and url.endswith(".json"))
+    blob = url or ""
+    assert "github.com" not in blob and "raw.githubusercontent.com" not in blob
 
 
 def test_stack_tools_carry_receipt():

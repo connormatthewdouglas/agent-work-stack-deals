@@ -34,18 +34,18 @@ def build() -> dict:
                 "read_only_queries_require_api_key": False,
                 "read_only_tools": readonly, "opt_in_watch_tools": list(install_page.HOSTED_EXTRA),
                 "watch_note": "Watch tools create/manage state and require explicit opt-in; they are not read-only."},
-        "first_call": {"method": "tools/call", "params": {"name": "compare_gpu_prices", "arguments": {
-            "gpu": "H100 SXM", "on_demand_only": True, "limit": 3, "max_data_age_hours": 24, "mode": "brief"}}},
+        "first_call": {"method": "tools/call", "params": {"name": "estimate_job_cost", "arguments": {
+            "gpu_family": "A100", "job_hours": 8, "max_data_age_hours": 24, "top_n": 3}}},
         "feeds": [
             {"type": "application/json", "url": BASE + "/api/v1/gpu/index.json", "rel": "gpu-model-index"},
             {"type": "application/json", "url": BASE + "/api/v1/gpu-prices.json", "rel": "gpu-prices"},
             {"type": "application/json", "url": BASE + "/api/v1/gpu-price-changes.json", "rel": "gpu-price-changes"},
             {"type": "application/json", "url": BASE + "/api/v1/coverage.json", "rel": "gpu-coverage"},
             {"type": "application/json", "url": BASE + "/deals.json", "rel": "deals"},
-            {"type": "application/json", "url": LEGACY_MIRROR, "rel": "mirror"},
+            *([{"type": "application/json", "url": LEGACY_MIRROR, "rel": "mirror"}] if rl.gist_raw_url() else []),
         ],
         "tools": [{"name": name, "url": MCP + "?ref=agent-manifest", "protocol": "mcp"} for name in readonly]
-                 + [{"name": "query_deals", "url": "https://gist.github.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e"}],
+                 + [{"name": "query_deals", "url": rl.query_deals_url()}],
         "decision_rules": [
             "Cheapest means among tracked providers, not the whole market. Keep GPU form factor and billing tier comparable.",
             "Check each source_url and checked_at. An empty result is not evidence that a provider or GPU does not exist.",

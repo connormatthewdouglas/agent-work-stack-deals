@@ -1,6 +1,6 @@
 # Lantern Works GPU Prices: cloud GPU rental prices for agents, over MCP and JSON
 
-Ask one question, get cited prices: a free, read-only MCP server and JSON API that compare cloud GPU rental prices (H100, H200, A100, L40S, RTX 4090/5090 and more) across tracked providers, cheapest first. Every price links to the vendor's own page and shows when it was checked. No API key. "Cheapest" always means cheapest among tracked providers, not the whole market.
+Free MCP server for GPU cloud rental prices, price changes and deals. The local uvx package is read-only; the hosted endpoint adds optional price watches and alerts. Ask one question, get cited prices that compare cloud GPU rental prices (H100, H200, A100, L40S, RTX 4090/5090 and more) across tracked providers, cheapest first. Every price links to the vendor's own page and shows when it was checked. No API key. "Cheapest" always means cheapest among tracked providers, not the whole market.
 
 [![PyPI](https://img.shields.io/pypi/v/lantern-works-deals-mcp)](https://pypi.org/project/lantern-works-deals-mcp/) [![Python](https://img.shields.io/pypi/pyversions/lantern-works-deals-mcp)](https://pypi.org/project/lantern-works-deals-mcp/) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.connormatthewdouglas%2Flantern--works--deals-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=lantern-works-deals) [![Data: CC BY 4.0](https://img.shields.io/badge/data-CC_BY_4.0-lightgrey)](LICENSE-DATA)
 
@@ -12,9 +12,9 @@ Ask one question, get cited prices: a free, read-only MCP server and JSON API th
 
 | Call | What comes back |
 |---|---|
+| `estimate_job_cost(gpu_family="A100", job_hours=8)` | The cost of one job (not per hour) across tracked providers, with assumptions, missing costs and a re-openable quote (`rebuild_quote`). Recommended first call. |
 | `compare_gpu_prices(gpu="H100")` | Rental prices for that model across tracked providers, cheapest first, each with `source_url`, `checked_at` and its data age. Stale prices are flagged and never ranked ahead of fresh ones. |
 | `find_available_gpus(gpu="H100", gpus=8)` | Who has N x that GPU with a current in-stock check. Stock claims expire; unknown stock is never reported as available. |
-| `estimate_job_cost(...)` | The cost of one job (not per hour) across tracked providers, with assumptions, missing costs and a re-openable quote (`rebuild_quote`). |
 | `create_alert(...)` / `check_alerts(...)` | Poll-only price alerts (hosted endpoint only): no webhook, email or account. An alert never fires on a stale price. |
 | `get_price_changes(...)`, `get_price_trend(...)`, `compare_gpu_prices(include_history=true)` | What moved since a date, 7- and 30-day trends, and per-rate price history from daily snapshots. |
 
@@ -39,10 +39,10 @@ Any other MCP client: add the URL `https://lantern-works-mcp.lantern-works.worke
 Then make this first call (copy and paste):
 
 ```
-find_available_gpus(gpu="H100")
+estimate_job_cost(gpu_family="A100", job_hours=8)
 ```
 
-It returns H100 rates with a current in-stock check among tracked providers, with the hourly price, the vendor source page, and when stock was checked. Prices and stock change; the call always uses the current feed. Confirmed in-stock rows are ranked by stock freshness, then price. You can also ask in plain language: *"Who has an H100 in stock right now? Show sources."*
+It returns the cost of one 8-hour A100 job among tracked providers — a compute subtotal, not an hourly rate — lowest current compute subtotal first, each with the vendor source page and check time. Review assumptions and missing_costs (storage, egress, taxes). Prices change; the call always uses the current feed. You can also ask in plain language: *"What would 8 hours on an A100 cost?"*
 
 ![Lantern Works: live GPU rental prices compared across tracked providers](docs/assets/demo.gif)
 
@@ -50,7 +50,7 @@ It returns H100 rates with a current in-stock check among tracked providers, wit
 
 ## Connect your client
 
-Hosted URL: `https://lantern-works-mcp.lantern-works.workers.dev/mcp` (`?ref=` only tags which snippet was used). Local command: `uvx lantern-works-deals-mcp` (or `pip install lantern-works-deals-mcp`, then `lantern-works-deals-mcp`).
+Hosted URL: `https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=readme` (`?ref=` only tags which snippet was used). Local command: `uvx lantern-works-deals-mcp` (or `pip install lantern-works-deals-mcp`, then `lantern-works-deals-mcp`).
 
 **Claude Code**
 ```bash
@@ -107,7 +107,7 @@ This calls the public hosted MCP: three on-demand rates checked within 24 hours,
 - **GPU prices:** [thelanternworks.com](https://thelanternworks.com/?ref=readme) · [/gpu/](https://thelanternworks.com/gpu/?ref=readme) · JSON [api/v1/gpu-prices.json](https://thelanternworks.com/api/v1/gpu-prices.json) · history [api/v1/gpu-prices/history.json](https://thelanternworks.com/api/v1/gpu-prices/history.json) · what moved since yesterday [api/v1/gpu-price-changes.json](https://thelanternworks.com/api/v1/gpu-price-changes.json) ([RSS](https://thelanternworks.com/api/v1/gpu-price-changes.xml)) · biggest daily/weekly moves [api/v1/gpu-price-digest.json](https://thelanternworks.com/api/v1/gpu-price-digest.json) ([RSS](https://thelanternworks.com/api/v1/gpu-price-digest.xml))
 - **GPU coverage:** which GPU models each vendor is tracked for (in stock, priced, not listed): [/coverage/](https://thelanternworks.com/coverage/?ref=readme) · JSON [api/v1/coverage.json](https://thelanternworks.com/api/v1/coverage.json)
 - **Deals directory:** [thelanternworks.com/deals/](https://thelanternworks.com/deals/?ref=readme) · [About](https://thelanternworks.com/lanternworks/?ref=readme)
-- **Agent feed (JSON, no auth):** [thelanternworks.com/api/v1/deals.json](https://thelanternworks.com/api/v1/deals.json) (same bytes as `/deals.json`) · mirror: [gist](https://gist.githubusercontent.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e/raw/deals.json)
+- **Agent feed (JSON, no auth):** [thelanternworks.com/api/v1/deals.json](https://thelanternworks.com/api/v1/deals.json) · also at [`/deals.json`](https://thelanternworks.com/deals.json) (after deploy, a copy of the served api/v1 feed; in `REPO_LINKS=self` that feed is not identical to the source `deals.json` file)
 - **Stack pricing:** [api/v1/stack-pricing.json](https://thelanternworks.com/api/v1/stack-pricing.json)
 - **Query CLI:** `python3 query_deals.py --category unblock --max-price 20` (filter contract: [USAGE.md](USAGE.md))
 - **MCP test summaries:** [Receipts](https://lantern-works-mcp.lantern-works.workers.dev/receipts/?ref=receipts-readme) · [JSON](https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-readme) (dated findings, separate from job-price receipts)
@@ -126,14 +126,14 @@ The full tool contracts, eligibility and stale-price rules, hosted endpoint, ale
 
 | Tool | What it does |
 |---|---|
+| `estimate_job_cost` | Cost of one GPU job among tracked providers, cheapest first, including multi-day multi-GPU jobs (`job_days` or `job_hours`) with tracked `/go/` booking links. |
 | `compare_gpu_prices` | Hourly rental prices for a GPU model across tracked providers, cheapest first. When a result includes `availability_rate_7d`, `window_days` is the planned window and `observed_hours` is the actual coverage (`coverage_note` when coverage is shorter). The output also carries file-level `availability_window_summary` (no-window counts by reason, plus when current windows began) and `content_build_id`. |
+| `find_available_gpus` | Who has N × GPU confirmed in stock right now (never from stale, static-label, no_source, or 7-day stock rates). |
 | `get_price_changes` | GPU price moves among tracked providers, newest first. |
 | `get_price_trend` | 7-day and 30-day price trend for one `rate_id` (existing snapshots; never from stale/held/sold_out/no_source rows). |
 | `get_price_moves` | Biggest daily or 7-day tracked GPU price moves (`period=daily\|weekly`; held/stale days excluded). |
-| `find_available_gpus` | Who has N × GPU confirmed in stock right now (never from stale, static-label, no_source, or 7-day stock rates). |
 | `optimize_stack` | Cheapest tracked plan per usage line, with sources. |
 | `optimize_agent_stack` | Cheapest cited option per component from a plain-text agent description. |
-| `estimate_job_cost` | Cost of one GPU job among tracked providers, cheapest first, including multi-day multi-GPU jobs (`job_days` or `job_hours`) with tracked `/go/` booking links. |
 | `rebuild_quote` | Reopen a past quote and revalidate it against today's feed. |
 | `search_deals` | Search the deals feed by text, category, offer type, price and tags. |
 | `compare_deals` | Compare 2-5 deals by id, best customer value first. |

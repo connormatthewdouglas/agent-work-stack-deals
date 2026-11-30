@@ -441,7 +441,7 @@ def build_figures() -> dict:
         "families": families,
         "calculator": calculator,
         "mcp": {
-            "hosted_url": "https://lantern-works-mcp.lantern-works.workers.dev/mcp",
+            "hosted_url": "https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=seo-batch1",
             "hosted_add": "claude mcp add --transport http lantern-works-deals https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=seo-batch1",
             "uvx_add": "claude mcp add lantern-works-deals -- uvx lantern-works-deals-mcp",
             "uvx_command": "uvx lantern-works-deals-mcp",

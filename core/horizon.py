@@ -19,14 +19,16 @@ EXAMPLE = 'find_available_gpus(gpu="H100", needed_until="2026-11-25T21:00:00Z")'
 
 
 def parse_needed(name: str, value) -> datetime | None:
-    """Parse an optional ISO-8601 datetime. None/blank stays unset; anything else must parse."""
+    """Parse an optional ISO-8601 datetime. None/blank stays unset; a typo or non-string is invalid_argument."""
     if value is None:
         return None
     if isinstance(value, datetime):
         dt = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
         return dt.astimezone(timezone.utc)
-    if not isinstance(value, str) or not value.strip():
+    if isinstance(value, str) and not value.strip():
         return None
+    if not isinstance(value, str):
+        _bad(name)
     text = value.strip()
     if "T" not in text:
         _bad(name)

@@ -15,7 +15,8 @@ from pathlib import Path
 
 from . import arg_hints
 from . import gpu_changes, gpu_history as H
-from .data_license import DATA_LICENSE, REPORT_ISSUE, REPORT_ISSUE_NOTE
+from . import data_license as _dl
+from .data_license import DATA_LICENSE
 from .ids import rate_id
 
 SCHEMA = "lantern-works-gpu-price-digest/1"
@@ -293,8 +294,8 @@ def build_digest(*, history: dict | None = None, changes: dict | None = None,
     return {
         "schema": SCHEMA,
         "license": DATA_LICENSE,
-        "report_issue": REPORT_ISSUE,
-        "methodology": [REPORT_ISSUE_NOTE,
+        "report_issue": _dl.REPORT_ISSUE,
+        "methodology": [_dl.REPORT_ISSUE_NOTE,
                         "Biggest |pct| price moves among tracked providers. Daily moves are ranked-to-ranked "
                         "changes between the two latest snapshots; weekly moves use the 7-day history window. "
                         "Held/stale days are excluded. Missing snapshot days are not invented. Composition-only "
