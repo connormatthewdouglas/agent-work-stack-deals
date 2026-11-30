@@ -338,7 +338,10 @@ jobs:
     # so nothing reaches the live site unless validate + tests + pypi-install pass. Rollback: set Pages
     # build_type back to legacy (branch main, /) and the variable to false.
     # always(): pypi-install/docker may be skipped on the data-only path; any failure or cancel still blocks.
-    if: always() && !contains(needs.*.result, 'cancelled') && needs.pypi-install.outputs.ok != 'false' && needs.validate.outputs.ok == 'true' && needs.tests.outputs.ok == 'true' && needs.release-gate.outputs.ok == 'true' && needs.latest-scout-import.outputs.ok == 'true' && vars.PAGES_DEPLOY_VIA_ACTIONS == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # Bjorn 2026-11-29: Cloudflare Pages from the box is the only deployer; GitHub must not deploy
+    # Previous gate kept as a comment; do not restore without a new GO:
+    # if: always() && !contains(needs.*.result, 'cancelled') && needs.pypi-install.outputs.ok != 'false' && needs.validate.outputs.ok == 'true' && needs.tests.outputs.ok == 'true' && needs.release-gate.outputs.ok == 'true' && needs.latest-scout-import.outputs.ok == 'true' && vars.PAGES_DEPLOY_VIA_ACTIONS == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: ${{ false }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -456,7 +459,7 @@ jobs:
   pipeline-failure-issue:
     # Any failed gate, deploy or live check on main opens (or comments on) one issue, whatever the claim expiry.
     needs: [validate, tests, latest-scout-import, pypi-install, docker, release-gate, deploy, live-checks]
-    if: always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && ((contains(needs.*.result, 'failure') || needs.validate.outputs.ok == 'false' || needs.tests.outputs.ok == 'false' || needs.latest-scout-import.outputs.ok == 'false' || needs.pypi-install.outputs.ok == 'false' || needs.docker.outputs.ok == 'false' || needs.release-gate.outputs.ok == 'false' || needs.deploy.outputs.ok == 'false' || needs.live-checks.outputs.ok == 'false' || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.deploy.outputs.deployed != 'superseded' && (needs.deploy.outputs.deployed != 'true' || needs.live-checks.result != 'success'))))
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && ((contains(needs.*.result, 'failure') || needs.validate.outputs.ok == 'false' || needs.tests.outputs.ok == 'false' || needs.latest-scout-import.outputs.ok == 'false' || needs.pypi-install.outputs.ok == 'false' || needs.docker.outputs.ok == 'false' || needs.release-gate.outputs.ok == 'false' || needs.deploy.outputs.ok == 'false' || needs.live-checks.outputs.ok == 'false' || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.deploy.result != 'skipped' && needs.deploy.outputs.deployed != 'superseded' && (needs.deploy.outputs.deployed != 'true' || needs.live-checks.result != 'success'))))
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -521,6 +524,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - env:
           NEEDS_JSON: ${{ toJSON(needs) }}
-          EVENT: ${{ github.event_name }}
+          # Deploy is now always skipped (box is the only Pages deployer). Treat that as an
+          # expected skip so ci-status still fails on broken validate/tests, not on no deploy.
+          EVENT: ${{ needs.deploy.result == 'skipped' && 'schedule' || github.event_name }}
           REF: ${{ github.ref }}
         run: python3 scripts/ci_status.py
