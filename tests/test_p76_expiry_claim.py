@@ -21,6 +21,7 @@ from core.gpu_availability import (
     stale_guard,
 )
 import gpu_pages as gp  # noqa: E402
+from tests.feed_presence import load_feed, require_in_feed, fresh_rates, ranked
 
 # marxsignal's example (Brain #1171): last_known_at + 8h = 2026-11-25T20:49:53Z
 NOW = datetime(2026, 11, 27, 12, 0, 0, tzinfo=timezone.utc)
@@ -114,7 +115,17 @@ def test_publish_matches_marxsignal_runpod_example():
         ),
         None,
     )
-    assert row, "expected the RunPod H100 PCIe Secure Cloud row on the feed"
+    if not row:
+        require_in_feed(data, "RunPod")
+        row = next(
+            (
+                r for r in fresh_rates("RunPod")
+                if "H100 PCIe" in (r.get("gpu") or "")
+                and "Secure" in (r.get("tier") or "")
+            ),
+            None,
+        )
+    assert row, "expected the RunPod H100 PCIe Secure Cloud row in rates or last-sourced rebuild"
     av = row["availability"]
     out = publish_availability(av, row.get("advertiser"), row.get("tier"), NOW, annotate=True)
     if av.get("last_known_at") == LAST_KNOWN_AT:

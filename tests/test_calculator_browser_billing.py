@@ -4,6 +4,7 @@ the rendered rows (cost, requested/billed GPUs) with the Python engine for 1/8/9
 import html, json, pathlib, re, shutil, subprocess
 import pytest
 from core import gpu as G
+from tests.feed_presence import require_in_feed, fresh_rates
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = ROOT / "tools/gpu-cost-calculator/index.html"
 NODE = shutil.which("node")
@@ -38,8 +39,17 @@ def test_browser_matches_python_engine(gpus):
 
 @pytest.mark.skipif(not NODE, reason="node not installed")
 def test_coreweave_nine_gpus_ten_hours_is_two_instances():
-    rates = json.loads((ROOT / "api/v1/gpu-prices.json").read_text())["rates"]
+    feed = json.loads((ROOT / "api/v1/gpu-prices.json").read_text())
+    rates = feed["rates"]
     cw = [r for r in G.estimate(rates, 10, 9, "H100") if r["advertiser"] == "CoreWeave"]
+    if not cw:
+        require_in_feed(feed, "CoreWeave", "H100")
+        cw = [r for r in G.estimate(fresh_rates("CoreWeave"), 10, 9, "H100") if r["advertiser"] == "CoreWeave"]
+        assert cw and cw[0]["billed_gpus"] == 16 and cw[0]["instances"] == 2
+        assert cw[0]["monthly_cost_usd"] == round(cw[0]["price_usd"] * 10 * 16, 2)
+        got = [x for x in render("?hours=10&gpus=9&gpu=H100&flat=0") if x[2] == "CoreWeave"]
+        assert not got
+        return
     assert cw and cw[0]["billed_gpus"] == 16 and cw[0]["instances"] == 2
     assert cw[0]["monthly_cost_usd"] == round(cw[0]["price_usd"] * 10 * 16, 2)
     got = [x for x in render("?hours=10&gpus=9&gpu=H100&flat=0") if x[2] == "CoreWeave"]

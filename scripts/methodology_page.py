@@ -67,7 +67,13 @@ def _demo_html(base: str) -> str:
     hours = int(doc.get("hours_per_month") or 730)
     rows = like_for_like(doc["rates"], hours)
     if not rows:
-        return ""
+        # Keep the section even when no current 3-vendor same-spec group remains
+        # (T41-12 48h hold can drop a group). Do not invent a demo from held rows.
+        e = html.escape
+        return f"""
+  <h2 id="like-for-like">A like-for-like example, in dollars</h2>
+  <p>No current like-for-like group among ranked rates: a group needs at least three on-demand, non-interruptible listed rates that share model, form factor, memory and GPUs per instance. Held last-sourced prices are not used for this demo. Computed from the <a href="{base}/api/v1/gpu-prices.json">GPU price feed</a> as of {e(doc.get("feed_updated_at", ""))}.</p>
+"""
     e = html.escape
 
     def cell(r):

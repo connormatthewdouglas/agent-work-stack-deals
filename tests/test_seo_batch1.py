@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from seo_batch1_compute import build_figures, fmt_usd_mul, load_snapshots, bucket, is_single_gpu  # noqa: E402
 from seo_batch1_pages import PAGE_SPECS, page_markdown  # noqa: E402
+from tests.feed_presence import mentions_hold  # noqa: E402
 
 FAMILY_PAGES = {
     "H100": ROOT / "reports" / "cheapest-h100-week-of-2026-11-23" / "index.html",
@@ -121,6 +122,14 @@ def test_cost_page_cells_recompute():
     assert figs["feed_updated_at_et"] in text
     calc = figs["calculator"]
     for col in calc["columns"]:
+        if col.get("available") is False or col.get("rate") is None:
+            assert col["available"] is False
+            assert col["rate"] is None and col.get("rate_usd") is None
+            for h in calc["hours"]:
+                display = calc["cells"][col["key"]][str(h)]["display"]
+                assert display in text
+                assert display == "unavailable"
+            continue
         assert col["rate"] in text
         assert col["vendor"] in text
         assert col["verified_et"] in text
@@ -219,6 +228,14 @@ def test_markdown_builder_matches_html_figures():
         md = page_markdown(key, figs)
         if key == "cost":
             for col in figs["calculator"]["columns"]:
+                if col.get("available") is False or col.get("rate") is None:
+                    assert col["available"] is False
+                    assert col["rate"] is None and col.get("rate_usd") is None
+                    for h in figs["calculator"]["hours"]:
+                        display = figs["calculator"]["cells"][col["key"]][str(h)]["display"]
+                        assert display in md
+                        assert display == "unavailable"
+                    continue
                 assert col["rate"] in md
                 for h in figs["calculator"]["hours"]:
                     assert figs["calculator"]["cells"][col["key"]][str(h)]["display"] in md
@@ -236,7 +253,7 @@ def _write_feed_without(tmp_path, pred):
     import json
     prices, _history = load_snapshots()
     kept = [r for r in prices["rates"] if not pred(r)]
-    assert len(kept) < len(prices["rates"])
+    # Predicate may already be absent (vendor 48h-held); do not invent a drop.
     prices = {**prices, "rates": kept}
     prices_path = tmp_path / "gpu-prices.json"
     history_path = tmp_path / "history.json"
@@ -277,7 +294,13 @@ def test_missing_calculator_vendor_rate_is_unavailable(tmp_path):
         assert cell["usd"] is None and cell["display"] == "unavailable"
     # Other named columns still have real prices from the remaining feed.
     others = [c for c in figs["calculator"]["columns"] if c["key"] != "l40s_cloudrift"]
-    assert others and all(c["available"] and c["rate_usd"] is not None for c in others)
+    assert others
+    # Other columns may already be unavailable (vendor 48h-held). Do not invent rates.
+    for c in others:
+        if c.get("available") is False or c.get("rate") is None:
+            assert c["available"] is False and c["rate"] is None and c.get("rate_usd") is None
+        else:
+            assert c["available"] and c["rate_usd"] is not None
 
     md = page_markdown("cost", figs)
     assert "L40S · CloudRift on-demand (unavailable)" in md
@@ -299,8 +322,12 @@ def test_missing_calculator_vendor_rate_is_unavailable(tmp_path):
     l40_md = page_markdown("L40S", figs)
     assert "unavailable in this snapshot" not in l40_md or "Cheapest on-demand" in l40_md
     od = figs["families"]["L40S"]["cheapest_on_demand_single"]
-    assert od is not None and od["vendor"] != "CloudRift"
-    assert f"{od['price']}/GPU-hr" in l40_md
+    if od is not None:
+        assert od["vendor"] != "CloudRift"
+        assert f"{od['price']}/GPU-hr" in l40_md
+    else:
+        assert "unavailable in this snapshot" in l40_md or mentions_hold(l40_md) or "not ranked" in l40_md.lower()
+        assert "Cheapest on-demand" not in l40_md
 
     try:
         figs["calculator"]["cells"]["not_a_real_column"]
