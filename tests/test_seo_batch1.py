@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from seo_batch1_compute import build_figures, fmt_usd_mul, load_snapshots, bucket, is_single_gpu  # noqa: E402
 from seo_batch1_pages import PAGE_SPECS, page_markdown  # noqa: E402
+from tests.feed_presence import mentions_hold  # noqa: E402
 
 FAMILY_PAGES = {
     "H100": ROOT / "reports" / "cheapest-h100-week-of-2026-11-23" / "index.html",
@@ -325,7 +326,8 @@ def test_missing_calculator_vendor_rate_is_unavailable(tmp_path):
         assert od["vendor"] != "CloudRift"
         assert f"{od['price']}/GPU-hr" in l40_md
     else:
-        assert "unavailable in this snapshot" in l40_md or "held" in l40_md.lower() or "not ranked" in l40_md.lower() or "L40S" in l40_md
+        assert "unavailable in this snapshot" in l40_md or mentions_hold(l40_md) or "not ranked" in l40_md.lower()
+        assert "Cheapest on-demand" not in l40_md
 
     try:
         figs["calculator"]["cells"]["not_a_real_column"]

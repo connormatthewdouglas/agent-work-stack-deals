@@ -96,10 +96,11 @@ def test_record_level_availability_and_region():
         new[vendor] = rows[0]
     assert set(new) == {"Nova Cloud", "RunC.AI"}
     for r in new.values():
-        assert r.get("region") or (r.get("availability") or {}).get("region") or True  # region on rate or last-sourced
-        assert (r.get("source_url") or "").startswith("https://") or ((r.get("evidence") or {}).get("source_url") or "").startswith("https://")
         av = r.get("availability") or {}
+        assert r.get("region") or av.get("region")
+        assert (r.get("source_url") or (r.get("evidence") or {}).get("source_url") or "").startswith("https://")
         assert av.get("checked_at") or r.get("checked_at") or r.get("verified_at")
+        assert av.get("source")  # same source check as the ranked-rate test
     # Rebuild at check time so 48h hold does not hide the static-label / unknown status.
     nova = next(r for r in fresh_rates("Nova Cloud"))
     runc = next(r for r in fresh_rates("RunC.AI"))

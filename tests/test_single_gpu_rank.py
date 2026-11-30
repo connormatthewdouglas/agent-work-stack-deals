@@ -23,7 +23,7 @@ from core.serverless import rate_reason  # noqa: E402
 import gpu_pages  # noqa: E402
 import spec_pages  # noqa: E402
 from gpu_model_json import build  # noqa: E402
-from tests.feed_presence import load_feed, require_in_feed, fresh_rates, ranked, held_rows
+from tests.feed_presence import load_feed, require_in_feed, fresh_rates, ranked, held_rows, mentions_hold
 
 NOW = datetime(2026, 11, 9, tzinfo=timezone.utc)
 
@@ -215,7 +215,7 @@ def test_l40s_koyeb_stays_in_table_labeled_serverless_and_is_not_cheapest():
     if ranked(feed, "Koyeb", "L40S"):
         assert "serverless" in page.lower()
     else:
-        assert "not ranked" in page.lower() or "stale price" in page.lower() or "held" in page.lower()
+        assert "not ranked" in page.lower() or "stale price" in page.lower() or mentions_hold(page)
 
 
 def test_home_spread_skips_cheaper_serverless_and_multi_gpu():

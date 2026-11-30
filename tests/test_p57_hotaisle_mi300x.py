@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import gpu_display_notes as gdn  # noqa: E402
-from tests.feed_presence import require_in_feed, ranked, held_rows, load_feed
+from tests.feed_presence import require_in_feed, ranked, held_rows, load_feed, mentions_hold
 
 PHRASE = "$2.99 new allocations, grandfathered $1.99"
 PRICING = "https://hotaisle.xyz/pricing/"
@@ -103,6 +103,6 @@ def test_rental_and_vendor_pages_show_wording_and_sources():
         assert ("$2.99" in vtext) and (PRICING in vtext)
         rtext = rental.read_text(encoding="utf-8")
         assert "Hot Aisle" in rtext and ("$2.99" in rtext or "2.99" in rtext)
-        assert "not ranked" in rtext.lower() or "stale price" in rtext.lower() or "held" in rtext.lower()
+        assert "not ranked" in rtext.lower() or "stale price" in rtext.lower() or mentions_hold(rtext)
 
 

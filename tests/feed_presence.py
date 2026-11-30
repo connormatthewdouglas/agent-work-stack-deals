@@ -8,6 +8,7 @@ ranked; they must still require the vendor to appear in rates or held_stale
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +17,11 @@ FEED = ROOT / "api" / "v1" / "gpu-prices.json"
 
 def load_feed(path: Path | None = None) -> dict:
     return json.loads((path or FEED).read_text(encoding="utf-8"))
+
+
+def mentions_hold(text: str) -> bool:
+    """True when the page talks about a hold, not a coincidental 'threshold'."""
+    return bool(re.search(r"\bheld\b", text or "", re.I))
 
 
 def flatten_held(held: list | None, vendor: str | None = None, gpu: str | None = None) -> list[dict]:

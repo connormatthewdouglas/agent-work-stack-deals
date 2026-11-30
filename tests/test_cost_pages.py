@@ -21,7 +21,7 @@ def _label(b):
 
 
 import pytest  # noqa: E402
-from tests.feed_presence import load_feed, require_in_feed, lowest_on_demand, held_rows, ranked
+from tests.feed_presence import load_feed, require_in_feed, lowest_on_demand, held_rows, ranked, mentions_hold
 
 
 @pytest.fixture(autouse=True)
@@ -156,6 +156,16 @@ def test_rtx4090_has_cheapest_line_with_3_plus_vendors():
             assert "Cheapest RTX 4090 24GB among tracked providers:" in sec and "No &#x27;cheapest" not in sec
     else:
         assert ranked(feed, gpu="RTX 4090") or held_rows(feed, gpu="RTX 4090")
+        for h in (10, 100, 730):
+            page = _page("rtx-4090", h)
+            assert "Cheapest RTX 4090" not in page
+        for rel in ("gpu/rtx-4090-rental-price/index.html", "gpu/cheapest-rtx-4090-rental/index.html"):
+            path = ROOT / rel
+            if path.is_file():
+                text = path.read_text(encoding="utf-8")
+                assert "Cheapest RTX 4090" not in text
+                title = text.split("<title>", 1)[1].split("</title>", 1)[0]
+                assert not title.startswith("Cheapest ")
 
 
 
@@ -174,7 +184,7 @@ def test_h1_scoped_cheapest_and_page_lowest():
     for slug in ("h100", "l40s"):
         page = _page(slug, 10)
         if "on this page (not marked out of stock)" not in page:
-            assert "held" in page.lower() or "not ranked" in page.lower() or "among tracked providers" in page
+            assert mentions_hold(page) or "not ranked" in page.lower()
     rate = next((r for r in feed["rates"] if r["advertiser"] == "CloudRift" and r["gpu"] == "L40S" and r["tier_class"] == "on-demand"), None)
     if rate:
         assert f"CloudRift L40S 48GB at ${rate['hourly_equiv_usd'] * 10:.2f}" in _page("l40s", 10)
@@ -224,7 +234,8 @@ def test_j_site_wording():
         assert low["advertiser"] in cheap
     else:
         assert ranked(feed, gpu="RTX 4090") or held_rows(feed, gpu="RTX 4090")
-        assert "Packet.ai" in cheap or "not ranked" in cheap.lower() or "held" in cheap.lower() or "among tracked providers" in cheap
+        assert "Packet.ai" in cheap or "not ranked" in cheap.lower() or mentions_hold(cheap)
+        assert "Cheapest RTX 4090" not in cheap
     exp = "Where a status is shown, it is a snapshot from the time in the row, not a guarantee."
     for p in ("gpu/price-comparison/index.html", "gpu/cheapest-rtx-4090-rental/index.html", "tools/gpu-cost-calculator/index.html"):
         t = (ROOT / p).read_text()
@@ -433,8 +444,18 @@ def test_scout_v25_lambda_clore_render():
     feed = json.loads((ROOT / "api/v1/gpu-prices.json").read_text())
     pending = [h for h in feed.get("held_stale") or []
                if h.get("vendor") == "Lambda" and str(h.get("reason") or "").startswith("not yet in effect:")]
-    if not _fresh():  # stale snapshot: Lambda/Clore claims are unknown, the Lambda auth label stays
-        lam = [r["availability"] for r in feed["rates"] if r["advertiser"] == "Lambda" and r["availability"].get("origin") == "scout"]
+    lam_ranked = [r for r in feed["rates"] if r["advertiser"] == "Lambda"]
+    if not lam_ranked:
+        # Fully held (including the 48h T41-12 generate-time hold): still in the feed, no ranked auth label to assert.
+        require_in_feed(feed, "Lambda")
+        for slug in ("a100", "h100", "rtx-4090", "l40s"):
+            assert "Clore.ai" not in "".join(_page(slug, h) for h in (10, 100, 730))
+        if not _fresh():
+            return
+        # Fresh availability snapshot, but Lambda rates are held: skip ranked source_label and continue for Clore/RunPod rules.
+        lam = []
+    elif not _fresh():  # stale snapshot: Lambda/Clore claims are unknown, the Lambda auth label stays
+        lam = [r["availability"] for r in lam_ranked if r["availability"].get("origin") == "scout"]
         # stale (collected > 8 h) or expired within the build horizon: either way no claim is shown.
         # Rows held as not-yet-effective are also absent from rates until price_effective_at.
         if pending:
@@ -444,11 +465,12 @@ def test_scout_v25_lambda_clore_render():
         for slug in ("a100", "h100", "rtx-4090", "l40s"):
             assert "Clore.ai" not in "".join(_page(slug, h) for h in (10, 100, 730))
         return
-    lam = [r for r in feed["rates"] if r["advertiser"] == "Lambda" and r["availability"].get("in_stock") is not None]
-    if pending:
-        assert lam == []
     else:
-        assert all(r["availability"]["source_label"] == "authenticated vendor API (not publicly reproducible)" for r in lam)
+        lam = [r for r in lam_ranked if r["availability"].get("in_stock") is not None]
+        if pending:
+            assert lam == []
+        else:
+            assert all(r["availability"]["source_label"] == "authenticated vendor API (not publicly reproducible)" for r in lam)
     cla = [r for r in feed["rates"] if r["advertiser"] == "Clore.ai" and r["availability"].get("in_stock") is not None]
     # Gauge rel053: a newer Clore snapshot (same capture as the price) carries its own available-listing count
     assert all(r["availability"].get("same_capture_as_price") and r["availability"].get("stock_level") for r in cla if r["availability"].get("origin") == "record")

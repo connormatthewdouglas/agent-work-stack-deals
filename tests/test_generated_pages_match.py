@@ -126,19 +126,19 @@ def test_feed_commit_provenance_lag_passes_but_other_index_edits_fail(tmp_path):
     dest = tmp_path / "provenance"
     _worktree(dest)
     try:
-        index = dest / "api" / "v1" / "gpu-price-index.json"
-        text = index.read_text(encoding="utf-8")
-        doc = json.loads(text)
-        days = [d for d in doc.get("history", doc.get("days", [])) if isinstance(d, dict) and "feed_commit_for_listing_counts" in d]
-        if not days:
-            days = [doc]
-        days[-1]["feed_commit_for_listing_counts"] = "0" * 40
-        index.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
         saved = _pop_parent_clock_if_head_data_differs()
         try:
-            # Current generator may add held-only family pages not in the last committed tree.
-            # Regen dest first so this test isolates provenance lag, not the page-set change.
+            # Regen first so dest matches current code, then re-read and tamper.
+            # Regenerating after the tamper would restore the file and the lag would not be tested.
             _regenerate(dest)
+            index = dest / "api" / "v1" / "gpu-price-index.json"
+            text = index.read_text(encoding="utf-8")
+            doc = json.loads(text)
+            days = [d for d in doc.get("history", doc.get("days", [])) if isinstance(d, dict) and "feed_commit_for_listing_counts" in d]
+            if not days:
+                days = [doc]
+            days[-1]["feed_commit_for_listing_counts"] = "0" * 40
+            index.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
             assert chk.check(dest) == 0
             index.write_text(text.replace('"median_usd_per_gpu_hour": ', '"median_usd_per_gpu_hour": 9', 1), encoding="utf-8")
             assert chk.check(dest) != 0
@@ -155,13 +155,16 @@ def test_sitemap_lastmod_drift_passes_but_url_changes_fail(tmp_path):
     dest = tmp_path / "sitemap"
     _worktree(dest)
     try:
-        sm = dest / "sitemap.xml"
-        text = sm.read_text(encoding="utf-8")
-        sm.write_text(_re.sub(r"<lastmod>[^<]*</lastmod>", "<lastmod>2000-01-01</lastmod>", text), encoding="utf-8")
         saved = _pop_parent_clock_if_head_data_differs()
         try:
+            # Regen first, re-read, then tamper. Regenerating after a lastmod
+            # rewrite restores every <lastmod> and the drift path is never tested.
             _regenerate(dest)
-            assert chk.check(dest) == 0
+            sm = dest / "sitemap.xml"
+            text = sm.read_text(encoding="utf-8")
+            sm.write_text(_re.sub(r"<lastmod>[^<]*</lastmod>", "<lastmod>2000-01-01</lastmod>", text), encoding="utf-8")
+            assert chk.check(dest) == 0  # lastmod drift is allowed
+            # Prove an unrepaired content tamper (URL removal) still fails.
             first = _re.search(r"<url>.*?</url>\s*", text, _re.S).group(0)
             sm.write_text(text.replace(first, "", 1), encoding="utf-8")
             assert chk.check(dest) != 0

@@ -548,7 +548,7 @@ def form_factor_heads(rows: list[dict]) -> list[tuple[str, dict | None]]:
     return [(f, picked.get(f)) for f in forms]
 
 
-def _form_split(gen, rows) -> str:
+def _form_split(gen, rows, claims_cheapest: bool = True) -> str:
     """gpu_poor #18: never rank SXM against PCIe as one 'cheapest' (H100, A100). The qualifying row is
     cheapest_by_form_factor's pick among single-GPU rows. min_gpus > 1 never fills the line."""
     from core.deals import NVLINK_FORM_NOTE
@@ -570,8 +570,10 @@ def _form_split(gen, rows) -> str:
         cost = f", {_money(r['monthly_cost_usd'])} for {DEFAULT_HOURS} h" if r.get("monthly_cost_usd") is not None else ""
         items += (f"<li><strong>{gen.esc(model)} {gen.esc(label)}</strong>: "
                   f"{gen.esc(r['advertiser'])} ({gen.esc(r.get('tier') or '')}) at {gen.esc(_rate_str(r))}{cost}{tags}</li>")
-    return (f"  <h2>Cheapest among tracked providers, by form factor</h2>\n  <p>SXM, PCIe and NVL {gen.esc(model)}s differ in memory bandwidth, interconnect and power, so compare within one form factor. "
-            "Each line is the cheapest single-GPU, non-reserved, non-serverless offer among tracked providers for that form, preferring offers not marked out of stock. "
+    form_h = "Cheapest among tracked providers, by form factor" if claims_cheapest else "Among tracked providers, by form factor"
+    line_w = "the cheapest" if claims_cheapest else "the lowest"
+    return (f"  <h2>{form_h}</h2>\n  <p>SXM, PCIe and NVL {gen.esc(model)}s differ in memory bandwidth, interconnect and power, so compare within one form factor. "
+            f"Each line is {line_w} single-GPU, non-reserved, non-serverless offer among tracked providers for that form, preferring offers not marked out of stock. "
             "Availability comparisons built on a small sample (about 5–10 checks, or less than 24 hours of coverage) are labelled in the Availability column and should be read as price-only; N is stated. "
             "A form with only multi-GPU minimums or serverless rates says no single-GPU rate. "
             "\u201cForm not stated\u201d means the vendor page doesn't say which. " + gen.esc(NVLINK_FORM_NOTE) + "</p>\n  <ul>" + items + "</ul>\n")
@@ -768,8 +770,12 @@ def write_model_page(gen, slug: str, fam: dict, all_rates: list[dict]) -> str:
     url = f"{gen.BASE}/{path}/"
     calc = f"{gen.BASE}/{CALC}/?" + urlencode({"hours": DEFAULT_HOURS, "gpus": 1, "gpu": name})
     cheapest = first_single(rows)
-    if rows:
+    import spec_pages as _sp
+    claim = _sp.claims_cheapest(rows)
+    if claim:
         title = f"{name} rental, cheapest among tracked providers: {len(rows)} verified prices ({fresh})"
+    elif rows:
+        title = f"{name} rental prices among tracked providers: {len(rows)} verified prices ({fresh})"
     else:
         title = f"{name} rental prices among tracked providers (no current ranked rate)"
     shown = hourly[0] if hourly else cheapest
@@ -778,7 +784,7 @@ def write_model_page(gen, slug: str, fam: dict, all_rates: list[dict]) -> str:
             f"{name} cloud rental among tracked providers: no current ranked rate. "
             "Last sourced prices are held and are not ranked.")
     faqs = []
-    if hourly:
+    if claim and hourly:
         h = hourly[0]
         faqs.append((f"What is the cheapest {name} per hour among tracked providers?",
                      f"{h['advertiser']} {h['gpu']} ({h['tier']}) at {_rate_str(h)}, per the vendor's pricing page checked {h['verified_at'][:10]}. "
@@ -809,17 +815,21 @@ def write_model_page(gen, slug: str, fam: dict, all_rates: list[dict]) -> str:
         lead = "No single-GPU pay-as-you-go rate is tracked for this model. Multi-GPU minimums are listed in the table and are not named as the single-GPU price."
     else:
         singles = [r for r in rows if headline_eligible(r)]
-        lead = (f"Cheapest among tracked providers for {DEFAULT_HOURS} hours a month: <strong>{_tied_names(gen, singles, cheapest)} "
+        lead_h = "Cheapest among tracked providers" if claim else "Among tracked providers"
+        lead = (f"{lead_h} for {DEFAULT_HOURS} hours a month: <strong>{_tied_names(gen, singles, cheapest)} "
                 f"{gen.esc(_mem_label(singles, cheapest))} ({gen.esc(cheapest['tier'])})</strong>{_stock_tag(gen, cheapest)} at "
                 f"{_money(cheapest['monthly_cost_usd'])}{_od_note(gen, singles, cheapest)}.")
-    h1_text = f"{gen.esc(name)} rental: cheapest among tracked providers" if rows else f"{gen.esc(name)} rental prices among tracked providers"
+    if claim:
+        h1_text = f"{gen.esc(name)} rental: cheapest among tracked providers"
+    else:
+        h1_text = f"{gen.esc(name)} rental prices among tracked providers"
     meta_text = (f"Prices verified through {fresh} · {len(rows)} offers from {len(fam['vendors'])} vendors · sorted by cost for {DEFAULT_HOURS} GPU hours/month"
                  if rows else "No current ranked rate (last sourced prices held, not ranked).")
     body = f"""  <nav class="crumbs"><a href="{gen.BASE}/">Lantern Works</a> › <a href="{gen.BASE}/gpu/price-comparison/">GPU prices</a> › {gen.esc(name)}</nav>
   <h1>{h1_text}</h1>
   <p class="meta">{meta_text}</p>
   <p>{lead} <a href="{calc}">Change hours or GPU count in the calculator</a>.</p>
-{_form_split(gen, rows)}{_table(gen, rows, full)}
+{_form_split(gen, rows, claims_cheapest=claim)}{_table(gen, rows, full)}
   <p>Basis: hourly rate × hours; dedicated servers are a flat monthly price. One GPU. Excludes storage, egress and tax.</p>
 {accuracy_html(gen, fam['rates'])}{changes_html(gen, slug)}  <h2>FAQ</h2>
 {_faq_html(gen, faqs)}
@@ -831,7 +841,8 @@ def write_model_page(gen, slug: str, fam: dict, all_rates: list[dict]) -> str:
     out.parent.mkdir(parents=True, exist_ok=True)
     # /gpu/<model>-rental-price/ (spec_pages) is the canonical page for each model; this one stays reachable, out of the sitemap.
     canon = f"{gen.BASE}/gpu/{slug}-rental-price/"
-    out.write_text(gen.page_shell(title, desc, canon, body + install_link_snippet(gen.BASE)), encoding="utf-8")
+    robots = "index,follow" if rows else "noindex,follow"
+    out.write_text(gen.page_shell(title, desc, canon, body + install_link_snippet(gen.BASE), robots=robots), encoding="utf-8")
     return path
 
 
@@ -1206,14 +1217,20 @@ def _has_page(slug: str, f: dict, rates: list[dict], prices=None) -> bool:
 
 
 def _inject_held_families(fams: dict, rates: list[dict], prices) -> dict:
-    """Mark families that qualify only via held_stale so their cheapest-* pages stay published."""
+    """Keep an already-published cheapest-* page when the family still qualifies.
+
+    Never turns on a cheapest-* path that is not already on HEAD (L4 rental-price
+    can stay up without inventing /gpu/cheapest-l4-rental/).
+    """
     import spec_pages
+    published = spec_pages.committed_gpu_dirs()
     quals = {spec_pages.slug(x) for x in spec_pages.qualifying_families(rates, prices)}
     for slug in quals:
         if slug not in fams:
-            # families() already emits every FAMILIES slug; missing means unknown slug
             continue
-        if not fams[slug]["page"]:
+        if fams[slug]["page"]:
+            continue
+        if f"gpu/cheapest-{slug}-rental" in published:
             fams[slug] = {**fams[slug], "page": True}
     return fams
 
@@ -1233,8 +1250,10 @@ def page_links(deals: list[dict]) -> list[tuple[str, str]]:
     rates = _page_rates(deals)
     prices = _prices_from_deals(deals)
     fams = _inject_held_families(families(rates), rates, prices)
+    import spec_pages as _sp
     out = [(f"gpu/cheapest-{slug}-rental",
-            f"{f['name']}: cheapest among tracked providers" if f["rates"] else f"{f['name']}: prices among tracked providers")
+            (f"{f['name']}: cheapest among tracked providers" if _sp.claims_cheapest(f["rates"])
+             else f"{f['name']}: prices among tracked providers"))
            for slug, f in fams.items() if _has_page(slug, f, rates, prices)]
     return out + [(H100_VS, "RunPod vs Thunder Compute vs Modal (H100)"), (PER_VRAM, "GPU price per GB of VRAM"),
                   (RUNPOD_TIERS, "RunPod Community vs Secure Cloud")]

@@ -75,7 +75,9 @@ def test_homepage_and_rental_price_titles_fit_search_limits():
         slug = path.parent.name.removesuffix("-rental-price")
         fam = next(f for f in expected_fams if spec_pages.slug(f) == slug)
         ranked_rows = [r for r in spec_pages.rankable(feeds["prices"]) if spec_pages.family(r["gpu"]) == fam]
-        if ranked_rows:
+        nv = len({r["advertiser"] for r in ranked_rows if spec_pages.bucket(r) != "Reserved"})
+        if nv >= spec_pages.MIN_VENDORS:
             assert title.startswith("Cheapest "), (path, title)
         else:
             assert not title.startswith("Cheapest "), (path, title)
+            assert "Cheapest " not in title, (path, title)

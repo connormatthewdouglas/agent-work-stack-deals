@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+import subprocess
 from xml.sax.saxutils import escape as xesc
 
 import gpu_pages as gp
@@ -33,6 +34,7 @@ MIN_SHARED = 3
 DISCLOSURE = "Some links are referral links; Lantern Works may earn a commission. Affiliate status is not a ranking factor."
 ET = timezone(timedelta(hours=-4))  # display only; label says ET
 SPEC_PATHS: list[str] = []
+WRITTEN_PATHS: list[str] = []
 # Near-duplicate of an older page: rel=canonical points there and the URL stays out of the sitemap.
 CANONICAL_OVERRIDE: dict[str, str] = {}  # none: /gpu/<gpu>-rental-price/ pages are canonical
 
@@ -179,12 +181,14 @@ def faq_block(gen, faqs):
     return html, ld
 
 
-def write(gen, path: str, title: str, desc: str, canonical: str, body: str, ld: list) -> str:
+def write(gen, path: str, title: str, desc: str, canonical: str, body: str, ld: list, robots: str = "index,follow") -> str:
     body += '\n<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@graph": ld}, ensure_ascii=False) + "</script>\n"
     out = ROOT / path / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(gen.page_shell(title, desc, canonical, body), encoding="utf-8")
-    SPEC_PATHS.append(path)
+    out.write_text(gen.page_shell(title, desc, canonical, body, robots=robots), encoding="utf-8")
+    WRITTEN_PATHS.append(path)
+    if not str(robots).startswith("noindex"):
+        SPEC_PATHS.append(path)
     return path
 
 
@@ -195,32 +199,100 @@ def feed_links(gen) -> str:
 
 
 # ---------- per-GPU ----------
-def qualifying_families(rates, prices=None) -> dict[str, list]:
+def committed_gpu_dirs(root: Path | None = None) -> set[str]:
+    """Published gpu/* page dirs on HEAD (not a dirty worktree). e.g. gpu/a100-rental-price."""
+    root = Path(root or ROOT)
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(root), "ls-files", "--", "gpu/*/index.html"],
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return set()
+    dirs: set[str] = set()
+    for line in out.splitlines():
+        if line.endswith("/index.html"):
+            dirs.add(line[: -len("/index.html")])
+    return dirs
+
+
+def hold_is_eligible(h: dict, now: datetime | None = None) -> bool:
+    """48h auto-refresh holds may keep an already-published page. Manual, owner, and >72h expired holds do not."""
+    if h.get("reason") == "owner_hold":
+        return False
+    if h.get("expired"):
+        return False
+    reason = str(h.get("reason") or "").lower()
+    if "manual snapshot" in reason:
+        return False
+    if h.get("manual_snapshot") or str(h.get("price_check") or "") == "manual snapshot":
+        return False
+    for rec in h.get("records") or []:
+        if rec.get("manual_snapshot") or str(rec.get("price_check") or "") == "manual snapshot":
+            return False
+    from core.gpu import HOLD_EXPIRE_HOURS
+    from core.gpu_availability import now_utc
+    stamps = [h.get("checked_at")]
+    for rec in h.get("records") or []:
+        ev = rec.get("evidence") or {}
+        stamps.extend([ev.get("checked_at"), rec.get("checked_at"), rec.get("verified_at")])
+    stamps = [s for s in stamps if s]
+    if stamps:
+        latest = max(stamps, key=lambda s: datetime.fromisoformat(str(s).replace("Z", "+00:00")))
+        dt = datetime.fromisoformat(str(latest).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        clock = now or now_utc()
+        if clock.tzinfo is None:
+            clock = clock.replace(tzinfo=timezone.utc)
+        age_h = (clock - dt).total_seconds() / 3600.0
+        if age_h > HOLD_EXPIRE_HOURS:
+            return False
+    return True
+
+
+def ranked_vendor_count(rows) -> int:
+    return len({r["advertiser"] for r in rows if bucket(r) != "Reserved"})
+
+
+def claims_cheapest(rows) -> bool:
+    """'Cheapest' only when at least MIN_VENDORS ranked (non-reserved) advertisers remain."""
+    return ranked_vendor_count(rows) >= MIN_VENDORS
+
+
+def qualifying_families(rates, prices=None, root: Path | None = None) -> dict[str, list]:
     """Families that get a /gpu/<slug>-rental-price/ page.
 
-    Ranked rates qualify as before (ALWAYS_PAGE, or MIN_VENDORS non-reserved
-    advertisers). Families whose only remaining rows are in held_stale still
-    qualify when ranked + held vendors meet the same bar: a 48h generate-time
-    hold (T41-12) lists the last sourced price and must not delete the page.
+    New pages still require the ranked-only bar (ALWAYS_PAGE with ranked rows,
+    or MIN_VENDORS non-reserved advertisers). Already-published pages are kept
+    when they still have ranked rows or eligible 48h holds (T41-12). Manual,
+    owner_hold, and expired (>72h) holds do not count, and never create a
+    path that was not already on HEAD.
     """
+    published = committed_gpu_dirs(root)
     fams: dict[str, list] = {}
     for r in rates:
         fams.setdefault(family(r["gpu"]), []).append(r)
     held_vendors: dict[str, set] = {}
     if prices:
         for h in prices.get("held_stale") or []:
+            if not hold_is_eligible(h):
+                continue
             for rec in h.get("records") or []:
                 gpu = rec.get("gpu") or ""
                 if not gpu:
                     continue
                 fam = family(gpu)
                 held_vendors.setdefault(fam, set()).add(h.get("vendor"))
-                fams.setdefault(fam, [])
+                if f"gpu/{slug(fam)}-rental-price" in published:
+                    fams.setdefault(fam, [])
     out = {}
     for f, rs in fams.items():
         ranked = {r["advertiser"] for r in rs if bucket(r) != "Reserved"}
         held = held_vendors.get(f, set())
-        if f in ALWAYS_PAGE or len(ranked | held) >= MIN_VENDORS:
+        by_rank = (f in ALWAYS_PAGE and bool(rs)) or len(ranked) >= MIN_VENDORS
+        keep = (f"gpu/{slug(f)}-rental-price" in published) and (bool(rs) or bool(held))
+        if by_rank or keep:
             out[f] = rs
     return out
 
@@ -246,11 +318,12 @@ def spot_head(rows) -> dict | None:
     return rs[0] if rs else None
 
 
-def agent_intro(gen, fam: str) -> str:
+def agent_intro(gen, fam: str, claim_cheapest: bool = True) -> str:
     """P12: say what an agent gets in one call. Tool names are the hosted server's (tools/list, 0.6.6); no numbers here."""
     esc, b = gen.esc, gen.BASE
+    cheap = f'"Cheapest" means cheapest among tracked providers, not the whole market. ' if claim_cheapest else ""
     return (f'<p>Lantern Works compares {esc(fam)} rental prices across tracked cloud providers. Each price links to the vendor\'s own page and shows when it was checked. '
-            f'"Cheapest" means cheapest among tracked providers, not the whole market.</p>\n'
+            f'{cheap}</p>\n'
             f'<p><strong>For agents, in one call:</strong> <code>compare_gpu_prices</code> returns this comparison, lowest price first, from the free hosted MCP server (no API key). '
             f'The same server has <code>find_available_gpus</code> (who has N &times; {esc(fam)} with a current in-stock check), <code>estimate_job_cost</code> (a sourced cost for one job), '
             f'<code>create_alert</code> and <code>check_alerts</code> (poll-only price alerts), and price history (<code>get_price_changes</code>, <code>get_price_trend</code>). '
@@ -286,38 +359,42 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
         mv = max(stamps, key=lambda s: datetime.fromisoformat(str(s).replace("Z", "+00:00")))
     day = mv[:10]
     canon = CANONICAL_OVERRIDE.get(fam, gpu_url(gen, fam))
-    if rows:
+    claim = claims_cheapest(rows)
+    if claim:
         title = f"Cheapest {fam} rental today among tracked providers"
         desc = (f"Cheapest {fam} rental today among tracked providers. "
                 f"{len(rows)} offers from {len({r['advertiser'] for r in rows})} vendors; each price shows its age.")
     else:
         title = f"{fam} rental prices among tracked providers"
-        desc = (f"{fam} rental prices among tracked providers. No current ranked rate; "
-                f"last sourced prices are listed as held and are not ranked.")
+        desc = (f"{fam} rental prices among tracked providers. "
+                + (f"{len(rows)} offers from {len({r['advertiser'] for r in rows})} vendors; each price shows its age."
+                   if rows else "No current ranked rate; last sourced prices are listed as held and are not ranked."))
     desc_agents = desc + " Free MCP server and JSON API for agents."
     if len(desc_agents) <= 155:  # P12: keep the 155-char meta limit (tests/test_homepage_lead_key.py); drop the agent clause if a long model name would overflow
         desc = desc_agents
     body = [f'<nav class="crumbs"><a href="{gen.BASE}/">Lantern Works</a> › <a href="{gen.BASE}/gpu/">GPU prices</a> › {esc(fam)}</nav>',
-            (f"<h1>Cheapest {esc(fam)} rental today among tracked providers</h1>" if rows
+            (f"<h1>Cheapest {esc(fam)} rental today among tracked providers</h1>" if claim
              else f"<h1>{esc(fam)} rental prices among tracked providers</h1>"),
-            agent_intro(gen, fam),
+            agent_intro(gen, fam, claim_cheapest=claim),
             (f'<p class="meta">Prices verified {ts(mv)} · {len(rows)} offers from {len({r["advertiser"] for r in rows})} vendors. Per GPU-hour, among tracked providers only.</p>'
              if rows else
              f'<p class="meta">No current ranked rate (last sourced prices held, not ranked). Check stamp {ts(mv)}.</p>')]
     ranked = gp.rank_rates(gp.estimate(rows, gp.DEFAULT_HOURS))
-    split = gp._form_split(gen, ranked)  # Gauge Nov 1: same per-form lines (incl. H100 NVL) as /gpu/cheapest-<model>-rental/
+    split = gp._form_split(gen, ranked, claims_cheapest=claim)  # Gauge Nov 1: same per-form lines (incl. H100 NVL) as /gpu/cheapest-<model>-rental/
     cards = []
     if od_row:
         r = od_row
         extra = f" Sold as {r['min_gpus']}-GPU only ({m(r['server_hourly_usd'])}/hr per server)." if (r.get("min_gpus") or 1) > 1 and r.get("server_hourly_usd") else ""
-        cards.append(f"<div class=\"card\"><h2>Cheapest on-demand among tracked providers</h2><p><strong>{m(r['hourly_equiv_usd'])}/GPU-hr</strong> verified {verified_html(r)} · {vendor_link(gen, r)} · {esc(r['gpu'])} · {esc(r['tier'])}.{extra}</p></div>")
+        od_h = "Cheapest on-demand among tracked providers" if claim else "On-demand among tracked providers"
+        cards.append(f"<div class=\"card\"><h2>{od_h}</h2><p><strong>{m(r['hourly_equiv_usd'])}/GPU-hr</strong> verified {verified_html(r)} · {vendor_link(gen, r)} · {esc(r['gpu'])} · {esc(r['tier'])}.{extra}</p></div>")
     if sp_row:
         r = sp_row
         note = " May be preempted." if r.get("interruptible") else ""
         if r.get("price_status") == "marketplace":
             note += (f" Median of {r['offer_count']} offers, from in-stock listings only; "
                      f"lowest ${r['lowest_offer_usd']:g}.")
-        cards.append(f"<div class=\"card\"><h2>Cheapest spot / community among tracked providers</h2><p><strong>{m(r['hourly_equiv_usd'])}/GPU-hr</strong> verified {verified_html(r)} · {vendor_link(gen, r)} · {esc(r['gpu'])} · {esc(r['tier'])}.{note}</p></div>")
+        sp_h = "Cheapest spot / community among tracked providers" if claim else "Spot / community among tracked providers"
+        cards.append(f"<div class=\"card\"><h2>{sp_h}</h2><p><strong>{m(r['hourly_equiv_usd'])}/GPU-hr</strong> verified {verified_html(r)} · {vendor_link(gen, r)} · {esc(r['gpu'])} · {esc(r['tier'])}.{note}</p></div>")
     body += cards
     if split:
         body.append(split)
@@ -349,7 +426,7 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
                        f"<td data-label=\"Since {esc(prev)}\">{change_text(gen, ch, key(r), prev)}</td><td data-label=\"Egress / storage\"><small>{ext}</small></td><td data-label=\"Vendor quote\">{gp._quote_html(esc, r)}</td>"
                        f"<td data-label=\"Verified\">{verified_html(r)}</td><td data-label=\"Read\">{gp.read_time_html(r, esc)}</td>" + (f"<td data-label=\"Availability\">{av_cell}</td>" if has_av else "")
                        + f"<td data-label=\"Link\">{link_cell(gen, r)}</td></tr>")
-        label = glabel + (" (reservation / term contract; excluded from the cheapest among tracked providers ranking)" if b == "Reserved" else "")
+        label = glabel + (" (reservation / term contract; excluded from the price ranking among tracked providers)" if b == "Reserved" else "")
         av_note = ("<strong>Availability:</strong> " + gp.STOCK_EXPLAINER + " " + gp.REGIONS_NOTE
                    if has_av else "<strong>Availability</strong> is hidden because no vendor here publishes a stock signal yet.")
         body.append(f"<h2>{esc(label)}</h2><div class=\"tscroll rates-cards\"><table class=\"howto\"><thead>{hdr}</thead><tbody>{''.join(trs)}</tbody></table></div>"
@@ -359,28 +436,42 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
         body.append(f"<p><small>7-day change appears once price history spans 7 days (history starts {esc(history['first_snapshot'])}).</small></p>")
     for h in held:
         av = h.get("availability") or {}
+        recs = [r for r in (h.get("records") or []) if r]
+        gpus, lasts, stamps = [], [], [h.get("checked_at")]
+        seen = set()
+        for rec in recs:
+            ev = rec.get("evidence") or {}
+            stamps.extend([ev.get("checked_at"), rec.get("checked_at"), rec.get("verified_at")])
+            g = rec.get("gpu") or ""
+            if g and g not in seen:
+                seen.add(g)
+                gpus.append(g)
+            if isinstance(rec.get("hourly_usd"), (int, float)):
+                lasts.append(f"{g} ${rec['hourly_usd']:.2f}/hr".strip() if g else f"${rec['hourly_usd']:.2f}/hr")
+        checked = max((s for s in stamps if s), default="")
+        checked_note = f", checked {str(checked)[:10]}" if checked else ""
+        gpu_s = " ".join(esc(g) for g in gpus)
+        last = f"; last sourced {esc(', '.join(lasts))}" if lasts else ""
+        g0 = recs[0] if recs else {}
         if h.get("reason") == "owner_hold":
-            body.append(f"<p><small>{esc(h['vendor'])} is temporarily held (owner_hold) and is not counted as a live verified price.</small></p>")
+            body.append(f"<p><small>{esc(h['vendor'])} is temporarily held (owner_hold) and is not counted as a live verified price{checked_note}.</small></p>")
             continue
         if str(h.get("reason") or "").startswith("not yet in effect:"):
-            g = (h.get("records") or [{}])[0]
-            body.append(f"<p><small>{esc(h['vendor'])} {esc(g.get('gpu') or '')} not ranked as a current price: "
-                        f"{esc(h['reason'])}</small></p>")
+            body.append(f"<p><small>{esc(h['vendor'])} {gpu_s} not ranked as a current price: "
+                        f"{esc(h['reason'])}{checked_note}.</small></p>")
             continue
         if av.get("in_stock") is False:
-            g = (h.get("records") or [{}])[0]
-            body.append(f"<p><small>{esc(h['vendor'])} {esc(g.get('gpu', ''))} not ranked: out of stock, {esc(av.get('reason', ''))} "
-                        f"(read {esc(av.get('checked_at', ''))}); last sourced ${g.get('hourly_usd', 0):.2f}/hr.</small></p>")
+            src_s = f"${g0.get('hourly_usd', 0):.2f}/hr" if isinstance(g0.get("hourly_usd"), (int, float)) else (last[2:] if last else "")
+            body.append(f"<p><small>{esc(h['vendor'])} {gpu_s} not ranked: out of stock, {esc(av.get('reason', ''))} "
+                        f"(read {esc(av.get('checked_at', '') or checked)}); last sourced {esc(src_s)}{checked_note}.</small></p>")
             continue
-        g = (h.get("records") or [{}])[0]
-        last = f"; last sourced ${g['hourly_usd']:.2f}/hr" if isinstance(g.get("hourly_usd"), (int, float)) else ""
         expired = f" ({esc(h['expired_reason'])})" if h.get("expired") and h.get("expired_reason") else ""
-        body.append(f"<p><small>{esc(h['vendor'])} {esc(g.get('gpu') or '')} not ranked: "
-                    f"{esc(h.get('reason') or 'held until re-verified')}{last}{expired}.</small></p>")
+        body.append(f"<p><small>{esc(h['vendor'])} {gpu_s} not ranked: "
+                    f"{esc(h.get('reason') or 'held until re-verified')}{last}{expired}{checked_note}.</small></p>")
     faqs = []
-    if od_row:
+    if claim and od_row:
         faqs.append((f"What is the cheapest {fam} among tracked providers per hour?", f"Among tracked providers, {od_row['advertiser']} at {m(od_row['hourly_equiv_usd'])} per GPU-hour on-demand ({od_row['tier']}), verified {od_row['verified_at'][:10]}."))
-    if od_row and sp_row:
+    if claim and od_row and sp_row:
         faqs.append((f"Is spot cheaper for {fam}?", f"The cheapest spot/community rate among tracked providers is {m(sp_row['hourly_equiv_usd'])} ({sp_row['advertiser']}) vs {m(od_row['hourly_equiv_usd'])} on-demand. Spot or interruptible capacity may be preempted."))
     faqs.append(("Are egress and storage included?", "No. Totals exclude storage, egress, extra vCPU and taxes; each vendor's published terms (or 'not published') are shown in the table."))
     faqs.append(("How often are prices checked?", "A daily job re-reads every vendor pricing page; a rate not re-verified for 7 days is held and never ranked."))
@@ -418,7 +509,8 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
                                   "priceCurrency": "USD", "url": r["source_url"], "description": r["tier"]} for r in single_hr]}},
           {"@type": "Dataset", "name": f"{fam} rental prices", "url": canon, "dateModified": mv,
            "distribution": [{"@type": "DataDownload", "contentUrl": f"{gen.BASE}/api/v1/gpu-prices.json", "encodingFormat": "application/json"}]}, fld]
-    return write(gen, f"gpu/{slug(fam)}-rental-price", title, desc, canon, "\n".join(body), ld)
+    robots = "index,follow" if rows else "noindex,follow"
+    return write(gen, f"gpu/{slug(fam)}-rental-price", title, desc, canon, "\n".join(body), ld, robots=robots)
 
 
 # ---------- vendor vs vendor ----------
@@ -600,6 +692,7 @@ def _drop_unpublished(root: Path, pattern: str, written: set[str]) -> None:
 
 def write_all(gen) -> list[str]:
     SPEC_PATHS.clear()
+    WRITTEN_PATHS.clear()
     feeds = load_feeds()
     rates = rankable(feeds["prices"])
     quals = qualifying_families(rates, feeds["prices"])
@@ -642,7 +735,7 @@ def write_all(gen) -> list[str]:
     import gpu_digest_page
     gpu_digest_page.write(gen, feeds, quals)
     write_watch_doc(gen)
-    written = set(SPEC_PATHS)
+    written = set(WRITTEN_PATHS) or set(SPEC_PATHS)
     _drop_unpublished(Path(gen.ROOT), "gpu/*-rental-price", written)
     dup = {f"gpu/{slug(f)}-rental-price" for f in CANONICAL_OVERRIDE}
     return [p for p in SPEC_PATHS if p not in dup]
