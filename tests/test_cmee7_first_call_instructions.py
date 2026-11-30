@@ -21,9 +21,9 @@ sys.path[:0] = [str(ROOT), str(ROOT / "mcp_server")]
 from mcp_server import server  # noqa: E402
 
 FIRST_CALLS = (
+    "estimate_job_cost",
     "compare_gpu_prices",
     "find_available_gpus",
-    "estimate_job_cost",
 )
 EXAMPLES = {
     "compare_gpu_prices": 'compare_gpu_prices(gpu="H100")',
@@ -57,6 +57,9 @@ def test_instructions_have_short_get_started_with_first_calls_and_examples():
         assert example in text, example
     assert "Compare H100 rental prices." in text
     assert "What would 8 hours on an A100 cost?" in text
+    assert "Best first call:" in text
+    assert text.index(EXAMPLES["estimate_job_cost"]) < text.index(EXAMPLES["compare_gpu_prices"])
+    assert text.index(EXAMPLES["estimate_job_cost"]) < text.index(EXAMPLES["find_available_gpus"])
     # Existing contract text is still present and follows the short get-started.
     assert "invalid_argument" in text and "mode='brief'" in text
     assert "never by affiliate" in text
@@ -100,3 +103,14 @@ def test_tool_counts_stay_12_local_and_19_hosted():
     assert len(stdio) == 12
     hosted = _hosted_tool_list()["tools"]
     assert len(hosted) == 19
+
+
+def test_tools_list_starts_with_estimate_job_cost():
+    stdio = [t.name for t in asyncio.run(server.mcp.list_tools())]
+    assert stdio[0] == "estimate_job_cost"
+    assert stdio == list(server.TOOL_LIST_ORDER)
+    hosted = [t["name"] for t in _hosted_tool_list()["tools"]]
+    assert hosted[0] == "estimate_job_cost"
+    assert hosted[:12] == list(server.TOOL_LIST_ORDER)
+    assert len(hosted) == 19
+

@@ -201,7 +201,7 @@ def test_t136_agent_query_to_click_excludes_house_and_bots():
                                    {"day": "2026-11-10", "provider": "A", "src": "site", "ref": "none", "ua_class": "browser", "n": 6}]})
     S.add_agent_query_to_click(rep, hosted)
     q = rep["weeks"][0]["agent_query_to_click"]
-    assert q == {"agent_tool_calls": 50, "agent_mcp_clicks": 2, "rate": 0.04, "null_reason": None}
+    assert q == {"agent_tool_calls": 40, "agent_mcp_clicks": 2, "rate": 0.05, "null_reason": None}
     assert "house" in rep["sources"]["agent_query_to_click"]
 
 
@@ -221,12 +221,14 @@ def test_t137_receipts_json_fetches_and_link_visits_server_side():
                        {"day": "2026-11-10", "kind": "feed", "name": "/api/v1/receipts.json", "ref": "none", "ua_class": "known-bot", "src_class": "other", "n": 4},
                        {"day": "2026-11-10", "kind": "feed", "name": "/api/v1/deals.json", "ref": "none", "ua_class": "other", "src_class": "other", "n": 8},
                        {"day": "2026-11-10", "kind": "receipts", "name": "/receipts/", "ref": "receipts-hn", "ua_class": "browser", "src_class": "other", "n": 2},
+                       {"day": "2026-11-10", "kind": "feed", "name": "/api/v1/receipts.json", "ref": "receipts-ci", "ua_class": "other", "src_class": "github-actions", "n": 6},
                        {"day": "2026-11-10", "kind": "receipts", "name": "/receipts/", "ref": "none", "ua_class": "house", "src_class": "house", "n": 5}]}
     rep = S.build(hosted, {}, None, 12, datetime.now(timezone.utc))
     S.add_receipts_hosted(rep, hosted)
     f = rep["weeks"][0]["receipts_funnel"]
     assert f["json_fetches"] == 4 and f["json_fetches_by_ref"] == {"receipts-colony": 3, "none": 1} and f["json_fetches_null_reason"] is None
     assert f["link_visits"] == 2 and f["link_visits_by_ref"] == {"receipts-hn": 2}
+    assert "receipts-ci" not in f["json_fetches_by_ref"]
     assert "GitHub Pages" in rep["sources"]["receipts_hosted"]
 
 

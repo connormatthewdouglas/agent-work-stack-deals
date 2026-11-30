@@ -547,6 +547,9 @@ def write_for_agents(deals: list[dict], feed: dict) -> Path:
     else:
         qd_src = f'is in the <a href="{rl.root_url()}">repo</a>'
         skill_src_note = f'; source <code>skills/lantern-works-deals/SKILL.md</code> in the <a href="{rl.file_url("skills/lantern-works-deals/SKILL.md")}">repo</a>'
+    gist = rl.gist_raw_url()
+    mirror_row = ("" if not gist else
+                  f'    <tr><td>Mirror</td><td><a href="{gist}">gist raw deals.json</a> (byte-identical)</td></tr>\n')
     if rl.is_self():
         git_fallback = ""  # repo is hidden; uvx / pip install and the hosted MCP URL are already on this page
     else:
@@ -601,8 +604,8 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r mcp_server/requirement
   <pre style="overflow-x:auto"><code>claude mcp add --transport http lantern-works-gpu-prices "https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=for-agents"</code></pre>
   <p>Local: <code>uvx lantern-works-deals-mcp</code> (or <code>pip install lantern-works-deals-mcp</code>, then <code>lantern-works-deals-mcp</code>).</p>
   <p>Then copy and paste this first call:</p>
-  <pre style="overflow-x:auto"><code>find_available_gpus(gpu="H100")</code></pre>
-  <p>It returns H100 rates with a current in-stock check among tracked providers, with the hourly price, the vendor source page, and when stock was checked. Prices and stock change; the call always uses the current feed. Confirmed in-stock rows are ranked by stock freshness, then price.</p>
+  <pre style="overflow-x:auto"><code>estimate_job_cost(gpu_family="A100", job_hours=8)</code></pre>
+  <p>It returns the cost of one 8-hour A100 job among tracked providers — a compute subtotal, not an hourly rate — lowest current compute subtotal first, each with the vendor source page and check time. Review assumptions and missing_costs (storage, egress, taxes). Prices change; the call always uses the current feed.</p>
   <p>No MCP client? <a href="{BASE}/quickstart/">Get a cited GPU comparison with Python's standard library</a>. Client-specific setup: <a href="{BASE}/install/">/install/</a>. Machine discovery: <a href="{BASE}/agent.json">agent.json</a> · smaller payloads: <a href="{BASE}/api/v1/gpu/index.json">per-model feed index</a> · maintain a tool or dataset? <a href="{BASE}/integrate/">Copy an integration snippet</a>.</p>
 
   <h2 id="receipts">Receipts and methodology</h2>
@@ -618,7 +621,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r mcp_server/requirement
   <ul>
 {mcp_tools}
   </ul>
-  <p>The hosted endpoint <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp</code> also offers opt-in <a href="#price-watch">price-watch</a> and poll-only price-alert tools ({watch_tools}). <code>get_price_trend(rate_id)</code> is a package tool (stdio and hosted) that returns a 7-day/30-day price trend from existing snapshots. <code>get_price_moves(period="weekly")</code> returns the biggest daily or 7-day tracked price moves (also at <a href="{BASE}/api/v1/gpu-price-digest.json">gpu-price-digest.json</a>). <code>find_available_gpus(gpu, gpus=1)</code> lists who has N × GPU confirmed in stock right now from existing availability (never from a stale or static-label reading). Setup for each client: <a href="{BASE}/install/">/install/</a>.</p>
+  <p>The hosted endpoint <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=for-agents</code> also offers opt-in <a href="#price-watch">price-watch</a> and poll-only price-alert tools ({watch_tools}). <code>get_price_trend(rate_id)</code> is a package tool (stdio and hosted) that returns a 7-day/30-day price trend from existing snapshots. <code>get_price_moves(period="weekly")</code> returns the biggest daily or 7-day tracked price moves (also at <a href="{BASE}/api/v1/gpu-price-digest.json">gpu-price-digest.json</a>). <code>find_available_gpus(gpu, gpus=1)</code> lists who has N × GPU confirmed in stock right now from existing availability (never from a stale or static-label reading). Setup for each client: <a href="{BASE}/install/">/install/</a>.</p>
 
   <h3 id="rent-here">Rent here links on top price rows</h3>
   <p>The top 3 in-stock rows of <code>compare_gpu_prices</code> (<code>results[]</code>), <code>find_available_gpus</code> (<code>available[]</code>) and <code>estimate_job_cost</code> (<code>results[]</code>) carry a short <code>rent_here</code> label (the text &quot;Rent here&quot;) and a <code>rent_url</code> field (the counted <code>/go/?src=mcp</code> booking link; same target as <code>tracked_url</code>), in brief and full mode. Sold-out and out-of-stock rows are skipped. Show <code>rent_url</code> to the user. The top-level <code>referral_disclosure</code> is unchanged. Ranking never reads these fields, and quote <code>receipt</code> lines do not include them. These links are for a human to open; agents must not follow them automatically. The same facts are on the <a href="{BASE}/api/#rent-here">public API page</a>.</p>
@@ -638,8 +641,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r mcp_server/requirement
     <tr><td>JSON Schema</td><td><a href="{BASE}/schema.json">{BASE}/schema.json</a> (draft 2020-12, version <code>{esc(schema.get("x-schema-version"))}</code>)</td></tr>
     <tr><td>Install (MCP / skill)</td><td><a href="{BASE}/install/">{BASE}/install/</a> (Claude Code, Claude Desktop, Cursor, VS Code, generic)</td></tr>
     <tr><td>Agent manifest</td><td><a href="{BASE}/agent.json">{BASE}/agent.json</a></td></tr>
-    <tr><td>Mirror</td><td><a href="https://gist.githubusercontent.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e/raw/deals.json">gist raw deals.json</a> (byte-identical)</td></tr>
-  </tbody></table></div>
+{mirror_row}  </tbody></table></div>
   <p>Pin to <code>/api/v1/deals.json</code> for integrations. Check <code>schema_version</code>: minor bumps only add fields or enum values.</p>
 
   <h2>Record shape</h2>
@@ -671,7 +673,7 @@ cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd
   <h2>Skill and MCP</h2>
   <ul>
     <li>Agent skill: raw <a href="{BASE}/SKILL.md">{BASE}/SKILL.md</a> (also rendered at <a href="{BASE}/skills/lantern-works-deals/SKILL.html">SKILL.html</a>{skill_src_note}). Copy it into your agent's skills folder.</li>
-    <li>MCP: a read-only <strong>local (stdio)</strong> server with tools <code>search_deals</code>, <code>compare_deals</code> and <code>get_deal</code> (plus GPU price tools). The same tools are also served at a hosted endpoint, <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp</code>, which adds opt-in <a href="#price-watch">price-watch</a> tools. Results are ranked by customer value, never by affiliate status.</li>
+    <li>MCP: a read-only <strong>local (stdio)</strong> server with tools <code>search_deals</code>, <code>compare_deals</code> and <code>get_deal</code> (plus GPU price tools). The same tools are also served at a hosted endpoint, <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=for-agents</code>, which adds opt-in <a href="#price-watch">price-watch</a> tools. Results are ranked by customer value, never by affiliate status.</li>
   </ul>
 
   <h2>GPU prices</h2>
@@ -698,7 +700,7 @@ cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd
 {git_fallback}  <p>The server fetches <code>{v1}</code> and caches it for 5 minutes. Set <code>LANTERN_DEALS_FILE</code> to a local JSON path to work offline. Errors come back as <code>{{"error": {{"code", "message"}}}}</code>; page with <code>next_cursor</code>.</p>
 
   <h2 id="price-watch">GPU price watch (hosted, free, opt-in)</h2>
-  <p>On the hosted endpoint only (<code>https://lantern-works-mcp.lantern-works.workers.dev/mcp</code>; the local server stays keyless): <code>create_watch_key(webhook_url, email?)</code> returns an <code>api_key</code> and a <code>webhook_signing_secret</code> once. No payment; <code>email</code> is optional contact only. Then <code>watch_price(gpu, max_hourly_usd, region?, kinds?)</code>, <code>list_watches</code>, <code>delete_watch(watch_id)</code>, passing <code>api_key</code> or <code>Authorization: Bearer</code>. After the daily refresh the worker POSTs JSON to your public https webhook when a tracked rate crosses at or below your max, or a matching change (<code>down</code>/<code>up</code>/<code>new</code>) lands at or below it. Each <code>event_id</code> is sent at most once per watch. Verify <code>X-Lantern-Signature: t=&lt;unix&gt;,v1=&lt;hex&gt;</code> = HMAC-SHA256(secret, <code>"&lt;t&gt;.&lt;raw body&gt;"</code>) and reject stale <code>t</code>. Limits: 20 watches and 100 alerts per key per day.</p>
+  <p>On the hosted endpoint only (<code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=for-agents</code>; the local server stays keyless): <code>create_watch_key(webhook_url, email?)</code> returns an <code>api_key</code> and a <code>webhook_signing_secret</code> once. No payment; <code>email</code> is optional contact only. Then <code>watch_price(gpu, max_hourly_usd, region?, kinds?)</code>, <code>list_watches</code>, <code>delete_watch(watch_id)</code>, passing <code>api_key</code> or <code>Authorization: Bearer</code>. After the daily refresh the worker POSTs JSON to your public https webhook when a tracked rate crosses at or below your max, or a matching change (<code>down</code>/<code>up</code>/<code>new</code>) lands at or below it. Each <code>event_id</code> is sent at most once per watch. Verify <code>X-Lantern-Signature: t=&lt;unix&gt;,v1=&lt;hex&gt;</code> = HMAC-SHA256(secret, <code>"&lt;t&gt;.&lt;raw body&gt;"</code>) and reject stale <code>t</code>. Limits: 20 watches and 100 alerts per key per day.</p>
 
   <h2>Handling the data</h2>
   <ul>
@@ -788,7 +790,17 @@ def _ts(v):
 def _guarded(src: bytes):
     sys.path.insert(0, str(ROOT)) if str(ROOT) not in sys.path else None
     from core.deals import cite_guard_feed
-    return cite_guard_feed(json.loads(src))
+    from core import repo_links as rl
+    feed = cite_guard_feed(json.loads(src))
+    # Never serve query.feed_mirror_url (the gist is 404). Source deals.json no longer carries it.
+    if isinstance(feed.get("query"), dict):
+        q = feed["query"]
+        q.pop("feed_mirror_url", None)
+        # Source query.how still says "the MCP sketch in-repo"; rewrite only in self mode.
+        if rl.is_self() and "in-repo" in q.get("how", ""):
+            q["how"] = ("GET this JSON (public, no auth). Filter locally with the contract below, "
+                        "or use https://thelanternworks.com/query_deals.py.")
+    return feed
 
 
 def api_v1_bytes(src: bytes, state: dict | None = None) -> bytes:
@@ -1598,6 +1610,9 @@ _SITEMAP_SOURCE_SCRIPTS: list[tuple[str, tuple[str, ...]]] = [
     ("docs/watch-gpu-prices", ("scripts/agent_growth_pages.py",)),
     ("api/v1/gpu-price-changes", ("scripts/gpu_changes_feed.py",)),
     ("api/v1/gpu-price-digest", ("scripts/gpu_digest_feed.py",)),
+    ("openapi.json", ("scripts/openapi_wellknown.py",)),
+    (".well-known/ai-catalog.json", ("scripts/openapi_wellknown.py",)),
+    ("mcp/server-card.json", ("scripts/openapi_wellknown.py",)),
     # Exact /api/ docs page. Keep this after the api/v1/ prefix so feed lastmods are unchanged.
     ("api", ("scripts/api_docs_page.py",)),
     ("report-price", ("scripts/report_price_page.py",)),
@@ -2102,6 +2117,12 @@ python3 query_deals.py --tag crawl --max-price 20 --json</pre>
 
 
 def write_index(deals: list[dict], feed_updated: str) -> Path:
+    from core import repo_links as rl
+    gist = rl.gist_page_url()
+    if gist:
+        deals_helpers = (f' · helpers in the <a href="{gist}">gist</a> / this repo.')
+    else:
+        deals_helpers = (f' · helper: <a href="{rl.BASE}/query_deals.py">{rl.BASE}/query_deals.py</a>.')
     # Customer-value order within each category (matches feed default sort).
     by_cat = defaultdict(list)
     for d in sort_deals_customer_value(deals):
@@ -2160,7 +2181,7 @@ def write_index(deals: list[dict], feed_updated: str) -> Path:
     <nav style="margin-top:.35rem;">Hubs: {hub_nav}</nav>
     {guides_nav_html()}
     {__import__("compare_pages").nav_html(BASE)}
-    <p class="feed"><strong>Agents:</strong> GET <a href="https://thelanternworks.com/deals.json">https://thelanternworks.com/deals.json</a> · helpers in the <a href="https://gist.github.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e">gist</a> / this repo.</p>
+    <p class="feed"><strong>Agents:</strong> GET <a href="https://thelanternworks.com/deals.json">https://thelanternworks.com/deals.json</a>{deals_helpers}</p>
   </header>
 {site_ui.filter_form_html(cats, [o for o in OFFER_TYPES if any(d.get("offer_type") == o for d in deals)])}
   <main id="content">{body_main}</main>
@@ -2510,6 +2531,8 @@ def main() -> None:
     vendor_sample_reports._llms_update(ROOT)
     import agent_manifest
     agent_manifest.write(ROOT)
+    import openapi_wellknown
+    tool_paths += openapi_wellknown.write(sys.modules[__name__])
     import selfhost_files  # REPO_LINKS=self: /legal/ and /demos/ copies of repo files the site links to
     selfhost_files.write_all(sys.modules[__name__])
     import agent_growth_pages

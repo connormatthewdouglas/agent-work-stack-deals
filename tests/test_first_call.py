@@ -2,10 +2,10 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FIRST = 'find_available_gpus(gpu="H100")'
+FIRST = 'estimate_job_cost(gpu_family="A100", job_hours=8)'
 INSTALL = "uvx lantern-works-deals-mcp"
 HOSTED = "https://lantern-works-mcp.lantern-works.workers.dev/mcp"
-BLURB = "current in-stock check among tracked providers"
+BLURB = "compute subtotal, not an hourly rate"
 
 
 def _has_call(text: str) -> bool:

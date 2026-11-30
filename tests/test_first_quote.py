@@ -27,8 +27,8 @@ def test_cli_handshake_citations_receipt_and_internal_attribution(monkeypatch, c
         Response(rpc(1, {"protocolVersion": q.PROTOCOL, "capabilities": {"tools": {}}, "serverInfo": {"version": "test"}}),
                  headers={"Mcp-Session-Id": "session-1"}),
         Response(body=b"", status=202),
-        Response(rpc(2, {"structuredContent": {"ok": True, "results": [{"source_url": "https://vendor.example/prices", "checked_at": "2026-11-02"}]}})),
-        Response(rpc(3, {"structuredContent": {"ok": True, "receipt": {"schema": "test-receipt"}, "missing_costs": ["tax"]}})),
+        Response(rpc(2, {"structuredContent": {"ok": True, "receipt": {"schema": "test-receipt"}, "missing_costs": ["tax"]}})),
+        Response(rpc(3, {"structuredContent": {"ok": True, "results": [{"source_url": "https://vendor.example/prices", "checked_at": "2026-11-02"}]}})),
     ]
 
     def send(request, timeout):
@@ -50,12 +50,13 @@ def test_cli_handshake_citations_receipt_and_internal_attribution(monkeypatch, c
         assert headers["accept"] == "application/json, text/event-stream"
         if message["method"] != "initialize":
             assert headers["mcp-protocol-version"] == q.PROTOCOL and headers["mcp-session-id"] == "session-1"
-    assert calls[2][1]["params"]["arguments"]["on_demand_only"] is True
-    assert calls[2][1]["params"]["arguments"]["mode"] == "brief"
-    job = calls[3][1]["params"]
+    job = calls[2][1]["params"]
     assert job["name"] == "estimate_job_cost"
     assert job["arguments"]["gpus_per_job"] == 4 and job["arguments"]["job_hours"] == 100
     assert job["arguments"]["mode"] == "full"  # brief omits the reusable receipt
+    assert calls[3][1]["params"]["name"] == "compare_gpu_prices"
+    assert calls[3][1]["params"]["arguments"]["on_demand_only"] is True
+    assert calls[3][1]["params"]["arguments"]["mode"] == "brief"
 
 
 def test_sse_skips_notifications_and_returns_matching_result():

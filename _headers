@@ -4,6 +4,26 @@
 /examples/*/README.md
   Content-Type: text/plain; charset=utf-8
 
+# Machine-readable API and discovery documents (custom media types + CORS for cards).
+/openapi.json
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET
+  Access-Control-Allow-Headers: Content-Type, If-None-Match
+  Access-Control-Expose-Headers: ETag
+/.well-known/ai-catalog.json
+  Content-Type: application/ai-catalog+json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET
+  Access-Control-Allow-Headers: Content-Type, If-None-Match
+  Access-Control-Expose-Headers: ETag
+/mcp/server-card.json
+  Content-Type: application/mcp-server-card+json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET
+  Access-Control-Allow-Headers: Content-Type, If-None-Match
+  Access-Control-Expose-Headers: ETag
+
 # Daily GPU price snapshots (byte-identical copies of data/gpu_pricing/snapshots/).
 # index.json is included; a one-hour cache covers a same-day rewrite of today's file.
 /data/snapshots/*

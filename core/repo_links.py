@@ -4,6 +4,7 @@ Flag: site_config.json -> "REPO_LINKS" = "self" | "github" (env LW_REPO_LINKS ov
   github  links point at github.com/connormatthewdouglas/agent-work-stack-deals (the original output).
   self    links point at copies published from this repo by scripts/selfhost_files.py (/legal/, /demos/)
           or at files already published at the site root (examples/, SKILL.md, query_deals.py).
+If site_config.json is absent or unreadable (the packaged wheel), mode defaults to 'self'.
 Repo things with no on-site equivalent (repo home, issue tracker) resolve to None / the report page in self mode.
 Flip back: set "REPO_LINKS": "github" in site_config.json, regenerate twice. Install commands that name the repo
 (git clone, /plugin marketplace add, npx skills add) are commands, not links, and are not touched by the flag.
@@ -14,7 +15,6 @@ import json
 import os
 import re
 from pathlib import Path
-from urllib.parse import quote
 
 SLUG = "connormatthewdouglas/agent-work-stack-deals"
 GITHUB = f"https://github.com/{SLUG}"
@@ -37,6 +37,10 @@ DEMOS = {  # repo source -> /demos/<name>
 }
 OTHER = {"skills/lantern-works-deals/SKILL.md": "/SKILL.md", "query_deals.py": "/query_deals.py"}
 
+# Legacy gist of deals.json / query_deals helpers (404 while the GitHub account/gists are hidden).
+GIST = "https://gist.github.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e"
+GIST_RAW = GIST.replace("https://gist.github.com/", "https://gist.githubusercontent.com/") + "/raw/deals.json"
+
 
 def mode() -> str:
     m = os.environ.get("LW_REPO_LINKS")
@@ -44,7 +48,7 @@ def mode() -> str:
         try:
             m = json.loads(CONFIG.read_text(encoding="utf-8")).get("REPO_LINKS", "github")
         except (OSError, ValueError):
-            m = "github"
+            m = "self"  # packaged wheel has no site_config.json; do not emit hidden-repo links
     if m not in ("self", "github"):
         raise ValueError(f"REPO_LINKS must be 'self' or 'github', got {m!r}")
     return m
@@ -52,6 +56,21 @@ def mode() -> str:
 
 def is_self() -> bool:
     return mode() == "self"
+
+
+def gist_raw_url() -> str | None:
+    """Legacy raw deals.json gist. None in self mode: the gist 404s; the site feed is the source."""
+    return None if is_self() else GIST_RAW
+
+
+def gist_page_url() -> str | None:
+    """Legacy gist page (query_deals helpers). None in self mode."""
+    return None if is_self() else GIST
+
+
+def query_deals_url() -> str:
+    """Where to get query_deals helpers: the gist page, or the published script in self mode."""
+    return f"{BASE}/query_deals.py" if is_self() else GIST
 
 
 def site_path(repo_path: str) -> str:
@@ -127,3 +146,39 @@ def issue_form_html(attrs: str = "") -> str:
     if is_self():
         return ""
     return f'or the <a href="{issue_url("template=wrong-price.yml")}"{attrs}>GitHub issue form</a>; '
+
+
+# Off until https://thelanternworks.com/data/snapshots/YYYY-MM-DD.json is published live.
+# Flip to True (or set LW_SNAPSHOTS_PUBLISHED=1) once that path is serving the daily files.
+SNAPSHOTS_PUBLISHED = False
+SNAPSHOT_SITE_PATH = "/data/snapshots/{date}.json"
+
+
+def snapshots_published() -> bool:
+    v = os.environ.get("LW_SNAPSHOTS_PUBLISHED")
+    if v is not None:
+        return v.strip().lower() in ("1", "true", "yes", "on")
+    return SNAPSHOTS_PUBLISHED
+
+
+def snapshot_url(date: str) -> str | None:
+    """Public URL of the daily GPU price snapshot for YYYY-MM-DD, or None.
+
+    In self mode this is None unless snapshots_published() is on (the on-site path is
+    not live yet). In github mode this is the raw.githubusercontent.com object in the repo.
+    """
+    if not date:
+        return None
+    if is_self():
+        if not snapshots_published():
+            return None
+        return BASE + SNAPSHOT_SITE_PATH.format(date=date)
+    return f"{RAW}/data/gpu_pricing/snapshots/{date}.json"
+
+
+def stats_source_html() -> str:
+    """Trailing ' Source: …' clause for the hosted /stats page. Empty in self mode."""
+    if is_self():
+        return ""
+    return f' Source: <a href="{GITHUB}/tree/main/hosted">hosted/</a>.'
+

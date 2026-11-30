@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = Path(sys.argv[1] if len(sys.argv) > 1 else "/workspace/lantern-scout/out/feed_enriched_v2_latest.json")
 sys.path.insert(0, str(ROOT))
 from core.gpu_availability import AVAIL_MAX_AGE_H, age_hours, carry_scout_row  # noqa: E402
+from core.host_overlap import annotate as annotate_shared_hosts, row_key as shared_host_key  # noqa: E402
 from core.owner_hold import hold_names, is_held  # noqa: E402
 
 OUT = ROOT / "data" / "gpu_availability" / "latest.json"
@@ -112,9 +113,14 @@ def main() -> None:
     names = hold_names()
     carried = _carried_held_rows(names)
     prev_by_key = {}
+    prev_ids_by_key = {}
+    prev_snapshot_at = None
     if OUT.is_file():
-        for pr in json.loads(OUT.read_text(encoding="utf-8")).get("rows") or []:
+        prev_doc = json.loads(OUT.read_text(encoding="utf-8"))
+        prev_snapshot_at = prev_doc.get("collected_at")
+        for pr in prev_doc.get("rows") or []:
             prev_by_key[(pr.get("vendor"), pr.get("gpu"), pr.get("vram_gb"), pr.get("tier"))] = pr
+            prev_ids_by_key[shared_host_key(pr)] = pr
     raw = SRC.read_bytes()
     checked = verify_manifests(raw)
     d = json.loads(raw.decode("utf-8"))
@@ -171,6 +177,7 @@ def main() -> None:
         if row["vendor"] == "Clore.ai" and row.get("offer_count") is not None:
             raise SystemExit("Clore availability must be unrented_servers, never offer_count")
         carry_scout_row(row, prev_by_key.get((row["vendor"], row["gpu"], row.get("vram_gb"), row["tier"])))
+        annotate_shared_hosts(row, prev_ids_by_key.get(shared_host_key(row)), prev_snapshot_at)
         if any(row.get(k) is not None for k in ("in_stock", "offer_count", "unrented_servers", "stock_level", "available_regions", "availability_note", "last_known_in_stock")):
             rows.append(row)
     rows.extend(carried)  # previous Hyperstack/Verda rows, same objects, no new timestamps
