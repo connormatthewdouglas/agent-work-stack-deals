@@ -68,17 +68,20 @@ def _map_vendor_vram(row: dict) -> bool:
 
 
 def snapshot_rows(docs: list[dict]) -> list[dict]:
-    """One row per record, from the per-vendor files (raw, before ranking)."""
+    """One row per record, from the per-vendor files (before ranking). Tier typography is canonical (Audit E6 aliases)."""
     rows = []
     for doc in docs:
         for r in doc.get("records") or []:
             if r.get("price_usd") is None:
                 continue  # a held row that withholds its price (thin Clore group) has no price to record
             held = doc.get("stale") or r.get("stale") or r.get("no_capacity")  # no-capacity rows are listed, never ranked
+            from .gpu import normalize_tier
             from .marketplace import snapshot_extras
+            tier = normalize_tier(r["tier"]) or r["tier"]
+            tier = TIER_ALIASES.get(tier, tier)
             rows.append({
                 "key": series_key(r["vendor"], r["gpu"], r["tier"], r.get("vram_gb"), r.get("gpu_count", 1)),
-                "vendor": r["vendor"], "gpu": r["gpu"], "tier": r["tier"], "vram_gb": r.get("vram_gb"),
+                "vendor": r["vendor"], "gpu": r["gpu"], "tier": tier, "vram_gb": r.get("vram_gb"),
                 "gpu_count": r.get("gpu_count", 1), "billing_unit": r["billing_unit"],
                 "price_usd": r["price_usd"], "hourly_usd": r["hourly_usd"],
                 "status": "held" if held else "ranked",

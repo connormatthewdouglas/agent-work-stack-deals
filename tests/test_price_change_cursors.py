@@ -144,6 +144,17 @@ def test_series_key_maps_on_demand_casing_to_published_typography():
     assert row["tier"] == "On-demand"
     assert row["key"] == "Massed Compute|A100|On-demand|80|1"
 
+    # Official snapshot write also stores the canonical typography (vendor files may keep On-Demand).
+    written = H.snapshot_rows([{"records": [{
+        "vendor": "Massed Compute", "gpu": "A100", "tier": "On-Demand", "vram_gb": 80, "gpu_count": 1,
+        "billing_unit": "hourly", "price_usd": 1.39, "hourly_usd": 1.39, "interruptible": False,
+        "verified_at": "2026-11-29T22:06:56+00:00", "checked_at": "2026-11-29T22:06:56+00:00",
+        "source_url": "https://vm.massedcompute.com/pricing",
+    }]}])[0]
+    assert written["tier"] == "On-demand"
+    assert written["key"] == "Massed Compute|A100|On-demand|80|1"
+    assert written["verified_at"] == "2026-11-29T22:06:56+00:00"
+
 
 def test_lium_lowest_minimum_bill_has_distinct_rate_id():
     # P78: a 1x "lowest minimum bill" row is a second concurrent offer, not a cosmetic rename
