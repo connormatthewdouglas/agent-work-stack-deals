@@ -111,9 +111,9 @@ def test_last_success_older_than_twice_the_schedule():
     assert W.FEED_MAX_HOURS == 26 and W.AVAIL_MAX_HOURS == 8 and W.ROW_MAX_HOURS == 48
     assert W.COLLECTORS == (("gpu-refresh.yml", 24), ("lium-collect.yml", 2), ("scout-import.yml", 4))
     bodies = {name: (ROOT / ".github/workflows" / name).read_text(encoding="utf-8") for name, _h in W.COLLECTORS}
-    assert 'cron: "23 10 * * *"' in bodies["gpu-refresh.yml"] and 'cron: "47 14 * * *"' in bodies["gpu-refresh.yml"]
-    assert 'cron: "40 */2 * * *"' in bodies["lium-collect.yml"]
-    assert 'cron: "*/10 * * * *"' in bodies["scout-import.yml"] and "4-hourly" in bodies["scout-import.yml"]
+    # GitHub no longer schedules these four workflows; box jobs use the same intervals as COLLECTORS.
+    # The cheap 4-hourly gate and the optional lium-collect self-heal dispatch remain in scout-import.yml.
+    assert "4-hourly" in bodies["scout-import.yml"]
     assert "Dispatch lium-collect if last success is older than 3h" in bodies["scout-import.yml"]
     assert W.collector_problems({"conclusion": "success", "url": "u"}, "2026-11-09T09:00:00Z",
                                 name="lium-collect.yml", interval_h=2, now=NOW) == []
