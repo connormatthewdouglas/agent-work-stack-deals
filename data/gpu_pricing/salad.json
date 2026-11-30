@@ -7,9 +7,9 @@
   "extras": {
     "interruption": {
       "status": "published",
-      "text": "Four priority tiers. Only the Lowest (Batch) tier is listed here: its price is unchanged by the price change taking effect 2026-11-01 00:00 UTC, while High/Medium/Low rise on that date. Lowest is 'the lowest cost and the most interruptible'; every tier runs on distributed nodes subject to node disconnection.",
-      "source_url": "https://salad.com/pricing",
-      "checked_at": "2026-10-29T13:15:00+00:00"
+      "text": "Only the Lowest (Batch) priority tier is listed here. Salad docs: \"Machines can be interrupted without warning at unpredictable times\", \"no minimum uptime guarantees\", \"No advance notification events\"; nodes can disconnect at any time. Salad's own 2025 test (100 instances, 7 days): 182 reallocations over 168 hours, 25 instances ran the full 7 days uninterrupted, average uptime 60 h (interrupted runs 35 h). Single vendor-run test; priority level not stated.",
+      "source_url": "https://docs.salad.com/llms-full.txt",
+      "checked_at": "2026-11-29T22:18:42+00:00"
     },
     "cpu_ram": {
       "status": "published",
@@ -18,10 +18,10 @@
       "checked_at": "2026-10-29T13:15:00+00:00"
     },
     "egress": {
-      "status": "unknown",
-      "text": "Not published on the pricing page.",
-      "source_url": "https://salad.com/pricing",
-      "checked_at": "2026-10-29T13:15:00+00:00"
+      "status": "published",
+      "text": "Docs FAQ: bandwidth is not metered.",
+      "source_url": "https://docs.salad.com/llms-full.txt",
+      "checked_at": "2026-11-29T22:18:42+00:00"
     },
     "storage": {
       "status": "unknown",

@@ -16,9 +16,10 @@
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
   "last_checked": "2026-11-30T00:41:49Z",
-  "row_count": 10,
+  "row_count": 11,
   "providers": [
     "CloudRift",
+    "GPUhub",
     "Lium",
     "RunPod",
     "Spheron",
@@ -26,6 +27,41 @@
   ],
   "cheapest": {
     "on-demand": [
+      {
+        "vram_gb": 32,
+        "provider": "GPUhub",
+        "gpu": "RTX 5090",
+        "tier": "On-demand GPU (per GPU hour)",
+        "tier_class": "on-demand",
+        "bucket": "on-demand",
+        "interruptible": false,
+        "hourly_usd_per_gpu": 0.52,
+        "unit": "hour",
+        "price_usd": 0.52,
+        "gpu_count": 1,
+        "min_gpus": 1,
+        "price_status": "listed",
+        "verified_at": "2026-11-28T22:10:24Z",
+        "source_url": "https://gpuhub.com/pricing",
+        "quote": "1× RTX 5090 US$0.52 / GPU / hr 32 GB 32 GB per GPU 25 vCPU 90 GB RAM Available US$0.52 / hour US$350.17 / month",
+        "availability": {
+          "status": "unknown",
+          "in_stock": null,
+          "checked_at": null,
+          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+          "max_age_hours": null,
+          "max_age_source": "fallback",
+          "availability_expires_at": null,
+          "max_age_reason": "no check time to compute expiry"
+        },
+        "form_factor": "unknown",
+        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
+        "group": {
+          "form_factor": "unknown",
+          "tier": "On-demand GPU (per GPU hour)",
+          "vram_gb": 32
+        }
+      },
       {
         "vram_gb": 32,
         "provider": "CloudRift",
@@ -398,6 +434,36 @@
       },
       "form_factor": "unknown",
       "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
+      "provider": "GPUhub",
+      "gpu": "RTX 5090",
+      "vram_gb": 32,
+      "tier": "On-demand GPU (per GPU hour)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 0.52,
+      "unit": "hour",
+      "price_usd": 0.52,
+      "gpu_count": 1,
+      "min_gpus": 1,
+      "price_status": "listed",
+      "verified_at": "2026-11-28T22:10:24Z",
+      "source_url": "https://gpuhub.com/pricing",
+      "quote": "1× RTX 5090 US$0.52 / GPU / hr 32 GB 32 GB per GPU 25 vCPU 90 GB RAM Available US$0.52 / hour US$350.17 / month",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
       "provider": "Lium",

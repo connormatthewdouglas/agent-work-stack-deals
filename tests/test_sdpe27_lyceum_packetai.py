@@ -137,8 +137,10 @@ def test_packet_lists_only_dedicated_whole_card_rows():
     assert not any("Dynamic" in r["tier"] for r in recs)  # pooled shared-card tier has no feed class yet: not listed
 
 
-def test_no_gpuhub_file_js_only_page_could_not_be_read():
-    assert not (ROOT / "data/gpu_pricing/gpuhub.json").exists()
+def test_gpuhub_file_is_a_manual_snapshot_not_a_js_shell_skip():
+    # Replaces the earlier skip: the static HTML is still a JS shell, but SDPE-27 option (a)
+    # added two price-only rows from a dated capture of the official rendered page.
+    assert (ROOT / "data/gpu_pricing/gpuhub.json").exists()
 
 
 def test_feed_rows_make_no_availability_claim():

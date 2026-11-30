@@ -13,14 +13,12 @@
   },
   "excluded_serverless_rows": 5,
   "counts": {
-    "models_tracked": 32,
-    "targets_tracked": 27,
+    "models_tracked": 33,
+    "targets_tracked": 28,
     "targets_total": 28,
-    "targets_not_yet_tracked": [
-      "MI250"
-    ],
-    "vendors": 26,
-    "cells_priced_or_in_stock": 113,
+    "targets_not_yet_tracked": [],
+    "vendors": 29,
+    "cells_priced_or_in_stock": 126,
     "cells_in_stock": 16,
     "models_single_vendor": [
       "A10",
@@ -28,13 +26,11 @@
       "A40",
       "GB300",
       "H100 NVL",
-      "H200 NVL",
+      "MI250",
       "MI325X",
       "MI355X",
       "Quadro RTX 6000",
-      "RTX A5000",
       "RTX PRO 4000",
-      "RTX PRO 4500",
       "RTX PRO 5000",
       "T4"
     ],
@@ -59,17 +55,20 @@
   "vendors": [
     "99Stack Cloud",
     "Amazon Web Services",
+    "Cirrascale",
     "Civo",
     "CloudRift",
     "CoreWeave",
     "DigitalOcean GPU Droplets",
     "E2E Networks",
+    "GPUhub",
     "Hot Aisle",
     "Hyperstack",
     "Jarvislabs",
     "Lambda",
     "Lium",
     "Lyceum",
+    "Massed Compute",
     "Nebius",
     "Nova Cloud",
     "Oblivus",
@@ -148,6 +147,11 @@
           "rows": 2,
           "checked_at": "2026-11-28T18:51:02Z"
         },
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-29T22:06:56Z"
+        },
         "Nebius": {
           "status": "priced",
           "rows": 1,
@@ -179,7 +183,7 @@
         "RunPod": "listed",
         "Vast.ai": "listed"
       },
-      "vendor_count": 15,
+      "vendor_count": 16,
       "in_stock_vendor_count": 2
     },
     {
@@ -238,6 +242,11 @@
           "rows": 2,
           "checked_at": "2026-11-28T18:51:02Z"
         },
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-29T22:06:56Z"
+        },
         "Oblivus": {
           "status": "priced",
           "rows": 1,
@@ -275,7 +284,7 @@
         "RunPod": "listed",
         "Vast.ai": "listed"
       },
-      "vendor_count": 14,
+      "vendor_count": 15,
       "in_stock_vendor_count": 2
     },
     {
@@ -312,6 +321,11 @@
           "rows": 2,
           "checked_at": "2026-11-28T18:51:02Z"
         },
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-29T22:06:56Z"
+        },
         "Nebius": {
           "status": "priced",
           "rows": 1,
@@ -342,7 +356,7 @@
         "Clore.ai": "listed",
         "RunPod": "listed"
       },
-      "vendor_count": 10,
+      "vendor_count": 11,
       "in_stock_vendor_count": 1
     },
     {
@@ -523,6 +537,11 @@
           "rows": 3,
           "checked_at": "2026-11-28T17:59:21Z"
         },
+        "GPUhub": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-28T22:10:24Z"
+        },
         "Lium": {
           "status": "in stock",
           "rows": 3,
@@ -551,7 +570,7 @@
         "RunPod": "listed",
         "Vast.ai": "listed"
       },
-      "vendor_count": 5,
+      "vendor_count": 6,
       "in_stock_vendor_count": 1
     },
     {
@@ -573,6 +592,11 @@
           "checked_at": "2026-11-30T00:41:49Z",
           "stock_checked_at": "2026-11-30T00:41:49Z"
         },
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-29T22:06:56Z"
+        },
         "RunPod": {
           "status": "priced",
           "rows": 2,
@@ -593,6 +617,95 @@
         "Clore.ai": "listed",
         "Oblivus": "listed",
         "RunPod": "listed"
+      },
+      "vendor_count": 6,
+      "in_stock_vendor_count": 1
+    },
+    {
+      "model": "RTX 6000 Ada",
+      "family": "rtx-6000-ada",
+      "status": "tracked",
+      "variants": [
+        "RTX 6000 Ada 48GB"
+      ],
+      "vendors": {
+        "DigitalOcean GPU Droplets": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-28T17:59:33Z"
+        },
+        "Lium": {
+          "status": "in stock",
+          "rows": 2,
+          "checked_at": "2026-11-30T00:41:49Z",
+          "stock_checked_at": "2026-11-30T00:41:49Z"
+        },
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-29T22:06:56Z"
+        },
+        "RunPod": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-30T00:47:39Z"
+        },
+        "Verda (formerly DataCrunch)": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-30T00:47:48Z"
+        }
+      },
+      "vendor_lists": {
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 5,
+      "in_stock_vendor_count": 1
+    },
+    {
+      "model": "RTX PRO 6000",
+      "family": "rtx-pro-6000",
+      "status": "tracked",
+      "variants": [
+        "RTX PRO 6000 96GB",
+        "RTX PRO 6000 Max-Q 96GB",
+        "RTX PRO 6000 Server 96GB",
+        "RTX PRO 6000 Workstation 96GB"
+      ],
+      "vendors": {
+        "GPUhub": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-28T22:10:24Z"
+        },
+        "Lium": {
+          "status": "in stock",
+          "rows": 4,
+          "checked_at": "2026-11-30T00:41:49Z",
+          "stock_checked_at": "2026-11-30T00:41:49Z"
+        },
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-29T22:06:56Z"
+        },
+        "RunPod": {
+          "status": "priced",
+          "rows": 5,
+          "checked_at": "2026-11-30T00:47:39Z"
+        },
+        "Verda (formerly DataCrunch)": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-30T00:47:48Z"
+        }
+      },
+      "vendor_lists": {
+        "Clore.ai": "listed",
+        "Oblivus": "listed, no sourced price",
+        "RunPod": "listed",
+        "Vast.ai": "listed"
       },
       "vendor_count": 5,
       "in_stock_vendor_count": 1
@@ -636,43 +749,6 @@
       "in_stock_vendor_count": 1
     },
     {
-      "model": "RTX 6000 Ada",
-      "family": "rtx-6000-ada",
-      "status": "tracked",
-      "variants": [
-        "RTX 6000 Ada 48GB"
-      ],
-      "vendors": {
-        "DigitalOcean GPU Droplets": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:33Z"
-        },
-        "Lium": {
-          "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-11-30T00:41:49Z",
-          "stock_checked_at": "2026-11-30T00:41:49Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-30T00:47:39Z"
-        },
-        "Verda (formerly DataCrunch)": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-30T00:47:48Z"
-        }
-      },
-      "vendor_lists": {
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
-      "vendor_count": 4,
-      "in_stock_vendor_count": 1
-    },
-    {
       "model": "L40",
       "family": "l40",
       "status": "tracked",
@@ -685,6 +761,11 @@
           "rows": 2,
           "checked_at": "2026-11-30T00:41:49Z",
           "stock_checked_at": "2026-11-30T00:41:49Z"
+        },
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-29T22:06:56Z"
         },
         "RunPod": {
           "status": "priced",
@@ -701,7 +782,7 @@
         "Oblivus": "listed",
         "RunPod": "listed"
       },
-      "vendor_count": 3,
+      "vendor_count": 4,
       "in_stock_vendor_count": 1
     },
     {
@@ -733,43 +814,6 @@
       },
       "vendor_count": 3,
       "in_stock_vendor_count": 0
-    },
-    {
-      "model": "RTX PRO 6000",
-      "family": "rtx-pro-6000",
-      "status": "tracked",
-      "variants": [
-        "RTX PRO 6000 96GB",
-        "RTX PRO 6000 Max-Q 96GB",
-        "RTX PRO 6000 Server 96GB",
-        "RTX PRO 6000 Workstation 96GB"
-      ],
-      "vendors": {
-        "Lium": {
-          "status": "in stock",
-          "rows": 4,
-          "checked_at": "2026-11-30T00:41:49Z",
-          "stock_checked_at": "2026-11-30T00:41:49Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 5,
-          "checked_at": "2026-11-30T00:47:39Z"
-        },
-        "Verda (formerly DataCrunch)": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-30T00:47:48Z"
-        }
-      },
-      "vendor_lists": {
-        "Clore.ai": "listed",
-        "Oblivus": "listed, no sourced price",
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
-      "vendor_count": 3,
-      "in_stock_vendor_count": 1
     },
     {
       "model": "V100",
@@ -825,6 +869,33 @@
       "vendor_lists": {},
       "vendor_count": 2,
       "in_stock_vendor_count": 0
+    },
+    {
+      "model": "H200 NVL",
+      "family": "h200-nvl",
+      "status": "tracked",
+      "variants": [
+        "H200 NVL 141GB"
+      ],
+      "vendors": {
+        "Lium": {
+          "status": "in stock",
+          "rows": 1,
+          "checked_at": "2026-11-30T00:41:49Z",
+          "stock_checked_at": "2026-11-30T00:41:49Z"
+        },
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-29T22:06:56Z"
+        }
+      },
+      "vendor_lists": {
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 2,
+      "in_stock_vendor_count": 1
     },
     {
       "model": "L4",
@@ -903,6 +974,55 @@
         "Clore.ai": "listed",
         "RunPod": "listed"
       },
+      "vendor_count": 2,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "RTX A5000",
+      "family": "rtx-a5000",
+      "status": "tracked",
+      "variants": [
+        "RTX A5000 24GB"
+      ],
+      "vendors": {
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-29T22:06:56Z"
+        },
+        "RunPod": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-28T18:00:58Z"
+        }
+      },
+      "vendor_lists": {
+        "RunPod": "listed"
+      },
+      "vendor_count": 2,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "RTX PRO 4500",
+      "family": "rtx-pro-4500",
+      "status": "tracked",
+      "variants": [
+        "RTX PRO 4500 32GB",
+        "RTX PRO 4500 Server 32GB"
+      ],
+      "vendors": {
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-29T22:06:56Z"
+        },
+        "RunPod": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-30T00:47:39Z"
+        }
+      },
+      "vendor_lists": {},
       "vendor_count": 2,
       "in_stock_vendor_count": 0
     },
@@ -1003,26 +1123,22 @@
       "in_stock_vendor_count": 0
     },
     {
-      "model": "H200 NVL",
-      "family": "h200-nvl",
+      "model": "MI250",
+      "family": "mi250",
       "status": "tracked",
       "variants": [
-        "H200 NVL 141GB"
+        "MI250 128GB"
       ],
       "vendors": {
-        "Lium": {
-          "status": "in stock",
+        "Cirrascale": {
+          "status": "priced",
           "rows": 1,
-          "checked_at": "2026-11-30T00:41:49Z",
-          "stock_checked_at": "2026-11-30T00:41:49Z"
+          "checked_at": "2026-11-29T21:57:49Z"
         }
       },
-      "vendor_lists": {
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
+      "vendor_lists": {},
       "vendor_count": 1,
-      "in_stock_vendor_count": 1
+      "in_stock_vendor_count": 0
     },
     {
       "model": "MI325X",
@@ -1079,26 +1195,6 @@
       "in_stock_vendor_count": 0
     },
     {
-      "model": "RTX A5000",
-      "family": "rtx-a5000",
-      "status": "tracked",
-      "variants": [
-        "RTX A5000 24GB"
-      ],
-      "vendors": {
-        "RunPod": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:58Z"
-        }
-      },
-      "vendor_lists": {
-        "RunPod": "listed"
-      },
-      "vendor_count": 1,
-      "in_stock_vendor_count": 0
-    },
-    {
       "model": "RTX PRO 4000",
       "family": "rtx-pro-4000",
       "status": "tracked",
@@ -1109,25 +1205,6 @@
         "RunPod": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-11-30T00:47:39Z"
-        }
-      },
-      "vendor_lists": {},
-      "vendor_count": 1,
-      "in_stock_vendor_count": 0
-    },
-    {
-      "model": "RTX PRO 4500",
-      "family": "rtx-pro-4500",
-      "status": "tracked",
-      "variants": [
-        "RTX PRO 4500 32GB",
-        "RTX PRO 4500 Server 32GB"
-      ],
-      "vendors": {
-        "RunPod": {
-          "status": "priced",
-          "rows": 2,
           "checked_at": "2026-11-30T00:47:39Z"
         }
       },
@@ -1171,16 +1248,6 @@
         "Clore.ai": "listed"
       },
       "vendor_count": 1,
-      "in_stock_vendor_count": 0
-    },
-    {
-      "model": "MI250",
-      "family": "mi250",
-      "status": "not yet tracked",
-      "variants": [],
-      "vendors": {},
-      "vendor_lists": {},
-      "vendor_count": 0,
       "in_stock_vendor_count": 0
     }
   ]
