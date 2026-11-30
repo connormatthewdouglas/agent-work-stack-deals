@@ -12,12 +12,12 @@
     "docs": "https://thelanternworks.com/legal/REPORT-WRONG-PRICE.txt"
   },
   "source_feed": "https://thelanternworks.com/api/v1/deals.json",
-  "feed_updated_at": "2026-11-29T22:19:26Z",
+  "feed_updated_at": "2026-11-29T23:40:01Z",
   "generation_id": "20261129T184743Z-f2365c9d",
   "wider_generation_id": "20261129T184743Z-f2365c9d",
   "availability_collected_at": "2026-11-29T18:46:38Z",
   "prices_verified_through": "2026-11-29T22:18:13Z",
-  "deal_feed_updated_at": "2026-11-29T22:59:00Z",
+  "deal_feed_updated_at": "2026-11-29T21:58:00Z",
   "hours_per_month": 730,
   "ranking": "Ascending estimated monthly cost for the requested usage. Affiliate status is not a ranking factor.",
   "methodology": [
@@ -5552,8 +5552,8 @@
       "availability_reason": null,
       "availability_reason_detail": null,
       "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption",
-      "effective_at": null,
-      "effective_at_basis": null,
+      "effective_at": "2026-11-29T22:18:13Z",
+      "effective_at_basis": "first_observed",
       "min_bill_usd_per_hour": 13.44,
       "min_bill_basis": "hourly_rate"
     },
@@ -5654,8 +5654,8 @@
       "availability_reason": null,
       "availability_reason_detail": null,
       "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption",
-      "effective_at": null,
-      "effective_at_basis": null,
+      "effective_at": "2026-11-29T22:18:13Z",
+      "effective_at_basis": "first_observed",
       "min_bill_usd_per_hour": 6.1,
       "min_bill_basis": "hourly_rate"
     },
@@ -5958,8 +5958,8 @@
       "availability_reason": null,
       "availability_reason_detail": null,
       "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption",
-      "effective_at": null,
-      "effective_at_basis": null,
+      "effective_at": "2026-11-29T22:18:13Z",
+      "effective_at_basis": "first_observed",
       "min_bill_usd_per_hour": 2.25,
       "min_bill_basis": "hourly_rate"
     },
@@ -6424,8 +6424,8 @@
       "availability_reason": null,
       "availability_reason_detail": null,
       "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption",
-      "effective_at": null,
-      "effective_at_basis": null,
+      "effective_at": "2026-11-29T22:18:13Z",
+      "effective_at_basis": "first_observed",
       "min_bill_usd_per_hour": 34.8,
       "min_bill_basis": "hourly_rate"
     },
@@ -6525,7 +6525,7 @@
       "availability_reason": null,
       "availability_reason_detail": null,
       "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption",
-      "effective_at": "2026-11-29T20:40:11Z",
+      "effective_at": "2026-11-29T22:18:13Z",
       "effective_at_basis": "first_observed",
       "min_bill_usd_per_hour": 1.826,
       "min_bill_basis": "hourly_rate"
@@ -7312,8 +7312,8 @@
       "availability_reason": null,
       "availability_reason_detail": null,
       "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption",
-      "effective_at": null,
-      "effective_at_basis": null,
+      "effective_at": "2026-11-29T22:18:13Z",
+      "effective_at_basis": "first_observed",
       "min_bill_usd_per_hour": 0.14,
       "min_bill_basis": "hourly_rate"
     },
@@ -7413,8 +7413,8 @@
       "availability_reason": null,
       "availability_reason_detail": null,
       "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption",
-      "effective_at": null,
-      "effective_at_basis": null,
+      "effective_at": "2026-11-29T22:18:13Z",
+      "effective_at_basis": "first_observed",
       "min_bill_usd_per_hour": 0.33,
       "min_bill_basis": "hourly_rate"
     },
@@ -7796,8 +7796,8 @@
       "availability_reason": null,
       "availability_reason_detail": null,
       "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption",
-      "effective_at": null,
-      "effective_at_basis": null,
+      "effective_at": "2026-11-29T22:18:13Z",
+      "effective_at_basis": "first_observed",
       "min_bill_usd_per_hour": 0.5,
       "min_bill_basis": "hourly_rate"
     },
@@ -12295,10 +12295,10 @@
         "checked_at": "2026-11-28T18:00:58Z"
       },
       "availability": {
-        "status": "unknown",
+        "status": "unknown (stale availability, last checked 2026-11-29 10:03 ET)",
         "in_stock": null,
         "checked_at": "2026-11-29T18:41:04Z",
-        "note": "RunPod's public API returned no stock status or price for this cloud type at check time",
+        "note": "This availability check is past its availability_expires_at, or expires before the next rebuild, so it is shown as unknown (not in stock, not sold out) until a newer check is imported. Claim lifetimes: 15 min for Verda spot; 1 h for Lambda, Verda, RunPod/Oblivus overall, region and region-derived claims; 8 h for marketplace overall claims.",
         "source": "https://api.runpod.io/graphql gpuTypes.lowestPrice(secureCloud:true)",
         "origin": "scout",
         "availability_status": "unknown",
@@ -12306,12 +12306,13 @@
         "availability_reason_detail": "api_null_signal",
         "last_known_in_stock": true,
         "last_known_at": "2026-11-29T15:03:01Z",
+        "availability_stale": true,
         "max_age_hours": 8.0,
         "max_age_source": "policy",
         "availability_expires_at": "2026-11-30T02:41:04Z",
         "last_known_expires_at": "2026-11-29T23:03:01Z",
         "last_known_max_age_hours": 8.0,
-        "last_known_outside_window": false,
+        "last_known_outside_window": true,
         "availability_expires_claim": "checked_at"
       },
       "availability_rate_7d": {
@@ -18344,5 +18345,5 @@
     "signal_no_window_yet": 6,
     "earliest_first_check_at": "2026-11-22T23:49:39Z"
   },
-  "content_build_id": "2eb8b48e08c7e994"
+  "content_build_id": "d54a1b0c880c5e04"
 }

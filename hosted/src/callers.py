@@ -3,12 +3,13 @@
 Per UTC day, a random salt is created in D1 (caller_salts) on first use and deleted once the day is over, so hashes
 from different days cannot be linked. Each counted request stores only sha256(salt | ip | user-agent) beside the
 coarse buckets the T51 counters already use. The raw IP and user agent are never stored, logged or returned, and
-neither is the salt. House traffic (src_class=house, or a house ref tag) is not counted at all. No secret is needed.
+neither is the salt. House traffic (src_class=house or github-actions, or a house ref tag) is not counted at all. src_class is decided in entry before this function runs, so a house or Actions IP is never hashed. No secret is needed.
 """
 import hashlib
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
+from house_net import HOUSE_SRC_CLASSES
 
 RETENTION_DAYS = 120  # same as hits
 HOUSE_REF_RE = re.compile(r"^(ci|qa|test|smoke|house-[a-z0-9_-]*|t\d+(-[a-z0-9_-]*)?)$")
@@ -21,10 +22,14 @@ def today():
 
 
 def is_house(ref, src_class):
-    """True for src_class=house or a house ref: ci, qa*, test, smoke, house-*, readonly-*, t<N>/t<N>-*, pulse-check, job-cost-docs."""
+    """True for src_class=house or github-actions, or a house ref: ci, qa*, test, smoke, house-*, readonly-*, t<N>/t<N>-*, pulse-check, job-cost-docs.
+
+    github-actions is set in entry when CF-Connecting-IP is in the baked Actions CIDR list;
+    house is also set when the IP is in the HOUSE_IPS secret. Classification happens before hashing.
+    """
     r = ref or ""
     return (
-        src_class == "house"
+        src_class in HOUSE_SRC_CLASSES
         or bool(HOUSE_REF_RE.match(r))
         or r.startswith("readonly-")
         or r.startswith("qa")

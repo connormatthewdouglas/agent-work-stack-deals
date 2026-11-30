@@ -1,0 +1,22 @@
+{
+  "specVersion": "0.9",
+  "host": {
+    "displayName": "Lantern Works",
+    "documentationUrl": "https://thelanternworks.com/api/"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:thelanternworks.com:mcp:lantern-works-deals",
+      "version": "0.6.7",
+      "type": "application/mcp-server-card+json",
+      "url": "https://thelanternworks.com/mcp/server-card.json",
+      "description": "Hosted Lantern Works MCP server (streamable HTTP)."
+    },
+    {
+      "identifier": "urn:air:thelanternworks.com:agent-discovery:lantern-works",
+      "type": "application/vnd.lantern-works.agent-discovery+json",
+      "url": "https://thelanternworks.com/agent.json",
+      "description": "Existing site discovery document at /agent.json (schema lantern-works-agent-discovery/1). This is not an A2A Agent Card; the site does not serve an A2A endpoint, so /.well-known/agent-card.json is not published."
+    }
+  ]
+}

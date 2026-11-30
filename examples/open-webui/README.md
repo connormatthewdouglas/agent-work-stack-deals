@@ -3,7 +3,7 @@
 **Option A, hosted (no install).** Open WebUI 0.6.31+: Admin Settings → Integrations (External Tool Servers) → + Add Connection → Type **MCP (Streamable HTTP)**, URL:
 
 ```
-https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=install
+https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=example-open-webui
 ```
 
 No auth.

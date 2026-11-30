@@ -10,13 +10,28 @@ DATA_LICENSE = {
     "details": "https://thelanternworks.com/methodology/#license",
 }
 
-# T40: where to report a wrong price (public form + GitHub issue form; humans stay in the loop).
-REPORT_ISSUE = {
-    "url": "https://thelanternworks.com/report-price/",
-    "issue_form": _rl.issue_url("template=wrong-price.yml"),
-    "docs": _rl.file_url("docs/REPORT-WRONG-PRICE.md"),
-}
-if _rl.is_self():  # no GitHub issue form while the repo is hidden; the on-site page is "url"
-    del REPORT_ISSUE["issue_form"]
-REPORT_ISSUE_NOTE = ("Report a wrong price: https://thelanternworks.com/report-price/ (" + ("or the GitHub issue form in report_issue.issue_form; " if not _rl.is_self() else "") +
-                     "agents see report_issue.docs). MCP results carry a prefilled report_issue_url per row.")
+
+def report_issue() -> dict:
+    """Where to report a wrong price. Rebuilt on each call so it follows the current REPO_LINKS mode."""
+    out = {
+        "url": "https://thelanternworks.com/report-price/",
+        "docs": _rl.file_url("docs/REPORT-WRONG-PRICE.md"),
+    }
+    if not _rl.is_self():
+        out["issue_form"] = _rl.issue_url("template=wrong-price.yml")
+    return out
+
+
+def report_issue_note() -> str:
+    return ("Report a wrong price: https://thelanternworks.com/report-price/ ("
+            + ("or the GitHub issue form in report_issue.issue_form; " if not _rl.is_self() else "")
+            + "agents see report_issue.docs). MCP results carry a prefilled report_issue_url per row.")
+
+
+def __getattr__(name: str):
+    # REPORT_ISSUE / REPORT_ISSUE_NOTE stay importable by name but are computed at lookup time.
+    if name == "REPORT_ISSUE":
+        return report_issue()
+    if name == "REPORT_ISSUE_NOTE":
+        return report_issue_note()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
