@@ -440,7 +440,7 @@ jobs:
           msg=$(python3 - <<'PY'
           import json, urllib.request
           from datetime import datetime, timezone, timedelta
-          d = json.load(urllib.request.urlopen("https://thelanternworks.com/api/v1/gpu-prices.json", timeout=30))
+          d = json.load(urllib.request.urlopen(urllib.request.Request("https://thelanternworks.com/api/v1/gpu-prices.json", headers={"User-Agent": "lanternworks-ci-expiry-alert"}), timeout=30))
           now = datetime.now(timezone.utc)
           exp = sorted(datetime.fromisoformat(a["availability_expires_at"].replace("Z", "+00:00"))
                        for a in ((r.get("availability") or {}) for r in d.get("rates", []))
