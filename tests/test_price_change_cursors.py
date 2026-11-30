@@ -14,6 +14,7 @@ from core import DealError  # noqa: E402
 from core import gpu_history as H  # noqa: E402
 from core.deals import price_changes  # noqa: E402
 from core.ids import decode_cursor, encode_cursor, rate_id  # noqa: E402
+from core.rate_dates import series_key as feed_series_key  # noqa: E402
 
 
 def snap(day, prices, tier="On-demand"):
@@ -122,7 +123,41 @@ def test_tier_rename_keeps_rate_id_and_config_change_does_not():
     assert len({s["rate_id"] for s in h["series"]}) == 1
 
 
-def test_lium_lowest_minimum_bill_has_distinct_rate_id():
+# Frozen P78 shape: six 1x min-bill offers, each beside a same-class cheapest-per-GPU peer.
+# Exact count lives here so the live feed can have fewer (or more) rows without weakening identity.
+_LIUM_MIN_BILL_FIXTURE = []
+for _gpu, _vram, _tier in (
+    ("H100 SXM", 80, "Marketplace spot node (interruptible)"),
+    ("H200", 141, "Marketplace secure node"),
+    ("L40S", 48, "Marketplace secure node"),
+    ("RTX 5090", 32, "Marketplace secure node"),
+    ("RTX PRO 6000 Server", 96, "Marketplace secure node"),
+    ("RTX PRO 6000 Server", 96, "Marketplace spot node (interruptible)"),
+):
+    _base = {"vendor": "Lium", "advertiser": "Lium", "gpu": _gpu, "vram_gb": _vram,
+             "gpu_count": 1, "billing_unit": "hourly", "tier": _tier}
+    _LIUM_MIN_BILL_FIXTURE.append(_base)
+    _LIUM_MIN_BILL_FIXTURE.append({**_base, "tier": f"{_tier} (lowest minimum bill)"})
+
+
+def _assert_lium_min_bill_ids_distinct(rows, *, require_count=None):
+    mb_rows = [r for r in rows if "lowest minimum bill" in (r.get("tier") or "").lower()]
+    if require_count is not None:
+        assert len(mb_rows) == require_count
+    assert len({rate_id(r) for r in rows}) == len(rows)
+    assert len({feed_series_key(r) for r in rows}) == len(rows)
+    assert len({rate_id(r) for r in mb_rows}) == len(mb_rows)
+    assert len({feed_series_key(r) for r in mb_rows}) == len(mb_rows)
+    for r in mb_rows:
+        peers = [p for p in rows if p is not r
+                 and p.get("gpu") == r.get("gpu") and p.get("vram_gb") == r.get("vram_gb")
+                 and p.get("gpu_count") == r.get("gpu_count")]
+        assert all(rate_id(p) != rate_id(r) for p in peers), r.get("tier")
+        assert all(feed_series_key(p) != feed_series_key(r) for p in peers), r.get("tier")
+    return mb_rows
+
+
+def test_lium_lowest_minimum_bill_fixture_has_six_distinct_ids():
     # P78: a 1x "lowest minimum bill" row is a second concurrent offer, not a cosmetic rename
     # of the cheapest-per-GPU marketplace row (same GPU/VRAM/count/tier class).
     base = {"vendor": "Lium", "gpu": "H200", "vram_gb": 141, "gpu_count": 1, "billing_unit": "hourly",
@@ -130,18 +165,15 @@ def test_lium_lowest_minimum_bill_has_distinct_rate_id():
     mb = {**base, "tier": "Marketplace secure node (lowest minimum bill)"}
     assert rate_id(base) != rate_id(mb)
     assert rate_id(base) == rate_id({**base, "tier": "marketplace secure node"})  # still rename-stable
-    # Published feed: each min-bill Lium rate has a distinct rate_id from the same-class peer.
+    _assert_lium_min_bill_ids_distinct(_LIUM_MIN_BILL_FIXTURE, require_count=6)
+
+
+def test_lium_lowest_minimum_bill_has_distinct_rate_id():
+    # Live feed: whatever min-bill Lium rows are present must keep distinct rate_id and series_key.
+    # Do not hardcode a count here; the marketplace set moves (6, then 5, then 4).
     feed = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text())
     lium = [r for r in feed["rates"] if r.get("advertiser") == "Lium"]
-    mb_rows = [r for r in lium if "lowest minimum bill" in (r.get("tier") or "").lower()]
-    assert len(mb_rows) == 6
-    ids = {rate_id(r) for r in lium}
-    assert len(ids) == len(lium)
-    for r in mb_rows:
-        peers = [p for p in lium if p is not r
-                 and p.get("gpu") == r.get("gpu") and p.get("vram_gb") == r.get("vram_gb")
-                 and p.get("gpu_count") == r.get("gpu_count")]
-        assert all(rate_id(p) != rate_id(r) for p in peers), r.get("tier")
+    _assert_lium_min_bill_ids_distinct(lium)
 
 
 def test_published_history_migrated():
