@@ -122,6 +122,37 @@ def test_tier_rename_keeps_rate_id_and_config_change_does_not():
     assert len({s["rate_id"] for s in h["series"]}) == 1
 
 
+def test_lium_lowest_minimum_bill_has_distinct_rate_id():
+    # P78: a 1x "lowest minimum bill" row is a second concurrent offer, not a cosmetic rename
+    # of the cheapest-per-GPU marketplace row (same GPU/VRAM/count/tier class).
+    base = {"vendor": "Lium", "gpu": "H200", "vram_gb": 141, "gpu_count": 1, "billing_unit": "hourly",
+            "tier": "Marketplace secure node"}
+    mb = {**base, "tier": "Marketplace secure node (lowest minimum bill)"}
+    assert rate_id(base) != rate_id(mb)
+    assert rate_id(base) == rate_id({**base, "tier": "marketplace secure node"})  # still rename-stable
+    # Published feed: each min-bill Lium rate has a distinct rate_id from the same-class peer.
+    feed = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text())
+    lium = [r for r in feed["rates"] if r.get("advertiser") == "Lium"]
+    mb_rows = [r for r in lium if "lowest minimum bill" in (r.get("tier") or "").lower()]
+    assert len(mb_rows) == 6
+    ids = {rate_id(r) for r in lium}
+    assert len(ids) == len(lium)
+    for r in mb_rows:
+        peers = [p for p in lium if p is not r
+                 and p.get("gpu") == r.get("gpu") and p.get("vram_gb") == r.get("vram_gb")
+                 and p.get("gpu_count") == r.get("gpu_count")]
+        assert all(rate_id(p) != rate_id(r) for p in peers), r.get("tier")
+
+
+def test_published_history_migrated():
+    h = json.loads((ROOT / "api" / "v1" / "gpu-prices" / "history.json").read_text())
+    assert h["schema"].endswith("/2") and h["last_seq"] == len(h["changes"])
+    assert all(c.get("event_id") and c.get("rate_id") and isinstance(c.get("seq"), int) and c.get("snapshot_id") for c in h["changes"])
+    assert len({s["rate_id"] for s in h["series"]}) == len(h["series"])
+    r = price_changes(None, h, since=h["first_snapshot"])
+    assert all(c["key"] and c["event_id"] for c in r["changes"])
+
+
 def test_series_key_maps_on_demand_casing_to_published_typography():
     # Audit E6 / T41-15: published rates run through normalize_tier ("On-Demand" -> "On-demand").
     # History and the change log must use the same key, or a "new" row fails T41-15 against the feed.
@@ -154,37 +185,6 @@ def test_series_key_maps_on_demand_casing_to_published_typography():
     assert written["tier"] == "On-demand"
     assert written["key"] == "Massed Compute|A100|On-demand|80|1"
     assert written["verified_at"] == "2026-11-29T22:06:56+00:00"
-
-
-def test_lium_lowest_minimum_bill_has_distinct_rate_id():
-    # P78: a 1x "lowest minimum bill" row is a second concurrent offer, not a cosmetic rename
-    # of the cheapest-per-GPU marketplace row (same GPU/VRAM/count/tier class).
-    base = {"vendor": "Lium", "gpu": "H200", "vram_gb": 141, "gpu_count": 1, "billing_unit": "hourly",
-            "tier": "Marketplace secure node"}
-    mb = {**base, "tier": "Marketplace secure node (lowest minimum bill)"}
-    assert rate_id(base) != rate_id(mb)
-    assert rate_id(base) == rate_id({**base, "tier": "marketplace secure node"})  # still rename-stable
-    # Published feed: each min-bill Lium rate has a distinct rate_id from the same-class peer.
-    feed = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text())
-    lium = [r for r in feed["rates"] if r.get("advertiser") == "Lium"]
-    mb_rows = [r for r in lium if "lowest minimum bill" in (r.get("tier") or "").lower()]
-    assert len(mb_rows) == 6
-    ids = {rate_id(r) for r in lium}
-    assert len(ids) == len(lium)
-    for r in mb_rows:
-        peers = [p for p in lium if p is not r
-                 and p.get("gpu") == r.get("gpu") and p.get("vram_gb") == r.get("vram_gb")
-                 and p.get("gpu_count") == r.get("gpu_count")]
-        assert all(rate_id(p) != rate_id(r) for p in peers), r.get("tier")
-
-
-def test_published_history_migrated():
-    h = json.loads((ROOT / "api" / "v1" / "gpu-prices" / "history.json").read_text())
-    assert h["schema"].endswith("/2") and h["last_seq"] == len(h["changes"])
-    assert all(c.get("event_id") and c.get("rate_id") and isinstance(c.get("seq"), int) and c.get("snapshot_id") for c in h["changes"])
-    assert len({s["rate_id"] for s in h["series"]}) == len(h["series"])
-    r = price_changes(None, h, since=h["first_snapshot"])
-    assert all(c["key"] and c["event_id"] for c in r["changes"])
 
 
 def test_mcp_tool_cursor_and_latest_ids(monkeypatch):
