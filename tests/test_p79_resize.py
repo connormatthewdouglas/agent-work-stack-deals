@@ -104,3 +104,51 @@ def test_family_key_ignores_gpu_count():
     b = _row("Lium", "H200", "Marketplace secure node", 141, 1, 4.1)
     assert family_key(a) == family_key(b)
     assert change_kind_for(a, b) == "both"
+
+
+def test_change_text_resize_pct_none_lium_5090_secure_node():
+    """Real 2026-11-29 shape: Marketplace secure node 8 → 3, same hourly, pct is None."""
+    import html
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "scripts"))
+    import spec_pages
+
+    class _Gen:
+        esc = staticmethod(html.escape)
+
+    k = "Lium|RTX 5090|Marketplace secure node|32|3"
+    row = {
+        "vendor": "Lium", "gpu": "RTX 5090", "tier": "Marketplace secure node",
+        "change": "resize", "change_kind": "resize", "pct": None,
+        "previous_gpu_count": 8, "gpu_count": 3,
+        "old_hourly_usd": 0.5, "new_hourly_usd": 0.5, "key": k,
+    }
+    assert spec_pages.change_text(_Gen, {k: row}, k, "2026-11-28") == "resized 8 to 3 nodes"
+    price = {**row, "change": "up", "change_kind": "price", "pct": 25.0,
+             "previous_gpu_count": None, "old_hourly_usd": 0.4}
+    assert spec_pages.change_text(_Gen, {k: price}, k, "2026-11-28") == "up +25% since 2026-11-28"
+
+
+def test_official_generate_seo_pages_succeeds_on_current_feed(tmp_path):
+    import json
+    import os
+    import shutil
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    dst = tmp_path / "repo"
+    shutil.copytree(root, dst, ignore=shutil.ignore_patterns(
+        ".git", "__pycache__", ".pytest_cache", "node_modules"))
+    stamp = json.loads((dst / "api" / "v1" / "gpu-prices.json").read_text(encoding="utf-8"))["feed_updated_at"]
+    env = os.environ.copy()
+    env["LW_AVAIL_NOW"] = stamp
+    r = subprocess.run(
+        [sys.executable, "scripts/generate_seo_pages.py"],
+        cwd=dst, env=env, capture_output=True, text=True, timeout=300,
+    )
+    assert r.returncode == 0, (r.stderr or r.stdout)[-2000:]

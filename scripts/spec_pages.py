@@ -108,6 +108,9 @@ def change_text(gen, ch, k, prev):
         return "newly tracked"
     if c["change"] == "removed":
         return "removed"
+    if c["change"] == "resize":
+        old_n, new_n = c.get("previous_gpu_count"), c.get("gpu_count")
+        return f"resized {old_n} to {new_n} nodes"
     return f"{c['change']} {c['pct']:+g}% since {gen.esc(prev)}"
 
 
