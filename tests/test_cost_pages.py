@@ -166,6 +166,14 @@ def test_rtx4090_has_cheapest_line_with_3_plus_vendors():
                 assert "Cheapest RTX 4090" not in text
                 title = text.split("<title>", 1)[1].split("</title>", 1)[0]
                 assert not title.startswith("Cheapest ")
+        # Lead can still say "cheapest on-demand" (lowercase) when the overall row is spot;
+        # that claim is also wrong below MIN_VENDORS. Check the cheapest-* lead, not just title case.
+        cheap_path = ROOT / "gpu/cheapest-rtx-4090-rental/index.html"
+        if cheap_path.is_file():
+            text = cheap_path.read_text(encoding="utf-8")
+            lead_m = re.search(r'<p class="meta">.*?</p>\s*<p>(.*?)</p>', text, re.S)
+            assert lead_m, "cheapest-rtx-4090-rental is missing its lead paragraph"
+            assert "cheapest" not in lead_m.group(1).lower(), lead_m.group(1)
 
 
 

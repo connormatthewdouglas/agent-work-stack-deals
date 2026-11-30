@@ -729,13 +729,18 @@ def _stock_tag(gen, r) -> str:
             f'{gen.esc(et_time(a["checked_at"]))}{gen.esc(tail)})</small>')
 
 
-def _od_note(gen, rows, cheapest) -> str:
-    """When the overall cheapest isn't on-demand, say so and name the cheapest on-demand rate (audit T9/M6)."""
+def _od_note(gen, rows, cheapest, claims_cheapest: bool = True) -> str:
+    """When the overall cheapest isn't on-demand, say so and name the on-demand rate (audit T9/M6).
+
+    Use "cheapest on-demand" only when claims_cheapest (MIN_VENDORS ranked advertisers);
+    otherwise "lowest on-demand", same bar as _form_split.
+    """
     tc = cheapest.get("tier_class") or "on-demand"
     if tc == "on-demand":
         return " (on-demand)" + _mem_note(gen, rows, cheapest)
     od = next((r for r in rows if (r.get("tier_class") or "on-demand") == "on-demand" and headline_eligible(r)), None)
-    tail = (f"; cheapest <strong>on-demand</strong> among tracked providers: {_tied_names(gen, rows, od)} {gen.esc(_mem_label(rows, od))} ({gen.esc(od['tier'])}) at "
+    word = "cheapest" if claims_cheapest else "lowest"
+    tail = (f"; {word} <strong>on-demand</strong> among tracked providers: {_tied_names(gen, rows, od)} {gen.esc(_mem_label(rows, od))} ({gen.esc(od['tier'])}) at "
             f"{_money(od['monthly_cost_usd'])}{_mem_note(gen, rows, od)}") if od else "; no on-demand rate is tracked for this model"
     return f" — note: that rate is <strong>{gen.esc(tc)}</strong>{tail}"
 
@@ -818,7 +823,7 @@ def write_model_page(gen, slug: str, fam: dict, all_rates: list[dict]) -> str:
         lead_h = "Cheapest among tracked providers" if claim else "Among tracked providers"
         lead = (f"{lead_h} for {DEFAULT_HOURS} hours a month: <strong>{_tied_names(gen, singles, cheapest)} "
                 f"{gen.esc(_mem_label(singles, cheapest))} ({gen.esc(cheapest['tier'])})</strong>{_stock_tag(gen, cheapest)} at "
-                f"{_money(cheapest['monthly_cost_usd'])}{_od_note(gen, singles, cheapest)}.")
+                f"{_money(cheapest['monthly_cost_usd'])}{_od_note(gen, singles, cheapest, claims_cheapest=claim)}.")
     if claim:
         h1_text = f"{gen.esc(name)} rental: cheapest among tracked providers"
     else:
