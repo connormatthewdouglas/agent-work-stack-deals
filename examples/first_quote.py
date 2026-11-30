@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Get a cited GPU comparison without installing a package (Python 3.10+).
+"""Get a cited job-cost estimate (and a GPU price comparison) without installing a package (Python 3.10+).
 
 Purpose-built example for Lantern Works, not a general MCP SDK. Uses the MCP
 2025-06-18 lifecycle and supports JSON and finite SSE POST responses.
@@ -127,7 +127,8 @@ def positive_hours(value: str) -> float:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gpu", default="H100 SXM", help="Exact variant is best, e.g. H100 SXM or A100 PCIe")
-    parser.add_argument("--hours", type=positive_hours, help="Also estimate a job's compute subtotal, with a receipt")
+    parser.add_argument("--hours", type=positive_hours, default=8,
+                        help="Job length in hours for estimate_job_cost (the first call). Default: 8")
     parser.add_argument("--gpus", type=int, default=1, choices=range(1, 129), metavar="1..128")
     parser.add_argument("--ref", default="first-quote", help="Channel tag; use house-* or qa for internal tests")
     parser.add_argument("--qa", action="store_true", help="Use an internal ref and QA user agent")
@@ -136,12 +137,11 @@ def main(argv=None) -> int:
         endpoint = endpoint_with_ref(ENDPOINT, "house-first-quote" if args.qa else args.ref)
         client = Client(endpoint, "lantern-works-qa/1.0" if args.qa else "lantern-works-first-quote/1.0")
         info = client.initialize()
+        job = client.call("estimate_job_cost", {"gpu_family": args.gpu, "gpus_per_job": args.gpus,
+                           "job_hours": args.hours, "top_n": 3, "max_data_age_hours": 24, "mode": "full"})
         comparison = client.call("compare_gpu_prices", {"gpu": args.gpu, "limit": 3, "on_demand_only": True,
                                                        "max_data_age_hours": 24, "mode": "brief"})
-        output = {"server": info["serverInfo"], "comparison": comparison}
-        if args.hours is not None:
-            output["job"] = client.call("estimate_job_cost", {"gpu_family": args.gpu, "gpus_per_job": args.gpus,
-                                        "job_hours": args.hours, "top_n": 3, "max_data_age_hours": 24, "mode": "full"})
+        output = {"server": info["serverInfo"], "job": job, "comparison": comparison}
         print(json.dumps(output, indent=2, ensure_ascii=False))
         return 0
     except (QuoteError, ValueError, KeyError, urllib.error.URLError, TimeoutError, OSError) as exc:

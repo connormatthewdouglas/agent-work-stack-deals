@@ -137,9 +137,11 @@ def _schema(fn):
 
 
 def _tool_list():
-    return [{"name": fn.__name__, "description": inspect.getdoc(fn) or "", "inputSchema": _schema(fn),
+    rows = [{"name": fn.__name__, "description": inspect.getdoc(fn) or "", "inputSchema": _schema(fn),
              **({"outputSchema": fn.output_schema} if getattr(fn, "output_schema", None) else {}),
-             "annotations": ann} for fn, ann in TOOLS] + watch_store.tool_list() + alerts.tool_list()
+             "annotations": ann} for fn, ann in TOOLS]
+    rows.sort(key=lambda r: server.tool_list_rank(r["name"]))
+    return rows + watch_store.tool_list() + alerts.tool_list()
 
 
 async def _alert_prices():
