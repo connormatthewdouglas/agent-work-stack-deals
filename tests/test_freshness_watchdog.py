@@ -135,7 +135,8 @@ def test_last_success_older_than_twice_the_schedule():
 
 def test_workflow_schedule_label_and_node24_actions():
     text = (ROOT / ".github/workflows/freshness-watchdog.yml").read_text(encoding="utf-8")
-    assert 'cron: "11 */4 * * *"' in text
+    # Schedule removed Nov 30, 2026 (box watchdog covers freshness); manual runs only.
+    assert "workflow_dispatch:" in text and "schedule:" not in text and "cron:" not in text
     assert "issues: write" in text and "actions: read" in text
     assert "freshness-watchdog" in text
     assert re.search(r"actions/checkout@[0-9a-f]{40} # v5", text)
