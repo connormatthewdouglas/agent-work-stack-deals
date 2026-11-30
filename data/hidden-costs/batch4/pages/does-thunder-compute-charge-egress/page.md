@@ -3,7 +3,7 @@ title: "Does Thunder Compute charge for egress? (read Nov 29, 2026)"
 meta_description: "Thunder Compute's pricing page (read 2026-11-29) lists data egress as “No egress fees” at $0.00/GB. A FAQ on the same page agrees. H100 rates included."
 slug: /hidden-costs/does-thunder-compute-charge-egress/
 h1: "Does Thunder Compute charge for egress?"
-feed_updated_at: 2026-11-30T00:42:13Z
+feed_updated_at: 2026-11-30T00:50:01Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -30,7 +30,7 @@ A 2026-11-28 research read quoted “Data egress: No egress fees $0.00/GB” fro
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Nov 29, 2026, 7:42 PM ET (2026-11-30 00:42 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Nov 29, 2026, 7:50 PM ET (2026-11-30 00:50 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### On-demand
 
