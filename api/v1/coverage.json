@@ -2,41 +2,50 @@
   "schema": "lantern-works-coverage/1",
   "license": "CC BY 4.0",
   "source": "/api/v1/gpu-prices.json",
-  "feed_updated_at": "2026-11-30T16:40:02Z",
-  "generation_id": "20261130T151047Z-650bebdc",
-  "as_of": "2026-11-30T16:40:02Z",
+  "feed_updated_at": "2026-11-30T22:10:12Z",
+  "generation_id": "20261130T185315Z-904e5536",
+  "as_of": "2026-11-30T22:10:12Z",
   "cell_values": {
     "in stock": "sourced rate and a current in-stock claim at build time",
     "priced": "sourced rate; no current in-stock claim (unknown is not sold out)",
     "not listed": "vendor absent from our feed for this model (shown as '·' on the page: not in our feed, not a claim the vendor does not offer it)",
     "vendor_lists (separate)": "vendor's public catalogue names the model (survey); not a price, not a stock claim; 'listed, no sourced price' = catalogue shows it without a price we could source"
   },
-  "excluded_serverless_rows": 5,
+  "excluded_serverless_rows": 0,
   "counts": {
-    "models_tracked": 33,
-    "targets_tracked": 28,
+    "models_tracked": 25,
+    "targets_tracked": 22,
     "targets_total": 28,
-    "targets_not_yet_tracked": [],
-    "vendors": 29,
-    "cells_priced_or_in_stock": 123,
-    "cells_in_stock": 13,
-    "models_single_vendor": [
+    "targets_not_yet_tracked": [
+      "GH200",
       "A10",
       "A10G",
+      "T4",
+      "H100 NVL",
+      "Quadro RTX 6000"
+    ],
+    "vendors": 7,
+    "cells_priced_or_in_stock": 48,
+    "cells_in_stock": 11,
+    "models_single_vendor": [
       "A40",
       "GB300",
-      "H100 NVL",
       "H200 NVL",
+      "L4",
+      "L40",
       "MI250",
-      "MI325X",
-      "MI355X",
-      "Quadro RTX 6000",
+      "MI300X",
+      "RTX 3090",
+      "RTX A4000",
+      "RTX A5000",
       "RTX PRO 4000",
-      "RTX PRO 5000",
-      "T4"
+      "RTX PRO 5000"
     ],
     "survey_cells_listed": 53,
-    "survey_models_listed_not_priced": []
+    "survey_models_listed_not_priced": [
+      "H100 NVL",
+      "T4"
+    ]
   },
   "survey": {
     "surveyed_at": "2026-10-30T22:11:00Z",
@@ -54,610 +63,15 @@
     ]
   },
   "vendors": [
-    "99Stack Cloud",
-    "Amazon Web Services",
     "Cirrascale",
-    "Civo",
-    "CloudRift",
-    "CoreWeave",
-    "DigitalOcean GPU Droplets",
-    "E2E Networks",
     "GPUhub",
-    "Hot Aisle",
-    "Hyperstack",
-    "Jarvislabs",
-    "Lambda",
     "Lium",
-    "Lyceum",
     "Massed Compute",
-    "Nebius",
-    "Nova Cloud",
     "Oblivus",
-    "OVHcloud (US)",
-    "Packet.ai",
-    "RunC.AI",
     "RunPod",
-    "SaladCloud",
-    "Spheron",
-    "Thunder Compute",
-    "Ucartz",
-    "Vast.ai",
     "Verda (formerly DataCrunch)"
   ],
   "models": [
-    {
-      "model": "H100",
-      "family": "h100",
-      "status": "tracked",
-      "variants": [
-        "H100 80GB",
-        "H100 NVLink 80GB",
-        "H100 PCIe 80GB",
-        "H100 SXM 80GB"
-      ],
-      "vendors": {
-        "99Stack Cloud": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:58:58Z"
-        },
-        "Civo": {
-          "status": "in stock",
-          "rows": 4,
-          "checked_at": "2026-11-28T17:59:11Z",
-          "stock_checked_at": "2026-11-30T12:46:33Z"
-        },
-        "CoreWeave": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:27Z"
-        },
-        "DigitalOcean GPU Droplets": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:33Z"
-        },
-        "E2E Networks": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:39Z"
-        },
-        "Hyperstack": {
-          "status": "priced",
-          "rows": 5,
-          "checked_at": "2026-11-28T17:59:51Z"
-        },
-        "Jarvislabs": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:57Z"
-        },
-        "Lambda": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:00:09Z"
-        },
-        "Lium": {
-          "status": "in stock",
-          "rows": 4,
-          "checked_at": "2026-11-30T16:39:10Z",
-          "stock_checked_at": "2026-11-30T16:39:10Z"
-        },
-        "Lyceum": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:51:02Z"
-        },
-        "Massed Compute": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-29T22:06:56Z"
-        },
-        "Nebius": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:21Z"
-        },
-        "Oblivus": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:39Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 4,
-          "checked_at": "2026-11-28T18:00:58Z"
-        },
-        "Thunder Compute": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:02:21Z"
-        },
-        "Verda (formerly DataCrunch)": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-30T15:09:27Z"
-        }
-      },
-      "vendor_lists": {
-        "Oblivus": "listed",
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
-      "vendor_count": 16,
-      "in_stock_vendor_count": 2
-    },
-    {
-      "model": "A100",
-      "family": "a100",
-      "status": "tracked",
-      "variants": [
-        "A100 40GB",
-        "A100 80GB",
-        "A100 NVLink 80GB",
-        "A100 PCIe 40GB",
-        "A100 PCIe 80GB",
-        "A100 SXM 40GB",
-        "A100 SXM 80GB"
-      ],
-      "vendors": {
-        "Civo": {
-          "status": "in stock",
-          "rows": 8,
-          "checked_at": "2026-11-28T17:59:11Z",
-          "stock_checked_at": "2026-11-30T12:46:33Z"
-        },
-        "CoreWeave": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:27Z"
-        },
-        "E2E Networks": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T17:59:39Z"
-        },
-        "Hyperstack": {
-          "status": "priced",
-          "rows": 5,
-          "checked_at": "2026-11-28T17:59:51Z"
-        },
-        "Jarvislabs": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T17:59:57Z"
-        },
-        "Lambda": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:00:09Z"
-        },
-        "Lyceum": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:51:02Z"
-        },
-        "Massed Compute": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-29T22:06:56Z"
-        },
-        "Oblivus": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:39Z"
-        },
-        "Packet.ai": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:51:06Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 4,
-          "checked_at": "2026-11-28T18:00:58Z"
-        },
-        "Thunder Compute": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:02:21Z"
-        },
-        "Vast.ai": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:02:33Z"
-        },
-        "Verda (formerly DataCrunch)": {
-          "status": "priced",
-          "rows": 4,
-          "checked_at": "2026-11-30T15:09:27Z"
-        }
-      },
-      "vendor_lists": {
-        "Clore.ai": "listed",
-        "Oblivus": "listed",
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
-      "vendor_count": 14,
-      "in_stock_vendor_count": 1
-    },
-    {
-      "model": "L40S",
-      "family": "l40s",
-      "status": "tracked",
-      "variants": [
-        "L40S 48GB"
-      ],
-      "vendors": {
-        "CloudRift": {
-          "status": "priced",
-          "rows": 3,
-          "checked_at": "2026-11-28T17:59:15Z"
-        },
-        "CoreWeave": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:27Z"
-        },
-        "DigitalOcean GPU Droplets": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:33Z"
-        },
-        "Lium": {
-          "status": "in stock",
-          "rows": 1,
-          "checked_at": "2026-11-30T16:39:10Z",
-          "stock_checked_at": "2026-11-30T16:39:10Z"
-        },
-        "Lyceum": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:51:02Z"
-        },
-        "Massed Compute": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-29T22:06:56Z"
-        },
-        "Nebius": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:21Z"
-        },
-        "OVHcloud (US)": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:45Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:00:58Z"
-        },
-        "Spheron": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:01:21Z"
-        },
-        "Verda (formerly DataCrunch)": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-30T15:09:27Z"
-        }
-      },
-      "vendor_lists": {
-        "Clore.ai": "listed",
-        "RunPod": "listed"
-      },
-      "vendor_count": 11,
-      "in_stock_vendor_count": 1
-    },
-    {
-      "model": "H200",
-      "family": "h200",
-      "status": "tracked",
-      "variants": [
-        "H200 141GB",
-        "H200 SXM 141GB"
-      ],
-      "vendors": {
-        "CoreWeave": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:27Z"
-        },
-        "DigitalOcean GPU Droplets": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:33Z"
-        },
-        "Hyperstack": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T17:59:51Z"
-        },
-        "Lium": {
-          "status": "in stock",
-          "rows": 1,
-          "checked_at": "2026-11-30T16:39:10Z",
-          "stock_checked_at": "2026-11-30T16:39:10Z"
-        },
-        "Lyceum": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:51:02Z"
-        },
-        "Nebius": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:21Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:00:58Z"
-        },
-        "Verda (formerly DataCrunch)": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-30T15:09:27Z"
-        }
-      },
-      "vendor_lists": {
-        "Oblivus": "listed, no sourced price",
-        "RunPod": "listed"
-      },
-      "vendor_count": 8,
-      "in_stock_vendor_count": 1
-    },
-    {
-      "model": "RTX 4090",
-      "family": "rtx-4090",
-      "status": "tracked",
-      "variants": [
-        "RTX 4090 24GB"
-      ],
-      "vendors": {
-        "Lium": {
-          "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-11-30T16:39:10Z",
-          "stock_checked_at": "2026-11-30T16:39:10Z"
-        },
-        "Nova Cloud": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:27Z"
-        },
-        "Oblivus": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-30T12:47:47Z"
-        },
-        "Packet.ai": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:51:06Z"
-        },
-        "RunC.AI": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:51Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:00:58Z"
-        },
-        "SaladCloud": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:01:09Z"
-        },
-        "Vast.ai": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:02:39Z"
-        }
-      },
-      "vendor_lists": {
-        "Clore.ai": "listed",
-        "Oblivus": "listed",
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
-      "vendor_count": 8,
-      "in_stock_vendor_count": 1
-    },
-    {
-      "model": "B200",
-      "family": "b200",
-      "status": "tracked",
-      "variants": [
-        "B200 180GB"
-      ],
-      "vendors": {
-        "Lambda": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:09Z"
-        },
-        "Lium": {
-          "status": "in stock",
-          "rows": 3,
-          "checked_at": "2026-11-30T16:39:10Z",
-          "stock_checked_at": "2026-11-30T16:39:10Z"
-        },
-        "Lyceum": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:51:02Z"
-        },
-        "Packet.ai": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:51:06Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-30T12:47:44Z"
-        },
-        "Verda (formerly DataCrunch)": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-30T12:47:53Z"
-        }
-      },
-      "vendor_lists": {
-        "Oblivus": "listed, no sourced price",
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
-      "vendor_count": 6,
-      "in_stock_vendor_count": 1
-    },
-    {
-      "model": "RTX 5090",
-      "family": "rtx-5090",
-      "status": "tracked",
-      "variants": [
-        "RTX 5090 32GB"
-      ],
-      "vendors": {
-        "CloudRift": {
-          "status": "priced",
-          "rows": 3,
-          "checked_at": "2026-11-28T17:59:21Z"
-        },
-        "GPUhub": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T22:10:24Z"
-        },
-        "Lium": {
-          "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-11-30T16:39:10Z",
-          "stock_checked_at": "2026-11-30T16:39:10Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:00:58Z"
-        },
-        "Spheron": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:01:15Z"
-        },
-        "Ucartz": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:02:27Z"
-        }
-      },
-      "vendor_lists": {
-        "Clore.ai": "listed",
-        "Oblivus": "listed, no sourced price",
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
-      "vendor_count": 6,
-      "in_stock_vendor_count": 1
-    },
-    {
-      "model": "RTX A6000",
-      "family": "rtx-a6000",
-      "status": "tracked",
-      "variants": [
-        "RTX A6000 48GB"
-      ],
-      "vendors": {
-        "Lambda": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:09Z"
-        },
-        "Lium": {
-          "status": "in stock",
-          "rows": 3,
-          "checked_at": "2026-11-30T16:39:10Z",
-          "stock_checked_at": "2026-11-30T16:39:10Z"
-        },
-        "Massed Compute": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-29T22:06:56Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:00:58Z"
-        },
-        "Thunder Compute": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:02:21Z"
-        },
-        "Verda (formerly DataCrunch)": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-30T15:09:27Z"
-        }
-      },
-      "vendor_lists": {
-        "Clore.ai": "listed",
-        "Oblivus": "listed",
-        "RunPod": "listed"
-      },
-      "vendor_count": 6,
-      "in_stock_vendor_count": 1
-    },
-    {
-      "model": "RTX 6000 Ada",
-      "family": "rtx-6000-ada",
-      "status": "tracked",
-      "variants": [
-        "RTX 6000 Ada 48GB"
-      ],
-      "vendors": {
-        "DigitalOcean GPU Droplets": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:33Z"
-        },
-        "Lium": {
-          "status": "in stock",
-          "rows": 3,
-          "checked_at": "2026-11-30T16:39:10Z",
-          "stock_checked_at": "2026-11-30T16:39:10Z"
-        },
-        "Massed Compute": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-29T22:06:56Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-30T12:47:44Z"
-        },
-        "Verda (formerly DataCrunch)": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-30T12:47:53Z"
-        }
-      },
-      "vendor_lists": {
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
-      "vendor_count": 5,
-      "in_stock_vendor_count": 1
-    },
     {
       "model": "RTX PRO 6000",
       "family": "rtx-pro-6000",
@@ -688,12 +102,12 @@
         "RunPod": {
           "status": "priced",
           "rows": 5,
-          "checked_at": "2026-11-30T12:47:44Z"
+          "checked_at": "2026-11-30T18:53:15Z"
         },
         "Verda (formerly DataCrunch)": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-11-30T12:47:53Z"
+          "checked_at": "2026-11-30T18:53:26Z"
         }
       },
       "vendor_lists": {
@@ -703,6 +117,76 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 5,
+      "in_stock_vendor_count": 1
+    },
+    {
+      "model": "RTX 6000 Ada",
+      "family": "rtx-6000-ada",
+      "status": "tracked",
+      "variants": [
+        "RTX 6000 Ada 48GB"
+      ],
+      "vendors": {
+        "Lium": {
+          "status": "in stock",
+          "rows": 3,
+          "checked_at": "2026-11-30T16:39:10Z",
+          "stock_checked_at": "2026-11-30T16:39:10Z"
+        },
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-29T22:06:56Z"
+        },
+        "RunPod": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-30T18:53:15Z"
+        },
+        "Verda (formerly DataCrunch)": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-30T18:53:26Z"
+        }
+      },
+      "vendor_lists": {
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 4,
+      "in_stock_vendor_count": 1
+    },
+    {
+      "model": "B200",
+      "family": "b200",
+      "status": "tracked",
+      "variants": [
+        "B200 180GB"
+      ],
+      "vendors": {
+        "Lium": {
+          "status": "in stock",
+          "rows": 3,
+          "checked_at": "2026-11-30T16:39:10Z",
+          "stock_checked_at": "2026-11-30T16:39:10Z"
+        },
+        "RunPod": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-30T18:53:15Z"
+        },
+        "Verda (formerly DataCrunch)": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-30T18:53:26Z"
+        }
+      },
+      "vendor_lists": {
+        "Oblivus": "listed, no sourced price",
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 3,
       "in_stock_vendor_count": 1
     },
     {
@@ -720,113 +204,82 @@
           "checked_at": "2026-11-30T16:39:10Z",
           "stock_checked_at": "2026-11-30T16:39:10Z"
         },
-        "Lyceum": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:51:02Z"
-        },
         "RunPod": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-11-30T12:47:44Z"
+          "checked_at": "2026-11-30T18:53:15Z"
         },
         "Verda (formerly DataCrunch)": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-11-30T12:47:53Z"
+          "checked_at": "2026-11-30T18:53:26Z"
         }
       },
       "vendor_lists": {
         "RunPod": "listed",
         "Vast.ai": "listed"
       },
-      "vendor_count": 4,
+      "vendor_count": 3,
       "in_stock_vendor_count": 1
     },
     {
-      "model": "L40",
-      "family": "l40",
+      "model": "H100",
+      "family": "h100",
       "status": "tracked",
       "variants": [
-        "L40 48GB"
+        "H100 80GB",
+        "H100 PCIe 80GB",
+        "H100 SXM 80GB"
       ],
       "vendors": {
+        "Lium": {
+          "status": "in stock",
+          "rows": 4,
+          "checked_at": "2026-11-30T16:39:10Z",
+          "stock_checked_at": "2026-11-30T16:39:10Z"
+        },
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-29T22:06:56Z"
+        },
+        "Verda (formerly DataCrunch)": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-30T15:09:27Z"
+        }
+      },
+      "vendor_lists": {
+        "Oblivus": "listed",
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 3,
+      "in_stock_vendor_count": 1
+    },
+    {
+      "model": "L40S",
+      "family": "l40s",
+      "status": "tracked",
+      "variants": [
+        "L40S 48GB"
+      ],
+      "vendors": {
+        "Lium": {
+          "status": "in stock",
+          "rows": 1,
+          "checked_at": "2026-11-30T16:39:10Z",
+          "stock_checked_at": "2026-11-30T16:39:10Z"
+        },
         "Massed Compute": {
           "status": "priced",
           "rows": 1,
           "checked_at": "2026-11-29T22:06:56Z"
         },
-        "RunPod": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:58Z"
-        },
-        "Thunder Compute": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:02:21Z"
-        }
-      },
-      "vendor_lists": {
-        "Oblivus": "listed",
-        "RunPod": "listed"
-      },
-      "vendor_count": 3,
-      "in_stock_vendor_count": 0
-    },
-    {
-      "model": "MI300X",
-      "family": "mi300x",
-      "status": "tracked",
-      "variants": [
-        "MI300X 192GB"
-      ],
-      "vendors": {
-        "DigitalOcean GPU Droplets": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:33Z"
-        },
-        "Hot Aisle": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:47Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-30T12:47:44Z"
-        }
-      },
-      "vendor_lists": {
-        "RunPod": "listed"
-      },
-      "vendor_count": 3,
-      "in_stock_vendor_count": 0
-    },
-    {
-      "model": "V100",
-      "family": "v100",
-      "status": "tracked",
-      "variants": [
-        "V100 16GB",
-        "V100 SXM2 16GB"
-      ],
-      "vendors": {
-        "Lambda": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:09Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-30T12:47:44Z"
-        },
         "Verda (formerly DataCrunch)": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-11-30T12:47:53Z"
+          "checked_at": "2026-11-30T15:09:27Z"
         }
       },
       "vendor_lists": {
@@ -834,63 +287,14 @@
         "RunPod": "listed"
       },
       "vendor_count": 3,
-      "in_stock_vendor_count": 0
+      "in_stock_vendor_count": 1
     },
     {
-      "model": "GH200",
-      "family": "gh200",
+      "model": "RTX A6000",
+      "family": "rtx-a6000",
       "status": "tracked",
       "variants": [
-        "GH200 96GB"
-      ],
-      "vendors": {
-        "CoreWeave": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:27Z"
-        },
-        "Lambda": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:09Z"
-        }
-      },
-      "vendor_lists": {},
-      "vendor_count": 2,
-      "in_stock_vendor_count": 0
-    },
-    {
-      "model": "L4",
-      "family": "l4",
-      "status": "tracked",
-      "variants": [
-        "L4 24GB"
-      ],
-      "vendors": {
-        "Jarvislabs": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:57Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-30T12:47:44Z"
-        }
-      },
-      "vendor_lists": {
-        "Clore.ai": "listed",
-        "RunPod": "listed"
-      },
-      "vendor_count": 2,
-      "in_stock_vendor_count": 0
-    },
-    {
-      "model": "RTX 3090",
-      "family": "rtx-3090",
-      "status": "tracked",
-      "variants": [
-        "RTX 3090 24GB"
+        "RTX A6000 48GB"
       ],
       "vendors": {
         "Lium": {
@@ -899,14 +303,106 @@
           "checked_at": "2026-11-30T16:39:10Z",
           "stock_checked_at": "2026-11-30T16:39:10Z"
         },
-        "RunPod": {
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-29T22:06:56Z"
+        },
+        "Verda (formerly DataCrunch)": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-11-28T18:00:58Z"
+          "checked_at": "2026-11-30T15:09:27Z"
         }
       },
       "vendor_lists": {
         "Clore.ai": "listed",
+        "Oblivus": "listed",
+        "RunPod": "listed"
+      },
+      "vendor_count": 3,
+      "in_stock_vendor_count": 1
+    },
+    {
+      "model": "A100",
+      "family": "a100",
+      "status": "tracked",
+      "variants": [
+        "A100 80GB",
+        "A100 SXM 40GB",
+        "A100 SXM 80GB"
+      ],
+      "vendors": {
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-29T22:06:56Z"
+        },
+        "Verda (formerly DataCrunch)": {
+          "status": "priced",
+          "rows": 4,
+          "checked_at": "2026-11-30T15:09:27Z"
+        }
+      },
+      "vendor_lists": {
+        "Clore.ai": "listed",
+        "Oblivus": "listed",
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 2,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "H200",
+      "family": "h200",
+      "status": "tracked",
+      "variants": [
+        "H200 141GB",
+        "H200 SXM 141GB"
+      ],
+      "vendors": {
+        "Lium": {
+          "status": "in stock",
+          "rows": 1,
+          "checked_at": "2026-11-30T16:39:10Z",
+          "stock_checked_at": "2026-11-30T16:39:10Z"
+        },
+        "Verda (formerly DataCrunch)": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-30T15:09:27Z"
+        }
+      },
+      "vendor_lists": {
+        "Oblivus": "listed, no sourced price",
+        "RunPod": "listed"
+      },
+      "vendor_count": 2,
+      "in_stock_vendor_count": 1
+    },
+    {
+      "model": "RTX 4090",
+      "family": "rtx-4090",
+      "status": "tracked",
+      "variants": [
+        "RTX 4090 24GB"
+      ],
+      "vendors": {
+        "Lium": {
+          "status": "in stock",
+          "rows": 2,
+          "checked_at": "2026-11-30T16:39:10Z",
+          "stock_checked_at": "2026-11-30T16:39:10Z"
+        },
+        "Oblivus": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-30T18:53:18Z"
+        }
+      },
+      "vendor_lists": {
+        "Clore.ai": "listed",
+        "Oblivus": "listed",
         "RunPod": "listed",
         "Vast.ai": "listed"
       },
@@ -914,55 +410,33 @@
       "in_stock_vendor_count": 1
     },
     {
-      "model": "RTX A4000",
-      "family": "rtx-a4000",
+      "model": "RTX 5090",
+      "family": "rtx-5090",
       "status": "tracked",
       "variants": [
-        "RTX A4000 16GB"
+        "RTX 5090 32GB"
       ],
       "vendors": {
-        "Hyperstack": {
+        "GPUhub": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-11-28T17:59:51Z"
+          "checked_at": "2026-11-28T22:10:24Z"
         },
-        "RunPod": {
-          "status": "priced",
+        "Lium": {
+          "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-11-30T12:47:44Z"
+          "checked_at": "2026-11-30T16:39:10Z",
+          "stock_checked_at": "2026-11-30T16:39:10Z"
         }
       },
       "vendor_lists": {
         "Clore.ai": "listed",
-        "RunPod": "listed"
+        "Oblivus": "listed, no sourced price",
+        "RunPod": "listed",
+        "Vast.ai": "listed"
       },
       "vendor_count": 2,
-      "in_stock_vendor_count": 0
-    },
-    {
-      "model": "RTX A5000",
-      "family": "rtx-a5000",
-      "status": "tracked",
-      "variants": [
-        "RTX A5000 24GB"
-      ],
-      "vendors": {
-        "Massed Compute": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-29T22:06:56Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T18:00:58Z"
-        }
-      },
-      "vendor_lists": {
-        "RunPod": "listed"
-      },
-      "vendor_count": 2,
-      "in_stock_vendor_count": 0
+      "in_stock_vendor_count": 1
     },
     {
       "model": "RTX PRO 4500",
@@ -981,7 +455,7 @@
         "RunPod": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-11-30T12:47:44Z"
+          "checked_at": "2026-11-30T18:53:15Z"
         }
       },
       "vendor_lists": {},
@@ -989,39 +463,30 @@
       "in_stock_vendor_count": 0
     },
     {
-      "model": "A10",
-      "family": "a10",
+      "model": "V100",
+      "family": "v100",
       "status": "tracked",
       "variants": [
-        "A10 24GB"
+        "V100 16GB",
+        "V100 SXM2 16GB"
       ],
       "vendors": {
-        "Lambda": {
+        "RunPod": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-11-28T18:00:09Z"
-        }
-      },
-      "vendor_lists": {},
-      "vendor_count": 1,
-      "in_stock_vendor_count": 0
-    },
-    {
-      "model": "A10G",
-      "family": "a10g",
-      "status": "tracked",
-      "variants": [
-        "A10G 24GB"
-      ],
-      "vendors": {
-        "Amazon Web Services": {
+          "checked_at": "2026-11-30T18:53:15Z"
+        },
+        "Verda (formerly DataCrunch)": {
           "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:02Z"
+          "rows": 2,
+          "checked_at": "2026-11-30T18:53:26Z"
         }
       },
-      "vendor_lists": {},
-      "vendor_count": 1,
+      "vendor_lists": {
+        "Clore.ai": "listed",
+        "RunPod": "listed"
+      },
+      "vendor_count": 2,
       "in_stock_vendor_count": 0
     },
     {
@@ -1035,7 +500,7 @@
         "RunPod": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-11-30T12:47:44Z"
+          "checked_at": "2026-11-30T18:53:15Z"
         }
       },
       "vendor_lists": {
@@ -1055,32 +520,10 @@
         "Verda (formerly DataCrunch)": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-11-30T12:47:53Z"
+          "checked_at": "2026-11-30T18:53:26Z"
         }
       },
       "vendor_lists": {},
-      "vendor_count": 1,
-      "in_stock_vendor_count": 0
-    },
-    {
-      "model": "H100 NVL",
-      "family": "h100-nvl",
-      "status": "tracked",
-      "variants": [
-        "H100 NVL 94GB"
-      ],
-      "vendors": {
-        "RunPod": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-28T18:00:58Z"
-        }
-      },
-      "vendor_lists": {
-        "Clore.ai": "listed",
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
       "vendor_count": 1,
       "in_stock_vendor_count": 0
     },
@@ -1106,6 +549,48 @@
       "in_stock_vendor_count": 0
     },
     {
+      "model": "L4",
+      "family": "l4",
+      "status": "tracked",
+      "variants": [
+        "L4 24GB"
+      ],
+      "vendors": {
+        "RunPod": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-30T18:53:15Z"
+        }
+      },
+      "vendor_lists": {
+        "Clore.ai": "listed",
+        "RunPod": "listed"
+      },
+      "vendor_count": 1,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "L40",
+      "family": "l40",
+      "status": "tracked",
+      "variants": [
+        "L40 48GB"
+      ],
+      "vendors": {
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-29T22:06:56Z"
+        }
+      },
+      "vendor_lists": {
+        "Oblivus": "listed",
+        "RunPod": "listed"
+      },
+      "vendor_count": 1,
+      "in_stock_vendor_count": 0
+    },
+    {
       "model": "MI250",
       "family": "mi250",
       "status": "tracked",
@@ -1124,56 +609,86 @@
       "in_stock_vendor_count": 0
     },
     {
-      "model": "MI325X",
-      "family": "mi325x",
+      "model": "MI300X",
+      "family": "mi300x",
       "status": "tracked",
       "variants": [
-        "MI325X 256GB"
+        "MI300X 192GB"
       ],
       "vendors": {
-        "DigitalOcean GPU Droplets": {
+        "RunPod": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-11-28T17:59:33Z"
+          "checked_at": "2026-11-30T18:53:15Z"
         }
       },
-      "vendor_lists": {},
+      "vendor_lists": {
+        "RunPod": "listed"
+      },
       "vendor_count": 1,
       "in_stock_vendor_count": 0
     },
     {
-      "model": "MI355X",
-      "family": "mi355x",
+      "model": "RTX 3090",
+      "family": "rtx-3090",
       "status": "tracked",
       "variants": [
-        "MI355X 288GB"
+        "RTX 3090 24GB"
       ],
       "vendors": {
-        "DigitalOcean GPU Droplets": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:33Z"
+        "Lium": {
+          "status": "in stock",
+          "rows": 3,
+          "checked_at": "2026-11-30T16:39:10Z",
+          "stock_checked_at": "2026-11-30T16:39:10Z"
         }
       },
-      "vendor_lists": {},
+      "vendor_lists": {
+        "Clore.ai": "listed",
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 1,
+      "in_stock_vendor_count": 1
+    },
+    {
+      "model": "RTX A4000",
+      "family": "rtx-a4000",
+      "status": "tracked",
+      "variants": [
+        "RTX A4000 16GB"
+      ],
+      "vendors": {
+        "RunPod": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-30T18:53:15Z"
+        }
+      },
+      "vendor_lists": {
+        "Clore.ai": "listed",
+        "RunPod": "listed"
+      },
       "vendor_count": 1,
       "in_stock_vendor_count": 0
     },
     {
-      "model": "Quadro RTX 6000",
-      "family": "quadro-rtx-6000",
+      "model": "RTX A5000",
+      "family": "rtx-a5000",
       "status": "tracked",
       "variants": [
-        "Quadro RTX 6000 24GB"
+        "RTX A5000 24GB"
       ],
       "vendors": {
-        "Lambda": {
+        "Massed Compute": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-11-28T18:00:09Z"
+          "checked_at": "2026-11-29T22:06:56Z"
         }
       },
-      "vendor_lists": {},
+      "vendor_lists": {
+        "RunPod": "listed"
+      },
       "vendor_count": 1,
       "in_stock_vendor_count": 0
     },
@@ -1188,7 +703,7 @@
         "RunPod": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-11-30T12:47:44Z"
+          "checked_at": "2026-11-30T18:53:15Z"
         }
       },
       "vendor_lists": {},
@@ -1206,7 +721,7 @@
         "RunPod": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-11-30T12:47:44Z"
+          "checked_at": "2026-11-30T18:53:15Z"
         }
       },
       "vendor_lists": {},
@@ -1214,23 +729,69 @@
       "in_stock_vendor_count": 0
     },
     {
+      "model": "A10",
+      "family": "a10",
+      "status": "not yet tracked",
+      "variants": [],
+      "vendors": {},
+      "vendor_lists": {},
+      "vendor_count": 0,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "A10G",
+      "family": "a10g",
+      "status": "not yet tracked",
+      "variants": [],
+      "vendors": {},
+      "vendor_lists": {},
+      "vendor_count": 0,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "GH200",
+      "family": "gh200",
+      "status": "not yet tracked",
+      "variants": [],
+      "vendors": {},
+      "vendor_lists": {},
+      "vendor_count": 0,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "H100 NVL",
+      "family": "h100-nvl",
+      "status": "not yet tracked",
+      "variants": [],
+      "vendors": {},
+      "vendor_lists": {
+        "Clore.ai": "listed",
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 0,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "Quadro RTX 6000",
+      "family": "quadro-rtx-6000",
+      "status": "not yet tracked",
+      "variants": [],
+      "vendors": {},
+      "vendor_lists": {},
+      "vendor_count": 0,
+      "in_stock_vendor_count": 0
+    },
+    {
       "model": "T4",
       "family": "t4",
-      "status": "tracked",
-      "variants": [
-        "T4 16GB"
-      ],
-      "vendors": {
-        "E2E Networks": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T17:59:39Z"
-        }
-      },
+      "status": "not yet tracked",
+      "variants": [],
+      "vendors": {},
       "vendor_lists": {
         "Clore.ai": "listed"
       },
-      "vendor_count": 1,
+      "vendor_count": 0,
       "in_stock_vendor_count": 0
     }
   ]
