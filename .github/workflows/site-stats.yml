@@ -2,8 +2,6 @@ name: Weekly site stats
 
 # Brain #247: refresh the public /stats.json (weekly aggregate ref= counts, no PII), then dispatch the gated deploy.
 on:
-  schedule:
-    - cron: "41 9 * * 1"   # Mondays 09:41 UTC
   workflow_dispatch:
 
 permissions:
