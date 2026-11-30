@@ -1816,17 +1816,36 @@ def _source_paths_for(url_path: str) -> list[str]:
     return []
 
 
+def _not_after_feed_day(day: str | None, cap: str | None) -> str | None:
+    """Drop a content date that is after the feed it was built from.
+
+    A UTC-midnight snapshot rewrite (scripts/sync_today_snapshot.py) can stamp
+    the changes/digest feeds with today's UTC date while gpu-prices.json
+    feed_updated_at is still yesterday. Sitemap lastmod must follow the feed
+    day in that case, never the wall clock and never a later snapshot date.
+    """
+    if day and cap and day > cap:
+        return cap
+    return day
+
+
 def _changes_content_day() -> str | None:
-    """Day the published price-changes feed moved. The file's own date, not the generator's commit and not the clock."""
+    """Day the published price-changes feed moved. The file's own date, not the generator's commit and not the clock.
+
+    Never after the GPU feed's own day (a midnight snapshot rewrite can run ahead).
+    """
     try:
         doc = json.loads((ROOT / "api/v1/gpu-price-changes.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return _iso_date(doc.get("date"))
+    return _not_after_feed_day(_iso_date(doc.get("date")), _gpu_feed_day())
 
 
 def _digest_content_day() -> str | None:
-    """Day the published price-moves digest moved (weekly window_end or daily date). Not the clock."""
+    """Day the published price-moves digest moved (weekly window_end or daily date). Not the clock.
+
+    Never after the GPU feed's own day (a midnight snapshot rewrite can run ahead).
+    """
     try:
         doc = json.loads((ROOT / "api/v1/gpu-price-digest.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -1834,7 +1853,8 @@ def _digest_content_day() -> str | None:
     weekly = _iso_date(((doc.get("weekly") or {}).get("window_end")))
     daily = _iso_date((doc.get("daily") or {}).get("date"))
     days = [d for d in (weekly, daily) if d]
-    return max(days) if days else None
+    day = max(days) if days else None
+    return _not_after_feed_day(day, _gpu_feed_day())
 
 
 _CHANGELOG_DAY_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")

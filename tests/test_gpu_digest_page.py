@@ -164,13 +164,108 @@ def test_unknown_digest_schema_fails_closed(monkeypatch, tmp_path):
         dp.load_digest()
 
 
-def test_sitemap_lists_the_page_with_the_digest_content_date_never_in_the_future():
+def _reset_lastmod_caches() -> None:
+    gen._SITEMAP_GIT_DATE_CACHE.clear()
+    gen._SITEMAP_DEAL_DATES = None
+    gen._SITEMAP_DEALS_FEED_DAY = False
+    gen._SITEMAP_GPU_FEED_DAY = False
+    gen._SITEMAP_RECEIPTS_DATES = None
+
+
+def _write_feed_tree(root: Path, *, feed_updated_at: str, weekly_end: str, daily_date: str) -> None:
+    api = root / "api" / "v1"
+    api.mkdir(parents=True, exist_ok=True)
+    (api / "gpu-prices.json").write_text(
+        json.dumps({"feed_updated_at": feed_updated_at}), encoding="utf-8"
+    )
+    (api / "gpu-price-digest.json").write_text(
+        json.dumps({"weekly": {"window_end": weekly_end}, "daily": {"date": daily_date}}),
+        encoding="utf-8",
+    )
+    (api / "gpu-price-changes.json").write_text(
+        json.dumps({"date": daily_date}), encoding="utf-8"
+    )
+
+
+def _freeze_utc(monkeypatch, when: datetime) -> None:
+    """Patch generate_seo_pages.datetime so now/utcnow cannot move lastmod."""
+
+    class _FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return when if tz is None else when.astimezone(tz)
+
+        @classmethod
+        def utcnow(cls):
+            return when.replace(tzinfo=None)
+
+    monkeypatch.setattr(gen, "datetime", _FrozenDateTime)
+
+
+def test_sitemap_lists_the_page_with_the_digest_content_date_never_in_the_future(tmp_path, monkeypatch):
+    """Digest lastmod is the feed/digest content date, never the wall clock.
+
+    Built from a fixed feed (not the committed sitemap or today's UTC date) so
+    the case stays valid after a UTC midnight rollover during scout-import.
+    """
+    feed_at = "2026-11-29T23:50:00Z"
+    feed_day = "2026-11-29"
+    _write_feed_tree(tmp_path, feed_updated_at=feed_at, weekly_end=feed_day, daily_date=feed_day)
+    monkeypatch.setattr(gen, "ROOT", tmp_path)
+    _reset_lastmod_caches()
+    try:
+        lastmod = gen.sitemap_lastmod_for_loc("https://thelanternworks.com/gpu/digest/")
+        assert lastmod == feed_day
+        assert lastmod <= feed_at[:10]
+        assert lastmod <= feed_day
+    finally:
+        _reset_lastmod_caches()
+
+
+def test_working_tree_digest_sitemap_lastmod_is_not_after_the_feed_day():
+    """Working-tree sitemap (after generate / scout-import) must not outrun the feed day."""
     sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     block = sm.split("<loc>https://thelanternworks.com/gpu/digest/</loc>", 1)[1].split("</url>", 1)[0]
     lastmod = re.search(r"<lastmod>(.*?)</lastmod>", block).group(1)
-    days = [DIGEST["weekly"]["window_end"], DIGEST["daily"]["date"]]
-    assert lastmod == max(days) == gen.sitemap_lastmod_for_loc("https://thelanternworks.com/gpu/digest/")
-    assert lastmod <= PRICES["feed_updated_at"][:10]
+    feed_day = PRICES["feed_updated_at"][:10]
+    days = [d for d in (DIGEST["weekly"]["window_end"], DIGEST["daily"]["date"]) if d]
+    _reset_lastmod_caches()
+    assert lastmod == gen.sitemap_lastmod_for_loc("https://thelanternworks.com/gpu/digest/")
+    assert lastmod <= feed_day
+    if days:
+        assert lastmod <= max(days)
+
+
+def test_digest_lastmod_stays_on_feed_day_past_utc_midnight(tmp_path, monkeypatch):
+    """After 00:00Z, lastmod stays on the feed day even if digest dates jumped to today.
+
+    scout-import's sync_today_snapshot.py stamps snapshots with UTC today, then
+    the digest window_end/date become that day while feed_updated_at is still
+    yesterday (2026-11-29T23:50Z). Lastmod must not follow the wall clock.
+    """
+    feed_at = "2026-11-29T23:50:00Z"
+    _write_feed_tree(
+        tmp_path,
+        feed_updated_at=feed_at,
+        weekly_end="2026-11-30",
+        daily_date="2026-11-30",
+    )
+    monkeypatch.setattr(gen, "ROOT", tmp_path)
+    _freeze_utc(monkeypatch, datetime(2026, 11, 30, 0, 30, tzinfo=timezone.utc))
+    _reset_lastmod_caches()
+    try:
+        lastmod = gen.sitemap_lastmod_for_loc("https://thelanternworks.com/gpu/digest/")
+        assert lastmod == "2026-11-29"
+        assert lastmod <= feed_at[:10]
+        for loc in (
+            "https://thelanternworks.com/api/v1/gpu-price-digest.json",
+            "https://thelanternworks.com/api/v1/gpu-price-digest.xml",
+            "https://thelanternworks.com/gpu/changes/",
+            "https://thelanternworks.com/api/v1/gpu-price-changes.json",
+        ):
+            assert gen.sitemap_lastmod_for_loc(loc) == "2026-11-29", loc
+    finally:
+        _reset_lastmod_caches()
 
 
 def test_page_is_linked_from_gpu_hub_changes_page_and_llms_txt():
