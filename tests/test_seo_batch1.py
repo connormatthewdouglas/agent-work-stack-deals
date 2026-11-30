@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from seo_batch1_compute import build_figures, fmt_usd_mul  # noqa: E402
+from seo_batch1_compute import build_figures, fmt_usd_mul, load_snapshots, bucket, is_single_gpu  # noqa: E402
 from seo_batch1_pages import PAGE_SPECS, page_markdown  # noqa: E402
 
 FAMILY_PAGES = {
@@ -229,3 +229,102 @@ def test_markdown_builder_matches_html_figures():
         assert HOSTED in md
         assert "uvx lantern-works-deals-mcp" in md
         assert not FORBIDDEN.search(md)
+
+
+def _write_feed_without(tmp_path, pred):
+    """Copy the live feed, drop rates matching pred, and return paths for build_figures."""
+    import json
+    prices, _history = load_snapshots()
+    kept = [r for r in prices["rates"] if not pred(r)]
+    assert len(kept) < len(prices["rates"])
+    prices = {**prices, "rates": kept}
+    prices_path = tmp_path / "gpu-prices.json"
+    history_path = tmp_path / "history.json"
+    prices_path.write_text(json.dumps(prices), encoding="utf-8")
+    # Reuse the committed history file; tests only drop live rates.
+    src = ROOT / "api" / "v1" / "gpu-prices" / "history.json"
+    history_path.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    return prices_path, history_path, len(prices["rates"])
+
+
+def _is_cloudrift_l40s_ondemand_single(r):
+    return (
+        r.get("advertiser") == "CloudRift"
+        and "L40S" in (r.get("gpu") or "")
+        and bucket(r) == "on-demand"
+        and is_single_gpu(r)
+    )
+
+
+def _is_l40s_ondemand_single(r):
+    return "L40S" in (r.get("gpu") or "") and bucket(r) == "on-demand" and is_single_gpu(r)
+
+
+def test_missing_calculator_vendor_rate_is_unavailable(tmp_path):
+    """Removing the CloudRift L40S on-demand single-GPU rate must not crash generate.
+
+    The l40s_cloudrift calculator column stays in the table as unavailable, with no
+    invented price (including not substituting another vendor under the CloudRift label).
+    An unknown column id in the cells map is still a KeyError (broken config, not missing data).
+    """
+    prices_path, history_path, _n = _write_feed_without(tmp_path, _is_cloudrift_l40s_ondemand_single)
+    figs = build_figures(prices_path, history_path)
+    col = next(c for c in figs["calculator"]["columns"] if c["key"] == "l40s_cloudrift")
+    assert col["available"] is False
+    assert col["rate"] is None and col["rate_usd"] is None and col["vendor"] is None
+    for h in figs["calculator"]["hours"]:
+        cell = figs["calculator"]["cells"]["l40s_cloudrift"][str(h)]
+        assert cell["usd"] is None and cell["display"] == "unavailable"
+    # Other named columns still have real prices from the remaining feed.
+    others = [c for c in figs["calculator"]["columns"] if c["key"] != "l40s_cloudrift"]
+    assert others and all(c["available"] and c["rate_usd"] is not None for c in others)
+
+    md = page_markdown("cost", figs)
+    assert "L40S · CloudRift on-demand (unavailable)" in md
+    assert "**L40S · CloudRift on-demand:** unavailable in this snapshot" in md
+    assert "No price is invented." in md
+    # The CloudRift column must not carry a dollar amount in the worked table.
+    table = md.split("## Worked examples")[1].split("## Hourly prices used in the table")[0]
+    header = next(ln for ln in table.splitlines() if ln.startswith("| Job hours"))
+    cols = [c.strip() for c in header.strip("|").split("|")]
+    idx = next(i for i, c in enumerate(cols) if "CloudRift" in c)
+    assert "unavailable" in cols[idx] and "$" not in cols[idx]
+    for line in table.splitlines():
+        if not line.startswith("|") or " hours |" not in line:
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        assert cells[idx] == "unavailable", cells
+
+    # Cheapest-L40S page still builds (RunPod or another remaining on-demand single).
+    l40_md = page_markdown("L40S", figs)
+    assert "unavailable in this snapshot" not in l40_md or "Cheapest on-demand" in l40_md
+    od = figs["families"]["L40S"]["cheapest_on_demand_single"]
+    assert od is not None and od["vendor"] != "CloudRift"
+    assert f"{od['price']}/GPU-hr" in l40_md
+
+    try:
+        figs["calculator"]["cells"]["not_a_real_column"]
+    except KeyError:
+        pass
+    else:
+        raise AssertionError("unknown calculator column id must remain a KeyError")
+
+
+def test_missing_all_l40s_ondemand_singles_pages_still_build(tmp_path):
+    """The CI case: feed has no L40S on-demand single-GPU rate at all."""
+    prices_path, history_path, _n = _write_feed_without(tmp_path, _is_l40s_ondemand_single)
+    figs = build_figures(prices_path, history_path)
+    assert figs["families"]["L40S"]["cheapest_on_demand_single"] is None
+    col = next(c for c in figs["calculator"]["columns"] if c["key"] == "l40s_cloudrift")
+    assert col["available"] is False and col["rate_usd"] is None
+    cost = page_markdown("cost", figs)
+    l40 = page_markdown("L40S", figs)
+    assert "L40S · CloudRift on-demand (unavailable)" in cost
+    assert "cheapest L40S on-demand unavailable in this snapshot" in cost
+    assert "unavailable in this snapshot" in l40
+    headline = [ln for ln in l40.splitlines() if "Cheapest on-demand (single-GPU)" in ln][0]
+    assert "unavailable in this snapshot" in headline and "/GPU-hr" not in headline
+    # No crash on the other family pages either.
+    page_markdown("H100", figs)
+    page_markdown("A100", figs)
+
