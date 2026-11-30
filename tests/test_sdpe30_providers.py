@@ -8,7 +8,6 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 MASSED = ROOT / "data/gpu_pricing/massed-compute.json"
-CHECKED = "2026-11-29T22:06:56+00:00"
 URL = "https://vm.massedcompute.com/pricing"
 
 # 1x on-demand rows added from the official page (left-outs are asserted separately).
@@ -28,22 +27,49 @@ EXPECTED = {
 }
 
 
+def _utc(stamp: str):
+    from datetime import datetime, timezone
+    dt = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 def test_massed_compute_file_is_listed_on_demand_not_a_manual_snapshot():
+    """Listed on-demand (not a manual snapshot). Timestamps must come from a real re-check.
+
+    refresh_gpu_prices restamps file checked_at only when every attempted row was
+    re-verified, and restamps each row's verified_at / checked_at / evidence.checked_at
+    to the fetch time (or the run start if the fetcher has no fetched_at). A successful
+    re-read that leaves prices unchanged is still a real check, so these stamps may
+    move. Pinning them to a constant made the 2026-11-30 14:47Z fallback fail after
+    all 12 Massed rows were logged unchanged.
+    """
     doc = json.loads(MASSED.read_text())
     assert doc["vendor"] == "Massed Compute"
     assert doc["source_url"] == URL
-    assert doc["checked_at"] == CHECKED
     assert "manual_snapshot" not in doc
     assert len(doc["records"]) == 12
+    file_checked = _utc(doc["checked_at"])
+    row_stamps = set()
     for r in doc["records"]:
         assert r["tier"] == "On-Demand"
         assert r["interruptible"] is False
         assert r["billing_unit"] == "hourly"
         assert r["source_url"] == URL
-        assert r["verified_at"] == CHECKED
         assert r["evidence"]["quote"] == r["quote"]
         assert r["evidence"]["source_url"] == URL
-        assert r["evidence"]["checked_at"] == CHECKED
+        ev_at = _utc(r["evidence"]["checked_at"])
+        ver_at = _utc(r["verified_at"])
+        row_at = _utc(r["checked_at"])
+        # Successful re-read restamps evidence and row times together.
+        assert ev_at == ver_at == row_at
+        # File-level checked_at is the run stamp once every row succeeded; it may
+        # be slightly after the per-row fetch stamp and is never earlier.
+        assert file_checked >= ev_at
+        row_stamps.add(ev_at)
+    # One source URL: one successful re-check stamp for all 12 rows.
+    assert len(row_stamps) == 1
 
 
 def test_massed_compute_rows_match_official_1x_quotes():
