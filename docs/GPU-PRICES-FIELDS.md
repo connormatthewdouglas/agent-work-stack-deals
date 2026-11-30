@@ -187,6 +187,20 @@ Vendor-native identifiers recorded by Scout on availability rows and inside `ava
 
 Lium node ids are not in this import yet: Scout has no Lium availability collector.
 
+## host overlap vs the previous snapshot (additive, P77 / P44, Nov 2026)
+
+Unique-host overlap against the previous id-bearing availability snapshot, computed at import from Scout's recorded `machine_ids` / `listing_ids` / `node_ids`. Counts are unique ids, not offer counts. Offers that never recorded an id are uncounted. All four count fields and `previous_snapshot_at` stay null until both the current row and the previous snapshot row for the same vendor/gpu/vram/tier/region carry an id list; no historical overlap is invented from daily price snapshots (those have no ids). `host_id_basis` is set for Vast, Clore and Lium even when the counts are still null. Id lists stay on `data/gpu_availability/latest.json` (and in MCP `mode=full` if already present there); they are not added to brief MCP rows or required on `gpu-prices.json`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `host_id_basis` | `vast_machine_id`, `clore_listing_id`, `lium_node_id`, or null | Which vendor-native id the counts use. Null for vendors with no host-id basis (e.g. Spheron). |
+| `hosts_shared_with_previous` | integer, or null | Unique recorded ids present in both this snapshot row and the previous one. |
+| `hosts_added` | integer, or null | Unique recorded ids in this snapshot row but not the previous one. |
+| `hosts_removed` | integer, or null | Unique recorded ids in the previous snapshot row but not this one. |
+| `previous_snapshot_at` | ISO-8601 datetime, or null | `collected_at` of the previous availability snapshot used for the comparison. |
+
+Lium counts stay null until a Scout (or other) availability collector persists `node_ids` on Lium snapshot rows. In-repo `collect_lium.py` is a price collector that keeps only the winning node's price and does not write availability snapshots.
+
 ## T116: stock frequency is not a dollar cost
 
 `expected_cost_usd` is **deprecated and always null**. `expected_cost_label` explicitly marks the deprecation.

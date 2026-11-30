@@ -998,6 +998,10 @@ def _live_item(r: dict, av: dict, reason: str | None = None, now=None) -> dict:
             item["last_known_outside_window"] = av["last_known_outside_window"]
     if av.get("availability_stale"):
         item["availability_stale"] = True
+    # P77 / P44 (additive): shared-host counts; id lists are not copied here
+    for k in ("host_id_basis", "hosts_shared_with_previous", "hosts_added", "hosts_removed", "previous_snapshot_at"):
+        if k in av:
+            item[k] = av[k]
     if reason:
         item["reason"] = reason
         item["in_stock"] = None  # never claim a live in_stock bool in the unknown bucket
