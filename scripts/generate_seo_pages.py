@@ -541,6 +541,7 @@ def apply_compliance_gate(feed: dict) -> dict:
 def write_for_agents(deals: list[dict], feed: dict) -> Path:
     """/for-agents/: how agents query the feed and API. Facts come only from the feed and schema."""
     from core import repo_links as rl
+    from core.report_issue import form_live as _report_form_live
     if rl.is_self():
         qd_src = f'is published at <a href="{BASE}/query_deals.py">{BASE}/query_deals.py</a>'
         skill_src_note = ""
@@ -669,7 +670,7 @@ cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd
   <p><code>query_deals.py</code> {qd_src}; the feed's <code>query</code> object documents the shared filter contract.</p>
 
   <h2>Report a wrong price</h2>
-  <p>Report a wrong price: <a href="{BASE}/report-price/">/report-price/</a> ({rl.issue_form_html()}agents see <a href="{rl.file_url('docs/REPORT-WRONG-PRICE.md')}">docs/REPORT-WRONG-PRICE.md</a>). Feeds carry the same links in <code>report_issue</code>; MCP results carry a prefilled <code>report_issue_url</code>.</p>
+  <p>Report a wrong price: <a href="{BASE}/report-price/">/report-price/</a> ({rl.issue_form_html()}{"the form posts to the hosted worker; no GitHub account or email is required; " if rl.is_self() and _report_form_live() else ""}agents see <a href="{rl.file_url('docs/REPORT-WRONG-PRICE.md')}">docs/REPORT-WRONG-PRICE.md</a>). Feeds carry the same links in <code>report_issue</code>; MCP results carry a prefilled <code>report_issue_url</code>{" that opens this page with the public row fields filled in" if _report_form_live() else ""}.</p>
   <h2>Skill and MCP</h2>
   <ul>
     <li>Agent skill: raw <a href="{BASE}/SKILL.md">{BASE}/SKILL.md</a> (also rendered at <a href="{BASE}/skills/lantern-works-deals/SKILL.html">SKILL.html</a>{skill_src_note}). Copy it into your agent's skills folder.</li>
