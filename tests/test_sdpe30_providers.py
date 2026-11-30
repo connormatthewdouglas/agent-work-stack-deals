@@ -1,7 +1,10 @@
 """SDPE-30: Massed Compute re-add from the official public pricing page; other named providers held."""
 from __future__ import annotations
 
+import copy
+import importlib.util
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -64,12 +67,53 @@ def test_massed_compute_file_is_listed_on_demand_not_a_manual_snapshot():
         row_at = _utc(r["checked_at"])
         # Successful re-read restamps evidence and row times together.
         assert ev_at == ver_at == row_at
-        # File-level checked_at is the run stamp once every row succeeded; it may
-        # be slightly after the per-row fetch stamp and is never earlier.
-        assert file_checked >= ev_at
+        # File-level checked_at is the run start (stamp=_iso(now)) once every row
+        # succeeded; row stamps are the fetch time, which is never earlier than
+        # the run start, and the gap stays well under two hours.
+        assert file_checked <= ev_at
+        assert ev_at - file_checked <= timedelta(hours=2)
         row_stamps.add(ev_at)
     # One source URL: one successful re-check stamp for all 12 rows.
     assert len(row_stamps) == 1
+
+
+def test_massed_refresh_run_start_precedes_row_fetch_stamps():
+    """refresh() on a scratch Massed copy: file checked_at is the run start; rows use fetched_at."""
+    src = json.loads(MASSED.read_text())
+    doc = copy.deepcopy(src)
+    # Body is the current evidence quotes so parse succeeds without writing data/ or hitting the network.
+    body = "\n".join((r.get("evidence") or {}).get("quote") or r.get("quote") or "" for r in doc["records"])
+    assert body.strip(), "scratch copy has no evidence quotes to re-read"
+    now = datetime(2026, 11, 30, 21, 0, 0, tzinfo=timezone.utc)
+    fetched = now + timedelta(seconds=45)
+
+    class F:
+        def __init__(self):
+            self.fetched_at = {}
+
+        def get(self, url):
+            self.fetched_at[url] = fetched
+            return 200, body
+
+    spec = importlib.util.spec_from_file_location(
+        "refresh_gpu_prices", ROOT / "scripts" / "refresh_gpu_prices.py"
+    )
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    report = m.refresh([doc], F(), now)
+    results = {row.get("result") for row in report}
+    assert report and all("unreadable" not in str(row.get("result") or "") for row in report), report
+    assert not any(str(row.get("result") or "").startswith("unreachable") for row in report), report
+    file_checked = _utc(doc["checked_at"])
+    assert file_checked == now
+    evs = set()
+    for r in doc["records"]:
+        ev_at = _utc(r["evidence"]["checked_at"])
+        assert ev_at == fetched
+        assert file_checked <= ev_at
+        assert ev_at - file_checked <= timedelta(hours=2)
+        evs.add(ev_at)
+    assert evs == {fetched}
 
 
 def test_massed_compute_rows_match_official_1x_quotes():
