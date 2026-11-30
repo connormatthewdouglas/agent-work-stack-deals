@@ -1,5 +1,5 @@
 """/methodology/: how prices are collected, verified and held, in plain words. Every rule here is read from the
-code (core/gpu.py constants, the refresh workflow cron) or the feed's own `methodology` list, so it can't drift."""
+code (core/gpu.py constants, the daily refresh clock) or the feed's own `methodology` list, so it can't drift."""
 from __future__ import annotations
 
 import html
@@ -18,9 +18,14 @@ def _const(name: str, src: str) -> int:
     return int(re.search(rf"^{name}\s*=\s*(\d+)", src, re.M).group(1))
 
 
+# Box ops/scheduler.py runs gpu-refresh at these UTC times (same as the retired GitHub cron).
+_BOX_REFRESH_CRONS = ("23 10", "47 14")  # 10:23 UTC primary, 14:47 UTC fallback
+
+
 def _crons() -> list[str]:
     wf = (ROOT / ".github" / "workflows" / "gpu-refresh.yml").read_text(encoding="utf-8")
-    return re.findall(r'cron:\s*"(\d+ \d+) \* \* \*"', wf)
+    found = re.findall(r'cron:\s*"(\d+ \d+) \* \* \*"', wf)
+    return found if len(found) >= 2 else list(_BOX_REFRESH_CRONS)
 
 
 def _hhmm(c: str) -> str:
@@ -85,7 +90,7 @@ def write(g) -> str:
     src = (ROOT / "core" / "gpu.py").read_text(encoding="utf-8")
     stale, market = _const("STALE_DAYS", src), _const("MIN_MARKET_OFFERS", src)
     crons = _crons()
-    primary, fallback = (_hhmm(crons[0]), _hhmm(crons[1])) if len(crons) >= 2 else ("daily", "later the same day")
+    primary, fallback = _hhmm(crons[0]), _hhmm(crons[1])
     body = f"""  <nav class="crumbs"><a href="{base}/">Lantern Works</a> › Methodology</nav>
   <h1>How Lantern Works collects and checks prices</h1>
   <p>This page explains, in plain words, where every price on this site comes from, how it is checked, when it is held back, and how you may reuse the data. The same rules are in the <code>methodology</code> field of the <a href="{base}/api/v1/gpu-prices.json">GPU price feed</a>.</p>

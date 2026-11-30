@@ -12,8 +12,8 @@ from datetime import datetime, timedelta, timezone
 
 from .ids import rate_id
 
-GPU_REFRESH_UTC = ((10, 23), (14, 47))  # gpu-refresh.yml: "23 10 * * *" primary, "47 14 * * *" fallback
-LIUM_COLLECT = (2, 40)                  # lium-collect.yml: "40 */2 * * *"
+GPU_REFRESH_UTC = ((10, 23), (14, 47))  # box gpu-refresh: 10:23 UTC primary, 14:47 UTC fallback
+LIUM_COLLECT = (2, 40)                  # box lium-collect: every 2 hours at :40 UTC
 SCOUT_IMPORT = (4, 10)                  # scout-import.yml gate: now.hour % 4 == 0 and 10 <= now.minute < 25
 
 BUILDS = ("gpu-refresh", "lium-collect", "scout-import", "scout-wider")
