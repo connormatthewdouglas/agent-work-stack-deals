@@ -751,6 +751,8 @@ def _full_map(rates):
 
 
 def _freshness(rows) -> str:
+    if not rows:
+        return "no current ranked rate"
     return max((r["verified_at"] or "")[:10] for r in rows)
 
 
@@ -766,12 +768,15 @@ def write_model_page(gen, slug: str, fam: dict, all_rates: list[dict]) -> str:
     url = f"{gen.BASE}/{path}/"
     calc = f"{gen.BASE}/{CALC}/?" + urlencode({"hours": DEFAULT_HOURS, "gpus": 1, "gpu": name})
     cheapest = first_single(rows)
-    title = f"{name} rental, cheapest among tracked providers: {len(rows)} verified prices ({fresh})"
+    if rows:
+        title = f"{name} rental, cheapest among tracked providers: {len(rows)} verified prices ({fresh})"
+    else:
+        title = f"{name} rental prices among tracked providers (no current ranked rate)"
     shown = hourly[0] if hourly else cheapest
     desc = (f"{name} cloud rental among tracked providers from {_rate_str(shown)}: {len(rows)} verified offers from "
             f"{', '.join(fam['vendors'])}, sorted by monthly cost, with vendor quotes and dates.") if shown else (
-            f"{name} cloud rental: {len(rows)} verified offers from {', '.join(fam['vendors'])}. "
-            "No single-GPU pay-as-you-go rate is tracked.")
+            f"{name} cloud rental among tracked providers: no current ranked rate. "
+            "Last sourced prices are held and are not ranked.")
     faqs = []
     if hourly:
         h = hourly[0]
@@ -807,9 +812,12 @@ def write_model_page(gen, slug: str, fam: dict, all_rates: list[dict]) -> str:
         lead = (f"Cheapest among tracked providers for {DEFAULT_HOURS} hours a month: <strong>{_tied_names(gen, singles, cheapest)} "
                 f"{gen.esc(_mem_label(singles, cheapest))} ({gen.esc(cheapest['tier'])})</strong>{_stock_tag(gen, cheapest)} at "
                 f"{_money(cheapest['monthly_cost_usd'])}{_od_note(gen, singles, cheapest)}.")
+    h1_text = f"{gen.esc(name)} rental: cheapest among tracked providers" if rows else f"{gen.esc(name)} rental prices among tracked providers"
+    meta_text = (f"Prices verified through {fresh} · {len(rows)} offers from {len(fam['vendors'])} vendors · sorted by cost for {DEFAULT_HOURS} GPU hours/month"
+                 if rows else "No current ranked rate (last sourced prices held, not ranked).")
     body = f"""  <nav class="crumbs"><a href="{gen.BASE}/">Lantern Works</a> › <a href="{gen.BASE}/gpu/price-comparison/">GPU prices</a> › {gen.esc(name)}</nav>
-  <h1>{gen.esc(name)} rental: cheapest among tracked providers</h1>
-  <p class="meta">Prices verified through {fresh} · {len(rows)} offers from {len(fam['vendors'])} vendors · sorted by cost for {DEFAULT_HOURS} GPU hours/month</p>
+  <h1>{h1_text}</h1>
+  <p class="meta">{meta_text}</p>
   <p>{lead} <a href="{calc}">Change hours or GPU count in the calculator</a>.</p>
 {_form_split(gen, rows)}{_table(gen, rows, full)}
   <p>Basis: hourly rate × hours; dedicated servers are a flat monthly price. One GPU. Excludes storage, egress and tax.</p>
@@ -1190,17 +1198,44 @@ def _more_links(gen, exclude=None):
     return "".join(f'<li><a href="{u}">{n}</a></li>' for u, n in items)
 
 
-def _has_page(slug: str, f: dict, rates: list[dict]) -> bool:
+def _has_page(slug: str, f: dict, rates: list[dict], prices=None) -> bool:
     """A cheapest-* page only where its canonical /gpu/<slug>-rental-price/ (spec_pages) is also built."""
     import spec_pages
-    return bool(f["page"]) and slug in {spec_pages.slug(x) for x in spec_pages.qualifying_families(rates)}
+    quals = {spec_pages.slug(x) for x in spec_pages.qualifying_families(rates, prices)}
+    return bool(f["page"]) and slug in quals
+
+
+def _inject_held_families(fams: dict, rates: list[dict], prices) -> dict:
+    """Mark families that qualify only via held_stale so their cheapest-* pages stay published."""
+    import spec_pages
+    quals = {spec_pages.slug(x) for x in spec_pages.qualifying_families(rates, prices)}
+    for slug in quals:
+        if slug not in fams:
+            # families() already emits every FAMILIES slug; missing means unknown slug
+            continue
+        if not fams[slug]["page"]:
+            fams[slug] = {**fams[slug], "page": True}
+    return fams
+
+
+def _prices_from_deals(deals: list[dict]):
+    """Generate writes prices before gpu_pages; fall back to the on-disk feed when called alone."""
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[1] / "api" / "v1" / "gpu-prices.json"
+    if p.exists():
+        import json
+        return json.loads(p.read_text())
+    return {"rates": [], "held_stale": []}
 
 
 def page_links(deals: list[dict]) -> list[tuple[str, str]]:
     """(path, label) for every GPU landing page and comparison, for hubs and nav."""
     rates = _page_rates(deals)
-    fams = families(rates)
-    out = [(f"gpu/cheapest-{slug}-rental", f"{f['name']}: cheapest among tracked providers") for slug, f in fams.items() if _has_page(slug, f, rates)]
+    prices = _prices_from_deals(deals)
+    fams = _inject_held_families(families(rates), rates, prices)
+    out = [(f"gpu/cheapest-{slug}-rental",
+            f"{f['name']}: cheapest among tracked providers" if f["rates"] else f"{f['name']}: prices among tracked providers")
+           for slug, f in fams.items() if _has_page(slug, f, rates, prices)]
     return out + [(H100_VS, "RunPod vs Thunder Compute vs Modal (H100)"), (PER_VRAM, "GPU price per GB of VRAM"),
                   (RUNPOD_TIERS, "RunPod Community vs Secure Cloud")]
 
@@ -1217,9 +1252,10 @@ def write_all(gen, deals: list[dict]) -> list[str]:
     rates = _page_rates(deals)
     import gpu_model_json
     gpu_model_json.write(gen, rates)
-    fams = families(rates)
+    prices = _prices_from_deals(deals)
+    fams = _inject_held_families(families(rates), rates, prices)
     _LINKS[:] = page_links(deals)
-    pages = {slug: write_model_page(gen, slug, f, rates) for slug, f in fams.items() if _has_page(slug, f, rates)}
+    pages = {slug: write_model_page(gen, slug, f, rates) for slug, f in fams.items() if _has_page(slug, f, rates, prices)}
     import spec_pages
     spec_pages._drop_unpublished(Path(gen.ROOT), "gpu/cheapest-*-rental", set(pages.values()))
     cmps = [write_h100_vs(gen, rates), write_per_vram(gen, rates), write_runpod_tiers(gen, rates)]

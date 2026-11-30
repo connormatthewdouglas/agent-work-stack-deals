@@ -242,10 +242,19 @@ def test_modal_h100_per_second_never_ranked_in_any_pricing_mode():
     from core import deals as core
     from core.gpu import build_rates
     feed = json.loads((ROOT / "deals.json").read_text())["deals"]
-    data = build_rates(feed)
+    # Rebuild at Modal's checked_at so a 48h generate-time hold does not drop the row under test.
+    from core.gpu import load_vendor_files
+    from datetime import timezone
+    doc = next(d for d in load_vendor_files() if d["vendor"] == "Modal")
+    clock = datetime.fromisoformat(str(doc["checked_at"]).replace("Z", "+00:00"))
+    if clock.tzinfo is None:
+        clock = clock.replace(tzinfo=timezone.utc)
+    data = build_rates(feed, now=clock)
     modal = [r for r in data["rates"] if r["advertiser"] == "Modal" and r["gpu"] == "H100 SXM"]
     assert modal and modal[0]["billing_unit"] == "per-second" and modal[0]["price_per_second_usd"] == 0.001097
     now = datetime.fromisoformat(modal[0]["verified_at"])  # judge the tree as of the row's own check time (no staleness)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
     for kw in ({"on_demand_only": False}, {"on_demand_only": False, "include_reserved": True}, {"on_demand_only": True},
                {"on_demand_only": False, "max_data_age_hours": 720}):
         out = core.compare_gpu_prices(data, "H100", limit=25, now=now, **kw)

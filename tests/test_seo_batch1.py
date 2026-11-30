@@ -121,6 +121,14 @@ def test_cost_page_cells_recompute():
     assert figs["feed_updated_at_et"] in text
     calc = figs["calculator"]
     for col in calc["columns"]:
+        if col.get("available") is False or col.get("rate") is None:
+            assert col["available"] is False
+            assert col["rate"] is None and col.get("rate_usd") is None
+            for h in calc["hours"]:
+                display = calc["cells"][col["key"]][str(h)]["display"]
+                assert display in text
+                assert display == "unavailable"
+            continue
         assert col["rate"] in text
         assert col["vendor"] in text
         assert col["verified_et"] in text
@@ -219,6 +227,14 @@ def test_markdown_builder_matches_html_figures():
         md = page_markdown(key, figs)
         if key == "cost":
             for col in figs["calculator"]["columns"]:
+                if col.get("available") is False or col.get("rate") is None:
+                    assert col["available"] is False
+                    assert col["rate"] is None and col.get("rate_usd") is None
+                    for h in figs["calculator"]["hours"]:
+                        display = figs["calculator"]["cells"][col["key"]][str(h)]["display"]
+                        assert display in md
+                        assert display == "unavailable"
+                    continue
                 assert col["rate"] in md
                 for h in figs["calculator"]["hours"]:
                     assert figs["calculator"]["cells"][col["key"]][str(h)]["display"] in md
@@ -236,7 +252,7 @@ def _write_feed_without(tmp_path, pred):
     import json
     prices, _history = load_snapshots()
     kept = [r for r in prices["rates"] if not pred(r)]
-    assert len(kept) < len(prices["rates"])
+    # Predicate may already be absent (vendor 48h-held); do not invent a drop.
     prices = {**prices, "rates": kept}
     prices_path = tmp_path / "gpu-prices.json"
     history_path = tmp_path / "history.json"

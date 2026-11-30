@@ -118,11 +118,16 @@ def test_generated_pages_use_zero_of_n_and_month_parameter():
         if "price-comparison" in str(p) or "cheapest-a100" in str(p):
             assert HOURS_PER_MONTH_NOTE in t
             assert RATE_FOOTNOTE in t
-            if zeros:
-                n = zeros[0]["availability_rate_7d"]["known_checks"]
+            if "cheapest-a100" in str(p):
+                zeros_p = [r for r in zeros if "A100" in (r.get("gpu") or "")]
+                small_p = [r for r in small if "A100" in (r.get("gpu") or "")]
+            else:
+                zeros_p, small_p = zeros, small
+            if zeros_p:
+                n = zeros_p[0]["availability_rate_7d"]["known_checks"]
                 unit = "check" if n == 1 else "checks"
                 assert f"not observed in stock in {n} {unit}" in t
-            if small:
+            if small_p:
                 assert "small sample, N=" in t
         if "730-hours" in str(p):
             assert HOURS_PER_MONTH_NOTE in t

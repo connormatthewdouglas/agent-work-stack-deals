@@ -48,9 +48,10 @@ def test_homepage_and_rental_price_titles_fit_search_limits():
     # qualifies) and must not fail this title-limit check, but a missing page
     # for a still-qualifying family is a regression.
     feeds = spec_pages.load_feeds()
+    expected_fams = list(spec_pages.qualifying_families(spec_pages.rankable(feeds["prices"]), feeds["prices"]))
     expected = {
         ROOT / "gpu" / f"{spec_pages.slug(fam)}-rental-price" / "index.html"
-        for fam in spec_pages.qualifying_families(spec_pages.rankable(feeds["prices"]))
+        for fam in expected_fams
     }
     pages = list((ROOT / "gpu").glob("*-rental-price/index.html"))
     got = set(pages)
@@ -67,6 +68,14 @@ def test_homepage_and_rental_price_titles_fit_search_limits():
         desc = re.search(r'name="description" content="(.*?)"', t).group(1)
         assert len(title) <= 60, (path, len(title), title)
         assert len(desc) <= 155, (path, len(desc), desc)
-        assert title.startswith("Cheapest ") and "among tracked providers" in title
+        assert "among tracked providers" in title
         assert "among tracked providers" in desc
         assert "$" not in title  # no price claims in titles
+        # Held-only family pages must not claim a current cheapest ranked rate.
+        slug = path.parent.name.removesuffix("-rental-price")
+        fam = next(f for f in expected_fams if spec_pages.slug(f) == slug)
+        ranked_rows = [r for r in spec_pages.rankable(feeds["prices"]) if spec_pages.family(r["gpu"]) == fam]
+        if ranked_rows:
+            assert title.startswith("Cheapest "), (path, title)
+        else:
+            assert not title.startswith("Cheapest "), (path, title)

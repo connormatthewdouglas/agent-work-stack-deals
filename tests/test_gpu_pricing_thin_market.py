@@ -41,7 +41,10 @@ def test_manual_snapshot_fields_in_feed_and_page():
     assert azure or "Microsoft Azure" in {h["vendor"] for h in feed["held_stale"]}
     assert all(r["price_check"] == "manual snapshot" and r["snapshot_at"] and r["hold_after"] for r in azure)
     aws = [r for r in feed["rates"] if r["advertiser"] == "Amazon Web Services"]
-    assert aws and all(r["price_check"] == "daily" for r in aws)
+    if not aws:
+        assert "Amazon Web Services" in {h["vendor"] for h in feed["held_stale"]}
+    else:
+        assert all(r["price_check"] == "daily" for r in aws)
     t59 = [r for r in feed["rates"] if r["advertiser"] == "Cirrascale"]  # T59 manual snapshot
     assert all(r["price_check"] == "manual snapshot" and r["hold_after"] for r in t59)
     gpuhub = [r for r in feed["rates"] if r["advertiser"] == "GPUhub"]  # SDPE-27 manual snapshot

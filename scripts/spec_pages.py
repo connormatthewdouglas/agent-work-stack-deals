@@ -195,11 +195,34 @@ def feed_links(gen) -> str:
 
 
 # ---------- per-GPU ----------
-def qualifying_families(rates) -> dict[str, list]:
+def qualifying_families(rates, prices=None) -> dict[str, list]:
+    """Families that get a /gpu/<slug>-rental-price/ page.
+
+    Ranked rates qualify as before (ALWAYS_PAGE, or MIN_VENDORS non-reserved
+    advertisers). Families whose only remaining rows are in held_stale still
+    qualify when ranked + held vendors meet the same bar: a 48h generate-time
+    hold (T41-12) lists the last sourced price and must not delete the page.
+    """
     fams: dict[str, list] = {}
     for r in rates:
         fams.setdefault(family(r["gpu"]), []).append(r)
-    return {f: rs for f, rs in fams.items() if f in ALWAYS_PAGE or len({r["advertiser"] for r in rs if bucket(r) != "Reserved"}) >= MIN_VENDORS}
+    held_vendors: dict[str, set] = {}
+    if prices:
+        for h in prices.get("held_stale") or []:
+            for rec in h.get("records") or []:
+                gpu = rec.get("gpu") or ""
+                if not gpu:
+                    continue
+                fam = family(gpu)
+                held_vendors.setdefault(fam, set()).add(h.get("vendor"))
+                fams.setdefault(fam, [])
+    out = {}
+    for f, rs in fams.items():
+        ranked = {r["advertiser"] for r in rs if bucket(r) != "Reserved"}
+        held = held_vendors.get(f, set())
+        if f in ALWAYS_PAGE or len(ranked | held) >= MIN_VENDORS:
+            out[f] = rs
+    return out
 
 
 def gpu_url(gen, fam: str) -> str:
@@ -244,18 +267,43 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
     od_row = on_demand_head(rows)
     sp_row = spot_head(rows)
     nv = len({r["advertiser"] for r in rows if bucket(r) != "Reserved"})
-    mv = max_verified(rows); day = mv[:10]
+    held = [h for h in prices.get("held_stale", []) if any(family(x.get("gpu", "")) == fam for x in h.get("records", []))]
+    if rows:
+        mv = max_verified(rows)
+    else:
+        stamps = []
+        for h in held:
+            stamps.append(h.get("checked_at"))
+            for rec in h.get("records") or []:
+                ev = rec.get("evidence") or {}
+                stamps.extend([ev.get("checked_at"), rec.get("verified_at"), rec.get("checked_at")])
+        stamps = [s for s in stamps if s]
+        if not stamps:
+            stamps = [prices.get("feed_updated_at") or prices.get("prices_verified_through")]
+        stamps = [s for s in stamps if s]
+        if not stamps:
+            raise SystemExit(f"spec_pages: {fam} has no ranked rates and no held check stamp")
+        mv = max(stamps, key=lambda s: datetime.fromisoformat(str(s).replace("Z", "+00:00")))
+    day = mv[:10]
     canon = CANONICAL_OVERRIDE.get(fam, gpu_url(gen, fam))
-    title = f"Cheapest {fam} rental today among tracked providers"
-    desc = (f"Cheapest {fam} rental today among tracked providers. "
-            f"{len(rows)} offers from {len({r['advertiser'] for r in rows})} vendors; each price shows its age.")
+    if rows:
+        title = f"Cheapest {fam} rental today among tracked providers"
+        desc = (f"Cheapest {fam} rental today among tracked providers. "
+                f"{len(rows)} offers from {len({r['advertiser'] for r in rows})} vendors; each price shows its age.")
+    else:
+        title = f"{fam} rental prices among tracked providers"
+        desc = (f"{fam} rental prices among tracked providers. No current ranked rate; "
+                f"last sourced prices are listed as held and are not ranked.")
     desc_agents = desc + " Free MCP server and JSON API for agents."
     if len(desc_agents) <= 155:  # P12: keep the 155-char meta limit (tests/test_homepage_lead_key.py); drop the agent clause if a long model name would overflow
         desc = desc_agents
     body = [f'<nav class="crumbs"><a href="{gen.BASE}/">Lantern Works</a> › <a href="{gen.BASE}/gpu/">GPU prices</a> › {esc(fam)}</nav>',
-            f"<h1>Cheapest {esc(fam)} rental today among tracked providers</h1>",
+            (f"<h1>Cheapest {esc(fam)} rental today among tracked providers</h1>" if rows
+             else f"<h1>{esc(fam)} rental prices among tracked providers</h1>"),
             agent_intro(gen, fam),
-            f'<p class="meta">Prices verified {ts(mv)} · {len(rows)} offers from {len({r["advertiser"] for r in rows})} vendors. Per GPU-hour, among tracked providers only.</p>']
+            (f'<p class="meta">Prices verified {ts(mv)} · {len(rows)} offers from {len({r["advertiser"] for r in rows})} vendors. Per GPU-hour, among tracked providers only.</p>'
+             if rows else
+             f'<p class="meta">No current ranked rate (last sourced prices held, not ranked). Check stamp {ts(mv)}.</p>')]
     ranked = gp.rank_rates(gp.estimate(rows, gp.DEFAULT_HOURS))
     split = gp._form_split(gen, ranked)  # Gauge Nov 1: same per-form lines (incl. H100 NVL) as /gpu/cheapest-<model>-rental/
     cards = []
@@ -309,7 +357,6 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
                     + LEGEND + "<strong>Vendor quote:</strong> a short excerpt of the vendor's pricing page; open it for the full text and source. " + av_note + "</p>")
     if not show7:
         body.append(f"<p><small>7-day change appears once price history spans 7 days (history starts {esc(history['first_snapshot'])}).</small></p>")
-    held = [h for h in prices.get("held_stale", []) if any(family(x.get("gpu", "")) == fam for x in h.get("records", []))]
     for h in held:
         av = h.get("availability") or {}
         if h.get("reason") == "owner_hold":
@@ -320,12 +367,16 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
             body.append(f"<p><small>{esc(h['vendor'])} {esc(g.get('gpu') or '')} not ranked as a current price: "
                         f"{esc(h['reason'])}</small></p>")
             continue
-        if av.get("in_stock") is False:  # vendor page says no capacity now: out of stock, last sourced price kept, unranked
+        if av.get("in_stock") is False:
             g = (h.get("records") or [{}])[0]
             body.append(f"<p><small>{esc(h['vendor'])} {esc(g.get('gpu', ''))} not ranked: out of stock, {esc(av.get('reason', ''))} "
                         f"(read {esc(av.get('checked_at', ''))}); last sourced ${g.get('hourly_usd', 0):.2f}/hr.</small></p>")
             continue
-        body.append(f"<p><small>{esc(h['vendor'])} not shown: held until re-verified (vendor pricing page last updated {esc(h.get('page_last_updated') or 'unknown')}).</small></p>")
+        g = (h.get("records") or [{}])[0]
+        last = f"; last sourced ${g['hourly_usd']:.2f}/hr" if isinstance(g.get("hourly_usd"), (int, float)) else ""
+        expired = f" ({esc(h['expired_reason'])})" if h.get("expired") and h.get("expired_reason") else ""
+        body.append(f"<p><small>{esc(h['vendor'])} {esc(g.get('gpu') or '')} not ranked: "
+                    f"{esc(h.get('reason') or 'held until re-verified')}{last}{expired}.</small></p>")
     faqs = []
     if od_row:
         faqs.append((f"What is the cheapest {fam} among tracked providers per hour?", f"Among tracked providers, {od_row['advertiser']} at {m(od_row['hourly_equiv_usd'])} per GPU-hour on-demand ({od_row['tier']}), verified {od_row['verified_at'][:10]}."))
@@ -551,7 +602,7 @@ def write_all(gen) -> list[str]:
     SPEC_PATHS.clear()
     feeds = load_feeds()
     rates = rankable(feeds["prices"])
-    quals = qualifying_families(rates)
+    quals = qualifying_families(rates, feeds["prices"])
     for fam, rows in sorted(quals.items()):
         write_gpu_page(gen, fam, rows, feeds, quals)
     from core.owner_hold import is_held

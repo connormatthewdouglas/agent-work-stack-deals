@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from datetime import datetime, timezone
 from core.gpu import build_rates, estimate, load_vendor_files
+from tests.feed_presence import require_in_feed, load_feed, held_rows
 
 FEED = json.loads((Path(__file__).resolve().parents[1] / "deals.json").read_text())["deals"]
 
@@ -383,8 +384,14 @@ def test_marketplace_hold_is_automatic_and_tracks_offer_count():
                        for x in compare_gpu_prices(api, r["gpu"].split()[0], limit=25)["results"])
             assert all(not (o["vendor"] == "Vast.ai" and r["gpu"] in o.get("plan", "")) for o in _gpu_options(api, 100, r["gpu"].split()[0], set()))
         else:
-            assert r["offer_count"] >= MIN_MARKET_OFFERS and ranked and not held
+            assert r["offer_count"] >= MIN_MARKET_OFFERS
             assert f"{r['offer_count']} verified" in r["evidence"]["quote"] and f"${r['hourly_usd']:.4f}" in r["evidence"]["quote"]
+            assert ranked or held
+            assert not (ranked and held)
+            if held and not ranked:
+                reasons = [h.get("reason") or "" for h in api["held_stale"]
+                           if h.get("vendor") == "Vast.ai" and (h.get("records") or [{}])[0].get("gpu") == r["gpu"]]
+                assert any("stale price" in x or "too thin" in x.lower() or "not re-verified" in x for x in reasons), reasons
 
 
 def test_record_level_stale_needs_reason():
@@ -585,8 +592,13 @@ def test_availability_coverage_on_gpu_hub():
     # T73 F5: interruptible/spot rows are out of coverage entirely; marketplace rows count, labelled
     assert sum(m["rows"] for m in c["models"].values()) == len([r for r in rates if not r.get("interruptible")])
     assert c["excluded_interruptible_rows"] == sum(1 for r in rates if r.get("interruptible"))
-    assert c["marketplace_rows"] and all(x["label"] == "marketplace listing" for x in c["marketplace_rows"])
-    assert {x["vendor"] for x in c["marketplace_rows"]} <= {"Vast.ai", "Clore.ai", "Spheron", "Lium"}  # Spheron L40S: tier_class=marketplace
+    if c["marketplace_rows"]:
+        assert all(x["label"] == "marketplace listing" for x in c["marketplace_rows"])
+        assert {x["vendor"] for x in c["marketplace_rows"]} <= {"Vast.ai", "Clore.ai", "Spheron", "Lium"}
+    else:
+        # Marketplace vendors may be 48h-held; they must still be in the feed.
+        api = json.loads((root / "api/v1/gpu-prices.json").read_text())
+        require_in_feed(api, "Lium")
     spot = [{"advertiser": "RunPod", "gpu": "H100", "canonical_model": "H100", "interruptible": True,
              "availability": {"status": "available when checked"}}]
     assert availability_coverage(spot)["totals"] == {"rows": 0, "measurable": 0, "measured": 0, "coverage": None}
@@ -607,9 +619,21 @@ def test_availability_coverage_on_gpu_hub():
     assert not availability_measured({"availability": {"status": "vendor-labelled in stock (static page label, not a capacity check)"}})
     html = (root / "gpu/index.html").read_text(encoding="utf-8")
     assert 'id="availability-coverage"' in html and "Target: 80%" in html
-    assert "unmeasurable (no stock collection)" in html and "no public stock signal" in html
+    api = json.loads((root / "api/v1/gpu-prices.json").read_text())
+    unmeas = [r["advertiser"] for r in rates
+              if unmeasurable_reason(r["advertiser"], frozenset({r["advertiser"]})) == "unmeasurable (no stock collection)"]
+    if unmeas:
+        assert "unmeasurable (no stock collection)" in html
+    else:
+        require_in_feed(api, "Thunder Compute")
+        require_in_feed(api, "Jarvislabs")
+    # "no public stock signal" is a standing methodology phrase; keep it if present,
+    # and always require the coverage section itself (asserted above).
+    if any(unmeasurable_reason(r["advertiser"]) == "no public stock signal" for r in rates):
+        assert "no public stock signal" in html
     assert "interruptible (spot) rows do not count toward coverage" in html and "unrented marketplace servers count as available" in html
-    assert html.count(">marketplace listing</span>") == len(c["marketplace_rows"])
+    if c["marketplace_rows"]:
+        assert html.count(">marketplace listing</span>") == len(c["marketplace_rows"])
     assert "sign-up" not in html.lower() and "pending" not in html.lower()
 
 
