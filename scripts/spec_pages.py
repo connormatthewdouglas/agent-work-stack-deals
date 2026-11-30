@@ -321,9 +321,10 @@ def spot_head(rows) -> dict | None:
 def agent_intro(gen, fam: str, claim_cheapest: bool = True) -> str:
     """P12: say what an agent gets in one call. Tool names are the hosted server's (tools/list, 0.6.6); no numbers here."""
     esc, b = gen.esc, gen.BASE
-    cheap = f'"Cheapest" means cheapest among tracked providers, not the whole market. ' if claim_cheapest else ""
-    return (f'<p>Lantern Works compares {esc(fam)} rental prices across tracked cloud providers. Each price links to the vendor\'s own page and shows when it was checked. '
-            f'{cheap}</p>\n'
+    lead = (f'<p>Lantern Works compares {esc(fam)} rental prices across tracked cloud providers. Each price links to the vendor\'s own page and shows when it was checked.')
+    if claim_cheapest:
+        lead += ' "Cheapest" means cheapest among tracked providers, not the whole market.'
+    return (lead + '</p>\n'
             f'<p><strong>For agents, in one call:</strong> <code>compare_gpu_prices</code> returns this comparison, lowest price first, from the free hosted MCP server (no API key). '
             f'The same server has <code>find_available_gpus</code> (who has N &times; {esc(fam)} with a current in-stock check), <code>estimate_job_cost</code> (a sourced cost for one job), '
             f'<code>create_alert</code> and <code>check_alerts</code> (poll-only price alerts), and price history (<code>get_price_changes</code>, <code>get_price_trend</code>). '
@@ -436,7 +437,7 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
         body.append(f"<p><small>7-day change appears once price history spans 7 days (history starts {esc(history['first_snapshot'])}).</small></p>")
     for h in held:
         av = h.get("availability") or {}
-        recs = [r for r in (h.get("records") or []) if r]
+        recs = [r for r in (h.get("records") or []) if r and family(r.get("gpu") or "") == fam]
         gpus, lasts, stamps = [], [], [h.get("checked_at")]
         seen = set()
         for rec in recs:
