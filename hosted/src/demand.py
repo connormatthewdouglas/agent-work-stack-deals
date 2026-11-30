@@ -5,7 +5,8 @@ fixed vocabulary or comes from our own published feed, never from the caller:
   - gpu_family: the requested GPU bucketed to GPU_FAMILIES, anything else 'other' (none given: 'any')
   - region_group: the requested region bucketed to REGION_GROUPS, anything else 'other' (none given: 'any')
   - price_tier / cheapest_provider: tier_class and provider of the first-ranked result in OUR answer ('none' if no result)
-Every written row includes traffic_class (closed vocabulary). Headline counts are
+Every written row includes traffic_class (closed vocabulary). House includes src_class
+github-actions (Actions runner CIDRs, see house_net.py). Headline counts are
 SUM(n) WHERE traffic_class = 'external'. House, CI/QA/smoke/t<N>, known-bot, mcp-registry and
 readonly-* rows stay in the table under their class (and on hits). Pre-migration rows are
 traffic_class='legacy' and stay out of the headline until they age out (120 UTC days).
@@ -69,14 +70,14 @@ def traffic_class(ref, ua_class, src_class) -> str:
     House uses callers.is_house() (same rule as daily/weekly caller counts), so pulse-check,
     job-cost-docs and qa-* are house, not external. More-specific later classes still apply:
     ci (ref ci/qa/test/smoke/t<N>, or ua_class ci), mcp-registry (exact ref), and readonly
-    (ref prefix readonly-, including bare 'readonly-'). src/ua house and house-* stay house.
+    (ref prefix readonly-, including bare 'readonly-'). src/ua house, src github-actions and house-* stay house.
     """
     ref = "" if ref is None else str(ref)
     ua = "" if ua_class is None else str(ua_class)
     src = "" if src_class is None else str(src_class)
     if ua == "known-bot":
         return "known-bot"
-    if ua == "house" or src == "house" or (
+    if ua == "house" or src in ("house", "github-actions") or (
         callers.is_house(ref, src)
         and ua != "ci"
         and not ref.startswith("readonly-")

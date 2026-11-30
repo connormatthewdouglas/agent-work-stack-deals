@@ -15,6 +15,7 @@ import json
 from datetime import datetime, timezone
 
 from .ids import rate_id
+from . import repo_links as _rl
 
 QUOTE_VERSION = 1
 QUOTE_ID_LEN = 20
@@ -49,7 +50,11 @@ def receipt(tool: str, lines: list[dict], data_timestamps: dict, now: datetime |
 
 # ---- T48 (0.4.0): reopenable, independently reproducible receipts. Additive: quote_id/quote_basis are unchanged. ----
 RECEIPT_VERSION = 1
-SNAPSHOT_URL = "https://raw.githubusercontent.com/connormatthewdouglas/agent-work-stack-deals/main/data/gpu_pricing/snapshots/{date}.json"
+
+
+def snapshot_url(date: str | None) -> str | None:
+    """Public daily snapshot URL for YYYY-MM-DD, or None when that path is not published yet (self mode, flag off)."""
+    return _rl.snapshot_url(date) if date else None
 
 
 def _sha(obj) -> str:
@@ -72,7 +77,7 @@ def feed_revision(gpu: dict | None, stack_data: dict | None = None) -> dict:
     return {"gpu_prices_url": "https://thelanternworks.com/api/v1/gpu-prices.json",
             "gpu_prices_feed_updated_at": fu, "generation_id": g.get("generation_id"),
             "gpu_rates_sha256": _sha(g.get("rates") or []) if g else None,
-            "daily_snapshot_url": SNAPSHOT_URL.format(date=fu[:10]) if fu else None,
+            "daily_snapshot_url": snapshot_url(fu[:10]) if fu else None,
             "stack_pricing_feed_updated_at": (stack_data or {}).get("feed_updated_at")}
 
 

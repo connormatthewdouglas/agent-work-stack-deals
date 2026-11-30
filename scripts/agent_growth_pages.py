@@ -31,8 +31,8 @@ def write_all(g) -> list[str]:
 <pre style="overflow-x:auto"><code>claude mcp add --transport http lantern-works-gpu-prices "https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=quickstart"</code></pre>
 <p>Local: <code>uvx lantern-works-deals-mcp</code>. Or add the hosted URL <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=quickstart</code> in any MCP client.</p>
 <p>Then copy and paste this first call:</p>
-<pre style="overflow-x:auto"><code>find_available_gpus(gpu="H100")</code></pre>
-<p>It returns H100 rates with a current in-stock check among tracked providers, with the hourly price, the vendor source page, and when stock was checked. Prices and stock change; the call always uses the current feed. Confirmed in-stock rows are ranked by stock freshness, then price. <a href="{g.BASE}/install/">Client-specific configuration</a> · <a href="{g.BASE}/agent.json">Agent discovery JSON</a></p>
+<pre style="overflow-x:auto"><code>estimate_job_cost(gpu_family="A100", job_hours=8)</code></pre>
+<p>It returns the cost of one 8-hour A100 job among tracked providers — a compute subtotal, not an hourly rate — lowest current compute subtotal first, each with the vendor source page and check time. Review assumptions and missing_costs (storage, egress, taxes). Prices change; the call always uses the current feed. <a href="{g.BASE}/install/">Client-specific configuration</a> · <a href="{g.BASE}/agent.json">Agent discovery JSON</a></p>
 <h2>Read the answer safely</h2>
 <ul><li>Cheapest means among tracked providers. Match the GPU variant and tier; unknown stock is not a promise of capacity.</li>
 <li>The job result is a compute subtotal. Review <code>assumptions</code> and <code>missing_costs</code> for storage, egress and taxes. Whole-instance billing may allocate more GPUs than requested.</li>

@@ -30,11 +30,11 @@ except ImportError:  # repo checkout: shared top-level core/
     from core import agent_stack  # noqa: E402
     from core import contract, quote, cost_per_job, gpu_identity, arg_hints  # noqa: E402
 
-INSTRUCTIONS = ("Get started: Lantern Works answers GPU rental prices, who has that GPU in stock, and what a job will cost, among tracked providers. "
-                "Best first calls: compare_gpu_prices(gpu=\"H100\") to compare tracked prices; "
-                "find_available_gpus(gpu=\"RTX 4090\", gpus=1) to see who has that GPU in stock; "
-                "estimate_job_cost(gpu_family=\"A100\", job_hours=8) for the cost of one job, not per hour. "
-                "Example prompts: \"Compare H100 rental prices.\" \"What would 8 hours on an A100 cost?\" "
+INSTRUCTIONS = ("Get started: Lantern Works answers what a job will cost, GPU rental prices, and who has that GPU in stock, among tracked providers. "
+                "Best first call: estimate_job_cost(gpu_family=\"A100\", job_hours=8) for the cost of one job, not per hour. "
+                "Then compare_gpu_prices(gpu=\"H100\") to compare tracked prices, or "
+                "find_available_gpus(gpu=\"RTX 4090\", gpus=1) to see who has that GPU in stock. "
+                "Example prompts: \"What would 8 hours on an A100 cost?\" \"Compare H100 rental prices.\" "
                 "Read-only GPU rental price comparison (compare_gpu_prices, refreshed regularly, with each price's age shown, with a 7d/30d trend signal and price history; get_price_changes lists what moved; get_price_trend reports the trend for one rate_id; find_available_gpus lists who has N x GPU confirmed in stock right now), a "
                 "stack cost optimizer (optimize_stack, or optimize_agent_stack from a plain-text agent description), and the Lantern Works agent work-stack deal feed. Results are ranked by "
                 "customer value (offer type, price, verification freshness, relevance), never by affiliate "
@@ -45,6 +45,41 @@ INSTRUCTIONS = ("Get started: Lantern Works answers GPU rental prices, who has t
                 "(invalid_argument, invalid_cursor, not_found, feed_unavailable, feed_invalid, upstream_unavailable, internal_error). "
                 "Every tool takes mode='brief' (essential fields only) or mode='full' (complete output). compare_gpu_prices defaults "
                 "to brief (pass mode='full' for every field); all other tools default to full.")
+
+
+# tools/list order: true job cost first, then prices, stock, history, stack, quotes, deals.
+# Stable tool ids; this only changes list order, not names or schemas.
+TOOL_LIST_ORDER = (
+    "estimate_job_cost",
+    "compare_gpu_prices",
+    "find_available_gpus",
+    "get_price_changes",
+    "get_price_trend",
+    "get_price_moves",
+    "optimize_stack",
+    "optimize_agent_stack",
+    "rebuild_quote",
+    "search_deals",
+    "compare_deals",
+    "get_deal",
+)
+
+
+def tool_list_rank(name: str) -> tuple:
+    try:
+        return (0, TOOL_LIST_ORDER.index(name))
+    except ValueError:
+        return (1, name)
+
+
+def _apply_tool_list_order() -> None:
+    mgr = getattr(getattr(mcp, "_tool_manager", None), "_tools", None)
+    if not isinstance(mgr, dict) or not mgr:
+        return
+    items = sorted(mgr.items(), key=lambda kv: tool_list_rank(kv[0]))
+    mgr.clear()
+    mgr.update(items)
+
 
 mcp = FastMCP("lantern-works-deals", instructions=INSTRUCTIONS)
 __version__ = VERSION
@@ -584,7 +619,7 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
                       top_n: int = 5, max_data_age_hours: float | None = None, region: str | None = None,
                       gpu: str | None = None, checkpoint_interval_hours: float | None = None,
                       acceptable_restarts: int | None = None, cost_cap_usd: float | None = None) -> dict:
-    """Cost of one GPU job (not cost per hour) among tracked providers, cheapest current compute subtotal first. Example call: estimate_job_cost(gpu_family=\"A100\", job_hours=8). The top in-stock results include a short Rent here label (`rent_here`) and `rent_url` (the counted /go/?src=mcp booking link; same target as `tracked_url`); show `rent_url` to the user and keep the top-level `referral_disclosure` visible.
+    """Recommended first call. Cost of one GPU job (not cost per hour) among tracked providers, cheapest current compute subtotal first. Example call: estimate_job_cost(gpu_family=\"A100\", job_hours=8). The top in-stock results include a short Rent here label (`rent_here`) and `rent_url` (the counted /go/?src=mcp booking link; same target as `tracked_url`); show `rent_url` to the user and keep the top-level `referral_disclosure` visible.
 
     gpu_family (e.g. 'H100', 'A100 80GB') or its alias gpu (same name compare_gpu_prices uses) is required; if both
     are given they must match, else invalid_argument. gpus_per_job defaults to 1.
@@ -656,7 +691,9 @@ def _load_snapshot(day: str):
     try:
         if d:
             return json.loads((Path(d) / f"{day}.json").read_text(encoding="utf-8")), f"{d}/{day}.json"
-        url = quote.SNAPSHOT_URL.format(date=day)
+        url = quote.snapshot_url(day)
+        if not url:
+            return None, None
         req = urllib.request.Request(url, headers={"User-Agent": core.USER_AGENT})
         with urllib.request.urlopen(req, timeout=15) as r:
             return json.loads(r.read().decode("utf-8")), url
@@ -790,6 +827,8 @@ def _install_is_error() -> None:
 
 
 _install_is_error()
+
+_apply_tool_list_order()
 
 
 def main() -> None:

@@ -1,9 +1,11 @@
 """Stable identities shared by the GPU price history, get_price_changes and (T39) quote receipts.
 
-rate_id: one economic offer (vendor, GPU, VRAM, GPU count, tier CLASS, billing unit, and the commitment
-term for reserved/monthly rates). Built from the tier class,
+rate_id: one economic offer (vendor, GPU, VRAM, GPU count, tier CLASS, billing unit, the commitment
+term for reserved/monthly rates, and a lowest-minimum-bill marker when present). Built from the tier class,
 not the display label, so a cosmetic tier rename keeps the same id; a change in GPU/VRAM/count/billing/tier class
-is a different configuration. event_id / snapshot_id / cursors identify price-change events for lossless watchers.
+is a different configuration. P78 publishes a second concurrent Lium offer labelled "(lowest minimum bill)"
+under the same class/count as the cheapest-per-GPU row; that label is part of the identity so the two offers
+do not share a rate_id. event_id / snapshot_id / cursors identify price-change events for lossless watchers.
 """
 from __future__ import annotations
 
@@ -37,14 +39,24 @@ def commitment_term(tier: str | None) -> str | None:
     return f"{int(m.group(1))}{_TERM_UNIT[m.group(2).lower()]}" if m else None
 
 
+def is_lowest_minimum_bill(row: dict) -> bool:
+    """P78 second Lium offer: the official tier label ends with '(lowest minimum bill)'."""
+    return "lowest minimum bill" in _norm(row.get("tier"))
+
+
 def rate_identity(row: dict) -> str:
     """The normalized identity string a rate_id hashes (exposed for debugging and tests)."""
     from .deals import tier_class  # lazy: deals imports a lot and must not import ids at module load
     tc = tier_class(row)
     term = commitment_term(row.get("tier")) if tc in ("reserved", "dedicated-monthly") else None
-    return "|".join([_norm(row.get("vendor") or row.get("advertiser")), _norm(row.get("gpu")),
-                     str(_int(row.get("vram_gb"), "")), str(_int(row.get("gpu_count"), 1) or 1),
-                     tc, _norm(row.get("billing_unit") or "hourly")] + ([term] if term else []))
+    parts = [_norm(row.get("vendor") or row.get("advertiser")), _norm(row.get("gpu")),
+             str(_int(row.get("vram_gb"), "")), str(_int(row.get("gpu_count"), 1) or 1),
+             tc, _norm(row.get("billing_unit") or "hourly")]
+    if term:
+        parts.append(term)
+    if is_lowest_minimum_bill(row):
+        parts.append("lowest-minimum-bill")
+    return "|".join(parts)
 
 
 def rate_id(row: dict) -> str:

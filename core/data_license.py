@@ -11,18 +11,20 @@ DATA_LICENSE = {
     "details": "https://thelanternworks.com/methodology/#license",
 }
 
-# T40: where to report a wrong price (public form + GitHub issue form; humans stay in the loop).
-REPORT_ISSUE = {
-    "url": "https://thelanternworks.com/report-price/",
-    "issue_form": _rl.issue_url("template=wrong-price.yml"),
-    "docs": _rl.file_url("docs/REPORT-WRONG-PRICE.md"),
-}
-if _rl.is_self():  # no GitHub issue form while the repo is hidden; the on-site page is "url"
-    del REPORT_ISSUE["issue_form"]
+
+def report_issue() -> dict:
+    """Where to report a wrong price. Rebuilt on each call so it follows the current REPO_LINKS mode."""
+    out = {
+        "url": "https://thelanternworks.com/report-price/",
+        "docs": _rl.file_url("docs/REPORT-WRONG-PRICE.md"),
+    }
+    if not _rl.is_self():
+        out["issue_form"] = _rl.issue_url("template=wrong-price.yml")
+    return out
 
 
 def report_issue_note() -> str:
-    """Public report_issue methodology line. Flag-off text is identical to main."""
+    """Public report_issue methodology line. Flag-off text matches current main; flag-on adds the hosted-worker sentence."""
     if not _rl.is_self():
         mid = "or the GitHub issue form in report_issue.issue_form; "
     elif _form_live():
@@ -34,9 +36,10 @@ def report_issue_note() -> str:
 
 
 def __getattr__(name: str):
-    # REPORT_ISSUE_NOTE is computed on attribute access, not at import, so a mid-process
-    # LW_REPORT_FORM_LIVE flip is not frozen. REPORT_ISSUE itself is still a dict built
-    # at import from the current repo-link mode.
+    # REPORT_ISSUE / REPORT_ISSUE_NOTE stay importable by name but are computed at lookup time
+    # (current REPO_LINKS mode and LW_REPORT_FORM_LIVE are not frozen at import).
+    if name == "REPORT_ISSUE":
+        return report_issue()
     if name == "REPORT_ISSUE_NOTE":
         return report_issue_note()
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

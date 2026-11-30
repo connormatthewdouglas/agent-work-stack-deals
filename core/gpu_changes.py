@@ -6,7 +6,8 @@ regenerating the site never changes it unless a snapshot changes.
 from __future__ import annotations
 
 from core import gpu_history
-from core.data_license import DATA_LICENSE, REPORT_ISSUE, report_issue_note
+from core import data_license as _dl
+from core.data_license import DATA_LICENSE
 
 
 def _ranked(snap: dict) -> dict[str, dict]:
@@ -33,8 +34,8 @@ def build_changes(snapshots: list[dict] | None = None) -> dict:
     snaps = sorted(snapshots if snapshots is not None else gpu_history.load_snapshots(), key=lambda s: s["date"])
     doc = {"schema": "lantern-works-gpu-price-changes/1",
            "license": DATA_LICENSE,
-           "report_issue": REPORT_ISSUE,
-           "methodology": [report_issue_note()],
+           "report_issue": _dl.REPORT_ISSUE,
+           "methodology": [_dl.REPORT_ISSUE_NOTE],
            "description": "GPU rental rates that moved between the two latest daily snapshots (per GPU-hour, USD). "
                           "Each change links the vendor's own pricing page. 'Cheapest' always means among tracked providers.",
            "date": None, "previous_date": None, "changes": [], "counts": count_changes([])}

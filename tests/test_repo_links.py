@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 from core import repo_links as rl  # noqa: E402
 
 GH_URL = re.compile(r"https://(?:github\.com|raw\.githubusercontent\.com)/connormatthewdouglas/agent-work-stack-deals[^\"\'<>\s)`]*")
+GIST_URL = re.compile(r"https://(?:gist\.github\.com|gist\.githubusercontent\.com)/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e[^\"\'<>\s)`]*")
 # Repo-install commands that 404 while the repo is hidden. Registry metadata (lhm.plugin.json, server.json) is out of scope.
 REPO_CMD = re.compile(
     r"git clone\s+https://github\.com/connormatthewdouglas/agent-work-stack-deals"
@@ -42,6 +43,22 @@ def test_self_mode_no_github_repo_links_in_generated_output():
     assert GENERATED
     bad = {str(p.relative_to(ROOT)): _repo_url_hits(p) for p in GENERATED if _repo_url_hits(p)}
     assert not bad, bad
+
+
+def test_self_mode_no_dead_gist_links_in_generated_output():
+    bad = {str(p.relative_to(ROOT)): GIST_URL.findall(p.read_text(encoding="utf-8"))
+           for p in GENERATED if GIST_URL.search(p.read_text(encoding="utf-8"))}
+    assert not bad, bad
+
+
+def test_gist_url_helpers(mode):
+    mode("github")
+    assert rl.gist_raw_url() == rl.GIST_RAW
+    assert rl.gist_page_url() == rl.GIST
+    assert rl.query_deals_url() == rl.GIST
+    mode("self")
+    assert rl.gist_raw_url() is None and rl.gist_page_url() is None
+    assert rl.query_deals_url() == f"{rl.BASE}/query_deals.py"
 
 
 def test_self_mode_no_hidden_repo_commands():
@@ -85,6 +102,8 @@ def test_github_mode_restores_original_links(mode):
     assert "GitHub issue form" in rl.issue_form_html() and rl.sep_root_link("Source code").endswith("Source code</a>")
     txt = f"x {rl.GITHUB}/blob/main/PRIVACY.md y"
     assert rl.rewrite(txt) == txt
+    assert rl.snapshot_url("2026-11-29") == f"{rl.RAW}/data/gpu_pricing/snapshots/2026-11-29.json"
+    assert "github.com/connormatthewdouglas/agent-work-stack-deals/tree/main/hosted" in rl.stats_source_html()
 
 
 def test_self_mode_resolves_to_site(mode):
@@ -97,6 +116,8 @@ def test_self_mode_resolves_to_site(mode):
     assert rl.rewrite(f"see {rl.GITHUB}/blob/main/PRIVACY.md.") == "see https://thelanternworks.com/legal/PRIVACY.txt."
     with pytest.raises(KeyError):
         rl.file_url("no/such/file.md")
+    assert rl.snapshot_url("2026-11-29") is None
+    assert rl.stats_source_html() == ""
 
 
 def test_bad_flag_value_rejected(mode):
@@ -114,3 +135,57 @@ def test_selfhost_files_removed_in_github_mode(mode, tmp_path):
     g = type("G", (), {"ROOT": tmp_path})
     mode("github")
     assert sf.write_all(g) == [] and not (tmp_path / "legal").exists() and not (tmp_path / "demos").exists()
+
+GH_LINK = re.compile(r"https?://(?:www\.)?(?:github\.com|raw\.githubusercontent\.com)/")
+
+
+def test_wheel_defaults_to_self_when_site_config_absent(monkeypatch, tmp_path):
+    monkeypatch.delenv("LW_REPO_LINKS", raising=False)
+    monkeypatch.setattr(rl, "CONFIG", tmp_path / "no-such-site_config.json")
+    assert rl.mode() == "self" and rl.is_self()
+    assert rl.snapshot_url("2026-11-29") is None
+    assert rl.stats_source_html() == ""
+
+
+def test_report_issue_follows_mode_at_lookup(mode):
+    import core.data_license as dl
+    mode("self")
+    assert "issue_form" not in dl.REPORT_ISSUE and "GitHub issue form" not in dl.REPORT_ISSUE_NOTE
+    mode("github")
+    assert dl.REPORT_ISSUE["issue_form"].startswith(rl.GITHUB) and "GitHub issue form" in dl.REPORT_ISSUE_NOTE
+    mode("self")
+    assert "issue_form" not in dl.REPORT_ISSUE
+
+
+def test_self_mode_snapshot_url_enabled_by_flag(mode, monkeypatch):
+    mode("self")
+    monkeypatch.setenv("LW_SNAPSHOTS_PUBLISHED", "1")
+    assert rl.snapshot_url("2026-11-29") == "https://thelanternworks.com/data/snapshots/2026-11-29.json"
+
+
+def test_hosted_stats_html_has_no_hidden_repo_links(mode):
+    mode("self")
+    html = _stats_html([])
+    assert GH_LINK.search(html) is None
+    assert "connormatthewdouglas/agent-work-stack-deals" not in html
+    mode("github")
+    gh = _stats_html([])
+    assert f"{rl.GITHUB}/tree/main/hosted" in gh
+
+
+def test_pypi_readme_has_no_hidden_repo_links():
+    text = (ROOT / "mcp_server/README.md").read_text(encoding="utf-8")
+    assert GH_LINK.search(text) is None
+    assert "git clone" not in text
+    # registry id io.github.connormatthewdouglas/... is not a repo URL
+    assert "https://thelanternworks.com/legal/PRIVACY.txt" in text
+
+
+def _stats_html(rows):
+    """Run hosted/src/entry.py:_stats_html without importing the Worker entrypoint."""
+    src = (ROOT / "hosted/src/entry.py").read_text(encoding="utf-8")
+    start = src.index("def _stats_html")
+    end = src.index("\nclass Default")
+    ns = {}
+    exec(src[start:end], ns)  # function body only; no Worker imports
+    return ns["_stats_html"](rows)

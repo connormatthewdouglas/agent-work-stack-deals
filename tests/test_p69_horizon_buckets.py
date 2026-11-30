@@ -229,3 +229,21 @@ def test_brief_and_full_keep_horizon_fields():
         assert wrapped["available_past_horizon_total"] == 1
         assert wrapped["available"][0].get("horizon_bucket")
         jsonschema.validate(json.loads(json.dumps(wrapped)), output_schema("find_available_gpus"))
+
+@pytest.mark.parametrize("value", [123, 0, True, 1.5, ["2026-11-25T21:00:00Z"], {"iso": "2026-11-25T21:00:00Z"}])
+def test_non_string_needed_until_is_invalid_argument(value):
+    """A typo is invalid_argument; a non-string must not be treated as unset."""
+    feed = _feed([_row("LongCo", av=_av(True, FRESH, LONG_EXPIRES))])
+    with pytest.raises(DealError) as ei:
+        find_available_gpus(feed, "H100", now=NOW, needed_until=value)
+    assert ei.value.code == "invalid_argument"
+    assert "needed_until" in ei.value.message
+    assert "ISO-8601" in ei.value.message
+
+
+def test_blank_needed_until_stays_unset():
+    feed = _feed([_row("LongCo", av=_av(True, FRESH, LONG_EXPIRES))])
+    out = find_available_gpus(feed, "H100", now=NOW, needed_until="  ")
+    assert "needed_until" not in out
+    assert "available_past_horizon" not in out
+

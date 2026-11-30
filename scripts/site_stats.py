@@ -21,8 +21,14 @@ import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+import importlib.util
 
 ROOT = Path(__file__).resolve().parents[1]
+# house_net is plain stdlib; import by path so we don't put hosted/src on sys.path.
+_hn = importlib.util.spec_from_file_location("house_net", ROOT / "hosted" / "src" / "house_net.py")
+_house_net = importlib.util.module_from_spec(_hn)
+_hn.loader.exec_module(_house_net)
+HOUSE_SRC_CLASSES = _house_net.HOUSE_SRC_CLASSES
 HOSTED = "https://lantern-works-mcp.lantern-works.workers.dev/stats.json"
 TELEMETRY = "https://lantern-works-telemetry.lantern-works.workers.dev/v1/stats?days=120"
 GO_CLICKS = "https://lantern-works-telemetry.lantern-works.workers.dev/v1/clicks?days=120"
@@ -82,7 +88,7 @@ RECEIPTS_HOSTED_NOTE = ("T137: json_fetches counts api/v1/receipts.json and rece
                         "(https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-<channel>); direct "
                         "GitHub Pages fetches publish no counts and are not included. link_visits counts tagged Receipts links "
                         "through the hosted worker's /receipts/ redirect (302 to the same page on the site). Both exclude house "
-                        "traffic (src_class house or a house ref) and known bots, and are split by ref.")
+                        "traffic (src_class house or github-actions, or a house ref) and known bots, and are split by ref.")
 
 
 def add_receipts_hosted(rep: dict, hosted: dict) -> None:
@@ -97,7 +103,7 @@ def add_receipts_hosted(rep: dict, hosted: dict) -> None:
         if key is None:
             continue
         ref, srcc, uac = str(h.get("ref") or "none"), str(h.get("src_class") or ""), str(h.get("ua_class") or "")
-        if srcc == "house" or uac in ("house", "ci", "known-bot") or internal(ref):
+        if srcc in HOUSE_SRC_CLASSES or uac in ("house", "ci", "known-bot") or internal(ref):
             continue
         w = per.setdefault(week(h["day"]), {"json": {}, "link": {}})
         _add(w[key], ref, h.get("n"))
@@ -292,7 +298,7 @@ def add_go_clicks(rep: dict, go: dict) -> None:
 
 
 AGENT_Q2C_SOURCE = ("T136: agent_query_to_click = agent_mcp_clicks / agent_tool_calls per ISO week. agent_tool_calls = hosted "
-                    "worker tool calls (hits kind=tool) minus house traffic (src_class house, or a house ref: ci, qa*, test, smoke, "
+                    "worker tool calls (hits kind=tool) minus house traffic (src_class house or github-actions, or a house ref: ci, qa*, test, smoke, "
                     "house-*, readonly-*, t<N>/t<N>-*, pulse-check, job-cost-docs) and known bots. agent_mcp_clicks = clicks.by_source.mcp (the src=mcp /go/ links in MCP "
                     "results), already without bots and house clicks. Clicks also come from local (stdio) installs, whose calls "
                     "the hosted worker cannot see, so the rate can overstate hosted-only conversion. null when no agent calls.")
@@ -306,7 +312,7 @@ def add_agent_query_to_click(rep: dict, hosted: dict) -> None:
         if h.get("kind") != "tool":
             continue
         ref, srcc, uac = str(h.get("ref") or "none"), str(h.get("src_class") or ""), str(h.get("ua_class") or "")
-        if srcc == "house" or uac in ("house", "ci", "known-bot") or internal(ref):
+        if srcc in HOUSE_SRC_CLASSES or uac in ("house", "ci", "known-bot") or internal(ref):
             continue
         _add(calls, week(h["day"]), h.get("n"))
     for w in rep["weeks"]:
