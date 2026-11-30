@@ -2,9 +2,9 @@
   "schema": "lantern-works-coverage/1",
   "license": "CC BY 4.0",
   "source": "/api/v1/gpu-prices.json",
-  "feed_updated_at": "2026-11-29T20:40:12Z",
+  "feed_updated_at": "2026-11-29T23:40:01Z",
   "generation_id": "20261129T184743Z-f2365c9d",
-  "as_of": "2026-11-29T20:40:12Z",
+  "as_of": "2026-11-29T23:40:01Z",
   "cell_values": {
     "in stock": "sourced rate and a current in-stock claim at build time",
     "priced": "sourced rate; no current in-stock claim (unknown is not sold out)",
@@ -13,14 +13,12 @@
   },
   "excluded_serverless_rows": 5,
   "counts": {
-    "models_tracked": 32,
-    "targets_tracked": 27,
+    "models_tracked": 33,
+    "targets_tracked": 28,
     "targets_total": 28,
-    "targets_not_yet_tracked": [
-      "MI250"
-    ],
-    "vendors": 26,
-    "cells_priced_or_in_stock": 113,
+    "targets_not_yet_tracked": [],
+    "vendors": 28,
+    "cells_priced_or_in_stock": 116,
     "cells_in_stock": 16,
     "models_single_vendor": [
       "A10",
@@ -29,6 +27,7 @@
       "GB300",
       "H100 NVL",
       "H200 NVL",
+      "MI250",
       "MI325X",
       "MI355X",
       "Quadro RTX 6000",
@@ -59,11 +58,13 @@
   "vendors": [
     "99Stack Cloud",
     "Amazon Web Services",
+    "Cirrascale",
     "Civo",
     "CloudRift",
     "CoreWeave",
     "DigitalOcean GPU Droplets",
     "E2E Networks",
+    "GPUhub",
     "Hot Aisle",
     "Hyperstack",
     "Jarvislabs",
@@ -139,9 +140,9 @@
         },
         "Lium": {
           "status": "in stock",
-          "rows": 3,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
+          "rows": 4,
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -230,8 +231,8 @@
         "Lium": {
           "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -303,9 +304,9 @@
         },
         "Lium": {
           "status": "in stock",
-          "rows": 1,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
+          "rows": 3,
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -371,9 +372,9 @@
         },
         "Lium": {
           "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
+          "rows": 3,
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -414,8 +415,8 @@
         "Lium": {
           "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
         },
         "Nova Cloud": {
           "status": "priced",
@@ -478,8 +479,8 @@
         "Lium": {
           "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -523,11 +524,16 @@
           "rows": 3,
           "checked_at": "2026-11-28T17:59:21Z"
         },
+        "GPUhub": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-28T22:10:24Z"
+        },
         "Lium": {
           "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
+          "rows": 3,
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
         },
         "RunPod": {
           "status": "priced",
@@ -551,7 +557,7 @@
         "RunPod": "listed",
         "Vast.ai": "listed"
       },
-      "vendor_count": 5,
+      "vendor_count": 6,
       "in_stock_vendor_count": 1
     },
     {
@@ -570,8 +576,8 @@
         "Lium": {
           "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
         },
         "RunPod": {
           "status": "priced",
@@ -608,9 +614,9 @@
       "vendors": {
         "Lium": {
           "status": "in stock",
-          "rows": 1,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
+          "rows": 2,
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -651,8 +657,8 @@
         "Lium": {
           "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
         },
         "RunPod": {
           "status": "priced",
@@ -673,6 +679,48 @@
       "in_stock_vendor_count": 1
     },
     {
+      "model": "RTX PRO 6000",
+      "family": "rtx-pro-6000",
+      "status": "tracked",
+      "variants": [
+        "RTX PRO 6000 96GB",
+        "RTX PRO 6000 Max-Q 96GB",
+        "RTX PRO 6000 Server 96GB",
+        "RTX PRO 6000 Workstation 96GB"
+      ],
+      "vendors": {
+        "GPUhub": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-28T22:10:24Z"
+        },
+        "Lium": {
+          "status": "in stock",
+          "rows": 4,
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
+        },
+        "RunPod": {
+          "status": "priced",
+          "rows": 5,
+          "checked_at": "2026-11-29T18:47:43Z"
+        },
+        "Verda (formerly DataCrunch)": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-11-29T18:47:53Z"
+        }
+      },
+      "vendor_lists": {
+        "Clore.ai": "listed",
+        "Oblivus": "listed, no sourced price",
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 4,
+      "in_stock_vendor_count": 1
+    },
+    {
       "model": "L40",
       "family": "l40",
       "status": "tracked",
@@ -682,9 +730,9 @@
       "vendors": {
         "Lium": {
           "status": "in stock",
-          "rows": 1,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
+          "rows": 2,
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
         },
         "RunPod": {
           "status": "priced",
@@ -733,43 +781,6 @@
       },
       "vendor_count": 3,
       "in_stock_vendor_count": 0
-    },
-    {
-      "model": "RTX PRO 6000",
-      "family": "rtx-pro-6000",
-      "status": "tracked",
-      "variants": [
-        "RTX PRO 6000 96GB",
-        "RTX PRO 6000 Max-Q 96GB",
-        "RTX PRO 6000 Server 96GB",
-        "RTX PRO 6000 Workstation 96GB"
-      ],
-      "vendors": {
-        "Lium": {
-          "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 5,
-          "checked_at": "2026-11-29T18:47:43Z"
-        },
-        "Verda (formerly DataCrunch)": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-11-29T18:47:53Z"
-        }
-      },
-      "vendor_lists": {
-        "Clore.ai": "listed",
-        "Oblivus": "listed, no sourced price",
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
-      "vendor_count": 3,
-      "in_stock_vendor_count": 1
     },
     {
       "model": "V100",
@@ -863,8 +874,8 @@
         "Lium": {
           "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
         },
         "RunPod": {
           "status": "priced",
@@ -1013,8 +1024,8 @@
         "Lium": {
           "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-11-29T20:40:11Z",
-          "stock_checked_at": "2026-11-29T20:40:11Z"
+          "checked_at": "2026-11-29T22:18:13Z",
+          "stock_checked_at": "2026-11-29T22:18:13Z"
         }
       },
       "vendor_lists": {
@@ -1023,6 +1034,24 @@
       },
       "vendor_count": 1,
       "in_stock_vendor_count": 1
+    },
+    {
+      "model": "MI250",
+      "family": "mi250",
+      "status": "tracked",
+      "variants": [
+        "MI250 128GB"
+      ],
+      "vendors": {
+        "Cirrascale": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-29T21:57:49Z"
+        }
+      },
+      "vendor_lists": {},
+      "vendor_count": 1,
+      "in_stock_vendor_count": 0
     },
     {
       "model": "MI325X",
@@ -1171,16 +1200,6 @@
         "Clore.ai": "listed"
       },
       "vendor_count": 1,
-      "in_stock_vendor_count": 0
-    },
-    {
-      "model": "MI250",
-      "family": "mi250",
-      "status": "not yet tracked",
-      "variants": [],
-      "vendors": {},
-      "vendor_lists": {},
-      "vendor_count": 0,
       "in_stock_vendor_count": 0
     }
   ]

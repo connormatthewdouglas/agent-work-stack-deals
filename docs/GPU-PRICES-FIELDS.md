@@ -272,3 +272,14 @@ P74 (morpheus404, Brain #1142 and #1172). Computed at serve/read time on `compar
 ## egress per-GPU override (additive, SDPE-29, Nov 2026)
 
 A rate carries `egress` `{text, source_url, checked_at}` from the vendor file. When the vendor publishes the allowance per GPU (DigitalOcean GPU Droplets), the vendor record may carry its own `egress` note, which replaces the vendor-level text on that rate only. Absent means the vendor-level note applies (unknown stays unknown). Schema stays `lantern-works-gpu-prices/1`.
+
+## Lium lowest-minimum-bill rows and min_rentable_gpu_count (additive, P78, Nov 2026)
+
+P78 (Brain #1382). Lium is a node marketplace. The collector keeps the cheapest per-GPU node per model and tier. When a different node that is rentable now (at least `min_rentable_gpu_count` GPUs free) has a lower minimum bill (`price_per_gpu_hour` x `min_rentable_gpu_count`), a second row is published with the tier suffix `(lowest minimum bill)` (spot: `(interruptible; lowest minimum bill)`). Both rows are real nodes from the same public nodes snapshot. If the cheapest per-GPU node is also the lowest minimum bill, there is no extra row. Schema stays `lantern-works-gpu-prices/1`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `min_rentable_gpu_count` | integer | The node's configured minimum rental size, copied from the nodes API. Equals `min_gpus` on Lium rows. Absent on other vendors. |
+| `min_rentable_read_at` | ISO-8601 UTC | When that minimum was read: the nodes snapshot `generated_at`. Not a fresh check stamp; `checked_at` and `verified_at` keep their capture-time meaning. |
+
+`price_usd` stays the per-GPU rate and `min_bill_usd_per_hour` stays `min_gpus` x that rate. The extra row never replaces or re-prices the cheapest per-GPU row.

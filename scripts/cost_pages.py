@@ -196,7 +196,8 @@ def page(g, feed: dict, slug: str, hours: int) -> str:
     parts.append(
         f"<p>Other durations: {other}. Full price list: {full_list}. "
         f"For your own hours or throughput, use the MCP tool <code>estimate_job_cost</code>.</p>"
-        "<p class=\"meta\">Order is by cost only; referral links are labelled and never change the order. "
+        + (f'<p>A worked example that adds vendor egress and storage to this 100-hour H100 job is at <a href="{base}/hidden-costs/h100-100-hour-true-cost/">/hidden-costs/h100-100-hour-true-cost/</a>.</p>' if slug == "h100" and hours == 100 else "")
+        + "<p class=\"meta\">Order is by cost only; referral links are labelled and never change the order. "
         f"Feed updated {esc(_et(feed.get('feed_updated_at')))}. Data CC BY 4.0, Lantern Works "
         f"(<a href=\"{base}/api/v1/gpu-prices.json\">gpu-prices.json</a>).</p>")
     body = "\n".join(parts)
@@ -226,7 +227,9 @@ def write_all(g) -> list[str]:
             f"from published on-demand rates among tracked providers, recomputed from the daily feed. 730 hours is the "
             f"stated full-month parameter ({HOURS_PER_MONTH_NOTE}). Only rows whose current reading is out of stock when checked "
             "rank last and are excluded from lowest, median and cheapest.</p>" f"<ul>{rows}</ul>"
-            f'<p>Also: <a href="{g.BASE}/cost/fine-tune-7b-8b-lora/">Cost to fine-tune a 7B or 8B model (LoRA)</a>, with worked examples at 2, 4, 8 and 24 GPU-hours from the current on-demand snapshot.</p>'
+            f'<p>Also: <a href="{g.BASE}/cost/fine-tune-7b-8b-lora/">Cost to fine-tune a 7B or 8B model (LoRA)</a>, with worked examples at 2, 4, 8 and 24 GPU-hours from the current on-demand snapshot. '
+            f'<a href="{g.BASE}/hidden-costs/h100-100-hour-true-cost/">True cost of 100 hours on an H100</a> adds vendor egress and storage to a 100-hour example. '
+            f'See all hidden-cost pages at <a href="{g.BASE}/hidden-costs/">/hidden-costs/</a>.</p>'
             f'<p>Full price lists: <a href="{g.BASE}/gpu/">GPU prices</a>.</p>\n')
     (root / "cost").mkdir(exist_ok=True)
     (root / "cost" / "index.html").write_text(g.page_shell("GPU rental cost by hours", "Cost of 10, 100 or 730 GPU-hours on H100, A100, L40S and RTX 4090 across tracked providers.",

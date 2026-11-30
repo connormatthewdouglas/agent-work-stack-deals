@@ -1,0 +1,80 @@
+{
+  "vendor": "GPUhub",
+  "deal_id": null,
+  "source_url": "https://gpuhub.com/pricing",
+  "checked_at": "2026-11-28T22:10:24+00:00",
+  "billing_granularity": "hourly",
+  "manual_snapshot": {
+    "reason": "https://gpuhub.com/pricing is a JavaScript-only page; these prices are one dated browser capture of the official rendered page at 2026-11-28T22:10:24+00:00 (5:10:24 PM ET Nov 28), screenshots: /workspace/scout-review/sdpe27/gpuhub-capture/01_hero_rtx4080.png, /workspace/scout-review/sdpe27/gpuhub-capture/02_rtx4080-8x_rtx4090_rtx5090-1x.png, /workspace/scout-review/sdpe27/gpuhub-capture/03_rtx5090_rtx5090d.png, /workspace/scout-review/sdpe27/gpuhub-capture/04_rtxpro6000_rtxpro6000d.png, /workspace/scout-review/sdpe27/gpuhub-capture/05_rtxpro6000d-8x_a800.png. price_check is the existing 'manual snapshot' convention (core/gpu.py, same as Clore.ai / Cirrascale): collectors do not re-read or re-stamp the row; it auto-holds after 7 days (STALE_DAYS) unless re-snapshotted. The page labelled every row Available and 'Availability verified Nov 28, 2026, 05:07 PM'; a one-time manual capture cannot back an ongoing availability claim, so availability is unknown.",
+    "captured_at": "2026-11-28T22:10:24+00:00",
+    "captures": [
+      "/workspace/scout-review/sdpe27/gpuhub-capture/01_hero_rtx4080.png",
+      "/workspace/scout-review/sdpe27/gpuhub-capture/02_rtx4080-8x_rtx4090_rtx5090-1x.png",
+      "/workspace/scout-review/sdpe27/gpuhub-capture/03_rtx5090_rtx5090d.png",
+      "/workspace/scout-review/sdpe27/gpuhub-capture/04_rtxpro6000_rtxpro6000d.png",
+      "/workspace/scout-review/sdpe27/gpuhub-capture/05_rtxpro6000d-8x_a800.png"
+    ]
+  },
+  "extras": {
+    "egress": {
+      "status": "unknown",
+      "text": "Not verified in this capture. Official docs were not used as the price source.",
+      "source_url": "https://gpuhub.com/pricing",
+      "checked_at": "2026-11-28T22:10:24+00:00"
+    },
+    "storage": {
+      "status": "unknown",
+      "text": "Not verified in this capture.",
+      "source_url": "https://gpuhub.com/pricing",
+      "checked_at": "2026-11-28T22:10:24+00:00"
+    },
+    "interruption": {
+      "status": "published",
+      "text": "The rendered pricing page says: Compare on-demand configurations with clear hourly rates and monthly estimates. No term commitments, no hidden infrastructure fees. Prices shown in USD. Usage-based billing. No spot or interruptible labels. Every listed row is on-demand.",
+      "source_url": "https://gpuhub.com/pricing",
+      "checked_at": "2026-11-28T22:10:24+00:00"
+    }
+  },
+  "records": [
+    {
+      "vendor": "GPUhub",
+      "gpu": "RTX 5090",
+      "vram_gb": 32,
+      "price_usd": 0.52,
+      "billing_unit": "hourly",
+      "hourly_usd": 0.52,
+      "interruptible": false,
+      "tier": "On-demand GPU (per GPU hour)",
+      "form_factor": null,
+      "quote": "1× RTX 5090 US$0.52 / GPU / hr 32 GB 32 GB per GPU 25 vCPU 90 GB RAM Available US$0.52 / hour US$350.17 / month",
+      "source_url": "https://gpuhub.com/pricing",
+      "checked_at": "2026-11-28T22:10:24+00:00",
+      "evidence": {
+        "source_url": "https://gpuhub.com/pricing",
+        "quote": "1× RTX 5090 US$0.52 / GPU / hr 32 GB 32 GB per GPU 25 vCPU 90 GB RAM Available US$0.52 / hour US$350.17 / month",
+        "checked_at": "2026-11-28T22:10:24+00:00"
+      },
+      "verified_at": "2026-11-28T22:10:24+00:00"
+    },
+    {
+      "vendor": "GPUhub",
+      "gpu": "RTX PRO 6000",
+      "vram_gb": 96,
+      "price_usd": 1.38,
+      "billing_unit": "hourly",
+      "hourly_usd": 1.38,
+      "interruptible": false,
+      "tier": "On-demand GPU (per GPU hour)",
+      "form_factor": null,
+      "quote": "1× RTX PRO 6000 US$1.38 / GPU / hr 96 GB 96 GB per GPU 22 vCPU 110 GB RAM Available US$1.38 / hour US$924.64 / month",
+      "source_url": "https://gpuhub.com/pricing",
+      "checked_at": "2026-11-28T22:10:24+00:00",
+      "evidence": {
+        "source_url": "https://gpuhub.com/pricing",
+        "quote": "1× RTX PRO 6000 US$1.38 / GPU / hr 96 GB 96 GB per GPU 22 vCPU 110 GB RAM Available US$1.38 / hour US$924.64 / month",
+        "checked_at": "2026-11-28T22:10:24+00:00"
+      },
+      "verified_at": "2026-11-28T22:10:24+00:00"
+    }
+  ]
+}

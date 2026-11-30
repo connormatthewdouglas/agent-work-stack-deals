@@ -46,6 +46,10 @@ ALIASES = {
 }
 TIERS = {"secure": "Marketplace secure node",
          "spot": "Marketplace spot node (interruptible)"}
+# P78 (Brain #1382): beside the cheapest per-GPU node, carry the node with the lowest MINIMUM BILL
+# (price_per_gpu_hour x min_rentable_gpu_count) when it is a different node. Its own tier label keeps it a separate row.
+LOWMIN_TIERS = {"secure": "Marketplace secure node (lowest minimum bill)",
+                "spot": "Marketplace spot node (interruptible; lowest minimum bill)"}
 EXTRA = {"status": "unknown", "text": "Not verified in this pass.", "source_url": "https://lium.io/pricing"}
 
 
@@ -57,6 +61,24 @@ def fetch() -> dict:
 
 def _iso(s: str) -> str:
     return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def min_rentable(n: dict) -> int:
+    return max(1, int(n.get("min_rentable_gpu_count") or 1))
+
+
+def min_bill(n: dict) -> float:
+    return round(n["price_per_gpu_hour"] * min_rentable(n), 4)
+
+
+def lowest_min_bill_node(ns: list[dict]) -> dict | None:
+    """The rentable-now node with the lowest minimum bill, only when it differs from (and undercuts) the cheapest
+    per-GPU node ns[0]. A node must have at least min_rentable_gpu_count GPUs free to count as rentable."""
+    ok = [n for n in ns if n["available_gpu_count"] >= min_rentable(n)]
+    if not ok:
+        return None
+    c = min(ok, key=lambda n: (min_bill(n), n["price_per_gpu_hour"], -n["available_gpu_count"]))
+    return c if c is not ns[0] and min_bill(c) < min_bill(ns[0]) else None
 
 
 def derive(payload: dict) -> tuple[dict, list[str]]:
@@ -76,6 +98,7 @@ def derive(payload: dict) -> tuple[dict, list[str]]:
     for g in groups.values():
         ns = sorted(g["nodes"], key=lambda n: (n["price_per_gpu_hour"], -n["available_gpu_count"]))
         g["best"], g["stock"], g["node_count"] = ns[0], sum(n["available_gpu_count"] for n in ns), len(ns)
+        g["lowmin"] = lowest_min_bill_node(ns)
     return groups, sorted(unmatched)
 
 
@@ -116,6 +139,7 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
                               "stock_level": f"{g['stock']} GPUs free on {g['node_count']} nodes",
                               "note": f"Lium public nodes API: {g['stock']} available GPUs ({tier} tier)"},
              "evidence": {"source_url": NODES_URL, "quote": q, "checked_at": gen}}
+        r.update(min_rentable_gpu_count=mg, min_rentable_read_at=gen)  # P78: configured minimum + its read time on every row
         if mg > 1:  # whole-node ask (A8): sold only as mg GPUs -> server price, per-GPU rate unchanged (T41-09)
             r.update(min_gpus=mg, gpu_count=mg, price_usd=round(p * mg, 4), server_hourly_usd=round(p * mg, 4))
         if notes.get((fg, vram)):  # shared model-level VRAM note (same wording as every other vendor's row)
@@ -124,10 +148,43 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
             log.append(f"VRAM divergence (A10): {fg} node reports {b['gpu_memory_gb']} GB, canonical {vram} GB")
         recs[(fg, r["tier"])] = r
         log.append(f"{fg} [{tier}]: ${p:g} stock {g['stock']} min {mg}")
+    for (gpu, tier), g in groups.items():  # P78: lowest-minimum-bill option beside the cheapest per-GPU row
+        b = g.get("lowmin")
+        if not b:
+            continue
+        fg, vram, ff = g["alias"]
+        p, mg = b["price_per_gpu_hour"], min_rentable(b)
+        loc = ", ".join(x for x in (b.get("city"), b.get("country")) if x)
+        bill = round(p * mg, 4)
+        q = (f"Lium nodes API {gen}: lowest minimum bill among {g['node_count']} available {b['gpu_model']} {tier} nodes: "
+             f"min {mg} GPU{'s' if mg > 1 else ''} = ${bill:g}/hr (price_per_gpu_hour ${p:g}, {b['available_gpu_count']} GPUs free, {loc})")
+        if len(q) > 200 and loc:
+            q = q.replace(f", {loc})", ")")
+        r = {"vendor": "Lium", "gpu": fg, "vram_gb": vram, "price_usd": p, "billing_unit": "hourly", "hourly_usd": p,
+             "interruptible": tier == "spot", "tier": LOWMIN_TIERS[tier], "form_factor": ff,
+             "quote": q, "source_url": NODES_URL, "checked_at": gen, "verified_at": gen,
+             "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
+             "lium_model": b["gpu_model"], "node_memory_gb": b.get("gpu_memory_gb"), "rent_url": b.get("rent_url"),
+             "node_verified_at": b.get("last_verified_at"), "available_nodes": 1,
+             "availability": {"in_stock": True, "checked_at": gen, "source": NODES_URL, "same_capture_as_price": True,
+                              "stock_level": f"{b['available_gpu_count']} GPUs free on 1 node",
+                              "note": f"Lium public nodes API: {b['available_gpu_count']} available GPUs on the lowest-minimum-bill node ({tier} tier)"},
+             "evidence": {"source_url": NODES_URL, "quote": q, "checked_at": gen},
+             "min_rentable_gpu_count": mg, "min_rentable_read_at": gen}
+        if mg > 1:
+            r.update(min_gpus=mg, gpu_count=mg, price_usd=bill, server_hourly_usd=bill)
+        if notes.get((fg, vram)):
+            r["vram_note"] = notes[(fg, vram)]
+        recs[(fg, r["tier"])] = r
+        log.append(f"{fg} [{tier}] lowest minimum bill: ${p:g} x min {mg} = ${bill:g}/hr (cheapest per-GPU row stays)")
+    low_labels = set(LOWMIN_TIERS.values())
+    base_of = {LOWMIN_TIERS[k]: TIERS[k] for k in LOWMIN_TIERS}
     for r in (old or {}).get("records", []):  # A9: vanished rows -> no stock, price withdrawn, never carried forward
         k = (r["gpu"], r["tier"])
         if k in recs:
             continue
+        if r["tier"] in low_labels and (r["gpu"], base_of[r["tier"]]) in recs:
+            continue  # P78: this model/tier is still listed but no node undercuts its minimum bill now; row dropped, not held
         # quote/evidence stay the last captured ask (evidence = last parsed price); the price itself is withdrawn
         r.pop("server_hourly_usd", None)
         r.update(price_usd=None, hourly_usd=None, checked_at=gen,
@@ -144,8 +201,12 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
            "manual_snapshot": {"reason": "Collected by scripts/collect_lium.py (own workflow, lium-collect.yml), not by the daily page refresh; auto-holds after 7 days without a new capture."},
            "market_note": ("Lium is a GPU marketplace (Bittensor subnet 51). Each row is the cheapest available node per model and tier "
                            "in the public nodes feed, with free-GPU stock and the minimum rental size of that node. "
-                           "Lium's pricing.json reference prices are not used."),
-           "records": sorted(recs.values(), key=lambda r: (r["gpu"], r["tier"]))}
+                           "Where a different node has a lower minimum bill (price per GPU x minimum rentable GPUs), a second row labelled "
+                           "'lowest minimum bill' is carried beside it. Lium's pricing.json reference prices are not used."),
+           # Order: (gpu, base tier). Within one model/tier the lowest-minimum-bill row is written BEFORE the cheapest
+           # per-GPU row, so any consumer that keys Lium rows by (gpu, interruptible) and keeps the last one still
+           # sees the cheapest per-GPU row (P78 keeps that row's identity and position of last).
+           "records": sorted(recs.values(), key=lambda r: (r["gpu"], base_of.get(r["tier"], r["tier"]), r["tier"] not in base_of))}
     return doc, log
 
 

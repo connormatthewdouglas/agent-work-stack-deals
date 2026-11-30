@@ -4,12 +4,14 @@
 - Old GitHub Pages URLs (connormatthewdouglas.github.io/agent-work-stack-deals/...) must 301 to
   the same path on https://thelanternworks.com
 - Key pages, canonicals, sitemap URLs and skill links return 200
-- /deals.json and /api/v1/deals.json are byte-identical (and match the gist mirror)
+- /deals.json and /api/v1/deals.json are byte-identical
+- query.feed_url is present and fetches the primary feed; query.feed_mirror_url is not required
 Usage: python3 scripts/test_url_migration.py [--all-sitemap] [--no-gist]
 """
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 import time
@@ -18,7 +20,7 @@ import urllib.request
 
 NEW = "https://thelanternworks.com"
 OLD = "https://connormatthewdouglas.github.io/agent-work-stack-deals"
-GIST_RAW = "https://gist.githubusercontent.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e/raw/deals.json"
+PRIMARY_FEED_URL = "https://thelanternworks.com/deals.json"
 KEY_PATHS = ["/", "/deals.json", "/api/v1/deals.json", "/schema.json", "/sitemap.xml", "/robots.txt",
              "/agent.json", "/changelog/", "/lanternworks/", "/for-agents/",
              "/skills/lantern-works-deals/SKILL.html", "/SKILL.md", "/query_deals.py", "/USAGE.html", "/install/", "/api/v1/gpu-prices.json"]
@@ -58,7 +60,7 @@ def check(cond, msg):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--all-sitemap", action="store_true", help="GET every sitemap URL (slower)")
-    ap.add_argument("--no-gist", action="store_true")
+    ap.add_argument("--no-gist", action="store_true", help="retired: gist mirror is gone; accepted as a no-op")
     a = ap.parse_args()
 
     for p in OLD_PATHS:
@@ -77,9 +79,24 @@ def main() -> int:
     _, _, feed = req(NEW + "/deals.json?cb=%d" % time.time())
     _, _, v1 = req(NEW + "/api/v1/deals.json?cb=%d" % time.time())
     check(feed == v1 and len(feed) > 1000, f"/deals.json == /api/v1/deals.json ({len(feed)} / {len(v1)} bytes)")
-    if not a.no_gist:
-        _, _, g = req(GIST_RAW + "?cb=%d" % time.time())
-        check(g == feed, f"gist mirror == /deals.json ({len(g)} bytes)")
+    try:
+        doc = json.loads(feed.decode("utf-8"))
+        q = doc.get("query") if isinstance(doc, dict) else None
+    except Exception:
+        doc, q = None, None
+    check(isinstance(q, dict), "primary /deals.json has a query object")
+    feed_url = q.get("feed_url") if isinstance(q, dict) else None
+    check(feed_url == PRIMARY_FEED_URL, f"query.feed_url is the primary feed ({feed_url!r})")
+    # No mirror URL is required. If one is still published, do not fetch it (the gist is 404).
+    check(
+        "feed_mirror_url" not in (q or {}) or isinstance((q or {}).get("feed_mirror_url"), str),
+        "query.feed_mirror_url is optional (not required)",
+    )
+    if feed_url == PRIMARY_FEED_URL:
+        st, _, body = req(feed_url + "?cb=%d" % time.time())
+        check(st == 200 and body == feed, f"query.feed_url fetches the primary feed ({st})")
+    # --no-gist is accepted and ignored (gist lockstep retired).
+    _ = a.no_gist
 
     st, _, sm = req(NEW + "/sitemap.xml")
     locs = re.findall(r"<loc>([^<]+)</loc>", sm.decode("utf-8", "replace"))
