@@ -126,7 +126,9 @@ def test_change_text_resize_pct_none_lium_5090_secure_node():
         "previous_gpu_count": 8, "gpu_count": 3,
         "old_hourly_usd": 0.5, "new_hourly_usd": 0.5, "key": k,
     }
-    assert spec_pages.change_text(_Gen, {k: row}, k, "2026-11-28") == "resized 8 to 3 nodes"
+    text = spec_pages.change_text(_Gen, {k: row}, k, "2026-11-28")
+    assert text == "instance size changed 8x to 3x GPUs"
+    assert "nodes" not in text
     price = {**row, "change": "up", "change_kind": "price", "pct": 25.0,
              "previous_gpu_count": None, "old_hourly_usd": 0.4}
     assert spec_pages.change_text(_Gen, {k: price}, k, "2026-11-28") == "up +25% since 2026-11-28"

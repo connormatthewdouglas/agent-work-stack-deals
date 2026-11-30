@@ -22,6 +22,23 @@ from mcp.client.stdio import stdio_client
 START_CURSOR = base64.urlsafe_b64encode(b'{"v":1,"seq":0,"eid":null}').decode().rstrip("=")  # before the first event
 
 
+def format_move(c):
+    """Human line for one get_price_changes row, including a same-price resize (change_pct is None)."""
+    if c.get("from_hourly_usd") is None:
+        return f"newly tracked at ${c.get('to_hourly_usd')}/hr"
+    if c.get("to_hourly_usd") is None:
+        return f"no longer tracked (was ${c.get('from_hourly_usd')}/hr)"
+    pct = c.get("change_pct")
+    if pct is None:
+        old_n, new_n = c.get("previous_gpu_count"), c.get("gpu_count")
+        if c.get("direction") == "resize" and old_n is not None and new_n is not None:
+            return (f"${c['from_hourly_usd']} -> ${c['to_hourly_usd']}/hr "
+                    f"(instance size changed {old_n}x to {new_n}x GPUs)")
+        direction = c.get("direction") or "same"
+        return f"${c['from_hourly_usd']} -> ${c['to_hourly_usd']}/hr ({direction})"
+    return f"${c['from_hourly_usd']} -> ${c['to_hourly_usd']}/hr ({pct:+}%, {c['direction']})"
+
+
 def load_state(path):
     try:
         with open(path, encoding="utf-8") as f:
@@ -101,12 +118,7 @@ async def main():
     print(data["summary"])
     print(f"data checked: {data.get('data_checked_at')}  next refresh: {data.get('next_refresh_utc')}")
     for c in data.get("changes", []):
-        if c.get("from_hourly_usd") is None:
-            move = f"newly tracked at ${c.get('to_hourly_usd')}/hr"
-        elif c.get("to_hourly_usd") is None:
-            move = f"no longer tracked (was ${c.get('from_hourly_usd')}/hr)"
-        else:
-            move = f"${c['from_hourly_usd']} -> ${c['to_hourly_usd']}/hr ({c['change_pct']:+}%, {c['direction']})"
+        move = format_move(c)
         print(f"  {c['date']} {c['vendor']} {c['gpu']} [{c.get('tier')}]: {move}\n    source: {c['source_url']}")
 
 
