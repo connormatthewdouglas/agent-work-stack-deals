@@ -12898,14 +12898,14 @@
   {
    "date": "2026-11-30",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-11-30.json",
-   "snapshot_sha256": "544e6296e4beabaeb2df73780f75fb1be6aaef2294ba23926c43542a1ecc0b13",
+   "snapshot_sha256": "49421f7cfeaa89f77d8d1cbacb30d9c35e06fab82eb06dab982bce473c67a19f",
    "feed_commit_for_listing_counts": "b644aa197fa707608ba840a8138a9097e7f4997f",
    "series": {
     "H100": {
-     "median_usd_per_gpu_hour": 3.645,
-     "monthly_basis_usd": 2660.85,
+     "median_usd_per_gpu_hour": 3.5,
+     "monthly_basis_usd": 2555.0,
      "min_usd_per_gpu_hour": 1.99,
-     "vendors": 14,
+     "vendors": 15,
      "vendor_prices": {
       "99Stack Cloud": 2.8767,
       "Civo": 2.99,
@@ -12916,6 +12916,7 @@
       "Jarvislabs": 3.49,
       "Lambda": 3.79,
       "Lyceum": 6.19,
+      "Massed Compute": 3.1,
       "Nebius": 4.5,
       "Oblivus": 3.5,
       "RunPod": 1.99,
@@ -12925,10 +12926,10 @@
      "low_coverage": false
     },
     "A100": {
-     "median_usd_per_gpu_hour": 1.49,
-     "monthly_basis_usd": 1087.7,
+     "median_usd_per_gpu_hour": 1.48,
+     "monthly_basis_usd": 1080.4,
      "min_usd_per_gpu_hour": 1.09,
-     "vendors": 11,
+     "vendors": 12,
      "vendor_prices": {
       "Civo": 1.79,
       "CoreWeave": 2.7,
@@ -12936,6 +12937,7 @@
       "Hyperstack": 1.35,
       "Jarvislabs": 1.49,
       "Lyceum": 2.79,
+      "Massed Compute": 1.39,
       "Oblivus": 1.47,
       "RunPod": 1.19,
       "Thunder Compute": 1.09,
@@ -12961,15 +12963,16 @@
      "low_coverage": false
     },
     "L40S": {
-     "median_usd_per_gpu_hour": 1.685,
-     "monthly_basis_usd": 1230.05,
+     "median_usd_per_gpu_hour": 1.57,
+     "monthly_basis_usd": 1146.1,
      "min_usd_per_gpu_hour": 0.69,
-     "vendors": 8,
+     "vendors": 9,
      "vendor_prices": {
       "CloudRift": 0.69,
       "CoreWeave": 2.25,
       "DigitalOcean GPU Droplets": 1.57,
       "Lyceum": 2.39,
+      "Massed Compute": 0.97,
       "Nebius": 1.55,
       "OVHcloud (US)": 1.8,
       "RunPod": 0.79,
@@ -12992,15 +12995,16 @@
      "low_coverage": false
     },
     "RTX 5090": {
-     "median_usd_per_gpu_hour": 0.845,
-     "monthly_basis_usd": 616.85,
-     "min_usd_per_gpu_hour": 0.69,
-     "vendors": 2,
+     "median_usd_per_gpu_hour": 0.69,
+     "monthly_basis_usd": 503.7,
+     "min_usd_per_gpu_hour": 0.52,
+     "vendors": 3,
      "vendor_prices": {
       "CloudRift": 1.0,
+      "GPUhub": 0.52,
       "RunPod": 0.69
      },
-     "low_coverage": true
+     "low_coverage": false
     }
    },
    "rows_included": [
@@ -13018,6 +13022,7 @@
     "DigitalOcean GPU Droplets|L40S|On-demand|48|1",
     "E2E Networks|A100|On-demand|80|1",
     "E2E Networks|H100|On-demand|80|1",
+    "GPUhub|RTX 5090|On-demand GPU (per GPU hour)|32|1",
     "Hyperstack|A100 NVLink|On-demand|80|1",
     "Hyperstack|A100 PCIe|On-demand|80|1",
     "Hyperstack|A100 SXM|On-demand|80|1",
@@ -13033,6 +13038,11 @@
     "Lyceum|H100|On-demand GPU (per GPU hour)|80|1",
     "Lyceum|H200|On-demand GPU (per GPU hour)|141|1",
     "Lyceum|L40S|On-demand GPU (per GPU hour)|48|1",
+    "Massed Compute|A100 SXM|On-Demand|80|1",
+    "Massed Compute|A100|On-Demand|80|1",
+    "Massed Compute|H100 SXM|On-Demand|80|1",
+    "Massed Compute|H100|On-Demand|80|1",
+    "Massed Compute|L40S|On-Demand|48|1",
     "Nebius|H100|On-demand|80|1",
     "Nebius|H200|On-demand|141|1",
     "Nebius|L40S|On-demand (from, Intel CPU)|48|1",
@@ -13335,7 +13345,9 @@
      "matched_median_prev": 3.645,
      "matched_median_cur": 3.645,
      "matched_change_pct": 0.0,
-     "vendors_added": [],
+     "vendors_added": [
+      "Massed Compute"
+     ],
      "vendors_dropped": []
     },
     "A100": {
@@ -13343,7 +13355,9 @@
      "matched_median_prev": 1.49,
      "matched_median_cur": 1.49,
      "matched_change_pct": 0.0,
-     "vendors_added": [],
+     "vendors_added": [
+      "Massed Compute"
+     ],
      "vendors_dropped": []
     },
     "H200": {
@@ -13359,7 +13373,9 @@
      "matched_median_prev": 1.685,
      "matched_median_cur": 1.685,
      "matched_change_pct": 0.0,
-     "vendors_added": [],
+     "vendors_added": [
+      "Massed Compute"
+     ],
      "vendors_dropped": []
     },
     "RTX 4090": {
@@ -13375,7 +13391,9 @@
      "matched_median_prev": 0.845,
      "matched_median_cur": 0.845,
      "matched_change_pct": 0.0,
-     "vendors_added": [],
+     "vendors_added": [
+      "GPUhub"
+     ],
      "vendors_dropped": []
     }
    }
