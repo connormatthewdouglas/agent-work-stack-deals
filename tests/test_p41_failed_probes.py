@@ -90,19 +90,94 @@ def test_ranking_unchanged_on_the_committed_feed():
         assert a == b, gpu
 
 
-def test_live_feed_lapsed_no_is_sold_out_and_no_source_is_null():
-    feed = json.loads((ROOT / "api/v1/gpu-prices.json").read_text())
-    out = contract.finalize("compare_gpu_prices", core.compare_gpu_prices(copy.deepcopy(feed), "H100", limit=25, now=T0), "full")
-    sold = [r for r in out["results"] if (r.get("availability") or {}).get("last_known_in_stock") is False
-            and r.get("availability_reason") != "no_source" and (r.get("availability") or {}).get("availability_reason") != "no_source"]
+def _is_h100(r):
+    g = r.get("gpu") or ""
+    return g == "H100" or g.startswith("H100 ")
+
+
+def _is_lapsed_sold(r):
+    av = r.get("availability") or {}
+    return (av.get("last_known_in_stock") is False
+            and r.get("availability_reason") != "no_source"
+            and av.get("availability_reason") != "no_source")
+
+
+def _is_no_source(r):
+    av = r.get("availability") or {}
+    return r.get("availability_reason") == "no_source" or av.get("availability_reason") == "no_source"
+
+
+def _finalize_h100(feed, now):
+    return contract.finalize(
+        "compare_gpu_prices",
+        core.compare_gpu_prices(copy.deepcopy(feed), "H100", limit=25, now=now),
+        "full",
+    )
+
+
+def _assert_sold_and_nosrc(out):
+    sold = [r for r in out["results"] if _is_lapsed_sold(r)]
     assert sold and all(r["failure_reason"] == "sold_out" for r in sold)
-    nosrc = [r for r in out["results"] if r.get("availability_reason") == "no_source" or (r.get("availability") or {}).get("availability_reason") == "no_source"]
+    nosrc = [r for r in out["results"] if _is_no_source(r)]
     assert all(r.get("failure_reason") is None for r in nosrc)
     # P64: last_known on a no_source row is history, not current state.
     for r in nosrc:
         av = r.get("availability") or {}
         if av.get("last_known_in_stock") is not None or av.get("last_known_at"):
             assert isinstance(av.get("last_known_in_stock"), bool) and isinstance(av.get("last_known_at"), str) and av["last_known_at"]
+    return sold
+
+
+def _strip_lapsed_sold_h100(feed):
+    """Deep copy with lapsed-sold (not no_source) last_known flags removed from H100 rates."""
+    built = copy.deepcopy(feed)
+    for r in built["rates"]:
+        if not _is_h100(r):
+            continue
+        av = r.get("availability")
+        if not isinstance(av, dict):
+            continue
+        if av.get("last_known_in_stock") is False and av.get("availability_reason") != "no_source":
+            av = dict(av)
+            av.pop("last_known_in_stock", None)
+            av.pop("last_known_at", None)
+            r["availability"] = av
+    return built
+
+
+def _with_lapsed_sold_h100(feed):
+    """Empty the live lapsed-sold H100 window, then attach stale_guard(_claim(False)) to a real H100 row."""
+    built = _strip_lapsed_sold_h100(feed)
+    lapsed = stale_guard(_claim(False), T0 + timedelta(hours=2))
+    row = next(
+        r for r in built["rates"]
+        if _is_h100(r)
+        and (r.get("availability") or {}).get("availability_reason") != "no_source"
+        and r.get("availability_reason") != "no_source"
+    )
+    av = dict(row.get("availability") or {})
+    av.update(lapsed)
+    av.pop("availability_reason", None)
+    av.pop("availability_reason_detail", None)
+    row["availability"] = av
+    row.pop("availability_reason", None)
+    return built
+
+
+def test_live_feed_lapsed_no_is_sold_out_and_no_source_is_null():
+    feed = json.loads((ROOT / "api/v1/gpu-prices.json").read_text())
+    feed_now = datetime.fromisoformat(str(feed["feed_updated_at"]).replace("Z", "+00:00"))
+    if feed_now.tzinfo is None:
+        feed_now = feed_now.replace(tzinfo=timezone.utc)
+    for now in (feed_now, T0):
+        out = _finalize_h100(feed, now)
+        sold = [r for r in out["results"] if _is_lapsed_sold(r)]
+        if sold:
+            # Live-feed path: every lapsed-sold H100 row in the compare window is sold_out.
+            _assert_sold_and_nosrc(out)
+        empty = _strip_lapsed_sold_h100(feed)
+        assert not [r for r in _finalize_h100(empty, now)["results"] if _is_lapsed_sold(r)]
+        _assert_sold_and_nosrc(_finalize_h100(_with_lapsed_sold_h100(feed), now))
 
 
 def test_schema_and_manifest_lockstep():
