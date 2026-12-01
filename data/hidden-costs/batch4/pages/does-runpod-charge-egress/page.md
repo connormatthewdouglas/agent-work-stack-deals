@@ -3,7 +3,7 @@ title: "Does RunPod charge for egress? (read Nov 29, 2026)"
 meta_description: "RunPod's Pods pricing and billing docs (read 2026-11-29) say there are no fees for data ingress, egress, or data transfer. H100 rates included."
 slug: /hidden-costs/does-runpod-charge-egress/
 h1: "Does RunPod charge for egress?"
-feed_updated_at: 2026-12-01T04:40:11Z
+feed_updated_at: 2026-12-01T06:10:03Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -31,7 +31,7 @@ A 2026-11-28 research read quoted the same two documentation sentences. A re-rea
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor has no H100 row in the snapshot. Each row is this vendor's lowest tracked rate in that tier, not an H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Nov 30, 2026, 11:40 PM ET (2026-12-01 04:40 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor has no H100 row in the snapshot. Each row is this vendor's lowest tracked rate in that tier, not an H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 1, 2026, 1:10 AM ET (2026-12-01 06:10 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### On-demand
 
