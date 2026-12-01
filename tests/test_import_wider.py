@@ -238,7 +238,8 @@ def test_refuses_wrong_schema(tmp_path):
 
 def test_modal_h100_per_second_never_ranked_in_any_pricing_mode():
     # Gauge 1108: Modal's serverless per-second H100 row (tier "Serverless, preemptible (per second)", billing_unit
-    # per-second, $0.001097/s) showed up in the non-on-demand compare results as an hourly rate. It is held in every mode.
+    # per-second) showed up in the non-on-demand compare results as an hourly rate. It is held in every mode.
+    # The per-second amount is read from the vendor file so a source price move does not break this invariant.
     from core import deals as core
     from core.gpu import build_rates
     feed = json.loads((ROOT / "deals.json").read_text())["deals"]
@@ -246,12 +247,15 @@ def test_modal_h100_per_second_never_ranked_in_any_pricing_mode():
     from core.gpu import load_vendor_files
     from datetime import timezone
     doc = next(d for d in load_vendor_files() if d["vendor"] == "Modal")
+    rec = next(r for r in doc["records"] if r.get("gpu") == "H100 SXM")
+    assert rec["billing_unit"] == "per-second" and rec["price_usd"] > 0
+    pps = rec["price_usd"]
     clock = datetime.fromisoformat(str(doc["checked_at"]).replace("Z", "+00:00"))
     if clock.tzinfo is None:
         clock = clock.replace(tzinfo=timezone.utc)
     data = build_rates(feed, now=clock)
     modal = [r for r in data["rates"] if r["advertiser"] == "Modal" and r["gpu"] == "H100 SXM"]
-    assert modal and modal[0]["billing_unit"] == "per-second" and modal[0]["price_per_second_usd"] == 0.001097
+    assert modal and modal[0]["billing_unit"] == "per-second" and modal[0]["price_per_second_usd"] == pps
     now = datetime.fromisoformat(modal[0]["verified_at"])  # judge the tree as of the row's own check time (no staleness)
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
@@ -260,7 +264,7 @@ def test_modal_h100_per_second_never_ranked_in_any_pricing_mode():
         out = core.compare_gpu_prices(data, "H100", limit=25, now=now, **kw)
         assert not [x for x in out["results"] if x["advertiser"] == "Modal" or x.get("billing_unit") == "per-second"], kw
         held = [h for h in out["held_serverless"] if h["vendor"] == "Modal" and h["gpu"] == "H100 SXM"]
-        assert held and held[0]["reason"].startswith("serverless/per-second") and held[0]["price_per_second_usd"] == 0.001097, kw
+        assert held and held[0]["reason"].startswith("serverless/per-second") and held[0]["price_per_second_usd"] == pps, kw
         assert out["excluded_serverless"] >= 1
     # Koyeb's L40S "Serverless GPU instance (per-second billing)" is billed hourly in the feed but is serverless too
     out = core.compare_gpu_prices(data, "L40S", limit=25, on_demand_only=False, now=now)
