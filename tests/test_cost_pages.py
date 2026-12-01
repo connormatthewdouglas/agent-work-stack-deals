@@ -107,10 +107,22 @@ def test_out_of_stock_ranked_last_and_excluded():
                 assert "last check " in i
         elif "out of stock when checked" in i:
             assert "out of stock when checked at" in i
-    h = _page("h100", 100).split("<h2>H100 SXM 80GB</h2>")[1].split("</table>")[0]
-    rows = h.split("<tr>")[2:]  # stock-independent: out-of-stock rows rank after every other row
-    oos = [_oos_marked(r) for r in rows]
-    assert oos == sorted(oos)
+    # Ranked H100 SXM table exists only when two or more vendors are not marked out of stock.
+    # A current Verda (or other) out-of-stock claim leaves a single in-stock vendor, so the
+    # variant moves to Other variants; unknown/stale is not out of stock and stays ranked.
+    hpage = _page("h100", 100)
+    if "<h2>H100 SXM 80GB</h2>" in hpage:
+        h = hpage.split("<h2>H100 SXM 80GB</h2>")[1].split("</table>")[0]
+        rows = h.split("<tr>")[2:]  # stock-independent: out-of-stock rows rank after every other row
+        oos_flags = [_oos_marked(r) for r in rows]
+        assert oos_flags == sorted(oos_flags)
+    else:
+        assert "Other variants (not compared)" in hpage
+        sec = hpage.split("Other variants (not compared)")[1].split("</ul>")[0]
+        items = sec.split("<li>")[1:]
+        assert items and any("H100 SXM" in i for i in items)
+        flags = [_oos_marked(i) for i in items]
+        assert flags == sorted(flags)
 
 
 def test_unlabelled_and_nvlink_variants_named_not_mixed():
@@ -438,13 +450,26 @@ def test_k1_cheapest_pages_rank_out_of_stock_last():
 def test_k2_cost_a100_any_variant_80gb_line_from_feed():
     import json
     feed = json.loads((ROOT / "api/v1/gpu-prices.json").read_text())
-    c = [r for r in feed["rates"] if r["gpu"].split()[0] == "A100" and r.get("vram_gb") == 80 and r["tier_class"] == "on-demand"
-         and not r["interruptible"] and r["availability"].get("in_stock") is not False]
-    b = min(c, key=lambda r: (r["hourly_equiv_usd"], r["advertiser"]))
-    want = (f"Cheapest A100 80GB (any variant) among tracked providers: {b['advertiser']} {b['gpu']} 80GB at "
-            + " / ".join(f"${b['hourly_equiv_usd'] * h:,.2f}" for h in (10, 100, 730)))
-    for h in (10, 100, 730):
-        assert want in _page("a100", h)
+    # Same rule as scripts/cost_pages.py: the any-variant 80GB line is emitted only when a
+    # live (not out-of-stock) non-80GB A100 sits on the page beside a live 80GB row.
+    allg = cost_pages.eligible(feed, "A100")
+    live_all = [((gpu, vram), r) for (gpu, vram), rows in allg.items() for r in rows if not cost_pages.oos(r)]
+    big = [((gpu, vram), r) for (gpu, vram), r in live_all if vram == 80]
+    assert big, "eligible on-demand A100 80GB rates should still be in the feed"
+    if any(v != 80 for (_, v), _ in live_all):
+        b80 = min(r["hourly_equiv_usd"] for _, r in big)
+        n80 = " and ".join(sorted({f"{r['advertiser']} {gpu} 80GB" for (gpu, _), r in big if r["hourly_equiv_usd"] == b80}))
+        n80 += " (tie)" if len({r["advertiser"] for _, r in big if r["hourly_equiv_usd"] == b80}) > 1 else ""
+        want = (f"Cheapest A100 80GB (any variant) among tracked providers: {n80} at "
+                + " / ".join(f"${b80 * h:,.2f}" for h in (10, 100, 730)))
+        for h in (10, 100, 730):
+            assert want in _page("a100", h)
+    else:
+        for h in (10, 100, 730):
+            page = _page("a100", h)
+            assert "Cheapest A100 80GB (any variant) among tracked providers:" not in page
+            for _, r in big:
+                assert r["advertiser"] in page
 
 
 def test_scout_v25_lambda_clore_render():
