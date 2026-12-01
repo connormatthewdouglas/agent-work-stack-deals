@@ -134,14 +134,18 @@ import pytest  # noqa: E402
 
 @pytest.mark.parametrize("live", ["none", "missing", "false"])
 def test_only_in_live_feed_true_rows_import(tmp_path, live):
-    """Scout merge_enriched rows with in_live_feed None/missing must never import (would be in stock for 8h)."""
+    """Scout merge_enriched rows with in_live_feed None/missing must never import (would be in stock for 8h).
+
+    in_live_feed False on a row that is not in the local rates/held_stale list is also refused.
+    Use a vendor that is not in the published feed so the False case does not ride a 48h hold.
+    """
     from datetime import datetime, timezone, timedelta
     now = datetime.now(timezone.utc)
     iso = lambda d: d.isoformat(timespec="seconds").replace("+00:00", "Z")  # noqa: E731
     base = {"vendor": "Vast.ai", "gpu": "H100 SXM", "vram_gb": 80, "tier": "Marketplace on-demand", "in_stock": True,
             "stock_level": "High", "availability_checked_at": iso(now - timedelta(minutes=5)),
             "availability_expires_at": iso(now + timedelta(hours=8)), "available_regions": None}
-    bad = dict(base, gpu="RTX 4090")
+    bad = dict(base, vendor="NotInFeed Cloud", gpu="RTX 4090")
     if live == "none":
         bad["in_live_feed"] = None
     elif live == "false":
@@ -161,3 +165,56 @@ def test_only_in_live_feed_true_rows_import(tmp_path, live):
         assert [x["gpu"] for x in rows] == ["H100 SXM"]
     finally:
         out.write_bytes(keep)
+
+
+def test_in_live_feed_false_imports_when_listed_in_held_stale_or_rates(tmp_path, monkeypatch):
+    """After T41-12, Scout may tag a still-published (held or ranked) row in_live_feed=False."""
+    import json as _json
+    from datetime import datetime, timezone, timedelta
+    import scripts.import_scout_availability as isa
+    now = datetime.now(timezone.utc)
+    iso = lambda d: d.isoformat(timespec="seconds").replace("+00:00", "Z")  # noqa: E731
+    row = {"vendor": "RunPod", "gpu": "H100 SXM", "vram_gb": 80, "tier": "On-demand (Secure Cloud)",
+           "in_live_feed": False, "in_stock": True, "stock_level": "Low",
+           "availability_checked_at": iso(now - timedelta(minutes=5)),
+           "availability_expires_at": iso(now + timedelta(hours=8)),
+           "available_regions": ["US-NC"]}
+    # On-Demand spelling must match published On-demand.
+    massed = {"vendor": "Massed Compute", "gpu": "A100", "vram_gb": 80, "tier": "On-Demand",
+              "in_live_feed": False, "in_stock": True,
+              "availability_checked_at": iso(now - timedelta(minutes=5)),
+              "availability_expires_at": iso(now + timedelta(hours=8))}
+    prices = {
+        "rates": [{"advertiser": "Massed Compute", "gpu": "A100", "vram_gb": 80, "tier": "On-demand"}],
+        "held_stale": [{"vendor": "RunPod", "records": [{"gpu": "H100 SXM", "vram_gb": 80, "tier": "On-demand (Secure Cloud)"}]}],
+    }
+    published = isa.published_feed_keys(prices)
+    assert isa.row_belongs_in_feed(row, published)
+    assert isa.row_belongs_in_feed(massed, published)
+    assert not isa.row_belongs_in_feed({**row, "vendor": "NotInFeed Cloud"}, published)
+    assert not isa.row_belongs_in_feed({**row, "in_live_feed": None}, published)
+    # Full import path: False+held row lands; None does not.
+    unknown = {**row, "gpu": "H100 PCIe", "in_live_feed": None, "available_regions": ["US-NC"]}
+    feed = tmp_path / "feed_enriched_v2_latest.json"
+    feed.write_text(_json.dumps({"version": "3.2", "rows": [row, unknown]}))
+    m = tmp_path / "manifest.json"
+    m.write_text(_json.dumps({"files": {"feed_enriched_v2_latest.json": __import__("hashlib").sha256(feed.read_bytes()).hexdigest()}}))
+    prices_path = ROOT / "api/v1/gpu-prices.json"
+    keep_prices = prices_path.read_bytes()
+    out = ROOT / "data/gpu_availability/latest.json"
+    keep = out.read_bytes()
+    try:
+        doc = _json.loads(keep_prices)
+        doc.setdefault("held_stale", []).append(
+            {"vendor": "RunPod", "records": [{"gpu": "H100 SXM", "vram_gb": 80, "tier": "On-demand (Secure Cloud)"}]}
+        )
+        prices_path.write_text(_json.dumps(doc))
+        r = _run_import(feed, {"LW_SCOUT_MANIFESTS": str(m)}, tmp_path)
+        assert r.returncode == 0, r.stderr
+        gpus = [x["gpu"] for x in _json.loads(out.read_text())["rows"] if x.get("vendor") == "RunPod"]
+        assert "H100 SXM" in gpus
+        assert "H100 PCIe" not in gpus
+    finally:
+        prices_path.write_bytes(keep_prices)
+        out.write_bytes(keep)
+
