@@ -3,7 +3,7 @@ title: "Does Hyperstack charge for egress? (read Nov 29, 2026)"
 meta_description: "Hyperstack's pricing page (read 2026-11-29) lists egress/ingress traffic as free and says there are no extra bandwidth charges. H100 rates included."
 slug: /hidden-costs/does-hyperstack-charge-egress/
 h1: "Does Hyperstack charge for egress?"
-feed_updated_at: 2026-12-01T13:30:23Z
+feed_updated_at: 2026-12-01T14:40:26Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -30,7 +30,7 @@ A 2026-11-28 research read of the same page had the same wording (the live table
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor has no H100 row in the snapshot. The rows below are this vendor's tracked rates in the feed, not H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 1, 2026, 8:30 AM ET (2026-12-01 13:30 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor has no H100 row in the snapshot. The rows below are this vendor's tracked rates in the feed, not H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 1, 2026, 9:40 AM ET (2026-12-01 14:40 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 _No priced rows for this vendor in the snapshot._
 
