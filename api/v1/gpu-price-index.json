@@ -13393,8 +13393,8 @@
   {
    "date": "2026-12-01",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-12-01.json",
-   "snapshot_sha256": "5fa9fe058e7ad9eeae96fbe423d023fc9a9bf945f7b3f3689fecba66b8611587",
-   "feed_commit_for_listing_counts": "52fb45e32d917429aafb5eb9d9b8a05d04da93a1",
+   "snapshot_sha256": "b1fcee704a4209bc28bb24224f16c339818076fa99dfcdf45f106708feea5d95",
+   "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
      "median_usd_per_gpu_hour": 3.5,
@@ -13674,7 +13674,7 @@
      "excluded_because": "marketplace, listing count unknown"
     },
     {
-     "key": "Lium|H100 SXM|Marketplace spot node (interruptible)|80|4",
+     "key": "Lium|H100 SXM|Marketplace spot node (interruptible)|80|8",
      "excluded_because": "spot/interruptible"
     },
     {
@@ -13686,8 +13686,16 @@
      "excluded_because": "marketplace, listing count unknown"
     },
     {
-     "key": "Lium|L40S|Marketplace secure node|48|8",
+     "key": "Lium|H200|Marketplace spot node (interruptible)|141|1",
+     "excluded_because": "spot/interruptible"
+    },
+    {
+     "key": "Lium|L40S|Marketplace secure node|48|2",
      "excluded_because": "marketplace, listing count unknown"
+    },
+    {
+     "key": "Lium|L40S|Marketplace spot node (interruptible)|48|8",
+     "excluded_because": "spot/interruptible"
     },
     {
      "key": "Lium|RTX 4090|Marketplace secure node|24|1",
@@ -13698,7 +13706,11 @@
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|RTX 5090|Marketplace secure node|32|1",
+     "key": "Lium|RTX 5090|Marketplace secure node (lowest minimum bill)|32|1",
+     "excluded_because": "marketplace, listing count unknown"
+    },
+    {
+     "key": "Lium|RTX 5090|Marketplace secure node|32|8",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
