@@ -15,7 +15,7 @@
   "cheapest_grouping": "cheapest[bucket] has one row per (vram_gb, form_factor, tier) group, sorted by vram_gb then price; SXM vs PCIe and vendor tiers (e.g. RunPod Community vs Secure) are never mixed. form_factor is 'unknown' when the source does not say.",
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
-  "last_checked": "2026-12-01T04:39:57Z",
+  "last_checked": "2026-12-01T06:47:53Z",
   "row_count": 13,
   "providers": [
     "GPUhub",
@@ -110,7 +110,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-01T00:50:24Z",
+        "verified_at": "2026-12-01T06:47:44Z",
         "source_url": "https://api.runpod.io/graphql",
         "quote": "gpuTypes.securePrice (list price, 1 GPU): $2.69",
         "availability": {
@@ -151,7 +151,7 @@
         "min_gpus": 1,
         "price_status": "listed",
         "vram_note": "Verda does not state the edition (Server / Workstation / Max-Q)",
-        "verified_at": "2026-12-01T00:50:33Z",
+        "verified_at": "2026-12-01T06:47:53Z",
         "source_url": "https://api.datacrunch.io/v1/instance-types",
         "quote": "instance-types price_per_hour (1 GPU): $2.981",
         "availability": {
@@ -244,7 +244,7 @@
         "min_gpus": 1,
         "price_status": "listed",
         "vram_note": "Verda does not state the edition (Server / Workstation / Max-Q)",
-        "verified_at": "2026-12-01T00:50:33Z",
+        "verified_at": "2026-12-01T06:47:53Z",
         "source_url": "https://api.datacrunch.io/v1/instance-types",
         "quote": "instance-types spot_price (1 GPU): $1.491",
         "availability": {
@@ -284,7 +284,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-01T00:50:24Z",
+        "verified_at": "2026-12-01T06:47:44Z",
         "source_url": "https://api.runpod.io/graphql",
         "quote": "gpuTypes.communityPrice (list price, 1 GPU): $1.64",
         "availability": {
@@ -499,7 +499,7 @@
       "min_gpus": 1,
       "price_status": "listed",
       "vram_note": "Verda does not state the edition (Server / Workstation / Max-Q)",
-      "verified_at": "2026-12-01T00:50:33Z",
+      "verified_at": "2026-12-01T06:47:53Z",
       "source_url": "https://api.datacrunch.io/v1/instance-types",
       "quote": "instance-types spot_price (1 GPU): $1.491",
       "availability": {
@@ -534,7 +534,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-01T00:50:24Z",
+      "verified_at": "2026-12-01T06:47:44Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.communityPrice (list price, 1 GPU): $1.64",
       "availability": {
@@ -569,7 +569,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-01T00:50:24Z",
+      "verified_at": "2026-12-01T06:47:44Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.communityPrice (list price, 1 GPU): $1.69",
       "availability": {
@@ -604,7 +604,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-01T00:50:24Z",
+      "verified_at": "2026-12-01T06:47:44Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.communityPrice (list price, 1 GPU): $1.69",
       "availability": {
@@ -760,7 +760,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-01T00:50:24Z",
+      "verified_at": "2026-12-01T06:47:44Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.securePrice (list price, 1 GPU): $2.69",
       "availability": {
@@ -795,7 +795,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-01T00:50:24Z",
+      "verified_at": "2026-12-01T06:47:44Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.securePrice (list price, 1 GPU): $2.79",
       "availability": {
@@ -831,7 +831,7 @@
       "min_gpus": 1,
       "price_status": "listed",
       "vram_note": "Verda does not state the edition (Server / Workstation / Max-Q)",
-      "verified_at": "2026-12-01T00:50:33Z",
+      "verified_at": "2026-12-01T06:47:53Z",
       "source_url": "https://api.datacrunch.io/v1/instance-types",
       "quote": "instance-types price_per_hour (1 GPU): $2.981",
       "availability": {
@@ -855,6 +855,6 @@
   ],
   "full_feed": "https://thelanternworks.com/api/v1/gpu-prices.json",
   "history": "https://thelanternworks.com/api/v1/gpu-prices/history.json",
-  "generation_id": "20261201T031622Z-9624bbdf",
-  "feed_updated_at": "2026-12-01T06:10:03Z"
+  "generation_id": "20261201T064744Z-26025418",
+  "feed_updated_at": "2026-12-01T06:50:08Z"
 }
