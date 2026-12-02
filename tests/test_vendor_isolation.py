@@ -41,7 +41,10 @@ def _seed_tree(dest: Path) -> dict:
     for name in ("modal.json", "runpod.json"):
         src = ROOT / "data/gpu_pricing" / name
         shutil.copy2(src, dest / "data/gpu_pricing" / name)
-        copied[name] = _load(src)
+        doc = _load(src)
+        doc.pop("stale", None)  # hermetic: do not inherit a mid-job quarantine flag from the worktree
+        (dest / "data/gpu_pricing" / name).write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        copied[name] = doc
     # slim availability: one row per vendor
     avail_src = _load(ROOT / "data/gpu_availability/latest.json")
     rows = []

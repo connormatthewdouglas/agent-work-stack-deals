@@ -4,8 +4,8 @@ Every collected pytest nodeid is either **hard-gate** (job `tests()` / `LW_JOB_G
 CI and ad-hoc full runs leave `LW_JOB_GATE` unset and run both classes. Nothing is skipped, xfailed, or dropped.
 
 - collected: 1858 (plus the usual `test_user_agent_sent` deselect)
-- hard-gate: 1748
-- vendor-health: 110
+- hard-gate: 1738
+- vendor-health: 120
 
 ## Rules
 
@@ -18,11 +18,14 @@ CI and ad-hoc full runs leave `LW_JOB_GATE` unset and run both classes. Nothing 
 - `test_cost_pages.py` — vendors: (unattributed / live pages). Reads generated live cost pages; a live vendor's claim or rank change must not reset the whole feed. Generate integrity stays in test_generated_pages_match (hard-gate).
 - `test_e2e_inr_prefix_alternate_quote.py` — vendors: E2E Networks. E2E INR-prefix live quote/recite.
 - `test_import_clore_snapshot.py` — vendors: Clore.ai. Clore snapshot import and thin-market holds.
+- `test_job_cost_serverless.py` — vendors: Modal, Koyeb. Live Modal/Koyeb serverless rows in rates and compare/job-cost results. A vendor-health quarantine holds that vendor out of rates; these assertions must not reset the whole feed.
 - `test_lambda_price_effective.py` — vendors: Lambda. Lambda price_effective_at parse and refresh.
 - `test_sdpe30_providers.py` — vendors: Massed Compute. Massed official-page stamps and held-provider rules.
+- `test_stack_cost_pages_serverless.py` — vendors: Modal, Koyeb. Live Modal/Koyeb presence in stack/cost-page serverless helpers. Same quarantine-vs-rates reason as test_job_cost_serverless.
 
 ### Vendor-health (nodeid prefix)
 
+- `tests/test_gpu.py::test_records_schema_and_compat_fields` — vendors: Modal. Includes a live assertion that Modal per-second rows are present in rates; must not hard-gate a Modal quarantine.
 - `tests/test_import_wider.py::test_modal_h100_per_second_never_ranked_in_any_pricing_mode` — vendors: Modal. Hardcoded/live Modal per-second amount; this assertion froze gpu-refresh for every vendor.
 - `tests/test_p41_failed_probes.py::test_live_feed_lapsed_no_is_sold_out_and_no_source_is_null` — vendors: (unattributed, alert only). Live-feed content window for lapsed-sold H100 rows; must not block scout-import (unattributed: alert only).
 - `tests/test_gpu.py::test_new_families_and_modal_per_second` — vendors: Modal. Asserts Modal per-second rows in the live catalog.
@@ -128,6 +131,19 @@ Includes schema/contract tests, `test_generated_pages_match` / restamp / `check_
 - `tests/test_cloudrift_rtx5090_recite_2026_11_28.py::test_refresh_applies_the_sub_50_percent_recitation_and_preserves_quote_id`
 - `tests/test_cloudrift_rtx5090_recite_2026_11_28.py::test_live_checks_find_the_new_quote_tokens`
 
+### Modal,Koyeb
+- `tests/test_job_cost_serverless.py::test_real_modal_and_koyeb_rows_are_serverless`
+- `tests/test_job_cost_serverless.py::test_koyeb_and_modal_held_out_of_l40s_job_cost_in_every_mode`
+- `tests/test_job_cost_serverless.py::test_held_rows_match_compare_gpu_prices`
+- `tests/test_job_cost_serverless.py::test_only_serverless_prices_is_a_clear_not_found`
+- `tests/test_job_cost_serverless.py::test_mcp_brief_keeps_count_and_reasons`
+- `tests/test_stack_cost_pages_serverless.py::test_gpu_options_never_include_modal_or_koyeb`
+- `tests/test_stack_cost_pages_serverless.py::test_optimize_stack_lists_held_rows_and_never_picks_them`
+- `tests/test_stack_cost_pages_serverless.py::test_agent_stack_plan_never_names_serverless_cheapest`
+- `tests/test_stack_cost_pages_serverless.py::test_cost_pages_use_the_shared_rule_not_the_tier_word`
+- `tests/test_stack_cost_pages_serverless.py::test_cost_pages_real_feed_has_no_serverless_rows`
+- `tests/test_stack_cost_pages_serverless.py::test_owner_held_vendor_is_neither_an_option_nor_listed_as_held_serverless`
+
 ### Clore.ai
 - `tests/test_build_clore.py::test_rtx_5090_d_is_not_counted_as_rtx_5090`
 - `tests/test_build_clore.py::test_same_vram_laptop_and_d_still_excluded`
@@ -169,12 +185,9 @@ Includes schema/contract tests, `test_generated_pages_match` / restamp / `check_
 
 ### Modal
 - `tests/test_gpu.py::test_new_families_and_modal_per_second`
+- `tests/test_gpu.py::test_records_schema_and_compat_fields`
 - `tests/test_gpu_model_json.py::test_modal_rows_carry_preemption_quote`
 - `tests/test_import_wider.py::test_modal_h100_per_second_never_ranked_in_any_pricing_mode`
-
-### Modal,Koyeb
-- `tests/test_job_cost_serverless.py::test_real_modal_and_koyeb_rows_are_serverless`
-- `tests/test_job_cost_serverless.py::test_koyeb_and_modal_held_out_of_l40s_job_cost_in_every_mode`
 
 ### RunPod
 - `tests/test_gpu.py::test_families_threshold_and_runpod`

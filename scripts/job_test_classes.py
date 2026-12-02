@@ -10,6 +10,7 @@ CI runs the full suite with LW_JOB_GATE unset, so nothing is dropped silently.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -29,11 +30,15 @@ VENDOR_HEALTH_FILES = {
     "test_lambda_price_effective.py": {"vendors": ["Lambda"], "rationale": "Lambda price_effective_at parse and refresh."},
     "test_sdpe30_providers.py": {"vendors": ["Massed Compute"], "rationale": "Massed official-page stamps and held-provider rules."},
     "test_cost_pages.py": {"vendors": [], "rationale": "Reads generated live cost pages; a live vendor's claim or rank change must not reset the whole feed. Generate integrity stays in test_generated_pages_match (hard-gate)."},
+    "test_job_cost_serverless.py": {"vendors": ["Modal", "Koyeb"], "rationale": "Live Modal/Koyeb serverless rows in rates and compare/job-cost results. A vendor-health quarantine holds that vendor out of rates; these assertions must not reset the whole feed."},
+    "test_stack_cost_pages_serverless.py": {"vendors": ["Modal", "Koyeb"], "rationale": "Live Modal/Koyeb presence in stack/cost-page serverless helpers. Same quarantine-vs-rates reason as test_job_cost_serverless."},
 }
 
 # nodeid substring (tests/file.py::test_name) → vendor-health, with optional vendors.
 # Longer / more specific prefixes should be listed; first match wins after file-level rules.
 VENDOR_HEALTH_PREFIXES: list[tuple[str, list[str], str]] = [
+    ("tests/test_gpu.py::test_records_schema_and_compat_fields",
+     ["Modal"], "Includes a live assertion that Modal per-second rows are present in rates; must not hard-gate a Modal quarantine."),
     ("tests/test_import_wider.py::test_modal_h100_per_second_never_ranked_in_any_pricing_mode",
      ["Modal"], "Hardcoded/live Modal per-second amount; this assertion froze gpu-refresh for every vendor."),
     ("tests/test_p41_failed_probes.py::test_live_feed_lapsed_no_is_sold_out_and_no_source_is_null",
@@ -105,10 +110,12 @@ def classify_many(nodeids: list[str]) -> list[dict]:
 def collect_nodeids(root: Path | None = None) -> list[str]:
     import subprocess
     root = root or ROOT
+    env = os.environ.copy()
+    env.pop("LW_JOB_GATE", None)
     p = subprocess.run(
         [sys.executable, "-m", "pytest", "--collect-only", "-q", "tests",
          "--deselect", "tests/test_server.py::test_user_agent_sent"],
-        cwd=root, capture_output=True, text=True,
+        cwd=root, capture_output=True, text=True, env=env,
     )
     ids = []
     for line in (p.stdout or "").splitlines():
