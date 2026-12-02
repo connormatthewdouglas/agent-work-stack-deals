@@ -13892,8 +13892,8 @@
   {
    "date": "2026-12-02",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-12-02.json",
-   "snapshot_sha256": "0187c59cfadb1965e92690fccfd2ee7294c707f4f08fa0fa3a359fc8193302b4",
-   "feed_commit_for_listing_counts": "f92fa8ad42f5e394665b5f5df24b5004ae74634d",
+   "snapshot_sha256": "dcaa2ffc83cbe07c8deb1a113932305984ef6cc925e5c981f09ada646b805487",
+   "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
      "median_usd_per_gpu_hour": 3.645,
@@ -14173,23 +14173,19 @@
      "excluded_because": "held"
     },
     {
-     "key": "Lium|H100 PCIe|Marketplace secure node|80|1",
-     "excluded_because": "marketplace, listing count unknown"
-    },
-    {
-     "key": "Lium|H100 SXM|Marketplace secure node|80|1",
-     "excluded_because": "marketplace, listing count unknown"
-    },
-    {
      "key": "Lium|H100 SXM|Marketplace spot node (interruptible)|80|6",
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|H100 SXM|Marketplace spot node (interruptible; lowest minimum bill)|80|2",
+     "key": "Lium|H100 SXM|Marketplace spot node (interruptible; lowest minimum bill)|80|1",
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|H200|Marketplace secure node|141|1",
+     "key": "Lium|H200|Marketplace secure node (lowest minimum bill)|141|1",
+     "excluded_because": "marketplace, listing count unknown"
+    },
+    {
+     "key": "Lium|H200|Marketplace secure node|141|8",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
@@ -14197,15 +14193,19 @@
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|L40S|Marketplace secure node (lowest minimum bill)|48|1",
-     "excluded_because": "marketplace, listing count unknown"
-    },
-    {
      "key": "Lium|L40S|Marketplace secure node|48|2",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
-     "key": "Lium|RTX 4090|Marketplace secure node|24|1",
+     "key": "Lium|L40S|Marketplace spot node (interruptible)|48|1",
+     "excluded_because": "spot/interruptible"
+    },
+    {
+     "key": "Lium|RTX 4090|Marketplace secure node (lowest minimum bill)|24|1",
+     "excluded_because": "marketplace, listing count unknown"
+    },
+    {
+     "key": "Lium|RTX 4090|Marketplace secure node|24|8",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
@@ -14213,7 +14213,11 @@
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|RTX 5090|Marketplace secure node|32|1",
+     "key": "Lium|RTX 5090|Marketplace secure node (lowest minimum bill)|32|1",
+     "excluded_because": "marketplace, listing count unknown"
+    },
+    {
+     "key": "Lium|RTX 5090|Marketplace secure node|32|8",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
