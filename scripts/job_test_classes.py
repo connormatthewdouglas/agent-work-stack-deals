@@ -29,7 +29,6 @@ VENDOR_HEALTH_FILES = {
     "test_import_clore_snapshot.py": {"vendors": ["Clore.ai"], "rationale": "Clore snapshot import and thin-market holds."},
     "test_lambda_price_effective.py": {"vendors": ["Lambda"], "rationale": "Lambda price_effective_at parse and refresh."},
     "test_sdpe30_providers.py": {"vendors": ["Massed Compute"], "rationale": "Massed official-page stamps and held-provider rules."},
-    "test_cost_pages.py": {"vendors": [], "rationale": "Reads generated live cost pages; a live vendor's claim or rank change must not reset the whole feed. Generate integrity stays in test_generated_pages_match (hard-gate)."},
     "test_job_cost_serverless.py": {"vendors": ["Modal", "Koyeb"], "rationale": "Live Modal/Koyeb serverless rows in rates and compare/job-cost results. A vendor-health quarantine holds that vendor out of rates; these assertions must not reset the whole feed."},
     "test_stack_cost_pages_serverless.py": {"vendors": ["Modal", "Koyeb"], "rationale": "Live Modal/Koyeb presence in stack/cost-page serverless helpers. Same quarantine-vs-rates reason as test_job_cost_serverless."},
 }
@@ -37,8 +36,12 @@ VENDOR_HEALTH_FILES = {
 # nodeid substring (tests/file.py::test_name) → vendor-health, with optional vendors.
 # Longer / more specific prefixes should be listed; first match wins after file-level rules.
 VENDOR_HEALTH_PREFIXES: list[tuple[str, list[str], str]] = [
+    # Attribution is by test, not by cause: this test also runs record_problems on every vendor.
+    # A schema-invalid record from another vendor still fails generate (hard gate) first.
     ("tests/test_gpu.py::test_records_schema_and_compat_fields",
      ["Modal"], "Includes a live assertion that Modal per-second rows are present in rates; must not hard-gate a Modal quarantine."),
+    ("tests/test_cost_pages.py::test_0327_new_h100_a100_rows_live_and_sourced",
+     ["Massed Compute", "Oblivus"], "Live cost-page vendor-presence. Scratch sweep (quarantine each vendor, regenerate, re-run test_cost_pages.py): only this test flips, and only for Massed Compute and Oblivus. Structural cost-page tests stay on the hard gate."),
     ("tests/test_import_wider.py::test_modal_h100_per_second_never_ranked_in_any_pricing_mode",
      ["Modal"], "Hardcoded/live Modal per-second amount; this assertion froze gpu-refresh for every vendor."),
     ("tests/test_p41_failed_probes.py::test_live_feed_lapsed_no_is_sold_out_and_no_source_is_null",

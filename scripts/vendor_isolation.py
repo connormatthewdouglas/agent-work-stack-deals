@@ -24,6 +24,9 @@ DEFAULT_MIN_RATIO = 0.5
 DEFAULT_MIN_RATES = 25
 REASON_PREFIX = "vendor-health check failed:"
 REASON_SUFFIX = "last-good retained, not re-stamped"
+# Stable reason: do not include a test nodeid (that churns between runs and defeats "No data changes").
+# Test ids belong in the vendor-health ALERT/report, not in stale.reason.
+STABLE_REASON = "vendor-health check failed; last-good retained, not re-stamped"
 
 
 def iter_vendor_files(root: Path) -> list[Path]:
@@ -121,9 +124,9 @@ def load_pre_bytes(root: Path, relpath: str, pre: str | Path | None) -> bytes | 
     return git_show(root, str(pre), relpath)
 
 
-def quarantine_reason(detail: str) -> str:
-    detail = (detail or "unspecified vendor-health failure").strip()
-    return f"{REASON_PREFIX} {detail}; {REASON_SUFFIX}"
+def quarantine_reason(detail: str | None = None) -> str:
+    """Stable vendor-level stale.reason. `detail` is ignored (kept for call-site compat)."""
+    return STABLE_REASON
 
 
 def _dump(doc: dict) -> str:
@@ -180,7 +183,12 @@ def quarantine_vendor(root: Path, vendor: str, reason: str, pre: str | Path | No
     doc["stale"] = {"reason": detail, "auto": False}
     dest = root / (pre_rel or (str(cur.relative_to(root)) if cur and _is_relative(cur, root) else f"{PRICING_DIR}/{vendor.lower().replace(' ', '-')}.json"))
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(_dump(doc), encoding="utf-8")
+    text = _dump(doc)
+    if dest.is_file() and dest.read_text(encoding="utf-8") == text:
+        # Already last-good + stable reason: do not churn the file.
+        pass
+    else:
+        dest.write_text(text, encoding="utf-8")
     stamps = {
         "checked_at": doc.get("checked_at"),
         "record_verified_at": [r.get("verified_at") for r in (doc.get("records") or [])],
@@ -249,6 +257,28 @@ def check_feed_integrity(
     return problems
 
 
+def resync_derived_stores(root: Path, day: str | None = None) -> dict:
+    """Rewrite today's snapshot from current (post-quarantine) vendor files, then history.json.
+
+    Official generate rebuilds history/changes from snapshots; this must run after quarantine
+    and before regenerate so a bad scrape never remains in public history.
+    """
+    from datetime import datetime, timezone
+    from core import gpu_history
+
+    root = Path(root)
+    files = iter_vendor_files(root)
+    docs = [json.loads(p.read_text(encoding="utf-8")) for p in files]
+    day = day or datetime.now(timezone.utc).date().isoformat()
+    snap_dir = root / "data" / "gpu_pricing" / "snapshots"
+    snap_path = gpu_history.write_snapshot(docs, day, directory=snap_dir)
+    hist = gpu_history.build_history(gpu_history.load_snapshots(directory=snap_dir))
+    hist_path = root / "api" / "v1" / "gpu-prices" / "history.json"
+    hist_path.parent.mkdir(parents=True, exist_ok=True)
+    hist_path.write_text(json.dumps(hist, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return {"day": day, "snapshot": str(snap_path), "history": str(hist_path), "docs": len(docs)}
+
+
 def apply_failures(
     root: Path,
     failures: list[dict],
@@ -274,4 +304,7 @@ def apply_failures(
             q = quarantine_vendor(root, v, nodeid, pre)
             q["nodeid"] = nodeid
             quarantined.append(q)
-    return {"quarantined": quarantined, "unattributed_failures": unattributed}
+    derived = None
+    if quarantined:
+        derived = resync_derived_stores(root)
+    return {"quarantined": quarantined, "unattributed_failures": unattributed, "derived": derived}

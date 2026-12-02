@@ -1,5 +1,5 @@
---- lw_job.sh.orig	2026-11-28 13:14:43.528823145 -0500
-+++ lw_job.sh.patched	2026-12-01 22:10:04.165247285 -0500
+--- /tmp/lw-visol-1202/docs/vendor-isolation/lw_job.sh.orig	2026-11-28 13:14:43.528823145 -0500
++++ /tmp/lw-visol-1202/docs/vendor-isolation/lw_job.sh.patched	2026-12-01 22:47:08.040207650 -0500
 @@ -4,6 +4,9 @@
  # Every run: lock -> regenerate data like the workflow did -> validate + tests -> commit to the LOCAL repo -> deploy-pages.sh.
  # Failure: working tree is reset to the pre-run commit (data stages) so nothing half-built stays; the last good deploy stays live;
@@ -55,7 +55,7 @@
    if [ -z "$(git status --porcelain)" ]; then echo "No data changes."; ok; fi
    commit_pin "data: $([ $REBUILD = 1 ] && echo 'fallback rebuild (availability expiry)' || echo 'daily GPU price refresh') $(date -u +%F)" || fail "commit/pin"
    publish; watch_events; ok ;;
-@@ -92,9 +119,11 @@
+@@ -92,9 +119,15 @@
    git diff --quiet -- deals.json api/v1/deals.json || fail "deals.json changed; not publishing"
    [ -n "$(git status --porcelain)" ] || { echo "No changes."; ok; }
    python3 scripts/validate_feed.py > /dev/null || fail "validate_feed"
@@ -66,10 +66,14 @@
 -  tests || fail "pytest (after pin commit)"
 +  tests || fail "hard-gate pytest / feed integrity (after pin commit)"
 +  vendor_health_gate || fail "vendor-health runner or post-quarantine hard gate (after pin)"
++  # N5: a new quarantine after commit_pin must be committed; publish() must not deploy a dirty tree.
++  if [ -n "$(git status --porcelain)" ]; then
++    commit_pin "data: Lium collector vendor-health quarantine $(python3 -c 'import json;print(json.load(open("data/gpu_pricing/lium.json"))["checked_at"])')" || fail "commit after post-pin quarantine"
++  fi
    publish; ok ;;
  
  scout-import)
-@@ -143,7 +172,8 @@
+@@ -143,7 +176,8 @@
    pin; python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (3)"
    git diff --quiet -- deals.json api/v1/deals.json || fail "deals.json changed during an availability rebuild; not publishing"
    [ -n "$(git status --porcelain)" ] || { echo "No changes after rebuild."; rm -f "$LOG"; ok; }
@@ -79,7 +83,7 @@
    commit_pin "data: Scout availability import/rebuild $(python3 -c 'import json;print(json.load(open("data/gpu_availability/latest.json")).get("collected_at"))')" || fail "commit/pin"
    publish; ok ;;
  
-@@ -154,7 +184,8 @@
+@@ -154,7 +188,8 @@
    [ "$sw" = 1 ] || { echo "Nothing moved."; ok; }
    export LW_AVAIL_NOW="$(python3 -c "import json;print(json.load(open('/tmp/lw_recite.json')).get('stamp') or '')")"
    python3 scripts/generate_seo_pages.py > /dev/null || fail "generate"

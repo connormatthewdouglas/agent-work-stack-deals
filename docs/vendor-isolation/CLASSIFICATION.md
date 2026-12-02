@@ -3,9 +3,9 @@
 Every collected pytest nodeid is either **hard-gate** (job `tests()` / `LW_JOB_GATE=hard`) or **vendor-health** (`vendor_health.py` / `LW_JOB_GATE=vendor_health`).
 CI and ad-hoc full runs leave `LW_JOB_GATE` unset and run both classes. Nothing is skipped, xfailed, or dropped.
 
-- collected: 1858 (plus the usual `test_user_agent_sent` deselect)
-- hard-gate: 1738
-- vendor-health: 120
+- collected: 1867 (plus the usual `test_user_agent_sent` deselect)
+- hard-gate: 1776
+- vendor-health: 91
 
 ## Rules
 
@@ -15,7 +15,6 @@ CI and ad-hoc full runs leave `LW_JOB_GATE` unset and run both classes. Nothing 
 - `test_cloudrift_l40s_alternate_quote.py` — vendors: CloudRift. CloudRift L40S live quote/recite.
 - `test_cloudrift_rtx5090_alternate_quote.py` — vendors: CloudRift. CloudRift RTX 5090 live quote/recite.
 - `test_cloudrift_rtx5090_recite_2026_11_28.py` — vendors: CloudRift. CloudRift 2026-11-28 recite against the official page.
-- `test_cost_pages.py` — vendors: (unattributed / live pages). Reads generated live cost pages; a live vendor's claim or rank change must not reset the whole feed. Generate integrity stays in test_generated_pages_match (hard-gate).
 - `test_e2e_inr_prefix_alternate_quote.py` — vendors: E2E Networks. E2E INR-prefix live quote/recite.
 - `test_import_clore_snapshot.py` — vendors: Clore.ai. Clore snapshot import and thin-market holds.
 - `test_job_cost_serverless.py` — vendors: Modal, Koyeb. Live Modal/Koyeb serverless rows in rates and compare/job-cost results. A vendor-health quarantine holds that vendor out of rates; these assertions must not reset the whole feed.
@@ -26,6 +25,7 @@ CI and ad-hoc full runs leave `LW_JOB_GATE` unset and run both classes. Nothing 
 ### Vendor-health (nodeid prefix)
 
 - `tests/test_gpu.py::test_records_schema_and_compat_fields` — vendors: Modal. Includes a live assertion that Modal per-second rows are present in rates; must not hard-gate a Modal quarantine.
+- `tests/test_cost_pages.py::test_0327_new_h100_a100_rows_live_and_sourced` — vendors: Massed Compute, Oblivus. Live cost-page vendor-presence. Scratch sweep (quarantine each vendor, regenerate, re-run test_cost_pages.py): only this test flips, and only for Massed Compute and Oblivus. Structural cost-page tests stay on the hard gate.
 - `tests/test_import_wider.py::test_modal_h100_per_second_never_ranked_in_any_pricing_mode` — vendors: Modal. Hardcoded/live Modal per-second amount; this assertion froze gpu-refresh for every vendor.
 - `tests/test_p41_failed_probes.py::test_live_feed_lapsed_no_is_sold_out_and_no_source_is_null` — vendors: (unattributed, alert only). Live-feed content window for lapsed-sold H100 rows; must not block scout-import (unattributed: alert only).
 - `tests/test_gpu.py::test_new_families_and_modal_per_second` — vendors: Modal. Asserts Modal per-second rows in the live catalog.
@@ -46,43 +46,9 @@ CI and ad-hoc full runs leave `LW_JOB_GATE` unset and run both classes. Nothing 
 
 Whole-feed integrity, schema/contract, fixtures, CI wiring, or generator/catalog rules that do not assert a particular vendor's live price, stamp, or feed-window content.
 
-Includes schema/contract tests, `test_generated_pages_match` / restamp / `check_gpu_changes`, catalog structure, security, CI, MCP, fixture unit tests, `check_feed_integrity`, and these isolation tests themselves.
+Includes schema/contract tests, `test_generated_pages_match` / restamp / `check_gpu_changes`, catalog structure, security, CI, MCP, fixture unit tests, `check_feed_integrity`, isolation tests, and structural `test_cost_pages.py` tests (page math, eligibility failing closed, OOS ranking, tie rules, stale-guard unit, import_refuses_old_snapshot). Only `test_0327_new_h100_a100_rows_live_and_sourced` in that file is vendor-health, per a scratch sweep that quarantined each vendor in turn, regenerated, and re-ran the file (flips: Massed Compute and Oblivus only; RunPod quarantine made `generate_seo_pages` raise in `write_runpod_tiers`, which is already a hard-gate generate failure).
 
 ## Vendor-health nodeids
-
-### (unattributed)
-- `tests/test_cost_pages.py::test_twelve_pages_in_sitemap`
-- `tests/test_cost_pages.py::test_eligibility_fails_closed`
-- `tests/test_cost_pages.py::test_pages_math_and_exclusions`
-- `tests/test_cost_pages.py::test_out_of_stock_ranked_last_and_excluded`
-- `tests/test_cost_pages.py::test_unlabelled_and_nvlink_variants_named_not_mixed`
-- `tests/test_cost_pages.py::test_ovh_marked_ex_tax_and_index_page_linked`
-- `tests/test_cost_pages.py::test_rtx4090_has_cheapest_line_with_3_plus_vendors`
-- `tests/test_cost_pages.py::test_h1_scoped_cheapest_and_page_lowest`
-- `tests/test_cost_pages.py::test_h2_availability_wording_all_pages`
-- `tests/test_cost_pages.py::test_i1_rtx4090_page_lowest_line_from_feed`
-- `tests/test_cost_pages.py::test_j_site_wording`
-- `tests/test_cost_pages.py::test_j3_page_ties_match_mcp_rule`
-- `tests/test_cost_pages.py::test_j5_explainer_not_doubled`
-- `tests/test_cost_pages.py::test_0327_new_h100_a100_rows_live_and_sourced`
-- `tests/test_cost_pages.py::test_0327_old_note_cleared_and_tie_rule_shared`
-- `tests/test_cost_pages.py::test_j7_regions_cite_supporting_urls`
-- `tests/test_cost_pages.py::test_j8_cheapest_a100_summary_names_memory_sizes`
-- `tests/test_cost_pages.py::test_index_a100_is_80gb_only`
-- `tests/test_cost_pages.py::test_j8_80gb_clause_covers_every_variant_from_feed`
-- `tests/test_cost_pages.py::test_k1_cheapest_pages_rank_out_of_stock_last`
-- `tests/test_cost_pages.py::test_k2_cost_a100_any_variant_80gb_line_from_feed`
-- `tests/test_cost_pages.py::test_scout_v25_lambda_clore_render`
-- `tests/test_cost_pages.py::test_scout_v25_runpod_stale_label_follows_last_known_not_newer_checked_at`
-- `tests/test_cost_pages.py::test_k2_mcp_a100_summary_names_cheapest_80gb`
-- `tests/test_cost_pages.py::test_k2_mcp_a100_summary_pinned_fixture`
-- `tests/test_cost_pages.py::test_0330_other_variants_intro_and_in_stock_time`
-- `tests/test_cost_pages.py::test_0330_stale_guard_unit`
-- `tests/test_cost_pages.py::test_0330_mcp_stale_rows_unknown_not_ranked_last`
-- `tests/test_cost_pages.py::test_0330_import_refuses_old_snapshot`
-- `tests/test_cost_pages.py::test_re17_expires_at_on_every_stock_claim`
-- `tests/test_f3_find_available_gpus.py::test_live_feed_does_not_promote_unknown_or_stale`
-- `tests/test_p41_failed_probes.py::test_live_feed_lapsed_no_is_sold_out_and_no_source_is_null`
 
 ### Civo
 - `tests/test_civo_probe.py::test_status_text_mapping_unknown_stays_unknown[In stock-True]`
@@ -188,6 +154,13 @@ Includes schema/contract tests, `test_generated_pages_match` / restamp / `check_
 - `tests/test_gpu.py::test_records_schema_and_compat_fields`
 - `tests/test_gpu_model_json.py::test_modal_rows_carry_preemption_quote`
 - `tests/test_import_wider.py::test_modal_h100_per_second_never_ranked_in_any_pricing_mode`
+
+### (unattributed)
+- `tests/test_f3_find_available_gpus.py::test_live_feed_does_not_promote_unknown_or_stale`
+- `tests/test_p41_failed_probes.py::test_live_feed_lapsed_no_is_sold_out_and_no_source_is_null`
+
+### Massed Compute,Oblivus
+- `tests/test_cost_pages.py::test_0327_new_h100_a100_rows_live_and_sourced`
 
 ### RunPod
 - `tests/test_gpu.py::test_families_threshold_and_runpod`

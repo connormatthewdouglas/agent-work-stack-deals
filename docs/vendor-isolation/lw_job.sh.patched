@@ -124,6 +124,10 @@ lium-collect)
   commit_pin "data: Lium collector $(python3 -c 'import json;print(json.load(open("data/gpu_pricing/lium.json"))["checked_at"])')" || fail "commit/pin"
   tests || fail "hard-gate pytest / feed integrity (after pin commit)"
   vendor_health_gate || fail "vendor-health runner or post-quarantine hard gate (after pin)"
+  # N5: a new quarantine after commit_pin must be committed; publish() must not deploy a dirty tree.
+  if [ -n "$(git status --porcelain)" ]; then
+    commit_pin "data: Lium collector vendor-health quarantine $(python3 -c 'import json;print(json.load(open("data/gpu_pricing/lium.json"))["checked_at"])')" || fail "commit after post-pin quarantine"
+  fi
   publish; ok ;;
 
 scout-import)

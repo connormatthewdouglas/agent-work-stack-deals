@@ -21,3 +21,5 @@ patch -p0 < /path/to/docs/vendor-isolation/lw_job.sh.patch
 ```
 
 `ok()` still removes only `ALERT-<job>.txt`. Vendor-health alerts are `ALERT-vendor-health-<job>.txt` and a machine-readable `ops/logs/vendor-health-<job>-*.json`.
+
+See also `QUARANTINE-RELEASE.md` for how to release a sticky vendor-level stale hold.
