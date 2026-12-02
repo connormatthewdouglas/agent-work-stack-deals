@@ -1,0 +1,91 @@
+--- lw_job.sh.orig	2026-11-28 13:14:43.528823145 -0500
++++ lw_job.sh.patched	2026-12-01 22:10:04.165247285 -0500
+@@ -4,6 +4,9 @@
+ # Every run: lock -> regenerate data like the workflow did -> validate + tests -> commit to the LOCAL repo -> deploy-pages.sh.
+ # Failure: working tree is reset to the pre-run commit (data stages) so nothing half-built stays; the last good deploy stays live;
+ # ops/logs/ALERT-<job>.txt is written and the log is kept. Success removes the ALERT file.
++# Vendor isolation (2026-12-02): pytest in tests() is the HARD GATE only (schema/integrity/whole-feed). A vendor-health
++# failure quarantines that vendor (last-good + stale, ALERT-vendor-health-<job>.txt) and does not reset other vendors.
++# Do not install this patch on the live ops script until Mart/Gauge approve and Bjorn sets timing.
+ set -uo pipefail
+ OPS=/workspace/lanternworks/ops
+ REPO=/workspace/lanternworks/repo
+@@ -35,9 +38,32 @@
+ ok() { rm -f "$OPS/logs/ALERT-$JOB.txt"; date -u +%FT%TZ > "$OPS/logs/$JOB.last_ok"; echo "=== $JOB OK $(date -u +%FT%TZ)"; exit 0; }
+ pin() { export LW_AVAIL_NOW="$(python3 -c "import json; print(json.load(open('api/v1/gpu-prices.json'))['feed_updated_at'])")"; }
+ now() { export LW_AVAIL_NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; }
+-tests() {  # same gates as the workflows (pytest + validate); live-site-only/unrelated pieces stubbed (see ops note)
++tests() {  # HARD GATE only (whole-feed integrity + whole-feed pytest). Vendor price/content tests run in vendor_health_gate.
+   pin
+-  python3 -m pytest -q tests --tb=short --deselect tests/test_server.py::test_user_agent_sent || return 3   # deselected: asserts env is unset, we set *_FILE for hermetic runs
++  python3 scripts/check_feed_integrity.py --pre "$PRE" || return 3
++  LW_JOB_GATE=hard python3 -m pytest -q tests --tb=short --deselect tests/test_server.py::test_user_agent_sent || return 3   # deselected: asserts env is unset, we set *_FILE for hermetic runs
++}
++vendor_health_gate() {
++  # Vendor-health failures quarantine that vendor (last-good + stale) and alert; they must not reset the whole tree.
++  # ok() still removes only ALERT-$JOB.txt (hard-gate). ALERT-vendor-health-$JOB.txt persists until a clean health run.
++  mkdir -p "$OPS/logs"
++  local out q
++  out=$(python3 scripts/vendor_health.py --pre "$PRE" --job "$JOB" --report-dir "$OPS/logs") || return 3
++  echo "$out"
++  q=$(printf '%s\n' "$out" | sed -n 's/^QUARANTINED=//p' | tail -n 1)
++  if [ -n "$q" ]; then
++    echo "vendor-health quarantine: $q (regenerating feed; hard gate will re-run)"
++    now; python3 scripts/generate_seo_pages.py > /dev/null || return 3
++    python3 scripts/gpu_index.py . api/v1 > /dev/null || return 3
++    pin; python3 scripts/generate_seo_pages.py > /dev/null || return 3
++    if [ "$JOB" = gpu-refresh ] || [ "$JOB" = lium-collect ]; then
++      python3 scripts/check_gpu_changes.py --base HEAD || return 3
++    fi
++    if [ "$JOB" = scout-import ] || [ "$JOB" = lium-collect ]; then
++      git diff --quiet -- deals.json api/v1/deals.json || return 3
++    fi
++    tests || return 3
++  fi
+ }
+ refresh_ref() { git update-ref refs/remotes/origin/main "$(git rev-parse HEAD)"; }  # tests diff against origin/main; no remote exists, so point it at HEAD
+ commit_pin() {  # $1 = message. Commit, then second pass: GPU index pins the commit that last changed gpu-prices.json.
+@@ -75,7 +101,8 @@
+   now; python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (1)"
+   pin; python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (2)"
+   python3 scripts/check_gpu_changes.py --base HEAD || fail "check_gpu_changes"
+-  tests || fail "pytest"
++  tests || fail "hard-gate pytest / feed integrity"
++  vendor_health_gate || fail "vendor-health runner or post-quarantine hard gate"
+   if [ -z "$(git status --porcelain)" ]; then echo "No data changes."; ok; fi
+   commit_pin "data: $([ $REBUILD = 1 ] && echo 'fallback rebuild (availability expiry)' || echo 'daily GPU price refresh') $(date -u +%F)" || fail "commit/pin"
+   publish; watch_events; ok ;;
+@@ -92,9 +119,11 @@
+   git diff --quiet -- deals.json api/v1/deals.json || fail "deals.json changed; not publishing"
+   [ -n "$(git status --porcelain)" ] || { echo "No changes."; ok; }
+   python3 scripts/validate_feed.py > /dev/null || fail "validate_feed"
+-  tests || fail "pytest"
++  tests || fail "hard-gate pytest / feed integrity"
++  vendor_health_gate || fail "vendor-health runner or post-quarantine hard gate"
+   commit_pin "data: Lium collector $(python3 -c 'import json;print(json.load(open("data/gpu_pricing/lium.json"))["checked_at"])')" || fail "commit/pin"
+-  tests || fail "pytest (after pin commit)"
++  tests || fail "hard-gate pytest / feed integrity (after pin commit)"
++  vendor_health_gate || fail "vendor-health runner or post-quarantine hard gate (after pin)"
+   publish; ok ;;
+ 
+ scout-import)
+@@ -143,7 +172,8 @@
+   pin; python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (3)"
+   git diff --quiet -- deals.json api/v1/deals.json || fail "deals.json changed during an availability rebuild; not publishing"
+   [ -n "$(git status --porcelain)" ] || { echo "No changes after rebuild."; rm -f "$LOG"; ok; }
+-  tests || fail "pytest"
++  tests || fail "hard-gate pytest / feed integrity"
++  vendor_health_gate || fail "vendor-health runner or post-quarantine hard gate"
+   commit_pin "data: Scout availability import/rebuild $(python3 -c 'import json;print(json.load(open("data/gpu_availability/latest.json")).get("collected_at"))')" || fail "commit/pin"
+   publish; ok ;;
+ 
+@@ -154,7 +184,8 @@
+   [ "$sw" = 1 ] || { echo "Nothing moved."; ok; }
+   export LW_AVAIL_NOW="$(python3 -c "import json;print(json.load(open('/tmp/lw_recite.json')).get('stamp') or '')")"
+   python3 scripts/generate_seo_pages.py > /dev/null || fail "generate"
+-  python3 -m pytest -q tests --tb=line --deselect tests/test_server.py::test_user_agent_sent || fail "pytest"
++  tests || fail "hard-gate pytest / feed integrity"
++  vendor_health_gate || fail "vendor-health runner or post-quarantine hard gate"
+   python3 tests/release_gate/run_t41.py --source local /tmp/lw_t41.json || fail "release gate T41"
+   [ -n "$(git status --porcelain)" ] || { echo "tree clean"; ok; }
+   commit_pin "data: daily Verda pricing re-cite $(date -u +%F)" || fail "commit/pin"
