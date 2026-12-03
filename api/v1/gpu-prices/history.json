@@ -47,9 +47,9 @@
     "2026-11-30.03ab1076",
     "2026-12-01.385c1fb5",
     "2026-12-02.7234d71d",
-    "2026-12-03.7234d71d"
+    "2026-12-03.42efe009"
   ],
-  "last_seq": 637,
+  "last_seq": 643,
   "note": "points are change points: each point is the first snapshot date at that price/status; status 'held' = published but not ranked (stale or too thin a marketplace); 'removed' = no longer tracked. changes: event_id = '<date>:<rate_id>:<up|down>', seq increases oldest -> newest (use get_price_changes cursors).",
   "series": [
     {
@@ -2464,6 +2464,13 @@
           "hourly_usd": 6.39,
           "status": "ranked",
           "verified_at": "2026-12-02T22:39:23+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 49.6,
+          "hourly_usd": 6.2,
+          "status": "ranked",
+          "verified_at": "2026-12-03T00:39:31+00:00"
         }
       ],
       "last_seen": "2026-12-03"
@@ -2765,6 +2772,13 @@
           "hourly_usd": 9.0,
           "status": "ranked",
           "verified_at": "2026-12-02T22:39:23+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 8.0,
+          "hourly_usd": 8.0,
+          "status": "ranked",
+          "verified_at": "2026-12-03T00:39:31+00:00"
         }
       ],
       "last_seen": "2026-12-03"
@@ -2982,6 +2996,13 @@
           "hourly_usd": 4.1,
           "status": "ranked",
           "verified_at": "2026-12-02T22:39:23+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 56.0,
+          "hourly_usd": 7.0,
+          "status": "ranked",
+          "verified_at": "2026-12-03T00:39:31+00:00"
         }
       ],
       "last_seen": "2026-12-03"
@@ -3094,9 +3115,16 @@
           "hourly_usd": 2.3,
           "status": "removed",
           "verified_at": "2026-12-01T20:39:46+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 2.3,
+          "hourly_usd": 2.3,
+          "status": "ranked",
+          "verified_at": "2026-12-03T00:39:31+00:00"
         }
       ],
-      "last_seen": "2026-12-01"
+      "last_seen": "2026-12-03"
     },
     {
       "key": "Lium|H100 PCIe|Marketplace spot node (interruptible)|80|1",
@@ -3290,6 +3318,13 @@
           "hourly_usd": 2.88,
           "status": "ranked",
           "verified_at": "2026-12-02T22:39:23+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 2.8,
+          "hourly_usd": 2.8,
+          "status": "ranked",
+          "verified_at": "2026-12-03T00:39:31+00:00"
         }
       ],
       "last_seen": "2026-12-03"
@@ -3927,9 +3962,16 @@
           "hourly_usd": 4.0,
           "status": "ranked",
           "verified_at": "2026-12-02T22:39:23+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 4.0,
+          "hourly_usd": 4.0,
+          "status": "removed",
+          "verified_at": "2026-12-02T22:39:23+00:00"
         }
       ],
-      "last_seen": "2026-12-03"
+      "last_seen": "2026-12-02"
     },
     {
       "key": "Lium|H200|Marketplace secure node|141|1",
@@ -4046,9 +4088,16 @@
           "hourly_usd": 3.8,
           "status": "removed",
           "verified_at": "2026-11-30T16:39:10+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 3.8,
+          "hourly_usd": 3.8,
+          "status": "ranked",
+          "verified_at": "2026-12-03T00:39:31+00:00"
         }
       ],
-      "last_seen": "2026-12-01"
+      "last_seen": "2026-12-03"
     },
     {
       "key": "Lium|H200|Marketplace secure node|141|8",
@@ -4137,9 +4186,16 @@
           "hourly_usd": 4.0,
           "status": "ranked",
           "verified_at": "2026-12-02T22:39:23+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 32.0,
+          "hourly_usd": 4.0,
+          "status": "removed",
+          "verified_at": "2026-12-02T22:39:23+00:00"
         }
       ],
-      "last_seen": "2026-12-03"
+      "last_seen": "2026-12-02"
     },
     {
       "key": "Lium|H200|Marketplace spot node (interruptible)|141|1",
@@ -4753,9 +4809,16 @@
           "hourly_usd": 0.33,
           "status": "ranked",
           "verified_at": "2026-12-02T22:39:23+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 0.33,
+          "hourly_usd": 0.33,
+          "status": "removed",
+          "verified_at": "2026-12-02T22:39:23+00:00"
         }
       ],
-      "last_seen": "2026-12-03"
+      "last_seen": "2026-12-02"
     },
     {
       "key": "Lium|L40|Marketplace secure node|48|1",
@@ -5234,6 +5297,27 @@
       "last_seen": "2026-12-03"
     },
     {
+      "key": "Lium|RTX 4090|Marketplace secure node (lowest minimum bill)|24|1",
+      "rate_id": "r_ec31839d7271",
+      "vendor": "Lium",
+      "gpu": "RTX 4090",
+      "tier": "Marketplace secure node (lowest minimum bill)",
+      "vram_gb": 24,
+      "gpu_count": 1,
+      "billing_unit": "hourly",
+      "first_seen": "2026-12-03",
+      "points": [
+        {
+          "date": "2026-12-03",
+          "price_usd": 0.35,
+          "hourly_usd": 0.35,
+          "status": "ranked",
+          "verified_at": "2026-12-03T00:39:31+00:00"
+        }
+      ],
+      "last_seen": "2026-12-03"
+    },
+    {
       "key": "Lium|RTX 4090|Marketplace secure node|24|1",
       "rate_id": "r_17ae3aa6a411",
       "vendor": "Lium",
@@ -5376,9 +5460,16 @@
           "hourly_usd": 0.33,
           "status": "ranked",
           "verified_at": "2026-12-02T22:39:23+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 0.33,
+          "hourly_usd": 0.33,
+          "status": "removed",
+          "verified_at": "2026-12-02T22:39:23+00:00"
         }
       ],
-      "last_seen": "2026-12-03"
+      "last_seen": "2026-12-02"
     },
     {
       "key": "Lium|RTX 4090|Marketplace secure node|24|8",
@@ -5439,9 +5530,16 @@
           "hourly_usd": 0.41,
           "status": "removed",
           "verified_at": "2026-11-25T20:11:48+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 2.8,
+          "hourly_usd": 0.35,
+          "status": "ranked",
+          "verified_at": "2026-12-03T00:39:31+00:00"
         }
       ],
-      "last_seen": "2026-11-25"
+      "last_seen": "2026-12-03"
     },
     {
       "key": "Lium|RTX 4090|Marketplace spot node (interruptible)|24|1",
@@ -5698,6 +5796,13 @@
           "hourly_usd": 0.53,
           "status": "ranked",
           "verified_at": "2026-12-02T22:39:23+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 0.54,
+          "hourly_usd": 0.54,
+          "status": "ranked",
+          "verified_at": "2026-12-03T00:39:31+00:00"
         }
       ],
       "last_seen": "2026-12-03"
@@ -6251,6 +6356,13 @@
           "hourly_usd": 0.79,
           "status": "ranked",
           "verified_at": "2026-12-01T20:39:46+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 0.8,
+          "hourly_usd": 0.8,
+          "status": "ranked",
+          "verified_at": "2026-12-03T00:39:31+00:00"
         }
       ],
       "last_seen": "2026-12-03"
@@ -6804,9 +6916,16 @@
           "hourly_usd": 1.65,
           "status": "removed",
           "verified_at": "2026-12-01T20:39:46+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 1.7,
+          "hourly_usd": 1.7,
+          "status": "ranked",
+          "verified_at": "2026-12-03T00:39:31+00:00"
         }
       ],
-      "last_seen": "2026-12-01"
+      "last_seen": "2026-12-03"
     },
     {
       "key": "Lium|RTX PRO 6000 Server|Marketplace secure node|96|1",
@@ -6937,9 +7056,16 @@
           "hourly_usd": 1.49,
           "status": "ranked",
           "verified_at": "2026-12-02T22:39:23+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 1.49,
+          "hourly_usd": 1.49,
+          "status": "removed",
+          "verified_at": "2026-12-02T22:39:23+00:00"
         }
       ],
-      "last_seen": "2026-12-03"
+      "last_seen": "2026-12-02"
     },
     {
       "key": "Lium|RTX PRO 6000 Server|Marketplace secure node|96|8",
@@ -6979,9 +7105,16 @@
           "hourly_usd": 1.49,
           "status": "removed",
           "verified_at": "2026-11-29T22:18:13+00:00"
+        },
+        {
+          "date": "2026-12-03",
+          "price_usd": 13.2,
+          "hourly_usd": 1.65,
+          "status": "ranked",
+          "verified_at": "2026-12-03T00:39:31+00:00"
         }
       ],
-      "last_seen": "2026-12-01"
+      "last_seen": "2026-12-03"
     },
     {
       "key": "Lium|RTX PRO 6000 Server|Marketplace spot node (interruptible)|96|1",
@@ -13611,6 +13744,126 @@
     }
   ],
   "changes": [
+    {
+      "date": "2026-12-03",
+      "key": "Lium|H100 SXM|Marketplace secure node|80|1",
+      "rate_id": "r_b6152c9139fc",
+      "event_id": "2026-12-03:r_b6152c9139fc:down",
+      "snapshot_id": "2026-12-03.42efe009",
+      "vendor": "Lium",
+      "gpu": "H100 SXM",
+      "tier": "Marketplace secure node",
+      "vram_gb": 80,
+      "from_hourly_usd": 2.88,
+      "to_hourly_usd": 2.8,
+      "change_pct": -2.8,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-02T22:39:23+00:00",
+      "gap_days": 0.08,
+      "composition_flag": null,
+      "seq": 643
+    },
+    {
+      "date": "2026-12-03",
+      "key": "Lium|RTX 5090|Marketplace secure node (lowest minimum bill)|32|1",
+      "rate_id": "r_83e699302558",
+      "event_id": "2026-12-03:r_83e699302558:up",
+      "snapshot_id": "2026-12-03.42efe009",
+      "vendor": "Lium",
+      "gpu": "RTX 5090",
+      "tier": "Marketplace secure node (lowest minimum bill)",
+      "vram_gb": 32,
+      "from_hourly_usd": 0.53,
+      "to_hourly_usd": 0.54,
+      "change_pct": 1.9,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-02T22:39:23+00:00",
+      "gap_days": 0.08,
+      "composition_flag": null,
+      "seq": 642
+    },
+    {
+      "date": "2026-12-03",
+      "key": "Lium|B300|Marketplace secure node|288|1",
+      "rate_id": "r_77d73fbac135",
+      "event_id": "2026-12-03:r_77d73fbac135:down",
+      "snapshot_id": "2026-12-03.42efe009",
+      "vendor": "Lium",
+      "gpu": "B300",
+      "tier": "Marketplace secure node",
+      "vram_gb": 288,
+      "from_hourly_usd": 9.0,
+      "to_hourly_usd": 8.0,
+      "change_pct": -11.1,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-02T22:39:23+00:00",
+      "gap_days": 0.08,
+      "composition_flag": null,
+      "seq": 641
+    },
+    {
+      "date": "2026-12-03",
+      "key": "Lium|B300|Marketplace spot node (interruptible)|288|8",
+      "rate_id": "r_654d0d82c847",
+      "event_id": "2026-12-03:r_654d0d82c847:up",
+      "snapshot_id": "2026-12-03.42efe009",
+      "vendor": "Lium",
+      "gpu": "B300",
+      "tier": "Marketplace spot node (interruptible)",
+      "vram_gb": 288,
+      "from_hourly_usd": 4.1,
+      "to_hourly_usd": 7.0,
+      "change_pct": 70.7,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-02T22:39:23+00:00",
+      "gap_days": 0.08,
+      "composition_flag": null,
+      "seq": 640
+    },
+    {
+      "date": "2026-12-03",
+      "key": "Lium|B200|Marketplace secure node|180|8",
+      "rate_id": "r_223c909653a6",
+      "event_id": "2026-12-03:r_223c909653a6:down",
+      "snapshot_id": "2026-12-03.42efe009",
+      "vendor": "Lium",
+      "gpu": "B200",
+      "tier": "Marketplace secure node",
+      "vram_gb": 180,
+      "from_hourly_usd": 6.39,
+      "to_hourly_usd": 6.2,
+      "change_pct": -3.0,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-02T22:39:23+00:00",
+      "gap_days": 0.08,
+      "composition_flag": null,
+      "seq": 639
+    },
+    {
+      "date": "2026-12-03",
+      "key": "Lium|RTX 6000 Ada|Marketplace secure node|48|1",
+      "rate_id": "r_19538ed15621",
+      "event_id": "2026-12-03:r_19538ed15621:up",
+      "snapshot_id": "2026-12-03.42efe009",
+      "vendor": "Lium",
+      "gpu": "RTX 6000 Ada",
+      "tier": "Marketplace secure node",
+      "vram_gb": 48,
+      "from_hourly_usd": 0.79,
+      "to_hourly_usd": 0.8,
+      "change_pct": 1.3,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-02T22:39:23+00:00",
+      "gap_days": 0.08,
+      "composition_flag": null,
+      "seq": 638
+    },
     {
       "date": "2026-12-02",
       "key": "Verda (formerly DataCrunch)|GB300|Spot instance (1x GPU)|288|1",
