@@ -2,9 +2,9 @@
   "schema": "lantern-works-coverage/1",
   "license": "CC BY 4.0",
   "source": "/api/v1/gpu-prices.json",
-  "feed_updated_at": "2026-12-03T19:30:09Z",
+  "feed_updated_at": "2026-12-03T20:30:35Z",
   "generation_id": "20261203T185042Z-4220f456",
-  "as_of": "2026-12-03T19:30:09Z",
+  "as_of": "2026-12-03T20:30:35Z",
   "cell_values": {
     "in stock": "sourced rate and a current in-stock claim at build time",
     "priced": "sourced rate; no current in-stock claim (unknown is not sold out)",
@@ -18,7 +18,7 @@
     "targets_total": 28,
     "targets_not_yet_tracked": [],
     "vendors": 28,
-    "cells_priced_or_in_stock": 124,
+    "cells_priced_or_in_stock": 123,
     "cells_in_stock": 2,
     "models_single_vendor": [
       "A10",
@@ -117,7 +117,7 @@
         },
         "Hyperstack": {
           "status": "priced",
-          "rows": 5,
+          "rows": 3,
           "checked_at": "2026-12-03T14:48:34Z"
         },
         "Jarvislabs": {
@@ -206,7 +206,7 @@
         },
         "Hyperstack": {
           "status": "priced",
-          "rows": 5,
+          "rows": 3,
           "checked_at": "2026-12-03T14:48:34Z"
         },
         "Jarvislabs": {
@@ -366,7 +366,7 @@
         },
         "Hyperstack": {
           "status": "priced",
-          "rows": 2,
+          "rows": 1,
           "checked_at": "2026-12-03T14:48:34Z"
         },
         "Lium": {
@@ -508,54 +508,6 @@
       "in_stock_vendor_count": 0
     },
     {
-      "model": "RTX 5090",
-      "family": "rtx-5090",
-      "status": "tracked",
-      "variants": [
-        "RTX 5090 32GB"
-      ],
-      "vendors": {
-        "CloudRift": {
-          "status": "priced",
-          "rows": 3,
-          "checked_at": "2026-12-03T14:48:04Z"
-        },
-        "GPUhub": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-11-28T22:10:24Z"
-        },
-        "Lium": {
-          "status": "priced",
-          "rows": 3,
-          "checked_at": "2026-12-03T10:40:07Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-12-03T14:59:05Z"
-        },
-        "Spheron": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-01T20:25:07Z"
-        },
-        "Ucartz": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-03T15:00:34Z"
-        }
-      },
-      "vendor_lists": {
-        "Clore.ai": "listed",
-        "Oblivus": "listed, no sourced price",
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
-      "vendor_count": 6,
-      "in_stock_vendor_count": 0
-    },
-    {
       "model": "RTX A6000",
       "family": "rtx-a6000",
       "status": "tracked",
@@ -600,6 +552,49 @@
         "RunPod": "listed"
       },
       "vendor_count": 6,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "RTX 5090",
+      "family": "rtx-5090",
+      "status": "tracked",
+      "variants": [
+        "RTX 5090 32GB"
+      ],
+      "vendors": {
+        "CloudRift": {
+          "status": "priced",
+          "rows": 3,
+          "checked_at": "2026-12-03T14:48:04Z"
+        },
+        "GPUhub": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-11-28T22:10:24Z"
+        },
+        "Lium": {
+          "status": "priced",
+          "rows": 3,
+          "checked_at": "2026-12-03T10:40:07Z"
+        },
+        "RunPod": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-12-03T14:59:05Z"
+        },
+        "Ucartz": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-03T15:00:34Z"
+        }
+      },
+      "vendor_lists": {
+        "Clore.ai": "listed",
+        "Oblivus": "listed, no sourced price",
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 5,
       "in_stock_vendor_count": 0
     },
     {
