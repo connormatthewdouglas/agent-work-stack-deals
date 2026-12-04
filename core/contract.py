@@ -271,7 +271,12 @@ _LIVE_ITEM = {"type": "object", "properties": {
      "hosts_shared_with_previous": {"type": ["integer", "null"], "minimum": 0},
      "hosts_added": {"type": ["integer", "null"], "minimum": 0},
      "hosts_removed": {"type": ["integer", "null"], "minimum": 0},
-     "previous_snapshot_at": {"type": ["string", "null"], "format": "date-time"}}}
+     "previous_snapshot_at": {"type": ["string", "null"], "format": "date-time"},
+     # P82 (additive): attempt/result at the tool clock
+     "stock_read_state": {"type": ["string", "null"], "enum": ["never_read", "read", "read_expired", None]},
+     "stock_read_outcome": {"type": ["string", "null"], "enum": ["never_attempted", "attempt_failed", "in_stock", "out_of_stock", "unknown", None]},
+     "stock_read_outcome_reason": _str,
+     "stock_read_state_as_of": {"type": ["string", "null"], "format": "date-time"}}}
 EXTRA_PROPS["find_available_gpus"] = {
     "available": {"type": "array", "items": _LIVE_ITEM},
     "sold_out": {"type": "array", "items": _LIVE_ITEM},
@@ -329,6 +334,18 @@ for _t in ("compare_gpu_prices", "estimate_job_cost"):  # P68/P76 (additive): cl
                                                     "last_known_outside_window", "availability_expires_claim"],)
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):  # P7: top-N Rent here line stays in brief
     SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + ["rent_url", "rent_here"],)
+# P82 (additive): static-feed stock_read_state / outcome stay in brief
+_STOCK_READ_OUTCOME = {
+    "stock_read_state": {"type": ["string", "null"], "enum": ["never_read", "read", "read_expired", None]},
+    "stock_read_outcome": {"type": ["string", "null"], "enum": ["never_attempted", "attempt_failed", "in_stock", "out_of_stock", "unknown", None]},
+    "stock_read_outcome_reason": _str,
+    "stock_read_state_as_of": {"type": ["string", "null"], "format": "date-time"},
+}
+for _t in ("compare_gpu_prices", "find_available_gpus"):
+    SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + [
+        "stock_read_state", "stock_read_outcome", "stock_read_outcome_reason", "stock_read_state_as_of",
+    ],)
+EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"].update(_STOCK_READ_OUTCOME)
 # P69 (additive): job-window horizon buckets stay in brief when a horizon is given
 SPEC["find_available_gpus"] = (
     SPEC["find_available_gpus"][0],

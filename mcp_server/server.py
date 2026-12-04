@@ -265,6 +265,10 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
     Each result also has stock_age_hours (hours since the stock claim was read: reader clock minus stock_read_at or the
     stock checked_at), stock_age_basis, and stock_read_state (never_read, read, or read_expired). Computed at call time;
     a missing stock timestamp stays never_read and no timestamp is invented. Display only; not a successful check.
+    stock_read_outcome (never_attempted, attempt_failed, in_stock, out_of_stock, or unknown) plus
+    stock_read_outcome_reason distinguish a stock read that never ran from one that was tried and failed, or that
+    succeeded. The static gpu-prices.json carries the same fields evaluated at feed_updated_at (P82). Unknown is used
+    only when the row's own evidence cannot tell those cases apart. Display only.
     A degraded row is shown and flagged but never ranked first while a fresh row exists; if none is fresh,
     stale_fallback=true and the summary says so.
     By default a rate whose price is older than 168 h is never ranked or named cheapest: it is listed in stale_prices
@@ -476,6 +480,8 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
     region_unresolved, held_stale, owner_hold). last_known_in_stock / last_known_at stay visible
     on lapsed claims (P64). Each row has stock_age_hours and stock_read_state (never_read, read, or
     read_expired) measured at call time from stock_read_at or the stock checked_at; never invented.
+    stock_read_outcome and stock_read_outcome_reason (P82) say whether a stock read was never attempted,
+    attempted and failed, or succeeded (in stock / out of stock).
     availability_expires_claim names which claim availability_expires_at belongs to;
     last_known_expires_at is the older in-stock claim's own expiry when one exists beside a newer read.
     A crashed probe may add probe_error and probe_attempted_at (attempt

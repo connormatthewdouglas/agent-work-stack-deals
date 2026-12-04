@@ -289,13 +289,26 @@ Reserved / commitment rows may carry a `cancellation` object written by the rese
 `present_and_read` requires a published window or fee. `confirmed_absent` is a successful read of the vendor's general terms page that found neither. A successful read of only a narrower docs or FAQ page is `unreadable`, not `confirmed_absent`. `unreadable` must not stamp `terms_read_at` and must not invent a window or fee.
 ## stock_age_hours and stock_read_state (additive, P74, Nov 2026)
 
-P74 (morpheus404, Brain #1142 and #1172). Computed at serve/read time on `compare_gpu_prices` and `find_available_gpus` results, and rendered on GPU pages. Not written into the static `gpu-prices.json` schema (that schema stays `lantern-works-gpu-prices/1`). Ranking, TTLs and `stale_guard` do not read these fields. Unknown stays unknown. Timestamps are never invented.
+P74 (morpheus404, Brain #1142 and #1172). Computed at serve/read time on `compare_gpu_prices` and `find_available_gpus` results, and rendered on GPU pages. P82 also writes `stock_read_state` into the static `gpu-prices.json` (see below), evaluated at `feed_updated_at`. The schema stays `lantern-works-gpu-prices/1`. Ranking, TTLs and `stale_guard` do not read these fields. Unknown stays unknown. Timestamps are never invented.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `stock_age_hours` | number or null | Hours from the reader clock back to the stock claim time: `last_known_at` when the claim has lapsed or `in_stock` is unknown after a prior firm answer; otherwise `stock_read_at`, or the stock `checked_at` when `stock_read_at` is absent. Null when no stock stamp exists (`never_read`). Not price `data_age_hours`. `probe_attempted_at` and the price row's `verified_at` / `checked_at` are not used. |
 | `stock_age_basis` | `stock_read_at`, `checked_at`, `last_known_at`, or null | Which stock stamp was used. |
-| `stock_read_state` | `never_read`, `read`, or `read_expired` | `never_read`: no stock check timestamp. `read`: a check was taken and the claim has not expired. `read_expired`: a check was taken and the claim has expired (`availability_stale`, or now is after `availability_expires_at`). |
+| `stock_read_state` | `never_read`, `read`, or `read_expired` | `never_read`: no stock check timestamp. `read`: a check was taken and the claim has not expired. `read_expired`: a check was taken and the claim has expired (`availability_stale`, or now is after `availability_expires_at`). On the static feed, evaluated at `feed_updated_at`. On MCP tools, evaluated at call time. This value alone does not say whether the check produced a usable in-stock / out-of-stock answer; use `stock_read_outcome` for that. |
+
+## stock_read_state on the static feed (additive, P82, Dec 2026)
+
+P82 (marxsignal, Brain #1575 and #1603). Every ranked rate in `api/v1/gpu-prices.json` carries `stock_read_state` evaluated at `feed_updated_at`, plus an attempt/result distinction so a static reader can tell whether a stock read was never attempted, attempted and failed, or succeeded, without doing expiry math. Schema stays `lantern-works-gpu-prices/1`. Ranking, TTLs and `stale_guard` do not read these fields. Values are derived only from evidence already on the row; nothing is guessed.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `stock_read_state` | `never_read`, `read`, or `read_expired` | The P74 claim-state, computed at `feed_updated_at` (same rules as the tools, frozen at the feed clock). |
+| `stock_read_outcome` | `never_attempted`, `attempt_failed`, `in_stock`, `out_of_stock`, or `unknown` | `in_stock` / `out_of_stock`: a successful stock reading (current `in_stock`, or `last_known_in_stock` when the current reading is null). `attempt_failed`: a stock read was attempted but produced no usable `in_stock` (including `no_source`). `never_attempted`: no recorded stock-attempt evidence. `unknown`: recorded evidence is not enough to tell tried-and-failed from never-ran. |
+| `stock_read_outcome_reason` | string or null | Why the outcome was chosen. Formal fields first: `no_source` or `no_source:<detail>`, `check_failed_http` / `check_failed_timeout`, `failure_reason:<code>`, `probe_error:<type>`, `probe_attempted`, `last_known_in_stock`. If those are absent, a recorded note may be passed through (`note:no_stock_signal`, `note:static_page_label_not_capacity_check`). Otherwise the P61 rule applies: `source`, `origin`, or stock `checked_at` with `in_stock` null is `read_no_usable_signal`. `no_stock_attempt_recorded` when there is no evidence. `expiry_without_last_known_or_attempt_fields` when an expiry is present without a claim or attempt. Null on a current successful `in_stock` / `out_of_stock` reading. |
+| `stock_read_state_as_of` | string (ISO-8601 UTC, `Z`) | The clock used for the evaluation. On the static feed this equals `feed_updated_at`. |
+
+`compare_gpu_prices` and `find_available_gpus` expose the same outcome fields, computed at call time. A no-signal check (`no_source`, or a pricing page with no stock signal) is `attempt_failed`, not a successful read. Price-row `checked_at` / `verified_at` are never used as attempt evidence.
 
 ## Lium lowest-minimum-bill rows and min_rentable_gpu_count (additive, P78, Nov 2026)
 

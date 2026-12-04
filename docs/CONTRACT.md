@@ -73,6 +73,10 @@ P68 (additive): `last_known_in_stock` is flagged against that row's own last fir
 
 Rules: values are copied from the quote, never estimated or derived. Multi-GPU MLPerf results are whole-system numbers (`per_gpu: false`) and are not divided per GPU. Vendor TFLOPS are theoretical peaks, not job throughput. Missing combinations are listed in `gaps` with `gap: true` and a reason. `tests/test_gpu_throughput.py` enforces this. `estimate_job_cost` reads it (since 0.3.21): for inference workloads with no user throughput it uses a directly applicable cited figure and reports `throughput_basis="published_benchmark"` with the source; training and uncovered GPU/model pairs still need a user-supplied throughput.
 
+## Stock read state on the static feed (P82)
+
+Every ranked rate in `api/v1/gpu-prices.json` carries `stock_read_state` (`never_read` / `read` / `read_expired`) evaluated at `feed_updated_at`, plus `stock_read_outcome` (`never_attempted`, `attempt_failed`, `in_stock`, `out_of_stock`, or `unknown`) and `stock_read_outcome_reason`. These make explicit whether a stock read was never attempted, attempted and failed (with the failure reason where known), or succeeded. `unknown` is used only when the row's recorded evidence cannot distinguish tried-and-failed from never-ran. The same outcome fields are on `compare_gpu_prices` and `find_available_gpus` at call time. Field definitions: [`docs/GPU-PRICES-FIELDS.md`](GPU-PRICES-FIELDS.md). Display only; ranking is unchanged.
+
 ## Feed contract, validation and deploy gate
 
 - **Schema:** [`schema.json`](https://thelanternworks.com/schema.json) (JSON Schema 2020-12). `deals.json` carries `schema_version`; prices are nullable (`null` = unknown, `0` = free tier), with explicit `currency`, `unit`, `billing_period`, `verified_at`, `updated_at`.

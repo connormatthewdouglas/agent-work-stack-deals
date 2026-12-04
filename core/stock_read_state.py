@@ -1,0 +1,262 @@
+"""P82: stock_read_state on the static GPU price feed, computed at feed_updated_at.
+
+stock_read_state is the P74 value (never_read / read / read_expired) frozen at
+feed_updated_at so a static reader does not have to do expiry math.
+
+stock_read_outcome is the attempt/result distinction marxsignal asked for
+(Brain #1575 / #1603): never_attempted, attempt_failed (with a reason when
+known), in_stock, out_of_stock, or unknown. Derived only from evidence already
+on the row (availability_reason, failure_reason, last_known_*, probe fields,
+and the P61 read-no-usable-signal rule: source, origin, or stock checked_at
+with in_stock null). Nothing is guessed: if that evidence cannot distinguish
+tried-and-failed from never-ran, the outcome is unknown with a reason.
+
+These fields are display only. Ranking, TTLs and stale_guard do not read them.
+Availability objects are not modified.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from .data_age import _clock
+from .stock_age import stock_age_fields
+
+NEVER_ATTEMPTED = "never_attempted"
+ATTEMPT_FAILED = "attempt_failed"
+IN_STOCK = "in_stock"
+OUT_OF_STOCK = "out_of_stock"
+UNKNOWN = "unknown"
+
+OUTCOMES = (NEVER_ATTEMPTED, ATTEMPT_FAILED, IN_STOCK, OUT_OF_STOCK, UNKNOWN)
+
+FEED_KEYS = (
+    "stock_read_state",
+    "stock_read_outcome",
+    "stock_read_outcome_reason",
+    "stock_read_state_as_of",
+)
+
+# P38 / Scout T113: a probe started but produced no usable in_stock reading.
+_NO_SOURCE = "no_source"
+_CHECK_FAILED = ("check_failed_http", "check_failed_timeout", "check_failed_stale")
+
+
+def _as_of_z(now: datetime | str | None) -> str:
+    if isinstance(now, str) and now.strip():
+        raw = now.strip()
+        try:
+            ts = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            return raw if raw.endswith("Z") else raw
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+        return ts.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    clock = _clock(now)
+    if clock.tzinfo is None:
+        clock = clock.replace(tzinfo=timezone.utc)
+    return clock.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _as_of_dt(now: datetime | str | None) -> datetime:
+    if isinstance(now, str) and now.strip():
+        ts = datetime.fromisoformat(now.strip().replace("Z", "+00:00"))
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+        return ts.astimezone(timezone.utc)
+    clock = _clock(now)
+    if clock.tzinfo is None:
+        clock = clock.replace(tzinfo=timezone.utc)
+    return clock.astimezone(timezone.utc)
+
+
+def _availability(src: dict | None) -> dict:
+    if not isinstance(src, dict):
+        return {}
+    av = src.get("availability")
+    if isinstance(av, dict):
+        return av
+    # Bare availability object (no price-row wrapper). Price identity fields
+    # mean this is a rate; do not treat the price-row checked_at as a stock attempt.
+    if any(k in src for k in ("advertiser", "hourly_usd", "hourly_equiv_usd", "price_usd")):
+        return {}
+    if any(k in src for k in ("in_stock", "availability_reason", "stock_read_at", "availability_expires_at")):
+        return src
+    return {}
+
+
+def _get(src: dict | None, key: str):
+    if not isinstance(src, dict):
+        return None
+    av = _availability(src)
+    if key in av and av.get(key) is not None:
+        return av.get(key)
+    if key in src and src.get(key) is not None and key not in ("checked_at", "verified_at", "note"):
+        # Price-row checked_at / verified_at are not stock-attempt evidence.
+        return src.get(key)
+    return av.get(key)
+
+
+def _note_text(src: dict | None) -> str:
+    parts = []
+    av = _availability(src)
+    for d in (av, src if isinstance(src, dict) else {}):
+        for key in ("note", "availability_note", "status"):
+            v = d.get(key) if isinstance(d, dict) else None
+            if isinstance(v, str) and v.strip() and v.strip() not in parts:
+                parts.append(v.strip())
+    return " ".join(parts)
+
+
+def _note_reason(src: dict | None) -> str | None:
+    """Pass through a recorded note that already states why the signal is unusable.
+
+    These phrases are the pipeline's own wording (E2E, Jarvislabs, RunC.AI, Nova).
+    The note is evidence, not a guess.
+    """
+    text = _note_text(src).lower()
+    if not text:
+        return None
+    if "static page" in text and "capacity check" in text:
+        return "note:static_page_label_not_capacity_check"
+    if "no stock signal" in text:
+        return "note:no_stock_signal"
+    return None
+
+
+def _failed_reason(src: dict | None) -> str | None:
+    """Machine reason for an attempted-but-unusable read. Formal fields first."""
+    reason = _get(src, "availability_reason")
+    detail = _get(src, "availability_reason_detail")
+    if reason == _NO_SOURCE:
+        if isinstance(detail, str) and detail.strip():
+            return f"no_source:{detail.strip()}"
+        return "no_source"
+    if isinstance(reason, str) and reason.strip():
+        r = reason.strip()
+        if r in _CHECK_FAILED or r.startswith("check_failed"):
+            if isinstance(detail, str) and detail.strip():
+                return f"{r}:{detail.strip()}"
+            return r
+    failure = _get(src, "failure_reason")
+    if isinstance(failure, str) and failure.strip():
+        detail = _get(src, "failure_reason_detail")
+        if isinstance(detail, str) and detail.strip():
+            return f"failure_reason:{failure.strip()}:{detail.strip()}"
+        return f"failure_reason:{failure.strip()}"
+    av = _availability(src)
+    err = av.get("probe_error") if isinstance(av.get("probe_error"), dict) else (
+        src.get("probe_error") if isinstance(src, dict) and isinstance(src.get("probe_error"), dict) else None
+    )
+    if err:
+        typ = err.get("type")
+        if isinstance(typ, str) and typ.strip():
+            return f"probe_error:{typ.strip()}"
+        return "probe_error"
+    if _get(src, "probe_attempted_at"):
+        return "probe_attempted"
+    note_reason = _note_reason(src)
+    if note_reason:
+        return note_reason
+    # Same evidence P61 uses for read_no_usable_signal.
+    if av.get("source") or av.get("origin") or av.get("checked_at"):
+        return "read_no_usable_signal"
+    return None
+
+
+def _has_attempt_evidence(src: dict | None) -> bool:
+    av = _availability(src)
+    if av.get("source") or av.get("origin") or av.get("checked_at"):
+        return True
+    if _get(src, "stock_read_at") or _get(src, "probe_attempted_at"):
+        return True
+    reason = _get(src, "availability_reason")
+    if isinstance(reason, str) and reason.strip():
+        return True
+    if isinstance(av.get("probe_error"), dict) or (
+        isinstance(src, dict) and isinstance(src.get("probe_error"), dict)
+    ):
+        return True
+    return False
+
+
+def stock_read_outcome_fields(src: dict | None, now: datetime | str | None = None) -> dict:
+    """Attempt/result fields. Safe to call with None. Does not invent stock."""
+    as_of = _as_of_z(now)
+    if not isinstance(src, dict) and not _availability(src):
+        return {
+            "stock_read_outcome": NEVER_ATTEMPTED,
+            "stock_read_outcome_reason": "no_stock_attempt_recorded",
+            "stock_read_state_as_of": as_of,
+        }
+    in_stock = _get(src, "in_stock")
+    last = _get(src, "last_known_in_stock")
+
+    if in_stock is True:
+        return {"stock_read_outcome": IN_STOCK, "stock_read_outcome_reason": None, "stock_read_state_as_of": as_of}
+    if in_stock is False:
+        return {"stock_read_outcome": OUT_OF_STOCK, "stock_read_outcome_reason": None, "stock_read_state_as_of": as_of}
+    if last is True:
+        return {"stock_read_outcome": IN_STOCK, "stock_read_outcome_reason": "last_known_in_stock", "stock_read_state_as_of": as_of}
+    if last is False:
+        return {"stock_read_outcome": OUT_OF_STOCK, "stock_read_outcome_reason": "last_known_in_stock", "stock_read_state_as_of": as_of}
+
+    reason = _failed_reason(src)
+    if reason:
+        return {
+            "stock_read_outcome": ATTEMPT_FAILED,
+            "stock_read_outcome_reason": reason,
+            "stock_read_state_as_of": as_of,
+        }
+    if _has_attempt_evidence(src):
+        return {
+            "stock_read_outcome": UNKNOWN,
+            "stock_read_outcome_reason": "attempt_evidence_without_classifiable_reason",
+            "stock_read_state_as_of": as_of,
+        }
+    av = _availability(src)
+    if av.get("availability_expires_at") or (isinstance(src, dict) and src.get("availability_expires_at")):
+        return {
+            "stock_read_outcome": UNKNOWN,
+            "stock_read_outcome_reason": "expiry_without_last_known_or_attempt_fields",
+            "stock_read_state_as_of": as_of,
+        }
+    return {
+        "stock_read_outcome": NEVER_ATTEMPTED,
+        "stock_read_outcome_reason": "no_stock_attempt_recorded",
+        "stock_read_state_as_of": as_of,
+    }
+
+
+def feed_stock_read_fields(row: dict | None, now: datetime | str | None = None) -> dict:
+    """Static-feed fields: P74 state plus P82 outcome, evaluated at now (feed_updated_at)."""
+    av = _availability(row)
+    clock = _as_of_dt(now)
+    age = stock_age_fields(av, clock)
+    out = stock_read_outcome_fields(row, clock)
+    return {
+        "stock_read_state": age["stock_read_state"],
+        "stock_read_outcome": out["stock_read_outcome"],
+        "stock_read_outcome_reason": out["stock_read_outcome_reason"],
+        "stock_read_state_as_of": out["stock_read_state_as_of"],
+    }
+
+
+def attach_stock_read_outcome(row: dict, now: datetime | str | None = None) -> dict:
+    """Add outcome fields on a tool row. Availability is passed through unchanged."""
+    out = dict(row)
+    out.update(stock_read_outcome_fields(row, now))
+    return out
+
+
+def apply_to_feed(payload: dict) -> dict:
+    """Write FEED_KEYS onto each ranked rate at payload['feed_updated_at']. Mutates payload."""
+    if not isinstance(payload, dict):
+        return payload
+    stamp = payload.get("feed_updated_at")
+    for r in payload.get("rates") or []:
+        if not isinstance(r, dict):
+            continue
+        for k in FEED_KEYS:
+            r.pop(k, None)
+        r.update(feed_stock_read_fields(r, stamp))
+    return payload

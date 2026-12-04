@@ -829,7 +829,9 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
         out.update(data_age.age_fields(r, now))
         # P74: stock age at call time (display only; ranking already used lead_key / stale_guard above)
         from .stock_age import attach_stock_age
+        from .stock_read_state import attach_stock_read_outcome
         out = attach_stock_age(out, now)
+        out = attach_stock_read_outcome(out, now)
         from .report_issue import report_issue_url
         out["report_issue_url"] = report_issue_url(out)  # T40: give this to the user if the row looks wrong
         results.append(out)
@@ -1013,7 +1015,9 @@ def _live_item(r: dict, av: dict, reason: str | None = None, now=None) -> dict:
         item["in_stock"] = None  # never claim a live in_stock bool in the unknown bucket
     # P74: stock age at call time. Display only; _fresh_key still ranks on checked_at / price.
     from .stock_age import stock_age_fields
+    from .stock_read_state import stock_read_outcome_fields
     item.update(stock_age_fields(av, now))
+    item.update(stock_read_outcome_fields({"availability": av}, now))
     return item
 
 
