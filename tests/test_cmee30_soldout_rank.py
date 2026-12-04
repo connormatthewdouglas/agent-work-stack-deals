@@ -108,3 +108,45 @@ def test_note_text_is_last_known_sold_out():
     assert note.startswith("last known sold out")
     assert "ranked after in-stock/unknown rows" in note
     assert "Cheaper but last known sold out" in out["summary"]
+
+
+def test_leftover_sold_out_reason_ignored_when_last_known_true():
+    """N1: a leftover failure_reason sold_out must not demote last_known_in_stock True."""
+    leftover = _job_row("Oblivus", 2.70, _av(
+        in_stock=None, last_known_in_stock=True, failure_reason="sold_out",
+        status="unknown",
+    ), gpu="H100 PCIe")
+    dear = _in_stock("Civo", 2.99, gpu="H100 SXM")
+    assert sold_out_for_rank(leftover) is False
+    assert out_of_stock(leftover) is False
+    out = estimate_job_cost(_feed([leftover, dear]), "H100", 1, job_hours=1, now=NOW)
+    assert [r["vendor"] for r in out["results"]] == ["Oblivus", "Civo"]
+    assert out["results"][0]["in_stock"] is None
+    assert out["results"][0]["availability"]["last_known_in_stock"] is True
+    assert "last known sold out" not in (out["results"][0].get("availability_note") or "")
+
+
+def test_out_of_stock_early_return_demotes_firm_false_without_last_known():
+    """N3: isolate sold_out_for_rank's out_of_stock() early return in estimate_job_cost.
+
+    A firm in_stock False row with no last_known and no failure_reason is demoted only
+    because of that early return; last_known/failure_reason branches do not apply.
+    """
+    oos = _job_row("Oblivus", 1.50, _av(
+        in_stock=False, last_known_in_stock=None, last_known_at=None,
+        failure_reason=None, status="out of stock when checked",
+    ), gpu="H100")
+    # Drop the keys entirely so a mutation cannot fall through on leftover fields.
+    oos["availability"].pop("last_known_in_stock", None)
+    oos["availability"].pop("last_known_at", None)
+    oos["availability"].pop("failure_reason", None)
+    live = _in_stock("Civo", 2.99, gpu="H100")
+    assert out_of_stock(oos) is True
+    assert sold_out_for_rank(oos) is True
+    out = estimate_job_cost(_feed([oos, live]), "H100", 1, job_hours=1, now=NOW)
+    assert [r["vendor"] for r in out["results"]] == ["Civo", "Oblivus"]
+    assert out["results"][1]["in_stock"] is False
+    assert out["results"][1]["availability"].get("last_known_in_stock") is None
+    assert out["results"][1].get("failure_reason") in (None, "sold_out") or "failure_reason" not in (
+        out["results"][1].get("availability") or {}
+    )
