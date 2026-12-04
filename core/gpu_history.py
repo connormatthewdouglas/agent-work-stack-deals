@@ -17,6 +17,7 @@ from pathlib import Path
 from .ids import event_id, rate_id, snapshot_id
 from .data_license import DATA_LICENSE
 from .node_identity import node_change_fields
+from .offer_identity import offer_change_fields
 
 SNAPSHOT_SCHEMA = "lantern-works-gpu-snapshot/1"
 HISTORY_SCHEMA = "lantern-works-gpu-price-history/2"  # /2 adds rate_id, event_id, seq, snapshot_id (T38)
@@ -122,6 +123,7 @@ def snapshot_rows(docs: list[dict]) -> list[dict]:
             held = doc.get("stale") or r.get("stale") or r.get("no_capacity")  # no-capacity rows are listed, never ranked
             from .gpu import normalize_tier
             from .marketplace import snapshot_extras
+            from .offer_identity import snapshot_offer_fields
             tier = normalize_tier(r["tier"]) or r["tier"]
             tier = TIER_ALIASES.get(tier, tier)
             rows.append({
@@ -135,6 +137,7 @@ def snapshot_rows(docs: list[dict]) -> list[dict]:
                 **snapshot_extras(r),  # P45: keep min and n on marketplace median rows when already known
                 **{k: r[k] for k in ("min_gpus", "min_rentable_gpu_count", "min_bill_usd_per_hour")
                    if r.get(k) is not None},
+                **snapshot_offer_fields(r),  # P89: vendor offer/node/listing id and checked_at, only when present
             })
     return sorted(rows, key=lambda x: x["key"])
 
@@ -270,6 +273,7 @@ def build_history(snapshots: list[dict]) -> dict:
                                 **delta_fields(prev_row.get(k), row),  # P83 (additive): per-GPU and minimum-bill deltas
                                 **aggregate_change_fields(prev_row.get(k), row),  # P83 (additive): aggregate composition_changed
                                 **node_change_fields(prev_row.get(k), row),  # P81: old_node_id / new_node_id / same_node
+                                **offer_change_fields(prev_row.get(k), row),  # P89: old_/new_ offer id + checked_at
                                 "status": row["status"], "source_url": source,
                                 **({"evidence": request} if request else {}),
                                 **change_gap((prev_row.get(k) or {}).get("verified_at"), row.get("verified_at")),
