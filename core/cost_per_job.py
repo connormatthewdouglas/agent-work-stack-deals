@@ -211,7 +211,7 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
         _msg = f"No rankable hourly rate tracked for '{gpu_l}'" + (f" ({too_old} older rates excluded by max_data_age_hours)" if too_old else "")
         raise JobCostError("not_found", arg_hints.unknown_gpu(_msg, gpu_l, gpu_models(data), "estimate_job_cost"))
     priced = estimate(rows, job_hours, gpus_per_job, min_vram_gb=min_vram_gb)
-    from .deals import oos_note, out_of_stock, tier_class
+    from .deals import oos_note, sold_out_for_rank, tier_class
     from .stack import avail_fields
     _unres = lambda r: any(u["constraint"] == "region" for u in EL.evaluate(r, cons, now)["unknown"])
     # Shared lead rule (core.data_age.lead_key, same as compare_gpu_prices' default): degraded/stale rows never rank
@@ -225,7 +225,7 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
     def _cheapest_rank(r):
         # Same lead tuple as the named cheapest / summary pick: degraded, region-unresolved,
         # sold-out, and min_gpus-unmet rows never win while a better lead exists.
-        return (_deg(r), _unres(r), out_of_stock(r), min_gpus_unmet(r, gpus_per_job),
+        return (_deg(r), _unres(r), sold_out_for_rank(r), min_gpus_unmet(r, gpus_per_job),
                 prefer_od and tier_class(r) != "on-demand")
     priced.sort(key=_cheapest_rank)
     stale_fallback, deg_note = data_age.degraded_note(priced, now, max_h=max_h)
@@ -259,17 +259,17 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
     )
     best = out_rows[0]
     od_note = ""
-    fresh_cheaper = [r for r in priced if not _deg(r) and not out_of_stock(r) and not _unres(r)
+    fresh_cheaper = [r for r in priced if not _deg(r) and not sold_out_for_rank(r) and not _unres(r)
                      and r["monthly_cost_usd"] < priced[0]["monthly_cost_usd"]]
     if fresh_cheaper:  # never hide a cheaper current price: name it with its tier class
         c = min(fresh_cheaper, key=lambda r: r["monthly_cost_usd"])
         od_note = (f" Cheaper fresh rate ranked lower: {c.get('advertiser')} {c.get('gpu')} ({tier_class(c)}, {c.get('tier')}) at "
                    f"${c['monthly_cost_usd']:,.2f} (fresh on-demand rows rank first; pass allow_interruptible=true to rank all tiers by cost).")
     oos_msg = ""
-    if out_of_stock(priced[0]):
+    if sold_out_for_rank(priced[0]):
         oos_msg = f" Note: this row was {oos_note(priced[0])}; no in-stock or unknown-availability row matched."
     else:
-        cheaper = [r for r in priced if out_of_stock(r) and r["monthly_cost_usd"] < priced[0]["monthly_cost_usd"]]
+        cheaper = [r for r in priced if sold_out_for_rank(r) and r["monthly_cost_usd"] < priced[0]["monthly_cost_usd"]]
         if cheaper:
             c = min(cheaper, key=lambda r: r["monthly_cost_usd"])
             oos_msg = (f" Cheaper but {oos_note(c)}: {c.get('advertiser')} {c.get('gpu')} at ${c['monthly_cost_usd']:,.2f}; not picked.")

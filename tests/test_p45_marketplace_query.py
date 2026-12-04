@@ -218,11 +218,17 @@ def test_brief_keeps_compact_query_and_flag_under_size_budget():
     # P7 adds rent_here/rent_url to the top 3 brief rows (intentional, tested in
     # test_p7_rent_here.py). Those strings are large relative to brief, so exclude
     # them from this P45 compactness ratio; the 0.4 budget is unchanged.
+    # P81 identity/min_bill and P82 stock_read_* also stay in brief (their own tests);
+    # exclude them so this P45 ratio stays about query/flag compactness.
     def _without_p7(obj):
         out = json.loads(json.dumps(obj))
+        drop = ("rent_url", "rent_here",
+                "node_id", "min_rentable_gpu_count", "min_rentable_read_at", "collection_presence",
+                "min_bill_usd_per_hour", "min_bill_basis",
+                "stock_read_state", "stock_read_outcome", "stock_read_outcome_reason", "stock_read_state_as_of")
         for row in out.get("results") or []:
-            row.pop("rent_url", None)
-            row.pop("rent_here", None)
+            for k in drop:
+                row.pop(k, None)
         return out
     ratio = len(json.dumps(_without_p7(brief))) / len(json.dumps(_without_p7(full_out)))
     assert ratio < 0.4, f"brief is {ratio:.3f}x full after adding marketplace_query/composition_flag"

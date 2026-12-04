@@ -79,7 +79,7 @@ Membership:
 - **scout-wider**: `price_check` is `batch` (`scripts/import_scout_wider.py` in the same 4-hourly `scout-import.yml` run).
 ## failure_reason, failure_reason_detail (additive, P41, Nov 2026; MCP)
 
-`compare_gpu_prices` and `estimate_job_cost` add these to every result's `availability` (and to the row itself). They describe a failed or "no" stock probe with a fixed reason, so a hit ratio can group the nos. Computed at call time from the probe outcome already on the row (`core/probe_reason.py`). A lapsed claim keeps the last no beside `last_known_in_stock` instead of dropping it. Brief rows carry the fields only when `failure_reason` is set. Ranking never reads them.
+`compare_gpu_prices` and `estimate_job_cost` add these to every result's `availability` (and to the row itself). They describe a failed or "no" stock probe with a fixed reason, so a hit ratio can group the nos. Computed at call time from the probe outcome already on the row (`core/probe_reason.py`). A lapsed claim keeps the last no beside `last_known_in_stock` instead of dropping it. Brief rows carry the fields only when `failure_reason` is set. `estimate_job_cost` ranking reads `failure_reason == 'sold_out'` through `sold_out_for_rank` (ignored when `last_known_in_stock` is True). `compare_gpu_prices` ranking still ignores these fields (P36).
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -177,9 +177,22 @@ Today the daily price snapshots record a median's value, lowest offer and listin
 
 `composition_flag` (P45) is unchanged; `composition_changed` is the plain yes/no/unknown beside it and `offer_count_delta` is the denominator change. A median that moved with `composition_changed=true` is not evidence of a price move.
 
+## Retrieving both sides of a price change (P85, Dec 2026)
+
+`changes[]` in `/api/v1/gpu-prices/history.json` lists only same-key up/down price moves. It does not carry `change_kind`, and it does not record resize-only events, re-key events, or a family node reshuffle (one node size leaving and another entering) as a single change row. Each history change row already has both sides (`from_hourly_usd`, `to_hourly_usd`, `change_pct`, plus `vendor`, `gpu`, `tier`, `key`, `rate_id`, `date`, `last_verified_before` and `gap_days`), and after P83 it also carries the per-GPU and minimum-bill deltas. A later reader can recompute percent as `(new − old) / old × 100` (1 decimal) and the absolute move as `new − old`. Those history change rows do not include the new price's `verified_at`; read it from the matching `series[].points` entry for `date`, or from the snapshot row at `/data/snapshots/{date}.json`. The old timestamp is `last_verified_before` (the previous snapshot row's `verified_at`).
+
+`/api/v1/gpu-price-changes.json` (and MCP `get_price_changes` with no `since`) is only the diff of the two latest snapshots and is replaced at the next refresh. After P79/P83 it also includes `change=resize` (hourly price unchanged; node size or a recorded minimum moved) and `change=rekey` (same family and size under a new series key) as well as `up`, `down`, `new` and `removed`. Each row has `change_kind`: `price`, `resize`, `both`, `rekey`, or `stock` (see the P79 and P83 sections above). Up/down, resize and rekey rows carry both `old_hourly_usd` and `new_hourly_usd` (equal on a resize-only or price-unchanged rekey, so `pct` is null). `new` and `removed` are `change_kind=stock` unless a 1:1 family leave and enter was collapsed into one `resize`, `both` or `rekey` event; then `previous_key` / `previous_gpu_count` name the prior series, and both hourly prices are on that one row.
+
+To retrieve the full old and new listing rows from `/data/snapshots/`: use `previous_key` when it is present to look up the row in the previous snapshot, and `key` for the current date. If you look up only `key` on a collapsed resize, both or rekey event, the previous snapshot will not have that row (the old series key differed). For a same-key up/down move, `key` is enough on both dates.
+
+`get_price_changes(since=…)` and cursor paging still read `history.json` `changes[]`, so `kinds` of `new`, `removed`, `resize` or `rekey` return no historical rows. Reconstruct a historical add or delist from `series[]` (the first point, or a point with `status` `"removed"` that keeps the last known price) or by comparing ranked rows in successive `/data/snapshots/{date}.json` files. A historical family reshape or re-key (same provider/GPU/tier/VRAM, a different series key) is two series in history — a `removed` point on the old key and a first or later ranked point on the new key — not one history change row. The snapshot index starts 2026-10-27 and is not a file for every calendar day; the published series is not pruned.
+
+Gap (note only; not shipped here): `history.json` `changes[]` is still built only when a series is present in two consecutive snapshots at a different hourly price (`core/gpu_history.py` `build_history`). Resize, rekey and collapsed family events exist on the latest-day feed (`core/gpu_changes.py` `build_changes`) and are not appended to `history.changes`.
+
+
 ## last_known_in_stock and last_known_at (additive, P36, Nov 2026)
 
-On every GPU rate's `availability` in `gpu-prices.json` and in `compare_gpu_prices` / `estimate_job_cost` (full mode; brief rows carry them only when they add something: `in_stock` is null and last_known is a firm value). Display only: ranking still reads `in_stock`.
+On every GPU rate's `availability` in `gpu-prices.json` and in `compare_gpu_prices` / `estimate_job_cost` (full mode; brief rows carry them only when they add something: `in_stock` is null and last_known is a firm value). `compare_gpu_prices` ranking still reads only `in_stock` and ignores last_known (P36). `estimate_job_cost` ranking also demotes `last_known_in_stock` False (and `failure_reason == 'sold_out'` when last_known is not True) through `sold_out_for_rank`. `find_available_gpus` lists a last-known sold-out row with `in_stock` null under unknown, not sold_out; only a firm current `in_stock` False observation is listed as sold_out.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -335,13 +348,30 @@ Reserved / commitment rows may carry a `cancellation` object written by the rese
 `present_and_read` requires a published window or fee. `confirmed_absent` is a successful read of the vendor's general terms page that found neither. A successful read of only a narrower docs or FAQ page is `unreadable`, not `confirmed_absent`. `unreadable` must not stamp `terms_read_at` and must not invent a window or fee.
 ## stock_age_hours and stock_read_state (additive, P74, Nov 2026)
 
-P74 (morpheus404, Brain #1142 and #1172). Computed at serve/read time on `compare_gpu_prices` and `find_available_gpus` results, and rendered on GPU pages. Not written into the static `gpu-prices.json` schema (that schema stays `lantern-works-gpu-prices/1`). Ranking, TTLs and `stale_guard` do not read these fields. Unknown stays unknown. Timestamps are never invented.
+P74 (morpheus404, Brain #1142 and #1172). Computed at serve/read time on `compare_gpu_prices` and `find_available_gpus` results, and rendered on GPU pages. P82 also writes `stock_read_state` into the static `gpu-prices.json` (see below), evaluated at `feed_updated_at`. The schema stays `lantern-works-gpu-prices/1`. Ranking, TTLs and `stale_guard` do not read these fields. Unknown stays unknown. Timestamps are never invented.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `stock_age_hours` | number or null | Hours from the reader clock back to the stock claim time: `last_known_at` when the claim has lapsed or `in_stock` is unknown after a prior firm answer; otherwise `stock_read_at`, or the stock `checked_at` when `stock_read_at` is absent. Null when no stock stamp exists (`never_read`). Not price `data_age_hours`. `probe_attempted_at` and the price row's `verified_at` / `checked_at` are not used. |
 | `stock_age_basis` | `stock_read_at`, `checked_at`, `last_known_at`, or null | Which stock stamp was used. |
-| `stock_read_state` | `never_read`, `read`, or `read_expired` | `never_read`: no stock check timestamp. `read`: a check was taken and the claim has not expired. `read_expired`: a check was taken and the claim has expired (`availability_stale`, or now is after `availability_expires_at`). |
+| `stock_read_state` | `never_read`, `read`, or `read_expired` | `never_read`: no stock check timestamp. `read`: a check was taken and the claim has not expired. `read_expired`: a check was taken and the claim has expired (`availability_stale`, or now is after `availability_expires_at`). On the static feed, evaluated at `feed_updated_at`. On MCP tools, evaluated at call time. This value alone does not say whether the check produced a usable in-stock / out-of-stock answer; use `stock_read_outcome` for that. |
+
+## stock_read_state on the static feed (additive, P82, Dec 2026)
+
+P82 (marxsignal, Brain #1575 and #1603). Every ranked rate in `api/v1/gpu-prices.json` carries `stock_read_state` evaluated at `feed_updated_at`, plus an attempt/result distinction so a static reader can tell whether a stock read was never attempted, attempted and failed, or succeeded, without doing expiry math. Schema stays `lantern-works-gpu-prices/1`. Ranking, TTLs and `stale_guard` do not read these fields. Values are derived only from evidence already on the row; nothing is guessed.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `stock_read_state` | `never_read`, `read`, or `read_expired` | The P74 claim-state, computed at `feed_updated_at` (same rules as the tools, frozen at the feed clock). |
+| `stock_read_outcome` | `never_attempted`, `attempt_failed`, `in_stock`, `out_of_stock`, or `unknown` | `in_stock` / `out_of_stock`: a successful stock reading (current `in_stock`, or `last_known_in_stock` when the current reading is null). `attempt_failed`: a stock read was attempted but produced no usable `in_stock` (including `no_source`, and a type-wide in-stock hint with no confirmed region). `never_attempted`: no recorded stock-attempt evidence (a non-empty `availability_rate_7d` counts as evidence). `unknown`: recorded evidence is not enough to tell tried-and-failed from never-ran, or a recorded page check found the vendor publishes no stock signal, or the only evidence is a 7-day window with no current claim. |
+| `stock_read_outcome_reason` | string or null | Why the outcome was chosen. Formal fields first: `no_source` or `no_source:<detail>`, `check_failed_http` / `check_failed_timeout`, `failure_reason:<code>`, `probe_error:<type>`, `probe_attempted`, `type_wide_hint_no_region_confirmed`, `last_known_in_stock`. If those are absent, an anchored recorded `availability.note` (or `basis=vendor_static_label`) that the vendor publishes no stock signal is `vendor_publishes_no_stock_signal` (outcome `unknown`, not `attempt_failed`). The note match is anchored (`publishes no stock signal`, or a static-page label that is not a capacity check); a loose substring such as "no stock signal" does not match, and `availability_note` / row `status` are not read. Otherwise the P61 rule applies: `source`, `origin`, or stock `checked_at` with `in_stock` null is `read_no_usable_signal`. A non-empty `availability_rate_7d` (`total_checks` > 0 or `last_check_at`) with no current claim is `probe_history_without_current_claim`. `attempt_evidence_without_classifiable_reason` when there is attempt evidence but no more specific reason. `no_stock_attempt_recorded` when there is no evidence. `expiry_without_last_known_or_attempt_fields` when an expiry is present without a claim or attempt. Null on a current successful `in_stock` / `out_of_stock` reading. |
+| `stock_read_state_as_of` | string (ISO-8601 UTC, `Z`) | The clock used for the evaluation. On the static feed this equals `feed_updated_at`. |
+
+`compare_gpu_prices` and `find_available_gpus` expose the same outcome fields, computed at call time. A `no_source` or `check_failed_*` probe with no usable claim is `attempt_failed`, not a successful read. A recorded page check whose anchored note says the vendor publishes no stock signal is `unknown` with reason `vendor_publishes_no_stock_signal`, not `attempt_failed`. Price-row `checked_at` / `verified_at` are never used as attempt evidence; `find_available_gpus` does not synthesize an availability object from a held-stale price stamp. A non-empty `availability_rate_7d` (`total_checks` > 0 or `last_check_at`) is attempt evidence: with no current claim the outcome is `unknown` (`probe_history_without_current_claim`), not `never_attempted`.
+
+When the current reading is `no_source` or `check_failed_*` but `last_known_in_stock` is true or false, the outcome follows the last-known claim (`in_stock` / `out_of_stock`, reason `last_known_in_stock`). That behaviour is unchanged. It differs from `probe_reason.classify()`, which lets the current reading win (a current `no_source` yields no `failure_reason` even when a last-known claim exists). Example: RunPod H100 PCIe Secure can show outcome `in_stock` (carried last-known) while the latest probe was `no_source`.
+
+`stock_read_outcome` is not clock-based; `stock_read_state` is. An `in_stock` or `out_of_stock` outcome with `stock_read_state=read_expired` means the last good reading has lapsed — do not treat it as current availability. This combination appears on tool calls after the feed clock (for example at +3 days) and on a few static-feed rows whose last-known claim has already expired at `feed_updated_at`.
 
 ## Lium lowest-minimum-bill rows and min_rentable_gpu_count (additive, P78, Nov 2026)
 
@@ -354,6 +384,9 @@ P78 (Brain #1382). Lium is a node marketplace. The collector keeps the cheapest 
 
 `price_usd` stays the per-GPU rate and `min_bill_usd_per_hour` stays `min_gpus` x that rate. The extra row never replaces or re-prices the cheapest per-GPU row.
 
+## min_usable_memory_gb vs card size (T61)
+
+`min_usable_memory_gb` on `compare_gpu_prices` only matches rows where the vendor states allocatable memory; rows with unknown usable memory are counted in `usable_memory_filter.unknown` and are never matched on nominal memory or `vram_gb`. To filter by minimum card size (for example an A100 80GB or larger), use `min_vram_gb` on `estimate_job_cost` (`min_vram_gb=80`). `compare_gpu_prices` has no `min_vram` or `min_vram_gb` parameter. Hosted `create_alert` and `watch_price` accept `vram_gb` as an exact match (`vram_gb=80` matches only 80GB rows, not 40GB).
 ## node_id, min_rentable_gpu_count, and collection_presence (additive, P81, Dec 2026)
 
 P81 (Brain #1442, vina). Every ranked rate in `gpu-prices.json` and every GPU row from `compare_gpu_prices`, `find_available_gpus`, and `estimate_job_cost` (brief and full) carries these fields, plus `min_bill_usd_per_hour` (already computed for the feed; now always present in MCP, including brief rows with `min_gpus` = 1). Schema stays `lantern-works-gpu-prices/1`. Ranking, TTLs, and existing keys are unchanged. A value is never invented: if the collector or vendor record did not supply it, the field is present and null.

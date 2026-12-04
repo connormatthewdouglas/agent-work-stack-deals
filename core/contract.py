@@ -313,7 +313,12 @@ _LIVE_ITEM = {"type": "object", "properties": {
      "previous_snapshot_at": {"type": ["string", "null"], "format": "date-time"},
      **node_identity.schema(),
      "min_bill_usd_per_hour": {"type": ["number", "null"], "minimum": 0},
-     "min_bill_basis": {"type": ["string", "null"], "enum": ["hourly_rate", "per_second_rate", "monthly_equivalent", None]}}}
+     "min_bill_basis": {"type": ["string", "null"], "enum": ["hourly_rate", "per_second_rate", "monthly_equivalent", None]},
+     # P82 (additive): attempt/result at the tool clock
+     "stock_read_state": {"type": ["string", "null"], "enum": ["never_read", "read", "read_expired", None]},
+     "stock_read_outcome": {"type": ["string", "null"], "enum": ["never_attempted", "attempt_failed", "in_stock", "out_of_stock", "unknown", None]},
+     "stock_read_outcome_reason": _str,
+     "stock_read_state_as_of": {"type": ["string", "null"], "format": "date-time"}}}
 EXTRA_PROPS["find_available_gpus"] = {
     "available": {"type": "array", "items": _LIVE_ITEM},
     "sold_out": {"type": "array", "items": _LIVE_ITEM},
@@ -377,6 +382,18 @@ for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):  #
 # P81 (Brain #1442): node identity, collection presence, and min_bill stay in brief
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):
     SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + list(node_identity.IDENTITY_KEYS) + ["min_bill_usd_per_hour", "min_bill_basis"],)
+# P82 (additive): static-feed stock_read_state / outcome stay in brief
+_STOCK_READ_OUTCOME = {
+    "stock_read_state": {"type": ["string", "null"], "enum": ["never_read", "read", "read_expired", None]},
+    "stock_read_outcome": {"type": ["string", "null"], "enum": ["never_attempted", "attempt_failed", "in_stock", "out_of_stock", "unknown", None]},
+    "stock_read_outcome_reason": _str,
+    "stock_read_state_as_of": {"type": ["string", "null"], "format": "date-time"},
+}
+for _t in ("compare_gpu_prices", "find_available_gpus"):
+    SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + [
+        "stock_read_state", "stock_read_outcome", "stock_read_outcome_reason", "stock_read_state_as_of",
+    ],)
+EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"].update(_STOCK_READ_OUTCOME)
 # P69 (additive): job-window horizon buckets stay in brief when a horizon is given
 SPEC["find_available_gpus"] = (
     SPEC["find_available_gpus"][0],

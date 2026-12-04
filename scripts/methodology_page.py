@@ -9,6 +9,8 @@ from pathlib import Path
 import sys as _rl_sys
 _rl_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]))
 from core import repo_links as rl  # noqa: E402
+_rl_sys.path.insert(0, str(Path(__file__).resolve().parent))
+from api_docs_page import snapshot_retention  # noqa: E402
 
 PATH = "methodology"
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,8 +97,33 @@ def write(g) -> str:
     base = g.BASE
     src = (ROOT / "core" / "gpu.py").read_text(encoding="utf-8")
     stale, market = _const("STALE_DAYS", src), _const("MIN_MARKET_OFFERS", src)
+    horizon = _const("BUILD_HORIZON_MIN", (ROOT / "core" / "gpu_availability.py").read_text(encoding="utf-8"))
     crons = _crons()
     primary, fallback = _hhmm(crons[0]), _hhmm(crons[1])
+    ret = snapshot_retention()
+    if ret:
+        miss = ret["missing"]
+        miss_txt = (
+            f" Days that were never collected have no file (in this build: {html.escape(', '.join(miss))})."
+            if miss else " In this build every calendar day in that range has a file."
+        )
+        retention_p = (
+            f"  <p>The published snapshot files and <code>history.json</code> include every collected day from "
+            f"{html.escape(ret['first'])} through {html.escape(ret['last'])} ({html.escape(str(ret['count']))} files in this build). "
+            f"There is no published retention cap or pruning step in the history builder.{miss_txt} "
+            f"Delisted rates stay in <code>history.json</code> <code>series[]</code> as points with <code>status</code> "
+            f"<code>removed</code> and the last known price; they are absent from later snapshot files. A rate can reappear later.</p>"
+        )
+    else:
+        retention_p = (
+            "  <p>The published snapshot archive starts 2026-10-27 and is not a file for every calendar day; "
+            "the index lists the days on file. Delisted rates stay in <code>history.json</code> <code>series[]</code> "
+            "as points with <code>status</code> <code>removed</code> and the last known price.</p>"
+        )
+    change_hist = f"""  <h2 id="change-history">Recomputing a price move</h2>
+  <p>Every same-key up/down price move in <a href="{base}/api/v1/gpu-prices/history.json"><code>/api/v1/gpu-prices/history.json</code></a> already carries the old price (<code>from_hourly_usd</code>) and the new price (<code>to_hourly_usd</code>), so the move can be recomputed later: percent change is <code>(new − old) / old × 100</code>, rounded to one decimal. That history list does not include resize-only or rekey events or a family node reshuffle as a single row. The full old and new listing rows (price, provider, GPU, tier, and <code>verified_at</code>) are in the dated files at <a href="{base}/data/snapshots/index.json">/data/snapshots/YYYY-MM-DD.json</a>. The previous date is the last day listed in the index before the change's <code>date</code>, which is not always the previous calendar day. When the latest-day feed has <code>previous_key</code> (a 1:1 family reshape, <code>change_kind</code> <code>resize</code>, <code>both</code> or <code>rekey</code>), use that key for the earlier snapshot. How to pull both sides, a worked example, and the limits of the latest-day changes feed are on the <a href="{base}/api/#change-history">API</a> page.</p>
+{retention_p}
+"""
     body = f"""  <nav class="crumbs"><a href="{base}/">Lantern Works</a> › Methodology</nav>
   <h1>How Lantern Works collects and checks prices</h1>
   <p>This page explains, in plain words, where every price on this site comes from, how it is checked, when it is held back, and how you may reuse the data. The same rules are in the <code>methodology</code> field of the <a href="{base}/api/v1/gpu-prices.json">GPU price feed</a>.</p>
@@ -156,8 +183,18 @@ def write(g) -> str:
   </ul>
 
   <h2 id="stock-expiry">When a stock claim expires</h2>
-  <p>A published in-stock or sold-out claim is still valid at the exact instant in <code>availability_expires_at</code> (UTC). It is treated as unknown only after that instant: not in stock, and not sold out. The clock is UTC. There is no grace period and no clock-skew tolerance. Static pages and feeds drop a claim that would expire within 25 minutes so the published file does not outlive it; tools that read the feed still have to apply the expiry time themselves. The same <a href="{base}/api/#availability-expiry">rule is documented on the API page</a>.</p>
+  <p>A published in-stock or sold-out claim is still valid at the exact instant in <code>availability_expires_at</code> (UTC). It is treated as unknown only after that instant: not in stock, and not sold out. The clock is UTC. There is no grace period and no clock-skew tolerance. Static pages and feeds drop a claim that would expire within {horizon} minutes so the published file does not outlive it; tools that read the feed still have to apply the expiry time themselves. The same <a href="{base}/api/#availability-expiry">rule is documented on the API page</a>.</p>
   <p>How old a price is (<code>data_age_hours</code>) is measured from that row's own last price verification (<code>verified_at</code>, or <code>checked_at</code> if <code>verified_at</code> is missing), not from when the feed file was written.</p>
+
+  <h2 id="stock-row-status">How stock status is shown on price tables</h2>
+  <p>On GPU price tables, each vendor row is one of four states taken from the feed's existing availability fields (never invented):</p>
+  <ul>
+    <li><strong>Listed and fresh:</strong> a current in-stock or out-of-stock reading, still inside the freshness window.</li>
+    <li><strong>Read, nothing published:</strong> we read the vendor page (see the last-read date on the row) and it published no stock signal (<code>in_stock</code> is null and a stock <code>checked_at</code> or <code>stock_read_at</code> is present). The last-read date is that check timestamp, not a claim that the read is current. RunC.AI is an example: the public page has no stock signal and no no-signup availability API. A vendor-labelled static page label with unknown availability is this state, not “listed and fresh”. This is not a sold-out claim, and it is not a stale prior reading.</li>
+    <li><strong>Stale:</strong> the last good stock reading is older than the freshness window (<code>availability_stale</code>, or a status of “unknown (stale availability…)”). Static pages leave out claims within {horizon} minutes of expiry (Scout cadence plus deploy); that cutoff is only for static output, not a consumer-side grace.</li>
+    <li><strong>Never read:</strong> no stock check timestamp is on the row. This is not the same as stale, and not a claim that the vendor is sold out.</li>
+  </ul>
+  <p>These states are shown with a text badge (and an accessible name) plus row styling — a hatched background for “read, nothing published”, a dotted edge for stale, and a muted row for never read — not colour alone. Each table has a legend. Sort order is unchanged.</p>
 
   <h2 id="reserved">Why reserved rates are not "cheapest"</h2>
   <p>Some vendors publish lower prices that need a reservation, a contract or a minimum term. Those prices are real, so they are shown, but they are not comparable with pay-as-you-go rates you can start and stop at any time. They are always listed separately, after every pay-as-you-go rate, and are never counted when this site calls a rate the cheapest among tracked providers.</p>
@@ -170,7 +207,7 @@ def write(g) -> str:
     <li>Each refresh is saved as a daily snapshot. The dated files are published at <a href="{base}/data/snapshots/index.json">/data/snapshots/YYYY-MM-DD.json</a> (the <a href="{base}/data/snapshots/index.json">index</a> lists the days on file; the series starts 2026-10-27 and is not a file for every calendar day). What changed between snapshots is published at <a href="{base}/api/v1/gpu-price-changes.json">/api/v1/gpu-price-changes.json</a> (<a href="{base}/gpu/changes/">changes page</a>) and the full history at <a href="{base}/api/v1/gpu-prices/history.json">/api/v1/gpu-prices/history.json</a>.</li>
     <li>The deal feed shows when it was last updated (<code>updated_at</code>), and every deal shows when it was last verified (<code>verified_at</code>).</li>
   </ul>
-
+{change_hist}
   <h2 id="license">License</h2>
   <p>The price and deal data (the JSON feeds under <code>/api/v1/</code>, <code>deals.json</code>, the dated daily snapshots at <code>/data/snapshots/</code>, the price history and the tables on this site) are licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">Creative Commons Attribution 4.0 (CC BY 4.0)</a>; see <a href="{rl.file_url('LICENSE-DATA')}" rel="noopener">LICENSE-DATA</a>. You may copy, share and adapt the data, including commercially, as long as you credit <strong>Lantern Works</strong> and link to <a href="{base}/">{html.escape(base.replace("https://", ""))}</a>, for example: &ldquo;GPU price data: Lantern Works, CC BY 4.0&rdquo;. Each JSON feed carries the same terms in its <code>license</code> field.</p>
   <p>The code (this site's generators and the MCP server package) is released under the <a href="{rl.file_url('LICENSE')}" rel="license noopener">MIT License</a>. Prices change; always confirm on the vendor's page before spending.</p>

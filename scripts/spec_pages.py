@@ -398,8 +398,9 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
     if od_row:
         r = od_row
         extra = f" Sold as {r['min_gpus']}-GPU only ({m(r['server_hourly_usd'])}/hr per server)." if (r.get("min_gpus") or 1) > 1 and r.get("server_hourly_usd") else ""
+        extra += gp._mem_note(gen, ranked, r)
         od_h = "Cheapest on-demand among tracked providers" if claim else "On-demand among tracked providers"
-        cards.append(f"<div class=\"card\"><h2>{od_h}</h2><p><strong>{m(r['hourly_equiv_usd'])}/GPU-hr</strong> verified {verified_html(r)} · {vendor_link(gen, r)} · {esc(r['gpu'])} · {esc(r['tier'])}.{extra}</p></div>")
+        cards.append(f"<div class=\"card\"><h2>{od_h}</h2><p><strong>{m(r['hourly_equiv_usd'])}/GPU-hr</strong> verified {verified_html(r)} · {vendor_link(gen, r)} · {esc(gp._mem_label(ranked, r))} · {esc(r['tier'])}.{extra}</p></div>")
     if sp_row:
         r = sp_row
         note = " May be preempted." if r.get("interruptible") else ""
@@ -407,7 +408,7 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
             note += (f" Median of {r['offer_count']} offers, from in-stock listings only; "
                      f"lowest ${r['lowest_offer_usd']:g}.")
         sp_h = "Cheapest spot / community among tracked providers" if claim else "Spot / community among tracked providers"
-        cards.append(f"<div class=\"card\"><h2>{sp_h}</h2><p><strong>{m(r['hourly_equiv_usd'])}/GPU-hr</strong> verified {verified_html(r)} · {vendor_link(gen, r)} · {esc(r['gpu'])} · {esc(r['tier'])}.{note}</p></div>")
+        cards.append(f"<div class=\"card\"><h2>{sp_h}</h2><p><strong>{m(r['hourly_equiv_usd'])}/GPU-hr</strong> verified {verified_html(r)} · {vendor_link(gen, r)} · {esc(gp._mem_label(ranked, r))} · {esc(r['tier'])}.{note}</p></div>")
     body += cards
     if split:
         body.append(split)
@@ -424,7 +425,12 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
     for b, glabel, rs in groups:
         if not rs:
             continue
-        has_av = any(((r.get("availability") or {}).get("in_stock") is not None) for r in rs)
+        has_av = any(((r.get("availability") or {}).get("in_stock") is not None)
+                      or ((r.get("availability") or {}).get("availability_stale"))
+                      or ((r.get("availability") or {}).get("checked_at"))
+                      or ((r.get("availability") or {}).get("stock_read_at"))
+                      or gp.stock_row_state(r) in (gp.STOCK_STATE_SILENT, gp.STOCK_STATE_STALE, gp.STOCK_STATE_NEVER_READ)
+                      for r in rs)
         hdr = ("<tr><th>Vendor</th><th>Variant</th><th>VRAM</th><th>Tier</th><th>$/GPU-hr</th><th>Since " + esc(prev) + "</th><th>Egress / storage</th><th>Vendor quote</th><th>Verified</th><th>Read</th>"
                + ("<th>Availability (automated check, time shown)</th>" if has_av else "") + "<th>Link</th></tr>")
         trs = []
@@ -433,9 +439,11 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
             ext = "; ".join(f"{k}: {esc(ex[k]['text'])}" if ex.get(k, {}).get("status") == "published" else f"{k}: not published / not verified" for k in ("egress", "storage"))
             srv = f" <strong>[serverless]</strong>" if gp.is_serverless(r) and "serverless" not in (r.get("tier") or "").lower() else ""
             stock_cls = gp.row_stock_class(r)
-            stock_lbl = gp.stock_label_html() if stock_cls == "no-stock-reading" and has_av else ""
-            av_cell = (gp._avail_cell(gen, r) + stock_lbl) if has_av else ""
-            trs.append(f"<tr class=\"{stock_cls}\"><td data-label=\"Vendor\">{vendor_link(gen, r)}</td><td data-label=\"Variant\">{esc(r['gpu'])}</td><td data-label=\"VRAM\">{r['vram_gb'] or ''} GB</td><td data-label=\"Tier\">{esc(r['tier'])}{srv}</td><td data-label=\"$/GPU-hr\">{price_cell_html(gen, r)}</td>"
+            stock_lbl = gp.stock_label_html() if gp.is_never_read_class(stock_cls) and has_av else ""
+            badge = gp.stock_status_badge_html(r)
+            av_cell = (gp._avail_cell(gen, r) + badge + stock_lbl) if has_av else ""
+            vendor_cell = vendor_link(gen, r) + (badge if not has_av else "")
+            trs.append(f"<tr class=\"{stock_cls}\"><td data-label=\"Vendor\">{vendor_cell}</td><td data-label=\"Variant\">{esc(r['gpu'])}</td><td data-label=\"VRAM\">{r['vram_gb'] or ''} GB</td><td data-label=\"Tier\">{esc(r['tier'])}{srv}</td><td data-label=\"$/GPU-hr\">{price_cell_html(gen, r)}</td>"
                        f"<td data-label=\"Since {esc(prev)}\">{change_text(gen, ch, key(r), prev)}</td><td data-label=\"Egress / storage\"><small>{ext}</small></td><td data-label=\"Vendor quote\">{gp._quote_html(esc, r)}</td>"
                        f"<td data-label=\"Verified\">{verified_html(r)}</td><td data-label=\"Read\">{gp.read_time_html(r, esc)}</td>" + (f"<td data-label=\"Availability\">{av_cell}</td>" if has_av else "")
                        + f"<td data-label=\"Link\">{link_cell(gen, r)}</td></tr>")
@@ -443,7 +451,7 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
         av_note = ("<strong>Availability:</strong> " + gp.STOCK_EXPLAINER + " " + gp.REGIONS_NOTE
                    if has_av else "<strong>Availability</strong> is hidden because no vendor here publishes a stock signal yet.")
         body.append(f"<h2>{esc(label)}</h2><div class=\"tscroll rates-cards\"><table class=\"howto\"><thead>{hdr}</thead><tbody>{''.join(trs)}</tbody></table></div>"
-                    + gp.median_footnote_html(rs) + gp.no_stock_note_html(rs)
+                    + gp.median_footnote_html(rs) + gp.no_stock_note_html(rs, getattr(gen, "BASE", None))
                     + LEGEND + "<strong>Vendor quote:</strong> a short excerpt of the vendor's pricing page; open it for the full text and source. " + av_note + "</p>")
     if not show7:
         body.append(f"<p><small>7-day change appears once price history spans 7 days (history starts {esc(history['first_snapshot'])}).</small></p>")
@@ -483,7 +491,7 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
                     f"{esc(h.get('reason') or 'held until re-verified')}{last}{expired}{checked_note}.</small></p>")
     faqs = []
     if claim and od_row:
-        faqs.append((f"What is the cheapest {fam} among tracked providers per hour?", f"Among tracked providers, {od_row['advertiser']} at {m(od_row['hourly_equiv_usd'])} per GPU-hour on-demand ({od_row['tier']}), verified {od_row['verified_at'][:10]}."))
+        faqs.append((f"What is the cheapest {fam} among tracked providers per hour?", f"Among tracked providers, {od_row['advertiser']} at {m(od_row['hourly_equiv_usd'])} per GPU-hour on-demand ({gp._mem_label(ranked, od_row)}, {od_row['tier']}), verified {od_row['verified_at'][:10]}."))
     if claim and od_row and sp_row:
         faqs.append((f"Is spot cheaper for {fam}?", f"The cheapest spot/community rate among tracked providers is {m(sp_row['hourly_equiv_usd'])} ({sp_row['advertiser']}) vs {m(od_row['hourly_equiv_usd'])} on-demand. Spot or interruptible capacity may be preempted."))
     faqs.append(("Are egress and storage included?", "No. Totals exclude storage, egress, extra vCPU and taxes; each vendor's published terms (or 'not published') are shown in the table."))
@@ -605,15 +613,23 @@ def write_pair(gen, a, b, feeds, quals) -> str | None:
             def _side(r):
                 stock = gp.stock_label_html() if not gp.has_stock_reading(r) else ""
                 return (f"{price_cell_html(gen, r)} <small>({esc(r['tier'])})</small> verified {verified_html(r)} "
-                        f"· {gp.read_time_html(r, esc)}{stock} · {link_cell(gen, r)}<br>{gp._quote_html(esc, r)}")
-            cls = "no-stock-reading" if (not gp.has_stock_reading(ra) and not gp.has_stock_reading(rb)) else "stock-checked"
+                        f"· {gp.read_time_html(r, esc)}{gp.stock_status_badge_html(r)}{stock} · {link_cell(gen, r)}<br>{gp._quote_html(esc, r)}")
+            states = {gp.stock_row_state(ra), gp.stock_row_state(rb)}
+            if gp.STOCK_STATE_SILENT in states:
+                cls = gp._STOCK_ROW_CLASSES[gp.STOCK_STATE_SILENT]
+            elif gp.STOCK_STATE_STALE in states:
+                cls = gp._STOCK_ROW_CLASSES[gp.STOCK_STATE_STALE]
+            elif gp.STOCK_STATE_NEVER_READ in states:
+                cls = gp._STOCK_ROW_CLASSES[gp.STOCK_STATE_NEVER_READ]
+            else:
+                cls = gp._STOCK_ROW_CLASSES[gp.STOCK_STATE_FRESH]
             trs.append(f"<tr class=\"{cls}\"><td data-label=\"GPU\">{g}</td><td data-label=\"VRAM\">{k[2] or ''} GB</td><td data-label=\"{esc(sa)} $/GPU-hr\">{_side(ra)}</td>"
                        f"<td data-label=\"{esc(sb)} $/GPU-hr\">{_side(rb)}</td><td data-label=\"Diff (vs dearer)\">{m(diff)} ({pct:.0f}%)</td>"
                        f"<td data-label=\"Since {esc(prev)}\">{esc(sa)}: {change_text(gen, ch, key(ra), prev)}<br>{esc(sb)}: {change_text(gen, ch, key(rb), prev)}</td><td data-label=\"Cheaper\"><strong>{esc(win)}</strong></td></tr>")
         pair_rows = [ca[k] for k in ks] + [cb[k] for k in ks]
         body.append(f"<h2>{esc(bk)}</h2><div class=\"tscroll rates-cards\"><table class=\"howto\"><thead><tr><th>GPU</th><th>VRAM</th><th>{vendor_link(gen, ca[ks[0]]).split('</a>')[0]}</a> $/GPU-hr</th>"
                     f"<th>{esc(sb)} $/GPU-hr</th><th>Diff (vs dearer)</th><th>Since {esc(prev)}</th><th>Cheaper</th></tr></thead><tbody>{''.join(trs)}</tbody></table></div>"
-                    + gp.median_footnote_html(pair_rows) + gp.no_stock_note_html(pair_rows)
+                    + gp.median_footnote_html(pair_rows) + gp.no_stock_note_html(pair_rows, getattr(gen, "BASE", None))
                     + LEGEND + "Each price cell has a short excerpt of the vendor's pricing page; open it for the full text and source.</p>")
     only = {v: sorted({k[1] for k in c} - set(gpus)) for v, c in ((sa, ca), (sb, cb))}
     if any(only.values()):

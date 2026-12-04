@@ -463,9 +463,9 @@ def _(f, ev):
             if abs((c.get("pct") or 0) - exp) > 0.11: f.append(f"{c['key']}: pct {c.get('pct')} != {exp}")
             if (n > o) != (c["change"] == "up"): f.append(f"{c['key']}: direction {c['change']} but {o}->{n}")
     out = tool(SRV.get_price_changes)
-    order = {"down": 0, "up": 1, "removed": 2, "new": 3, "same": 4}  # core.deals.price_changes rank
+    order = {"down": 0, "up": 1, "resize": 2, "rekey": 3, "removed": 4, "new": 5, "same": 6}  # mirrors core.deals.price_changes rank (P79 resize, P83 rekey)
     seq = [order.get(c.get("change") or c.get("direction"), 9) for c in out.get("changes") or []]
-    if seq != sorted(seq): f.append(f"tool order not down->up->removed->new: {seq}")
+    if seq != sorted(seq): f.append(f"tool order not down->up->resize->rekey->removed->new: {seq}")
     nr = out.get("next_refresh_utc") or ""
     if "10:23" not in nr: f.append(f"next_refresh_utc={nr!r}")
     if not out.get("data_checked_at"): f.append("data_checked_at blank")

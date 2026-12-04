@@ -28,9 +28,15 @@ from tests.feed_presence import load_feed, require_in_feed, lowest_on_demand, he
 def pinned_build_clock(monkeypatch):
     """Judge the committed pages and feed as of the moment the generator built them: clock pinned to the feed's build
     time and the generator's 25-min build horizon (same pattern as tests/test_gpu.py, Gauge nov1_mart4 fix 2). Without
-    this, freshness checks used the wall clock, so results flipped as the data aged past an availability expiry."""
-    # A caller that built the tree under a pinned clock (scripts/check_latest_scout_import.sh) passes that build time.
-    monkeypatch.setenv("LW_AVAIL_NOW", os.environ.get("LW_AVAIL_NOW") or FEED["feed_updated_at"])
+    this, freshness checks used the wall clock, so results flipped as the data aged past an availability expiry.
+
+    Always the committed feed stamp, not a leftover parent LW_AVAIL_NOW. After the
+    2026-12-04 02:23 scout import, a parent pin at the import start (06:46:31Z) sat
+    on the other side of a 1h RunPod Secure Cloud claim's 25-min build horizon from
+    the committed feed (07:20:06Z) and expected a bare "unknown" next to an honest
+    stale label.
+    """
+    monkeypatch.setenv("LW_AVAIL_NOW", FEED["feed_updated_at"])
     monkeypatch.setenv("LW_BUILD_HORIZON_MIN", "25")
     return FEED
 
@@ -390,7 +396,7 @@ def test_j8_cheapest_a100_summary_names_memory_sizes():
     except ValueError:
         b = None
     if b:
-        clause = "memory sizes differ; cheapest on-demand A100 80GB among tracked providers: " + _label(b) + f" at ${b['hourly_equiv_usd'] * 100:,.2f}"
+        clause = "memory sizes differ; cheapest on-demand A100 80GB among tracked providers: " + _label(b) + f" at ${b['hourly_equiv_usd'] * 100:,.2f} per 100 h"
         if "memory sizes differ; cheapest on-demand A100 80GB" in s:
             assert clause in s
         # Clause is omitted when no second memory size is ranked (e.g. 40GB rows 48h-held).
@@ -519,9 +525,10 @@ def test_scout_v25_lambda_clore_render():
     # RunPod in_stock-null rows: exact "unknown" while last_known is within the stale cut;
     # the exact #323/#326 stale label once it is past the cut. That rule ages 8h after
     # last_known_at (checked_at may be newer on a failed check); the label uses last_known_at.
-    # Same clock as the generator: LW_AVAIL_NOW + 25-min horizon (a wall-clock import
-    # overrides the autouse pin). Do not key the cut on checked_at alone, and do not
-    # accept a regex that would match any "last checked" date.
+    # Same clock as the generator: the committed feed_updated_at + 25-min horizon
+    # (the autouse pin always uses the feed stamp; a leftover job clock must not
+    # override it). Do not key the cut on checked_at alone, and do not accept a
+    # regex that would match any "last checked" date.
     from core.gpu_availability import build_now, stale_guard
     now = build_now()
     for r in feed["rates"]:  # every row Scout checked shows its checked_at, unknown included

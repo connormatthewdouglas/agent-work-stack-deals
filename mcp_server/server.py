@@ -271,6 +271,10 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
     Each result also has stock_age_hours (hours since the stock claim was read: reader clock minus stock_read_at or the
     stock checked_at), stock_age_basis, and stock_read_state (never_read, read, or read_expired). Computed at call time;
     a missing stock timestamp stays never_read and no timestamp is invented. Display only; not a successful check.
+    stock_read_outcome (never_attempted, attempt_failed, in_stock, out_of_stock, or unknown) plus
+    stock_read_outcome_reason distinguish a stock read that never ran from one that was tried and failed, or that
+    succeeded. The static gpu-prices.json carries the same fields evaluated at feed_updated_at (P82). Unknown is used
+    only when the row's own evidence cannot tell those cases apart. Display only.
     A degraded row is shown and flagged but never ranked first while a fresh row exists; if none is fresh,
     stale_fallback=true and the summary says so.
     By default a rate whose price is older than 168 h is never ranked or named cheapest: it is listed in stale_prices
@@ -284,7 +288,11 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
     model_identity (T61): sourced nominal_memory and usable_memory (vendor-allocatable) for the queried model, each
     with source_url; unknown stays 'unknown'. min_usable_memory_gb (optional) keeps only rows whose SOURCED usable
     memory meets it; rows with unknown usable memory are counted in usable_memory_filter.unknown and never matched
-    on nominal memory or vram_gb.
+    on nominal memory or vram_gb. It only matches rows where the vendor states allocatable
+    memory, so use min_vram_gb on estimate_job_cost to filter by minimum card size (e.g. A100 80GB
+    means min_vram_gb=80, which keeps cards of 80GB or larger). compare_gpu_prices has no min_vram
+    or min_vram_gb parameter. Hosted create_alert and watch_price accept vram_gb as an exact match
+    (vram_gb=80 matches only 80GB rows, not 40GB).
     availability_rate_7d (when present): window_days is the planned window (7, not the observed span); observed_hours is the actual coverage from first_check_at to last_check_at (or window_end). coverage_note is set only when observed_hours is shorter than the planned window (e.g. "Covers 24.1h of the planned 7-day window."); otherwise null. When last_check_at is older than 7 days, rate is null, last_observed_rate / last_check_at stay visible, window_status is lapsed, and stale_age_hours is the age of last_check_at. availability_window_summary (file-level, also on this output): no_window_count is the number of ranked rates with no 7-day stock window, split by no_stock_source, read_no_usable_signal, and signal_no_window_yet; earliest_first_check_at is when current windows began (lapsed windows are excluded). content_build_id is a sha256 prefix of canonicalized rate content (timestamps and ids excluded); generation_id is unchanged.
     """
     if min_usable_memory_gb is not None and (not isinstance(min_usable_memory_gb, (int, float)) or isinstance(min_usable_memory_gb, bool)
@@ -486,6 +494,8 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
     region_unresolved, held_stale, owner_hold). last_known_in_stock / last_known_at stay visible
     on lapsed claims (P64). Each row has stock_age_hours and stock_read_state (never_read, read, or
     read_expired) measured at call time from stock_read_at or the stock checked_at; never invented.
+    stock_read_outcome and stock_read_outcome_reason (P82) say whether a stock read was never attempted,
+    attempted and failed, or succeeded (in stock / out of stock).
     availability_expires_claim names which claim availability_expires_at belongs to;
     last_known_expires_at is the older in-stock claim's own expiry when one exists beside a newer read.
     A crashed probe may add probe_error and probe_attempted_at (attempt

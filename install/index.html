@@ -43,9 +43,35 @@
     nav a { margin-right: .5rem; }
     .crumbs { font-size: .9rem; color: #555; margin-bottom: 1rem; }
     .meta { color: #333; }
-    tr.no-stock-reading { opacity: 0.78; }
-    tr.no-stock-reading td:first-child { border-left: 3px solid #444; }
+    /* P86: stock-row states use a pattern or edge mark plus a text badge, not colour alone.
+       Opacity is not used, so contrast stays at the same text colour. */
+    tr.stock-silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); }
+    tr.stock-silent td:first-child { border-left: 3px dashed #44403c; }
+    tr.stock-stale { background-color: #fff7ed; }
+    tr.stock-stale td:first-child { border-left: 3px dotted #9a3412; }
+    tr.stock-never-read, tr.no-stock-reading { background-color: #f1f5f9; }
+    tr.no-stock-reading td:first-child, tr.stock-never-read td:first-child { border-left: 3px solid #444; }
     .stock-reading-label { font-style: italic; font-weight: 600; }
+    .stock-status-badge { display: inline-block; font-size: .75rem; font-weight: 700; line-height: 1.2; border: 1px solid; border-radius: 999px; padding: .12rem .45rem; margin: .1rem 0 0 .35rem; white-space: nowrap; vertical-align: middle; }
+    .stock-status-badge--silent { background: #f5f5f4; color: #1c1917; border-color: #44403c; border-style: dashed; }
+    .stock-status-badge--stale { background: #ffedd5; color: #7c2d12; border-color: #9a3412; border-style: dotted; }
+    .stock-status-badge--never-read { background: #e2e8f0; color: #0f172a; border-color: #334155; }
+    .stock-status-legend { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: .7rem .9rem; margin: .5rem 0 1rem; font-size: .85rem; color: #111; }
+    .stock-status-legend p { margin: 0 0 .45rem; }
+    .stock-status-legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+    @media (min-width: 641px) {
+      .stock-status-legend ul { grid-template-columns: 1fr 1fr; }
+    }
+    .stock-status-legend li { display: flex; gap: .45rem; align-items: flex-start; }
+    .stock-status-swatch { flex: 0 0 1.15rem; width: 1.15rem; height: 1.15rem; margin-top: .15rem; border: 1px solid #444; border-radius: 2px; box-sizing: border-box; }
+    .stock-status-swatch--fresh { background: #fff; }
+    .stock-status-swatch--silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 4px, transparent 4px 8px); border-style: dashed; }
+    .stock-status-swatch--stale { background: #fff7ed; border-left-width: 3px; border-left-style: dotted; border-left-color: #9a3412; }
+    .stock-status-swatch--never-read { background: #f1f5f9; border-left: 3px solid #444; }
+    .tscroll table.sticky1 tr.stock-silent td:first-child { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); }
+    .tscroll table.sticky1 tr.stock-stale td:first-child { background-color: #fff7ed; }
+    .tscroll table.sticky1 tr.no-stock-reading td:first-child,
+    .tscroll table.sticky1 tr.stock-never-read td:first-child { background-color: #f1f5f9; }
     .verified { font-size: .85rem; color: #555; }
     a.cta { display: inline-block; margin-top: .5rem; font-weight: 600; }
     .howto { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 1rem 1.1rem; margin: 1rem 0 1.5rem; }
@@ -88,6 +114,11 @@
       .howto .rates-cards td { border: 0; border-bottom: 1px solid #eee; padding: .3rem 0; overflow-wrap: anywhere; }
       .rates-cards td:last-child { border-bottom: 0; }
       .rates-cards td::before { content: attr(data-label); display: block; font-size: .75rem; color: #555; font-weight: 600; }
+      .rates-cards tr.stock-silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); border-left: 3px dashed #44403c; }
+      .rates-cards tr.stock-stale { background: #fff7ed; border-left: 3px dotted #9a3412; }
+      .rates-cards tr.no-stock-reading,
+      .rates-cards tr.stock-never-read { background: #f1f5f9; border-left: 3px solid #444; }
+      .stock-status-badge { white-space: normal; }
     }
     .sitenav { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font-size: .9rem; padding: .5rem 0 .4rem; border-bottom: 0; margin-bottom: 0; }
     .sitenav-deals { font-size: .85rem; padding-top: .15rem; padding-bottom: .75rem; border-bottom: 1px solid #ddd; margin-bottom: 1rem; }
@@ -137,10 +168,20 @@
   </ul>
   <div class="codebox"><pre>uvx lantern-works-deals-mcp</pre></div>
   <p class="meta">Jump to: <a href="#first-call">First call</a> · <a href="#hosted">Hosted endpoint</a> · <a href="#claude-code">Claude Code</a> · <a href="#claude-desktop">Claude Desktop</a> · <a href="#cursor">Cursor</a> · <a href="#vscode">VS Code</a> · <a href="#cline">Cline</a> · <a href="#llamaindex">LlamaIndex</a> · <a href="#openwebui">Open WebUI</a> · <a href="#roo-code">Roo Code</a> · <a href="#continue">Continue</a> · <a href="#generic">Any MCP client</a> · <a href="#examples">Framework examples</a> · <a href="https://thelanternworks.com/methodology/">How prices are checked</a></p>
-  <h2 id="first-call">First call</h2>
-  <p>After you connect, copy and paste this tool call:</p>
+  <h2 id="first-call">First calls (no API key)</h2>
+  <p>After you connect, start with tools that need no API key. Hosted URL (nothing to install): <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=install</code>. Local command: <code>uvx lantern-works-deals-mcp</code>.</p>
+  <div class="codebox"><pre>compare_gpu_prices(gpu=&quot;H100&quot;)</pre></div>
+  <p>Today's cheapest H100 rates among tracked providers, each with the vendor source page and check time. Prices change; the call always uses the current feed.</p>
+  <p><code>min_usable_memory_gb</code> on <code>compare_gpu_prices</code> only matches rows where the vendor states allocatable memory; rows with unknown usable memory are counted in <code>usable_memory_filter.unknown</code> and are never matched on nominal memory or <code>vram_gb</code>. To filter by minimum card size (for example an A100 80GB or larger), use <code>min_vram_gb</code> on <code>estimate_job_cost</code> (<code>min_vram_gb=80</code>). <code>compare_gpu_prices</code> has no <code>min_vram</code> or <code>min_vram_gb</code> parameter. Hosted <code>create_alert</code> and <code>watch_price</code> accept <code>vram_gb</code> as an exact match (<code>vram_gb=80</code> matches only 80GB rows, not 40GB).</p>
+  <div class="codebox"><pre>get_price_changes(gpu=&quot;H100&quot;)</pre></div>
+  <p>What moved among tracked H100 rates (drops, rises, newly tracked or dropped out), each with old and new hourly prices and the vendor source page. Omit <code>gpu</code> to see every model. Pass <code>since="YYYY-MM-DD"</code> for every change on or after that date.</p>
+  <p>On the hosted endpoint, poll-only price alerts also need no API key and no webhook (they are not in the local package):</p>
+  <div class="codebox"><pre>create_alert(gpu=&quot;H100&quot;, threshold_usd=2.0, direction=&quot;below&quot;)
+check_alerts(alert_token=&quot;&lt;token from create_alert&gt;&quot;)</pre></div>
+  <p><code>create_alert</code> returns an <code>alert_token</code> <strong>once</strong> when you do not pass one; store it, because only a hash is kept. Pass that token to <code>check_alerts</code> after the daily refresh. An alert never fires on a stale price. <code>delete_alert</code> removes one alert. You can also target a single <code>rate_id</code> from <code>compare_gpu_prices</code>.</p>
+  <p>To estimate the cost of one job — a compute subtotal, not an hourly rate — copy and paste:</p>
   <div class="codebox"><pre>estimate_job_cost(gpu_family=&quot;A100&quot;, job_hours=8)</pre></div>
-  <p>It returns the cost of one 8-hour A100 job among tracked providers — a compute subtotal, not an hourly rate — lowest current compute subtotal first, each with the vendor source page and check time. Review assumptions and missing_costs (storage, egress, taxes). Prices change; the call always uses the current feed. Hosted URL (nothing to install): <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=install</code>. Local command: <code>uvx lantern-works-deals-mcp</code>.</p>
+  <p>It returns the cost of one 8-hour A100 job among tracked providers, lowest current compute subtotal first, each with the vendor source page and check time. Review assumptions and missing_costs (storage, egress, taxes).</p>
   <h2 id="add">Add Lantern Works to your agent</h2>
   <p>Free, read-only, no API key. MCP server: <code>lantern-works-deals-mcp</code> (<a href="https://pypi.org/project/lantern-works-deals-mcp/">PyPI</a>, MIT; MCP Registry <code>io.github.connormatthewdouglas/lantern-works-deals</code>). Needs <a href="https://docs.astral.sh/uv/">uv</a> (or pipx). Tools: <code>estimate_job_cost</code>, <code>compare_gpu_prices</code>, <code>find_available_gpus</code>, <code>get_price_changes</code>, <code>get_price_trend</code>, <code>get_price_moves</code>, <code>optimize_stack</code>, <code>optimize_agent_stack</code>, <code>rebuild_quote</code>, <code>search_deals</code>, <code>compare_deals</code>, <code>get_deal</code> (12 tools in the package).</p>
   <p class="meta">Tested 2026-11-10: a clean <code>uvx lantern-works-deals-mcp</code> (v0.6.3) initializes over stdio, <code>tools/list</code> returned all 9 package tools and <code>compare_gpu_prices</code> returned results. The current package has 12 tools; on 2026-11-10 the hosted endpoint listed all 12 package tools plus 7 hosted-only price-watch tools (12 + 7 = 19 in total).</p>
@@ -151,8 +192,12 @@
   <div class="codebox"><pre>claude mcp add --transport http lantern-works-deals https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=install</pre></div>
   <p>Claude Desktop / Cursor / VS Code (<code>"type": "http"</code> or <code>"url"</code> server): <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=install</code></p>
 
-  <h3 id="price-watch">Price-drop webhooks (hosted only, free, opt-in)</h3>
-  <p>The hosted endpoint also has four opt-in tools for GPU price alerts. Call <code>create_watch_key</code> with a public <code>https</code> webhook URL (email optional, contact only, nothing is mailed); it returns an <code>api_key</code> and a <code>webhook_signing_secret</code> <strong>once</strong>. Then <code>watch_price(gpu="H100", max_hourly_usd=2.0)</code> (optional <code>region</code>, <code>kinds</code> of <code>down</code>/<code>up</code>/<code>new</code>), <code>list_watches</code> and <code>delete_watch</code>, passing <code>api_key</code> or an <code>Authorization: Bearer</code> header. After each daily refresh, matching changes are POSTed to your webhook, at most once per watch and event (<code>X-Lantern-Event-Id</code> is the dedupe key), with <code>X-Lantern-Signature: t=&lt;unix&gt;,v1=&lt;HMAC-SHA256(secret, "t.body")&gt;</code>. Stored for this opt-in only: a hash of the key, the webhook URL, the optional email, your watches and per-key daily counts (never call arguments otherwise). The local server has no keys and no watches.</p>
+  <h3 id="price-watch">Price alerts (hosted only, free, opt-in)</h3>
+  <p>The hosted endpoint has 7 opt-in tools for GPU price alerts (<code>create_watch_key</code>, <code>watch_price</code>, <code>list_watches</code>, <code>delete_watch</code>, <code>create_alert</code>, <code>check_alerts</code>, <code>delete_alert</code>). The local server has none of these.</p>
+  <h4 id="poll-alerts">Poll-only alerts (no API key, no webhook)</h4>
+  <p>Start here: <code>create_alert</code>, <code>check_alerts</code> and <code>delete_alert</code>. Call <code>create_alert(gpu="H100", threshold_usd=2.0)</code> (or pass a <code>rate_id</code> from <code>compare_gpu_prices</code>; optional <code>vendor</code>, <code>vram_gb</code>, <code>tiers</code>; <code>direction</code> is <code>below</code>, the default, or <code>above</code>). It returns an <code>alert_token</code> <strong>once</strong> when you do not pass one; store it, because only a hash is kept. Then <code>check_alerts(alert_token)</code> after the daily refresh (about 10:23 UTC). An alert never fires on a stale price. <code>delete_alert(alert_id, alert_token)</code> removes one alert. No email, webhook or account.</p>
+  <h4 id="push-alerts">Advanced: push alerts</h4>
+  <p><code>watch_price</code> needs an <code>api_key</code> and a public <code>https</code> webhook URL. There is no dashboard signup: call <code>create_watch_key</code> with that webhook URL (email optional, contact only, nothing is mailed); it returns an <code>api_key</code> and a <code>webhook_signing_secret</code> <strong>once</strong>. Then <code>watch_price(gpu="H100", max_hourly_usd=2.0)</code> (optional <code>region</code>, <code>kinds</code> of <code>down</code>/<code>up</code>/<code>new</code>), <code>list_watches</code> and <code>delete_watch</code>, passing <code>api_key</code> or an <code>Authorization: Bearer</code> header. Calling <code>watch_price</code> without a key fails with <code>unauthorized: missing or malformed api_key (get one with create_watch_key)</code>. After each daily refresh, matching changes are POSTed to your webhook, at most once per watch and event (<code>X-Lantern-Event-Id</code> is the dedupe key), with <code>X-Lantern-Signature: t=&lt;unix&gt;,v1=&lt;HMAC-SHA256(secret, "t.body")&gt;</code>. Stored for this opt-in only: a hash of the key, the webhook URL, the optional email, your watches and per-key daily counts (never call arguments otherwise).</p>
 
   <h2 id="claude-code">Claude Code</h2>
   <div class="codebox"><pre>claude mcp add lantern-works-deals -- uvx lantern-works-deals-mcp</pre></div>

@@ -175,8 +175,9 @@ def pinned_build_clock(monkeypatch):
     and on test order (importing scripts.generate_seo_pages, e.g. in test_core, setdefaults LW_BUILD_HORIZON_MIN=25
     for the rest of the session)."""
     api = json.loads((Path(__file__).resolve().parents[1] / "api" / "v1" / "gpu-prices.json").read_text())
-    # A caller that built the tree under a pinned clock (scripts/check_latest_scout_import.sh) passes that build time.
-    monkeypatch.setenv("LW_AVAIL_NOW", os.environ.get("LW_AVAIL_NOW") or api["feed_updated_at"])
+    # Always the committed feed stamp, not a leftover parent LW_AVAIL_NOW (a job start
+    # clock, or a clock moved 24-72h forward, can flip 1h claims across the horizon).
+    monkeypatch.setenv("LW_AVAIL_NOW", api["feed_updated_at"])
     monkeypatch.setenv("LW_BUILD_HORIZON_MIN", "25")
     # Rebuild rate indexes under that clock. An earlier test can leave _SCOUT/_CACHE
     # from a different clock (empty scout map -> git_history windows), so the
@@ -197,8 +198,13 @@ def test_published_api_matches_records(pinned_build_clock):
     # Raw build_rates() alone is not the published contract and fails latest-scout-import
     # whenever the imported T112 set moves.
     from core.availability_rate import overlay_published_rates
+    from core.stock_read_state import apply_to_feed
     published = Path(__file__).resolve().parents[1] / "api" / "v1" / "gpu-prices.json"
-    assert api["rates"] == overlay_published_rates(built["rates"], published)
+    # Official publish path also bakes P82 stock_read_state / outcome at feed_updated_at.
+    overlaid = overlay_published_rates(built["rates"], published)
+    payload = {"feed_updated_at": api["feed_updated_at"], "rates": overlaid}
+    apply_to_feed(payload)
+    assert api["rates"] == payload["rates"]
     from core.owner_hold import is_held
     assert {v["vendor"] for v in api["vendors"]} == {d["vendor"] for d in load_vendor_files() if not d.get("stale") and not is_held(d.get("vendor"))}
     # Age holds (past STALE_DAYS / the 48h batch window) are part of held_stale even when the source row has no stale flag.

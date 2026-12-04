@@ -2,8 +2,11 @@
 
 Nothing in the source tree is written. The comparison is the current files, not git HEAD,
 so a workflow that has already regenerated from this same feed still passes. On a clean
-checkout those files are the committed pages. The clock is LW_AVAIL_NOW when set (one build clock for scout-import checks),
-otherwise the feed's own feed_updated_at. A hand-edited page still fails.
+checkout those files are the committed pages. The clock is always the tree's own
+feed_updated_at, not a leftover parent LW_AVAIL_NOW and not the wall clock. A parent
+pin (import start, or a clock moved 24-72h forward) can sit on the other side of a
+1h claim's 25-min build horizon and would otherwise fail a consistent tree.
+A hand-edited page still fails.
 """
 from __future__ import annotations
 
@@ -23,11 +26,11 @@ _SKIP_PARTS = {".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cac
 
 
 def _stamp(root: Path) -> str:
-    # Prefer LW_AVAIL_NOW when the caller pinned one build clock (check_latest_scout_import.sh).
-    # Otherwise fall back to the feed's own stamp so a clean checkout still matches itself.
-    env_stamp = (os.environ.get("LW_AVAIL_NOW") or "").strip()
-    if env_stamp:
-        return env_stamp
+    # Always the tree's feed_updated_at. That stamp is the clock that must reproduce
+    # the published rows (see _finalize_feed_updated_at). A parent LW_AVAIL_NOW is
+    # ignored: the 2026-12-04 02:23 scout import left the start clock exported while
+    # the committed feed had already advanced, and pages-match rebuilt at the earlier
+    # clock and failed a consistent tree.
     feed = json.loads((root / "api" / "v1" / "gpu-prices.json").read_text(encoding="utf-8"))
     stamp = feed.get("feed_updated_at")
     if not stamp:

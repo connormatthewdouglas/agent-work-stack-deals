@@ -30,14 +30,20 @@ def fixed_owner_hold(monkeypatch):
     return HOLD_FIXTURE
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def pin_committed_feed_clock(monkeypatch):
-    """Pin LW_AVAIL_NOW to the committed feed stamp so availability is not judged on the wall clock."""
+    """Pin LW_AVAIL_NOW to the committed feed stamp so availability is not judged on the wall clock.
+
+    Autouse: a leftover parent LW_AVAIL_NOW (import start, or a clock moved 24-72h
+    forward) would otherwise flip 1h claims across the 25-min build horizon, make
+    a consistent tree fail pages-match, and make a live snapshot look hours old
+    to the importer. Tests that need the wall clock must delenv LW_AVAIL_NOW.
+    Tests that need a different clock monkeypatch LW_AVAIL_NOW themselves.
+    """
     import json
-    import os
     feed = Path(__file__).resolve().parent.parent / "api" / "v1" / "gpu-prices.json"
     stamp = json.loads(feed.read_text(encoding="utf-8"))["feed_updated_at"]
-    monkeypatch.setenv("LW_AVAIL_NOW", os.environ.get("LW_AVAIL_NOW") or stamp)
+    monkeypatch.setenv("LW_AVAIL_NOW", stamp)
     monkeypatch.setenv("LW_BUILD_HORIZON_MIN", "25")
     return stamp
 

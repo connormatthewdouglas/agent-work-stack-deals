@@ -99,6 +99,9 @@ _CONTENT_SKIP = frozenset({
     "stale_age_hours",
     "feed_updated_at", "prices_verified_through", "availability_collected_at",
     "deal_feed_updated_at", "generation_id", "wider_generation_id", "content_build_id",
+    # P82: derived at feed_updated_at; a restamp must not change the digest.
+    "stock_read_state", "stock_read_outcome", "stock_read_outcome_reason",
+    "stock_read_state_as_of",
 })
 
 
