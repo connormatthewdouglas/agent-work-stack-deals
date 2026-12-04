@@ -291,6 +291,26 @@ async def read_body(request) -> str:
     return text or ""
 
 
+def _stmt(db, sql, *a):
+    """D1 rejects a Python None bound from Pyodide (it arrives as JS undefined): inline NULL for None args.
+
+    Same workaround as watch_store._stmt. Optional report fields are often None (a body
+    with only rate_id, reason and note is valid), and a raw .bind(..., None, ...) 503s
+    as report_store_unavailable even when the price_reports table exists.
+    """
+    if any(x is None for x in a):
+        parts = sql.split("?")
+        assert len(parts) == len(a) + 1, "placeholder count"
+        sql, keep = parts[0], []
+        for x, rest in zip(a, parts[1:]):
+            sql += ("NULL" if x is None else "?") + rest
+            if x is not None:
+                keep.append(x)
+        a = keep
+    st = db.prepare(sql)
+    return st.bind(*a) if a else st
+
+
 async def record(db, fields: dict, *, ip, ua, ua_class, src_class, ref="", day=None) -> str:
     """Insert one report. Raises ReportError 429 or 503. Never stores ip or ua.
 
@@ -311,17 +331,17 @@ async def record(db, fields: dict, *, ip, ua, ua_class, src_class, ref="", day=N
 
     try:
         cut = (datetime.fromisoformat(day).date() - timedelta(days=RETENTION_DAYS)).isoformat()
-        await db.prepare("DELETE FROM price_reports WHERE day < ?").bind(cut).run()
-        rows = (await db.prepare("SELECT COUNT(*) AS c FROM price_reports WHERE day = ? AND h = ?").bind(day, h).all()).results
+        await _stmt(db, "DELETE FROM price_reports WHERE day < ?", cut).run()
+        rows = (await _stmt(db, "SELECT COUNT(*) AS c FROM price_reports WHERE day = ? AND h = ?", day, h).all()).results
         n = rows[0]["c"] if isinstance(rows[0], dict) else rows[0].c
         if n >= LIMIT:
             raise ReportError(429, "rate_limited", f"at most {LIMIT} reports per day; try again tomorrow (UTC)")
         rid = "pr_" + secrets.token_urlsafe(12)
-        await db.prepare(
+        await _stmt(
+            db,
             "INSERT INTO price_reports(id, created_at, day, rate_id, series_key, provider, gpu, tier, "
             "price_seen, observed_at, reason, note, src_class, traffic_class, h) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-        ).bind(
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             rid, created, day,
             fields.get("rate_id"), fields.get("series_key"),
             fields.get("provider"), fields.get("gpu"), fields.get("tier"),
@@ -345,9 +365,10 @@ async def stats(db, day=None) -> dict:
            "note": "counts of retained external reports only; notes, row fields and hashes are not published"}
     try:
         cut = (datetime.fromisoformat(day or _today()).date() - timedelta(days=RETENTION_DAYS)).isoformat()
-        await db.prepare("DELETE FROM price_reports WHERE day < ?").bind(cut).run()
-        rows = (await db.prepare(
-            "SELECT reason, COUNT(*) AS c FROM price_reports WHERE traffic_class = 'external' GROUP BY reason"
+        await _stmt(db, "DELETE FROM price_reports WHERE day < ?", cut).run()
+        rows = (await _stmt(
+            db,
+            "SELECT reason, COUNT(*) AS c FROM price_reports WHERE traffic_class = 'external' GROUP BY reason",
         ).all()).results
         total = 0
         for r in rows:

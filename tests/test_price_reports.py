@@ -23,6 +23,9 @@ class _Stmt:
         self.c, self.sql, self.args = c, sql, ()
 
     def bind(self, *a):
+        # workerd D1: a Python None arrives as JS undefined and is rejected.
+        if any(x is None for x in a):
+            raise TypeError("D1 bind() rejects Python None (arrives as JS undefined)")
         self.args = a
         return self
 
@@ -164,6 +167,36 @@ def test_missing_table_returns_503():
     with pytest.raises(P.ReportError) as e:
         rec(db)
     assert e.value.status == 503 and e.value.code == "report_store_unavailable"
+
+
+def test_bind_rejects_python_none():
+    db = FakeD1()
+    with pytest.raises(TypeError, match="rejects Python None"):
+        db.prepare("INSERT INTO price_reports(id, created_at, day, reason, h) VALUES (?, ?, ?, ?, ?)").bind(
+            "pr_x", "2026-11-29T00:00:00Z", "2026-11-29", None, "h"
+        )
+
+
+def test_optional_fields_omitted_insert_sql_nulls():
+    """A valid sparse body (rate_id + reason + note) must not bind Python None.
+
+    That is the payload shape of the post-deploy verify, and the live 503
+    report_store_unavailable after 0011: D1 rejects None and record() used to
+    wrap that as a missing store.
+    """
+    db = FakeD1()
+    fields = P.validate({"rate_id": "smoke-verify", "reason": "other", "note": "post-deploy verify"})
+    assert fields["series_key"] is None and fields["provider"] is None
+    assert fields["gpu"] is None and fields["tier"] is None
+    assert fields["price_seen"] is None and fields["observed_at"] is None
+    rid = asyncio.run(P.record(db, fields, ip=IP, ua=UA, ua_class="browser", src_class="other", day="2026-11-29"))
+    assert rid.startswith("pr_")
+    row = dict(db.c.execute("SELECT * FROM price_reports").fetchone())
+    assert row["rate_id"] == "smoke-verify" and row["reason"] == "other"
+    assert row["note"] == "post-deploy verify"
+    for col in ("series_key", "provider", "gpu", "tier", "price_seen", "observed_at"):
+        assert row[col] is None, col
+    assert row["h"] and len(row["h"]) == 64
 
 
 def test_cors_allows_the_site_origin():
