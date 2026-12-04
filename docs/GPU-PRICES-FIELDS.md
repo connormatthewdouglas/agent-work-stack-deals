@@ -117,6 +117,20 @@ On every up/down change in `/api/v1/gpu-price-changes.json` and in `changes` of 
 | `gap_days` | number (2 dp) or null | Days from `last_verified_before` to the `verified_at` of the first snapshot that showed the new price. The vendor changed the price inside that window: after `last_verified_before`, and at or before `last_verified_before` + `gap_days`. Null when either timestamp is missing, or when they are out of order. |
 
 
+## change_kind and node resizes (additive, P79, Nov 2026)
+
+`/api/v1/gpu-price-changes.json` keys a stable product by provider + GPU + tier + VRAM. Node size (`gpu_count`) and any recorded minimum (`min_gpus`, `min_rentable_gpu_count`, `min_bill_usd_per_hour`) are fields on the event, not part of that family key. When the last two daily snapshots have exactly one ranked row leaving a family and exactly one entering it (typical Lium node reshuffle), that is one modified row rather than a `removed` plus a `new`. Ambiguous families (two or more leaves and/or entries) are left as separate `new`/`removed` events; they are not guessed into pairs. `rate_id` for a collapsed event is the current (new) row's id; `previous_key` / `previous_gpu_count` name the prior series.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `change_kind` | `price`, `resize`, `both`, or `stock` | `price`: hourly rate moved, node size/minimum unchanged. `resize`: size/minimum moved, hourly rate unchanged. `both`: hourly rate and size/minimum both moved. `stock`: a true add or drop that did not pair as a resize. |
+| `previous_gpu_count` | integer, or absent | Node size on the previous snapshot when it differed. |
+| `previous_key` | string, or absent | Previous series key when it differed (the old key included `gpu_count`). |
+
+`counts.resize` counts resize-only events (`change=resize`). `counts.down` / `counts.up` still include `change_kind=both` (those are also price moves) and exclude composition/mixed/unknown, as before. `get_price_changes` passes `change_kind` through; `kinds` may include `resize`. Existing `event_id`s for ordinary price moves are unchanged. Daily snapshots may also carry `min_gpus` / `min_rentable_gpu_count` / `min_bill_usd_per_hour` when the source record already has them; older snapshot files are not rewritten.
+
+Example: Lium H200 Marketplace secure node, 8× at $3.50/GPU-hr on 2026-11-28 and 1× at $4.154/GPU-hr on 2026-11-29, is one `change=up` event with `change_kind=both`, `previous_gpu_count=8`, `gpu_count=1` — not a removal of the 8× row and a new 1× row.
+
 ## last_known_in_stock and last_known_at (additive, P36, Nov 2026)
 
 On every GPU rate's `availability` in `gpu-prices.json` and in `compare_gpu_prices` / `estimate_job_cost` (full mode; brief rows carry them only when they add something: `in_stock` is null and last_known is a firm value). Display only: ranking still reads `in_stock`.
@@ -146,7 +160,7 @@ last_known is marked stale **8 hours** after `last_known_at`. That number is `AV
 |---|---|---|
 | `max_age_hours`, `availability_expires_at` | number / string or null | The current reading's claim window (P72). Shown on every row, including `no_source`. |
 | `availability_expires_claim` | `checked_at`, `last_known_at`, or absent (P76) | Which claim `availability_expires_at` is anchored on. A later null or `no_source` read stays `checked_at`; it is not the last in-stock claim's window. |
-| `last_known_expires_at` | string (date-time, UTC `Z`) or null | Expiry of the last firm stock claim, anchored on `last_known_at` (`last_known_at` + that claim's max-age). A later failed or `no_source` read never extends this window. Published on the feed when an older in-stock claim exists beside a newer read (P76), and on MCP results (P68). |
+| `last_known_expires_at` | string (date-time, UTC `Z`) or null | Expiry of the last firm stock claim, anchored on `last_known_at` (`last_known_at` + that claim's max-age). A later failed or `no_source` read never extends this window. The first good read after a no_source spell starts a new claim window: live `availability_expires_at` is anchored on that new `checked_at` plus the row's max-age, not this pre-spell last firm window (P80). Published on the feed when an older in-stock claim exists beside a newer read (P76), and on MCP results (P68). |
 | `last_known_max_age_hours` | number or null | TTL in hours that produced `last_known_expires_at`. |
 | `last_known_outside_window` | boolean | True when now is after `last_known_expires_at`. Absent when there is no last_known. |
 
