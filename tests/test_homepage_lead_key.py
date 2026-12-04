@@ -81,3 +81,30 @@ def test_homepage_and_rental_price_titles_fit_search_limits():
         else:
             assert not title.startswith("Cheapest "), (path, title)
             assert "Cheapest " not in title, (path, title)
+
+
+def test_gpu_with_vram_labels_a100_size_without_duplicating():
+    from gpu_pages import gpu_with_vram
+    assert gpu_with_vram({"gpu": "A100", "vram_gb": 40}) == "A100 40 GB"
+    assert gpu_with_vram({"gpu": "A100", "vram_gb": 80}) == "A100 80 GB"
+    assert gpu_with_vram({"gpu": "A100 40GB", "vram_gb": 40}) == "A100 40GB"
+    assert gpu_with_vram({"gpu": "A100 40 GB", "vram_gb": 40}) == "A100 40 GB"
+    assert gpu_with_vram({"gpu": "A100 SXM 80GB", "vram_gb": 80}) == "A100 SXM 80GB"
+    assert gpu_with_vram({"gpu": "A100"}) == "A100"
+    assert gpu_with_vram({"gpu": "H100 PCIe", "vram_gb": 80}) == "H100 PCIe 80 GB"
+
+
+def test_homepage_cheapest_a100_lead_includes_vram(monkeypatch):
+    monkeypatch.setenv("LW_AVAIL_NOW", "2026-11-10T12:00:00+00:00")
+    rates = [
+        _row("Jarvislabs", 0.89, "on-demand", 2, gpu="A100", tier="On-demand") | {"vram_gb": 40},
+        _row("Jarvislabs", 1.49, "on-demand", 2, gpu="A100", tier="On-demand") | {"vram_gb": 80},
+        _row("Thunder", 1.09, "on-demand", 2, gpu="A100", tier="On-demand") | {"vram_gb": 80},
+    ]
+    rows = {s["slug"]: s for s in home_page.spread(rates)}
+    a = rows["a100"]
+    assert a["cheapest_vendor"] == "Jarvislabs"
+    assert a["cheapest_price"] == 0.89
+    assert a["cheapest_gpu"] == "A100"
+    assert a["cheapest_vram_gb"] == 40
+    assert a["cheapest_gpu_label"] == "A100 40 GB"

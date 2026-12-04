@@ -36,7 +36,7 @@ def spread(rates: list[dict]) -> list[dict]:
     sys.path.insert(0, str(ROOT / "scripts")) if str(ROOT / "scripts") not in sys.path else None
     from core.money import usd  # noqa: E402
     from core.gpu import family_of
-    from gpu_pages import headline_eligible  # noqa: E402
+    from gpu_pages import headline_eligible, gpu_with_vram  # noqa: E402
     out = []
     for slug, name in SPREAD:
         oos = lambda r: isinstance(r.get("availability"), dict) and r["availability"].get("in_stock") is False
@@ -76,7 +76,9 @@ def spread(rates: list[dict]) -> list[dict]:
             oos_n_label = ""
         out.append({"slug": slug, "name": name, "n": len(vals), "n_oos": n_oos, "vendors": len({r["advertiser"] for r in universe}),
                     "min": vals[0], "median": statistics.median(vals), "max": vals[-1],
-                    "cheapest_vendor": lo["advertiser"], "cheapest_gpu": lo["gpu"], "cheapest_tier": lo.get("tier"),
+                    "cheapest_vendor": lo["advertiser"], "cheapest_gpu": lo["gpu"],
+                    "cheapest_vram_gb": lo.get("vram_gb"), "cheapest_gpu_label": gpu_with_vram(lo),
+                    "cheapest_tier": lo.get("tier"),
                     "checked": (lo.get("verified_at") or lo.get("checked_at") or "")[:10], "source_url": lo.get("source_url"),
                     "oos_caveat": caveat, "cheapest_price": lo["hourly_equiv_usd"], "oos_n_label": oos_n_label})
     return out
@@ -87,6 +89,7 @@ JS = """  <script>
   const FAM={"h100":"H100","a100":"A100","rtx-4090":"RTX 4090"};
   function fam(g){for(const k in FAM){const n=FAM[k];if(g===n||g.startsWith(n+" "))return k}return null}
   const m=v=>"$"+v.toFixed(2);
+  const gpuWithVram=r=>{const g=(r.gpu||"").trim();const v=r.vram_gb;if(v==null||v==="")return g;const n=Number(v);if(!Number.isFinite(n)||n<=0)return g;const re=new RegExp("\\\\b"+Math.round(n)+"\\\\s*GB\\\\b","i");return re.test(g)?g:g+" "+Math.round(n)+" GB"};
 """ + _eligibility_js() + """  fetch("/api/v1/gpu-prices.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(d=>{
     if(!d||!Array.isArray(d.rates))return;
     const c=document.querySelectorAll("[data-live-count]");c.forEach(e=>e.textContent=d.rates.length);
@@ -135,7 +138,7 @@ def write(gen, deals: list[dict], feed_updated: str) -> Path:
     rows = "".join(
         f'<tr data-fam="{s["slug"]}"><th scope="row"><a href="{BASE}/gpu/{("cheapest-" + s["slug"] + "-rental/") if (ROOT / "gpu" / ("cheapest-" + s["slug"] + "-rental")).is_dir() else "price-comparison/"}">{esc(s["name"])}</a></th>'
         f'<td class="lo"><strong>{usd(s["min"])}</strong>{f' <small class="oos">(excl. {esc(s["oos_caveat"])})</small>' if s["oos_caveat"] else ""}</td><td class="med">${s["median"]:.2f}</td><td class="hi">${s["max"]:.2f}</td>'
-        f'<td class="n">{s["n"]}{f" ({esc(s['oos_n_label'])})" if s.get("oos_n_label") else ""}</td><td class="who">{esc(s["cheapest_vendor"])} ({esc(s["cheapest_gpu"])}, {esc(s["cheapest_tier"] or "")})</td></tr>'
+        f'<td class="n">{s["n"]}{f" ({esc(s['oos_n_label'])})" if s.get("oos_n_label") else ""}</td><td class="who">{esc(s["cheapest_vendor"])} ({esc(s["cheapest_gpu_label"])}, {esc(s["cheapest_tier"] or "")})</td></tr>'
         for s in spread(rates))
     ch = build_changes()
     moved = [c for c in ch["changes"] if c["change"] in ("down", "up")][:5]
