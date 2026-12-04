@@ -62,8 +62,10 @@ def min_gpu_count(row: dict | None) -> int | None:
 
 
 def min_bill(row: dict | None) -> float | None:
-    """Minimum bill per hour, USD (P83) = min_gpu_count x per-GPU hourly_usd, 4 dp. Same definition as
-    min_bill_usd_per_hour in gpu-prices.json (core.rate_dates.min_bill). None when either input is unknown."""
+    """Minimum bill per hour, USD (P83) = min_gpu_count x per-GPU hourly_usd, rounded to 4 dp.
+    Same idea as gpu-prices.json min_bill_usd_per_hour (core.rate_dates.min_bill), but not identical:
+    the feed uses only a recorded min_gpus and rounds to 6 dp; this uses min_gpu_count (recorded
+    min_gpus, else min_rentable_gpu_count, else 1 on a 1-GPU row) and 4 dp. None when either input is unknown."""
     n, p = min_gpu_count(row), (row or {}).get("hourly_usd")
     if n is None or not isinstance(p, (int, float)) or isinstance(p, bool):
         return None

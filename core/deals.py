@@ -372,9 +372,15 @@ def price_changes(latest: dict | None, history: dict | None, since: str | None =
     up = sum(_is_price(r) and r["direction"] == "up" for r in rows)
     added = sum(r["direction"] == "new" for r in rows)
     removed = sum(r["direction"] == "removed" for r in rows)
+    resized = sum(r["direction"] == "resize" for r in rows)
+    rekeyed = sum(r["direction"] == "rekey" for r in rows)
     comp_n = sum(r["direction"] in ("down", "up") and r.get("composition_flag") in ("composition", "mixed") for r in rows)
     unk_n = sum(r["direction"] in ("down", "up") and r.get("composition_flag") == "unknown" for r in rows)
     bits = [f"{down} price down", f"{up} price up"]
+    if resized:
+        bits.append(f"{resized} resized")
+    if rekeyed:
+        bits.append(f"{rekeyed} re-keyed")
     if comp_n:
         bits.append(f"{comp_n} composition (not a price move)")
     if unk_n:
@@ -383,6 +389,7 @@ def price_changes(latest: dict | None, history: dict | None, since: str | None =
     out = {"scope": "tracked providers only (not the whole market); prices per GPU-hour, USD",
            "window": window, "total": len(rows), "count": min(len(rows), limit), "price_drops": down, "price_rises": up,
            "newly_tracked": added, "no_longer_tracked": removed,
+           "resizes": resized, "rekeys": rekeyed,
            "composition_changes": comp_n, "composition_unknown": unk_n,
            "changes": rows[:limit], "data_source": src,
            "summary": (f"{len(rows)} tracked GPU change(s)" + (f" for '{gpu}'" if gpu else "") +
@@ -394,6 +401,10 @@ def price_changes(latest: dict | None, history: dict | None, since: str | None =
         out["sorted_by"] = "seq ascending (oldest first); save next_cursor only after you have processed these changes"
         out["total"] = out["count"] = len(rows)
         bits = [f"{down} price down", f"{up} price up"]
+        if resized:
+            bits.append(f"{resized} resized")
+        if rekeyed:
+            bits.append(f"{rekeyed} re-keyed")
         if comp_n:
             bits.append(f"{comp_n} composition (not a price move)")
         if unk_n:

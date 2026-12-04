@@ -116,7 +116,12 @@ def change_text(gen, ch, k, prev):
         a, b = c.get("old_min_bill_usd_per_hour"), c.get("new_min_bill_usd_per_hour")
         return txt + (f"; minimum bill {m(a)} to {m(b)}/hr" if a is not None and b is not None else "")
     if c["change"] == "rekey":
-        return "re-keyed (same offer, new series key; rate and size unchanged)"
+        # P83 nit: a rekey can include a rate change (e.g. B200 $6.00 -> $6.45). Branch like change_title.
+        if c.get("old_hourly_usd") == c.get("new_hourly_usd"):
+            return "re-keyed (same offer, new series key; rate and size unchanged)"
+        a, b = c.get("old_hourly_usd"), c.get("new_hourly_usd")
+        rate = f"; rate {m(a)} to {m(b)}" if a is not None and b is not None else ""
+        return "re-keyed (new series key, size unchanged; not classified as a price move)" + rate
     return f"{c['change']} {c['pct']:+g}% since {gen.esc(prev)}"
 
 
