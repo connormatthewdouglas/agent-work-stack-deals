@@ -1163,8 +1163,10 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         _bucket(r, av, region_unresolved=region_unresolved)
 
     for row, av in held_hits:
-        if not av:
-            av = {"in_stock": None, "checked_at": row.get("checked_at")}
+        # Do not synthesize availability.checked_at from the price-row stamp.
+        # Price-row checked_at is never attempt evidence (GPU-PRICES-FIELDS).
+        # An empty av yields never_attempted / never_read; the item may still
+        # surface the price stamp on checked_at for display.
         _bucket(row, av, held="held_stale")
 
     def _fresh_key(item: dict):
