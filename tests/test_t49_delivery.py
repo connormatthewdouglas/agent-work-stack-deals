@@ -176,3 +176,24 @@ def test_local_watcher_consumes_201_events_with_checkpoint(tmp_path):
     asyncio.run(m.catch_up(call, st, lambda c: seen.append(c["event_id"]), limit=50))
     assert len(set(seen)) == 201 and len(seen) == 201  # crash after a saved page: nothing lost, nothing repeated
     assert asyncio.run(m.catch_up(call, st, lambda c: seen.append(c["event_id"]), limit=50)) == 0
+
+
+def test_watch_prices_format_move_resize_pct_none():
+    """Daily same-price resize: both hourly values set, change_pct is None — must not crash."""
+    spec = importlib.util.spec_from_file_location("wp", ROOT / "examples" / "gpu-price-watcher" / "watch_prices.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    row = {
+        "from_hourly_usd": 0.5, "to_hourly_usd": 0.5, "change_pct": None,
+        "direction": "resize", "previous_gpu_count": 8, "gpu_count": 3,
+    }
+    text = m.format_move(row)
+    assert text == "$0.5 -> $0.5/hr (instance size changed 8x to 3x GPUs)"
+    assert "nodes" not in text
+    # ordinary price move still shows the percent
+    price = {"from_hourly_usd": 0.4, "to_hourly_usd": 0.5, "change_pct": 25.0, "direction": "up"}
+    assert m.format_move(price) == "$0.4 -> $0.5/hr (+25.0%, up)"
+    # new / removed still work
+    assert m.format_move({"from_hourly_usd": None, "to_hourly_usd": 1.2}) == "newly tracked at $1.2/hr"
+    assert m.format_move({"from_hourly_usd": 1.2, "to_hourly_usd": None}) == "no longer tracked (was $1.2/hr)"
+

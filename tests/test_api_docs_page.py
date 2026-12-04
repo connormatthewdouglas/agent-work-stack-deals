@@ -158,6 +158,8 @@ def test_api_docs_page_documents_p85_change_history():
     # Honest limits: history.changes is up/down only; latest-day feed is replaced.
     assert "up/down price moves" in api
     assert "replaced at the next refresh" in api
+    assert "change_kind" in api and "previous_key" in api
+    assert "resize" in api
     assert "no published retention cap" in api or "not pruned" in api
     assert 'href="https://thelanternworks.com/api/#change-history"' in meth
 
