@@ -65,9 +65,16 @@ python3 scripts/normalize_gpu_sources.py || exit 1
 python3 scripts/generate_seo_pages.py > /dev/null
 python3 scripts/gpu_index.py . api/v1 > /dev/null
 python3 scripts/generate_seo_pages.py > /dev/null
+# _finalize_feed_updated_at may have advanced the stamp past this script's start
+# clock (a 1h claim crossing the 25-min build horizon). Re-pin and regenerate so
+# the tree, and later pytest, share the written feed_updated_at — same as
+# scout-import.yml and gpu-refresh.yml.
+export LW_AVAIL_NOW="$(python3 -c "import json; print(json.load(open('api/v1/gpu-prices.json'))['feed_updated_at'])")"
+python3 scripts/generate_seo_pages.py > /dev/null
 if ! git diff --quiet -- deals.json api/v1/deals.json; then echo "deals.json changed during an availability rebuild"; exit 1; fi
 # the index pins the commit that last changed gpu-prices.json; in a throwaway tree that is "uncommitted": commit locally
 git -c user.name=ci -c user.email=ci@localhost commit -qam "ci: latest scout snapshot (throwaway)" || true
+export LW_AVAIL_NOW="$(python3 -c "import json; print(json.load(open('api/v1/gpu-prices.json'))['feed_updated_at'])")"
 python3 scripts/gpu_index.py . api/v1 > /dev/null && python3 scripts/generate_seo_pages.py > /dev/null
 # Commit the index pin before pytest so dest pages-match tests (which worktree HEAD) see
 # the same tree the generator just wrote. A dirty pin only was enough to mismatch dest.

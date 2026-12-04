@@ -32,12 +32,16 @@ def fixed_owner_hold(monkeypatch):
 
 @pytest.fixture
 def pin_committed_feed_clock(monkeypatch):
-    """Pin LW_AVAIL_NOW to the committed feed stamp so availability is not judged on the wall clock."""
+    """Pin LW_AVAIL_NOW to the committed feed stamp so availability is not judged on the wall clock.
+
+    Always the feed stamp, not a leftover parent LW_AVAIL_NOW. A parent pin at the
+    import start (or a clock moved 24-72h forward) can flip 1h claims across the
+    25-min build horizon and disagree with the committed stale labels.
+    """
     import json
-    import os
     feed = Path(__file__).resolve().parent.parent / "api" / "v1" / "gpu-prices.json"
     stamp = json.loads(feed.read_text(encoding="utf-8"))["feed_updated_at"]
-    monkeypatch.setenv("LW_AVAIL_NOW", os.environ.get("LW_AVAIL_NOW") or stamp)
+    monkeypatch.setenv("LW_AVAIL_NOW", stamp)
     monkeypatch.setenv("LW_BUILD_HORIZON_MIN", "25")
     return stamp
 
