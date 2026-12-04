@@ -16,6 +16,7 @@ from pathlib import Path
 
 from .ids import event_id, rate_id, snapshot_id
 from .data_license import DATA_LICENSE
+from .node_identity import node_change_fields
 
 SNAPSHOT_SCHEMA = "lantern-works-gpu-snapshot/1"
 HISTORY_SCHEMA = "lantern-works-gpu-price-history/2"  # /2 adds rate_id, event_id, seq, snapshot_id (T38)
@@ -62,8 +63,10 @@ def min_gpu_count(row: dict | None) -> int | None:
 
 
 def min_bill(row: dict | None) -> float | None:
-    """Minimum bill per hour, USD (P83) = min_gpu_count x per-GPU hourly_usd, 4 dp. Same definition as
-    min_bill_usd_per_hour in gpu-prices.json (core.rate_dates.min_bill). None when either input is unknown."""
+    """Minimum bill per hour, USD (P83) = min_gpu_count x per-GPU hourly_usd, rounded to 4 dp.
+    Same idea as gpu-prices.json min_bill_usd_per_hour (core.rate_dates.min_bill), but not identical:
+    the feed uses only a recorded min_gpus and rounds to 6 dp; this uses min_gpu_count (recorded
+    min_gpus, else min_rentable_gpu_count, else 1 on a 1-GPU row) and 4 dp. None when either input is unknown."""
     n, p = min_gpu_count(row), (row or {}).get("hourly_usd")
     if n is None or not isinstance(p, (int, float)) or isinstance(p, bool):
         return None
@@ -207,6 +210,7 @@ def build_history(snapshots: list[dict]) -> dict:
                                 "change_pct": round((new - old) / old * 100, 1) if old else None,
                                 **delta_fields(prev_row.get(k), row),  # P83 (additive): per-GPU and minimum-bill deltas
                                 **aggregate_change_fields(prev_row.get(k), row),  # P83 (additive): aggregate composition_changed
+                                **node_change_fields(prev_row.get(k), row),  # P81: old_node_id / new_node_id / same_node
                                 "status": row["status"], "source_url": source,
                                 **({"evidence": request} if request else {}),
                                 **change_gap((prev_row.get(k) or {}).get("verified_at"), row.get("verified_at")),

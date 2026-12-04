@@ -11,6 +11,7 @@ import json
 
 from . import arg_hints
 from . import golinks
+from . import node_identity
 
 ERROR_CODES = ("invalid_argument", "invalid_cursor", "cursor_expired", "not_found", "feed_unavailable", "feed_invalid",
                "upstream_unavailable", "internal_error")
@@ -66,7 +67,9 @@ SPEC = {
                            # P83 (jixing-ma, additive): did the offers behind a median change between snapshots
                            "aggregate", "composition_changed", "offer_count_before", "offer_count_after", "offer_count_delta",
                            "host_cohort_basis", "hosts_shared", "hosts_added", "hosts_removed", "cohort_median_old_usd",
-                           "cohort_median_new_usd", "cohort_delta_usd", "cohort_delta_pct", "cohort_unavailable_reason"]),
+                           "cohort_median_new_usd", "cohort_delta_usd", "cohort_delta_pct", "cohort_unavailable_reason",
+                           # P81: node identity on change rows (MCP from_/to_; feed uses old_/new_)
+                           "from_node_id", "to_node_id", "same_node"]),
     "get_price_moves": (["period", "as_of", "count", "results"], "results",
                         ["rank", "vendor", "gpu", "direction", "pct"],
                         ["ok", "period", "as_of", "window_start", "window_end", "count", "considered", "results", "label"],
@@ -169,7 +172,11 @@ EXTRA_PROPS = {
                                                                "previous_min_bill_usd_per_hour": _num,
                                                                "lowest_offer_usd": _num, "offer_count": {"type": ["integer", "null"], "minimum": 0},
                                                                "previous_lowest_offer_usd": _num,
-                                                               "previous_offer_count": {"type": ["integer", "null"], "minimum": 0}}}},
+                                                               "previous_offer_count": {"type": ["integer", "null"], "minimum": 0},
+                                                               # P81: node identity on each side; same_node is null when either id is unknown
+                                                               "from_node_id": {"type": ["string", "null"]},
+                                                               "to_node_id": {"type": ["string", "null"]},
+                                                               "same_node": {"type": ["boolean", "null"]}}}},
     },
 }
 # T39: rate_id on every compared rate and optimizer option; quote_id receipt on optimize/estimate responses.
@@ -238,7 +245,8 @@ EXTRA_PROPS["compare_gpu_prices"] = {"results": {"type": "array", "items": {
                                          "gpu_count": {"type": ["integer", "null"]}, "hourly_usd": {"type": ["number", "null"]},
                                          "rate_id": _str, "source_url": _str, "checked_at": _str, "reason": _str,
                                          "min_bill_usd_per_hour": _RATE_DATES["min_bill_usd_per_hour"],
-                                         "min_bill_basis": _RATE_DATES["min_bill_basis"]}}}}
+                                         "min_bill_basis": _RATE_DATES["min_bill_basis"],
+                                         **node_identity.schema()}}}}
 # P39 (additive): scheduled-build due ledger (core.batch_ledger); full mode only
 _LEDGER_ITEM = {"type": "object", "required": ["build", "expected_at", "last_expected_at", "member_rate_ids", "member_count"],
                 "properties": {"build": {"type": "string", "enum": ["gpu-refresh", "lium-collect", "scout-import", "scout-wider"]},
@@ -248,6 +256,9 @@ _LEDGER_ITEM = {"type": "object", "required": ["build", "expected_at", "last_exp
                                "member_count": {"type": "integer", "minimum": 0},
                                "member_rate_ids": {"type": "array", "items": _RATE_ID},
                                "schedule_basis": {"type": "string"}}}
+
+# P81 (Brain #1442): node identity + collection presence on every compare / find / estimate GPU row
+EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"].update(node_identity.schema())
 EXTRA_PROPS["compare_gpu_prices"]["batch_due_ledger"] = {"type": "array", "items": _LEDGER_ITEM}
 # P40 (additive): each stale price says when it is next re-read and whether that can fill it
 EXTRA_PROPS["compare_gpu_prices"]["stale_prices"] = {"type": "array", "items": {"type": "object", "properties": dict(_NEXT_CHECK)}}
@@ -300,6 +311,9 @@ _LIVE_ITEM = {"type": "object", "properties": {
      "hosts_added": {"type": ["integer", "null"], "minimum": 0},
      "hosts_removed": {"type": ["integer", "null"], "minimum": 0},
      "previous_snapshot_at": {"type": ["string", "null"], "format": "date-time"},
+     **node_identity.schema(),
+     "min_bill_usd_per_hour": {"type": ["number", "null"], "minimum": 0},
+     "min_bill_basis": {"type": ["string", "null"], "enum": ["hourly_rate", "per_second_rate", "monthly_equivalent", None]},
      # P82 (additive): attempt/result at the tool clock
      "stock_read_state": {"type": ["string", "null"], "enum": ["never_read", "read", "read_expired", None]},
      "stock_read_outcome": {"type": ["string", "null"], "enum": ["never_attempted", "attempt_failed", "in_stock", "out_of_stock", "unknown", None]},
@@ -326,6 +340,9 @@ EXTRA_PROPS["estimate_job_cost"] = {**_QUOTE, "job_days": _num, "results": {"typ
     "type": "object", "required": SPEC["estimate_job_cost"][2],
     "properties": {"rate_id": _RATE_ID, "job_hours": _num, "job_days": _num, "tracked_url": _str, "rent_url": _str, "rent_here": _str,
                    "data_age_hours": _num, "degraded": _bool, "stale": _bool, **_AVAIL_PROPS,
+                   **node_identity.schema(),
+                   "min_bill_usd_per_hour": {"type": ["number", "null"], "minimum": 0},
+                   "min_bill_basis": {"type": ["string", "null"], "enum": ["hourly_rate", "per_second_rate", "monthly_equivalent", None]},
                    "interruptible": _bool, "worst_case_compute_usd": _num, "worst_case_job_hours": _num,
                    "worst_case_extra_hours": _num, "within_cost_cap": _bool, "cost_cap_basis": _str}}},
     "budget_verdict": {"type": "string", "enum": ["unresolved", "within", "over"]},
@@ -362,6 +379,9 @@ for _t in ("compare_gpu_prices", "estimate_job_cost"):  # P68/P76 (additive): cl
                                                     "last_known_outside_window", "availability_expires_claim"],)
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):  # P7: top-N Rent here line stays in brief
     SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + ["rent_url", "rent_here"],)
+# P81 (Brain #1442): node identity, collection presence, and min_bill stay in brief
+for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):
+    SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + list(node_identity.IDENTITY_KEYS) + ["min_bill_usd_per_hour", "min_bill_basis"],)
 # P82 (additive): static-feed stock_read_state / outcome stay in brief
 _STOCK_READ_OUTCOME = {
     "stock_read_state": {"type": ["string", "null"], "enum": ["never_read", "read", "read_expired", None]},
@@ -652,14 +672,14 @@ def _fill_failure_reason(o, parent: dict | None = None) -> None:
 
 
 def _brief_rate_dates(row: dict) -> dict:
-    """Brain #584 / eddie_compute (additive): a brief row carries effective_at (+ basis) only when it is known, and
-    min_bill_usd_per_hour (+ basis) only when min_gpus > 1 (otherwise it equals hourly_usd). Absent = null or equal to
-    hourly_usd; full mode always has all four. Keeps brief within its size budget."""
+    """Brain #584 / eddie_compute / P81: a brief row carries effective_at (+ basis) only when it is known.
+    min_bill_usd_per_hour (+ basis) is always present (equals hourly_usd when min_gpus is 1; null when an
+    input is missing). Full mode always has all four."""
     out = {}
     if row.get("effective_at"):
         out.update({k: row.get(k) for k in ("effective_at", "effective_at_basis")})
-    if (row.get("min_gpus") or 1) > 1 and row.get("min_bill_usd_per_hour") is not None:
-        out.update({k: row.get(k) for k in ("min_bill_usd_per_hour", "min_bill_basis")})
+    out["min_bill_usd_per_hour"] = row.get("min_bill_usd_per_hour")
+    out["min_bill_basis"] = row.get("min_bill_basis")
     return out
 
 

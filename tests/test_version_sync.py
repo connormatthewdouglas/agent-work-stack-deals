@@ -52,5 +52,5 @@ def test_lhm_plugin_compare_gpu_prices_matches_server_contract():
     from core.contract import EXTRA_PROPS
     fields = list(EXTRA_PROPS["compare_gpu_prices"]["excluded_min_gpus"]["items"]["properties"])
     listed = " ".join(tool["description"].split())
-    chunk = listed[listed.index("listed in excluded_min_gpus ("):].split(")")[0]
+    chunk = listed[listed.index("listed in excluded_min_gpus"):].split(")")[0]
     assert all(f in chunk.replace(",", " ").replace("(", " ").split() for f in fields), (fields, chunk)

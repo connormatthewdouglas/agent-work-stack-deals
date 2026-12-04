@@ -29,6 +29,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from . import cancel_terms
+from .node_identity import identity_fields
 
 HOURS_PER_MONTH = 730  # 24 * 365 / 12
 HOURS_30_DAY_MONTH = 720  # 24 * 30; a 30-day month such as November (display only, never used as the month factor)
@@ -562,14 +563,14 @@ def build_rates(deals: list[dict], vendor_docs: list[dict] | None = None, now: d
             # Frozen on purpose: the data file stays byte-identical, but the price is not a live verified rate.
             held.append({"vendor": doc["vendor"], "deal_id": doc["deal_id"], "source_url": doc["source_url"],
                          "checked_at": doc["checked_at"], "reason": "owner_hold", "page_last_updated": None,
-                         "records": [{**{k: r.get(k) for k in ("gpu", "vram_gb", "hourly_usd", "tier", "quote", "evidence")}, **_vram_note(r), **_effective_field(r)}
+                         "records": [{**{k: r.get(k) for k in ("gpu", "vram_gb", "hourly_usd", "tier", "quote", "evidence")}, **_vram_note(r), **_effective_field(r), **identity_fields(r)}
                                      for r in doc["records"]]})
             continue
         if doc.get("stale"):
             held.append({"vendor": doc["vendor"], "deal_id": doc["deal_id"], "source_url": doc["source_url"],
                          "checked_at": doc["checked_at"], "reason": doc["stale"]["reason"],
                          "page_last_updated": doc["stale"].get("page_last_updated"),
-                         "records": [{**{k: r.get(k) for k in ("gpu", "vram_gb", "hourly_usd", "tier", "quote", "evidence")}, **_vram_note(r), **_effective_field(r)}
+                         "records": [{**{k: r.get(k) for k in ("gpu", "vram_gb", "hourly_usd", "tier", "quote", "evidence")}, **_vram_note(r), **_effective_field(r), **identity_fields(r)}
                                      for r in doc["records"]]})
             continue
         vendors.append({"vendor": doc["vendor"], "deal_id": doc["deal_id"], "source_url": doc["source_url"],
@@ -584,14 +585,14 @@ def build_rates(deals: list[dict], vendor_docs: list[dict] | None = None, now: d
                              f"${r['hourly_usd']:.2f}/hr on {r['verified_at'][:10]}", "page_last_updated": None, "scope": "record",
                              "availability": {"status": "out of stock when checked", "in_stock": False, "reason": nc["reason"],
                                               "checked_at": nc["read_at"], "source": nc["source_url"], "page_text": nc.get("page_text")},
-                             "records": [{**{k: r.get(k) for k in ("gpu", "vram_gb", "hourly_usd", "tier", "quote", "evidence")}, **_vram_note(r), **_effective_field(r)}]})
+                             "records": [{**{k: r.get(k) for k in ("gpu", "vram_gb", "hourly_usd", "tier", "quote", "evidence")}, **_vram_note(r), **_effective_field(r), **identity_fields(r)}]})
         held_recs = [r for r in doc["records"] if r.get("stale")]
         for r in held_recs:
             # Record-level hold (e.g. marketplace too thin: < MIN_MARKET_OFFERS offers): listed, never ranked.
             held.append({"vendor": doc["vendor"], "deal_id": doc["deal_id"], "source_url": r["source_url"],
                          "checked_at": r["checked_at"], "reason": r["stale"]["reason"],
                          "page_last_updated": r["stale"].get("page_last_updated"),
-                         "records": [{**{k: r.get(k) for k in ("gpu", "vram_gb", "hourly_usd", "tier", "quote", "evidence")}, **_vram_note(r), **_effective_field(r)}], "scope": "record"})
+                         "records": [{**{k: r.get(k) for k in ("gpu", "vram_gb", "hourly_usd", "tier", "quote", "evidence")}, **_vram_note(r), **_effective_field(r), **identity_fields(r)}], "scope": "record"})
         for r in doc["records"]:
             if r.get("stale") or r.get("no_capacity"):
                 continue
@@ -599,14 +600,14 @@ def build_rates(deals: list[dict], vendor_docs: list[dict] | None = None, now: d
                 held.append({"vendor": doc["vendor"], "deal_id": doc["deal_id"], "source_url": r["source_url"],
                              "checked_at": r["checked_at"], "reason": not_yet_effective_reason(r),
                              "page_last_updated": None, "scope": "record",
-                             "records": [{**{k: r.get(k) for k in ("gpu", "vram_gb", "hourly_usd", "tier", "quote", "evidence")}, **_vram_note(r), **_effective_field(r)}]})
+                             "records": [{**{k: r.get(k) for k in ("gpu", "vram_gb", "hourly_usd", "tier", "quote", "evidence")}, **_vram_note(r), **_effective_field(r), **identity_fields(r)}]})
                 continue
             if _price_too_old(r, doc, clock):
                 # Gauge re28: a price not re-verified for STALE_DAYS never ranks on any page; listed in held_stale.
                 from .data_age import stale_label
                 held.append({"vendor": doc["vendor"], "deal_id": doc["deal_id"], "source_url": r["source_url"],
                              "checked_at": r["checked_at"], "reason": stale_label(r, clock), "page_last_updated": None, "scope": "record",
-                             "records": [{**{k: r.get(k) for k in ("gpu", "vram_gb", "hourly_usd", "tier", "quote", "evidence")}, **_vram_note(r), **_effective_field(r)}]})
+                             "records": [{**{k: r.get(k) for k in ("gpu", "vram_gb", "hourly_usd", "tier", "quote", "evidence")}, **_vram_note(r), **_effective_field(r), **identity_fields(r)}]})
                 continue
             monthly = r["billing_unit"] == "monthly"
             n = r.get("gpu_count", 1)
@@ -638,7 +639,9 @@ def build_rates(deals: list[dict], vendor_docs: list[dict] | None = None, now: d
                 # SDPE-29: a record may carry its own egress note (same {text, source_url, checked_at} shape) when the vendor
                 # publishes the allowance per GPU (DigitalOcean); it replaces the doc-level egress on that rate only.
                 **({"egress": {k: r["egress"].get(k) for k in ("text", "source_url", "checked_at")}} if isinstance(r.get("egress"), dict) and r["egress"].get("text") and r["egress"].get("source_url") else {}),
-                **({k: r[k] for k in ("provider", "availability_note", "platform_fee_note", "region", "vram_note", "price_rotates", "vendor_confirmed", "vendor_confirmed_by", "vendor_confirmed_at", "price_effective_at", "min_rentable_gpu_count", "min_rentable_read_at") if r.get(k)}),
+                **({k: r[k] for k in ("provider", "availability_note", "platform_fee_note", "region", "vram_note", "price_rotates", "vendor_confirmed", "vendor_confirmed_by", "vendor_confirmed_at", "price_effective_at") if r.get(k)}),
+                # P81 (Brain #1442): always emit node identity + collection presence; null when the vendor did not supply them
+                **identity_fields(r),
                 **({"cancellation": r["cancellation"]} if r.get("cancellation") else {}),
                 # Manual snapshot vendors (e.g. Clore.ai): not re-checked daily; held automatically after hold_after.
                 **({"price_check": "manual snapshot", "snapshot_at": r["checked_at"],

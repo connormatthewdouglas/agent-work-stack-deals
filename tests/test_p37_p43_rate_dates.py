@@ -94,7 +94,8 @@ def test_mcp_rows_full_brief_and_ranking_unchanged():
         for f, br in zip(full["results"], brief["results"]):
             assert set(KEYS) <= set(f)
             assert ("effective_at" in br) == bool(f["effective_at"])
-            assert ("min_bill_usd_per_hour" in br) == ((f["min_gpus"] or 1) > 1)
+            assert "min_bill_usd_per_hour" in br and br["min_bill_usd_per_hour"] == f["min_bill_usd_per_hour"]
+            assert "min_bill_basis" in br and br["min_bill_basis"] == f["min_bill_basis"]
     h8 = core.compare_gpu_prices(feed, "H100", limit=25, now=T0, gpus=8)["results"]
     assert any(x["min_gpus"] == 8 and x["min_bill_usd_per_hour"] == round(8 * x["hourly_usd"], 6) for x in h8)
 

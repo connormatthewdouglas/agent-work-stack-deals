@@ -233,6 +233,9 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
     for i, r in enumerate(priced[:top_n], 1):
         per = r.get("gpu_count") or 1
         inst = math.ceil(max(gpus_per_job, r.get("min_gpus") or 1) / per)
+        from .rate_dates import min_bill as _min_bill
+        from .node_identity import identity_fields
+        mb, mb_basis = _min_bill(r)
         row = {"rank": i, "rate_id": rate_id(r), "vendor": r.get("advertiser"), "gpu": r.get("gpu"), "vram_gb": r.get("vram_gb"),
                "tier": r.get("tier"), "tier_class": r.get("tier_class"), "hourly_usd_per_gpu": r["price_usd"],
                "gpus_per_instance": per, "requested_gpus": gpus_per_job, "allocated_gpus": inst * per, "instances": inst,
@@ -240,7 +243,8 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
                "compute_subtotal_usd": r["monthly_cost_usd"], "calc": r["calc"],
                "deal_id": r.get("deal_id"), "source_url": r.get("source_url"), "verified_at": r.get("verified_at"),
                "checked_at": r.get("checked_at"), **data_age.age_fields(r, now), **avail_fields(r, now),
-               "eligibility": EL.evaluate(r, cons, now)}
+               "eligibility": EL.evaluate(r, cons, now),
+               "min_bill_usd_per_hour": mb, "min_bill_basis": mb_basis, **identity_fields(r)}
         if t := _go.go_link({"deal_id": r.get("deal_id"), "vendor": r.get("advertiser")}):
             row["tracked_url"] = t
         if runs:

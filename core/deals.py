@@ -224,7 +224,9 @@ _DELTA_MAP = (("per_gpu_delta_usd", "per_gpu_delta_usd"), ("old_min_gpu_count", 
               ("host_cohort_basis", "host_cohort_basis"), ("hosts_shared", "hosts_shared"), ("hosts_added", "hosts_added"),
               ("hosts_removed", "hosts_removed"), ("cohort_median_old_usd", "cohort_median_old_usd"),
               ("cohort_median_new_usd", "cohort_median_new_usd"), ("cohort_delta_usd", "cohort_delta_usd"),
-              ("cohort_delta_pct", "cohort_delta_pct"), ("cohort_unavailable_reason", "cohort_unavailable_reason"))
+              ("cohort_delta_pct", "cohort_delta_pct"), ("cohort_unavailable_reason", "cohort_unavailable_reason"),
+              # P81: feed old_node_id/new_node_id (P83 old_/new_ convention); MCP from_node_id/to_node_id
+              ("old_node_id", "from_node_id"), ("new_node_id", "to_node_id"), ("same_node", "same_node"))
 
 
 def _delta_row(c: dict) -> dict:
@@ -372,9 +374,15 @@ def price_changes(latest: dict | None, history: dict | None, since: str | None =
     up = sum(_is_price(r) and r["direction"] == "up" for r in rows)
     added = sum(r["direction"] == "new" for r in rows)
     removed = sum(r["direction"] == "removed" for r in rows)
+    resized = sum(r["direction"] == "resize" for r in rows)
+    rekeyed = sum(r["direction"] == "rekey" for r in rows)
     comp_n = sum(r["direction"] in ("down", "up") and r.get("composition_flag") in ("composition", "mixed") for r in rows)
     unk_n = sum(r["direction"] in ("down", "up") and r.get("composition_flag") == "unknown" for r in rows)
     bits = [f"{down} price down", f"{up} price up"]
+    if resized:
+        bits.append(f"{resized} resized")
+    if rekeyed:
+        bits.append(f"{rekeyed} re-keyed")
     if comp_n:
         bits.append(f"{comp_n} composition (not a price move)")
     if unk_n:
@@ -383,6 +391,7 @@ def price_changes(latest: dict | None, history: dict | None, since: str | None =
     out = {"scope": "tracked providers only (not the whole market); prices per GPU-hour, USD",
            "window": window, "total": len(rows), "count": min(len(rows), limit), "price_drops": down, "price_rises": up,
            "newly_tracked": added, "no_longer_tracked": removed,
+           "resizes": resized, "rekeys": rekeyed,
            "composition_changes": comp_n, "composition_unknown": unk_n,
            "changes": rows[:limit], "data_source": src,
            "summary": (f"{len(rows)} tracked GPU change(s)" + (f" for '{gpu}'" if gpu else "") +
@@ -394,6 +403,10 @@ def price_changes(latest: dict | None, history: dict | None, since: str | None =
         out["sorted_by"] = "seq ascending (oldest first); save next_cursor only after you have processed these changes"
         out["total"] = out["count"] = len(rows)
         bits = [f"{down} price down", f"{up} price up"]
+        if resized:
+            bits.append(f"{resized} resized")
+        if rekeyed:
+            bits.append(f"{rekeyed} re-keyed")
         if comp_n:
             bits.append(f"{comp_n} composition (not a price move)")
         if unk_n:
@@ -599,7 +612,9 @@ RATE_FIELDS = ("advertiser", "gpu", "vram_gb", "hourly_equiv_usd", "price_usd", 
                "availability_rate_7d", "expected_cost_usd", "expected_cost_label", "availability_status",
                "availability_reason", "availability_reason_detail",
                # P45 (additive): literal marketplace query + composition flag from successive med/min/n
-               "marketplace_query", "composition_flag", "composition_previous")
+               "marketplace_query", "composition_flag", "composition_previous",
+               # P81 (Brain #1442): node identity + collection presence (null when the vendor did not supply them)
+               "node_id", "min_rentable_gpu_count", "min_rentable_read_at", "collection_presence")
 
 
 def _tokens(s: str) -> list[str]:
@@ -786,11 +801,13 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
         rows = keep
     # Bjorn 1109: a row ranks only when min_gpus <= the requested GPU count (1 when none given). Rows sold only as
     # larger allocations are NOT ranked; they are listed in excluded_min_gpus with the reason (never dropped silently).
+    from .node_identity import identity_fields as _identity_fields
     excluded_min = [{"vendor": r.get("advertiser"), "gpu": r.get("gpu"), "tier": r.get("tier"), "min_gpus": r.get("min_gpus"),
                      "gpu_count": r.get("gpu_count"), "hourly_usd": r.get("hourly_equiv_usd"), "rate_id": rate_id(r),
                      "source_url": r.get("source_url"), "checked_at": r.get("verified_at") or r.get("checked_at"),
                      "reason": f"sold only as {r.get('min_gpus')}-GPU allocations; {n_gpus} GPU(s) requested",
-                     **dict(zip(("min_bill_usd_per_hour", "min_bill_basis"), _min_bill(r)))}
+                     **dict(zip(("min_bill_usd_per_hour", "min_bill_basis"), _min_bill(r))),
+                     **_identity_fields(r)}
                     for r in rows if min_gpus_unmet(r, n_gpus)]
     excluded_min.sort(key=lambda x: (x["min_gpus"] or 1, x["hourly_usd"], x["vendor"] or ""))
     if excluded_min:
@@ -862,6 +879,8 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
         from .rate_dates import EFFECTIVE_KEYS, min_bill
         out.update({k: r.get(k) for k in EFFECTIVE_KEYS})
         out["min_bill_usd_per_hour"], out["min_bill_basis"] = min_bill(r)
+        from .node_identity import identity_fields
+        out.update(identity_fields(r))
         out.update({k: r[k] for k in ("referral_url", "referral_label") if r.get(k)})
         out["rank"] = i
         out["in_stock"] = (out.get("availability") or {}).get("in_stock") if isinstance(out.get("availability"), dict) else None
@@ -1056,6 +1075,10 @@ def _live_item(r: dict, av: dict, reason: str | None = None, now=None) -> dict:
     for k in ("host_id_basis", "hosts_shared_with_previous", "hosts_added", "hosts_removed", "previous_snapshot_at"):
         if k in av:
             item[k] = av[k]
+    from .rate_dates import min_bill as _min_bill
+    from .node_identity import identity_fields
+    item["min_bill_usd_per_hour"], item["min_bill_basis"] = _min_bill(r)
+    item.update(identity_fields(r))
     if reason:
         item["reason"] = reason
         item["in_stock"] = None  # never claim a live in_stock bool in the unknown bucket
@@ -1174,6 +1197,7 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         if min_gpus_unmet(r, gpus):
             from .rate_dates import min_bill as _min_bill
             mb, basis = _min_bill(r)
+            from .node_identity import identity_fields
             excluded_min.append({
                 "vendor": r.get("advertiser"), "gpu": r.get("gpu"), "tier": r.get("tier"),
                 "min_gpus": r.get("min_gpus") or 1, "gpu_count": r.get("gpu_count"),
@@ -1182,6 +1206,7 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
                 "checked_at": to_utc_z(r.get("verified_at") or r.get("checked_at")),
                 "reason": "min_gpus exceeds requested gpus",
                 "min_bill_usd_per_hour": mb, "min_bill_basis": basis,
+                **identity_fields(r),
             })
             continue
         av = request_availability(r["availability"], clock) if isinstance(r.get("availability"), dict) else {}

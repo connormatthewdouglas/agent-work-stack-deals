@@ -47,13 +47,13 @@ Every timestamp in `api/v1/gpu-prices.json` is UTC with a trailing `Z` (e.g. `20
 
 ## effective_at and min_bill_usd_per_hour (additive, P37/P43, Nov 2026)
 
-On every rate in `gpu-prices.json` and every `compare_gpu_prices` result (full mode always; brief rows carry them only when they add something: `effective_at` when known, `min_bill_*` when `min_gpus` > 1). Computed by `core/rate_dates.py`. Display only: ranking never reads them.
+On every rate in `gpu-prices.json` and every `compare_gpu_prices`, `find_available_gpus`, and `estimate_job_cost` result. Full mode always has all four date/bill fields. Brief rows carry `effective_at` only when known, and always carry `min_bill_usd_per_hour` and `min_bill_basis` (P81; equals the per-GPU hourly price when `min_gpus` is 1; null when an input is missing). Computed by `core/rate_dates.py`. Display only: ranking never reads them.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `effective_at` | string (ISO-8601 UTC) or null | When the vendor started charging the current price. Different from `last_verified` / `verified_at` (when we last confirmed it). See `effective_at_basis`. Null when real data cannot date it: the price is the first one we recorded for this rate (it predates our tracking, which starts 2026-10-27), the rate left tracking in between, or the price moved after the latest daily snapshot. Never guessed. |
 | `effective_at_basis` | `vendor_stated`, `first_observed` or null | `vendor_stated`: the vendor's page dates the price (`price_effective_at`), and `effective_at` is that instant exactly. `first_observed`: our daily snapshots (`/api/v1/gpu-prices/history.json`) saw a different price for this exact rate earlier, and `effective_at` is the `verified_at` in the first snapshot showing the current price. That is an upper bound: the change happened at or before it, and after the earlier price was last seen. If a stated date is older than an observed later change, the observed change wins. |
-| `min_bill_usd_per_hour` | number or null | `min_gpus` x the per-GPU hourly price (`hourly_equiv_usd` in the feed, `hourly_usd` in MCP rows): the least you pay per hour for one allocation. Equals the hourly price when `min_gpus` is 1. Null when either input is missing. Also on `excluded_min_gpus` entries. |
+| `min_bill_usd_per_hour` | number or null | `min_gpus` x the per-GPU hourly price (`hourly_equiv_usd` in the feed, `hourly_usd` in MCP rows): the least you pay per hour for one allocation. Equals the hourly price when `min_gpus` is 1. Null when either input is missing. Also on `excluded_min_gpus` entries (full mode; brief carries `min_gpus_unmet` only). |
 | `min_bill_basis` | `hourly_rate`, `per_second_rate`, `monthly_equivalent` or null | What the hourly price is: the vendor's own per-GPU hourly rate; its per-second rate x 3600 (billed per second while running); or, for flat monthly servers, a derived equivalent (monthly price / 730 h). A `monthly_equivalent` is not a quoted hourly rate: the vendor bills the month. Marketplace rows use the median offer, as `hourly_equiv_usd` does. |
 
 
@@ -133,14 +133,16 @@ Example: Lium H200 Marketplace secure node, 8× at $3.50/GPU-hr on 2026-11-28 an
 
 ## Per-GPU and minimum-bill deltas, re-keys, and median composition (additive, P83, Dec 2026)
 
-Every change event carries both numbers a reader needs to size a job: the per-GPU price delta and the minimum-bill delta. Minimum bill = minimum GPU count × per-GPU `hourly_usd` (the same definition as `min_bill_usd_per_hour` in `gpu-prices.json`). They appear on `/api/v1/gpu-price-changes.json` events, on `changes` in `/api/v1/gpu-prices/history.json`, and on `get_price_changes` rows. The feed names the two sides `old_` / `new_`; `get_price_changes` rows name them `from_` / `to_`. Always present; null when a side is missing or a minimum is unknown (a multi-GPU row with no recorded `min_gpus` / `min_rentable_gpu_count` in an older snapshot has no minimum bill: it is not guessed as the GPU count).
+Every change event carries both numbers a reader needs to size a job: the per-GPU price delta and the minimum-bill delta. Change-event minimum bill = minimum GPU count × per-GPU `hourly_usd`, rounded to 4 decimal places. That is the same idea as `min_bill_usd_per_hour` on `gpu-prices.json`, but not the same function: the feed uses only a recorded `min_gpus` and rounds to 6 decimal places (`core.rate_dates.min_bill`); change events use `min_gpu_count` (recorded `min_gpus`, else `min_rentable_gpu_count`, else 1 for a single-GPU row; null for a multi-GPU row with no recorded minimum) and 4 decimal places. They appear on `/api/v1/gpu-price-changes.json` events, on `changes` in `/api/v1/gpu-prices/history.json`, and on `get_price_changes` rows. The daily changes feed names the two sides `old_` / `new_`; `get_price_changes` rows name them `from_` / `to_`. Always present; null when a side is missing or a minimum is unknown (a multi-GPU row with no recorded `min_gpus` / `min_rentable_gpu_count` in an older snapshot has no minimum bill: it is not guessed as the GPU count).
 
 | Feed field | `get_price_changes` field | Type | Meaning |
 |---|---|---|---|
-| `per_gpu_delta_usd` | `per_gpu_delta_usd` | number or null | New minus old per-GPU hourly price (4 dp). `0.0` for a resize or re-key. Null on `new` / `removed`. |
+| `per_gpu_delta_usd` | `per_gpu_delta_usd` | number or null | New minus old per-GPU hourly price (4 dp). `0.0` for a same-price resize or a same-price re-key. A re-key whose rate moved has a non-zero delta and is still `change=rekey`, not up/down. Null on `new` / `removed`. |
 | `old_min_gpu_count`, `new_min_gpu_count` | `from_min_gpu_count`, `to_min_gpu_count` | integer or null | Minimum GPUs billed on each side: recorded `min_gpus`, else `min_rentable_gpu_count`, else 1 for a single-GPU row; null for a multi-GPU row with no recorded minimum. |
 | `old_min_bill_usd_per_hour`, `new_min_bill_usd_per_hour` | `from_min_bill_usd_per_hour`, `to_min_bill_usd_per_hour` | number or null | Minimum bill per hour on each side (min GPU count × per-GPU price). |
 | `min_bill_delta_usd`, `min_bill_delta_pct` | same | number or null | New minus old minimum bill, in USD per hour and as a percent (1 dp). Null when either side is unknown. |
+| `old_node_id`, `new_node_id` | `from_node_id`, `to_node_id` | string or null | Vendor-native node/offer id on each side of the event (P81). Null when that snapshot row has no `node_id`. Never invented (including from a URL or from the other side). The daily changes feed and history `changes` keep the P83 `old_`/`new_` prefix used by `old_hourly_usd` / `old_min_bill_*`; MCP `get_price_changes` remaps to `from_node_id` / `to_node_id` to match `from_hourly_usd`. |
+| `same_node` | `same_node` | boolean or null | True when both ids are known and equal (same node repriced or resized). False when both are known and differ (a different node entered the series). Null when either id is unknown — including on current published snapshots, which do not yet carry `node_id`. Never inferred. |
 
 How to read a paired event (same provider, GPU, tier and VRAM; exactly one row leaving and one entering; ambiguous pairs stay `new` / `removed`):
 
@@ -377,14 +379,30 @@ P78 (Brain #1382). Lium is a node marketplace. The collector keeps the cheapest 
 
 | Field | Type | Meaning |
 |---|---|---|
-| `min_rentable_gpu_count` | integer | The node's configured minimum rental size, copied from the nodes API. Equals `min_gpus` on Lium rows. Absent on other vendors. |
-| `min_rentable_read_at` | ISO-8601 UTC | When that minimum was read: the nodes snapshot `generated_at`. Not a fresh check stamp; `checked_at` and `verified_at` keep their capture-time meaning. |
+| `min_rentable_gpu_count` | integer or null | The node's configured minimum rental size, copied from the provider (Lium: the nodes API). Equals `min_gpus` on Lium rows. Explicit null on vendors that do not supply a value; never inferred from `min_gpus`. |
+| `min_rentable_read_at` | ISO-8601 UTC or null | When that minimum was read (Lium: the nodes snapshot `generated_at`). Not a fresh check stamp; `checked_at` and `verified_at` keep their capture-time meaning. Null when `min_rentable_gpu_count` is null or untimed. |
 
 `price_usd` stays the per-GPU rate and `min_bill_usd_per_hour` stays `min_gpus` x that rate. The extra row never replaces or re-prices the cheapest per-GPU row.
 
 ## min_usable_memory_gb vs card size (T61)
 
 `min_usable_memory_gb` on `compare_gpu_prices` only matches rows where the vendor states allocatable memory; rows with unknown usable memory are counted in `usable_memory_filter.unknown` and are never matched on nominal memory or `vram_gb`. To filter by minimum card size (for example an A100 80GB or larger), use `min_vram_gb` on `estimate_job_cost` (`min_vram_gb=80`). `compare_gpu_prices` has no `min_vram` or `min_vram_gb` parameter. Hosted `create_alert` and `watch_price` accept `vram_gb` as an exact match (`vram_gb=80` matches only 80GB rows, not 40GB).
+## node_id, min_rentable_gpu_count, and collection_presence (additive, P81, Dec 2026)
+
+P81 (Brain #1442, vina). Every ranked rate in `gpu-prices.json` and every GPU row from `compare_gpu_prices`, `find_available_gpus`, and `estimate_job_cost` (brief and full) carries these fields, plus `min_bill_usd_per_hour` (already computed for the feed; now always present in MCP, including brief rows with `min_gpus` = 1). Schema stays `lantern-works-gpu-prices/1`. Ranking, TTLs, and existing keys are unchanged. A value is never invented: if the collector or vendor record did not supply it, the field is present and null.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `node_id` | string or null | Stable vendor-native identifier of the node or offer this row was priced from. Lium: the public nodes API `id` (UUID), set by `scripts/collect_lium.py` on the winning node (and on the lowest-minimum-bill node when that is a different node). **Lium-only for now:** every other vendor's rows are null until their collectors persist a per-row offer id. Null when the provider does not supply an id. Not `rate_id`, not `deal_id`, and not parsed from `rent_url`. |
+| `min_rentable_gpu_count` | integer or null | Configured minimum rental size in GPUs, copied from the provider. Null when the provider does not supply one. Not inferred from `min_gpus`. |
+| `min_rentable_read_at` | string (ISO-8601 UTC) or null | When that minimum was read. Null when the minimum is null or untimed. |
+| `collection_presence` | `present`, `absent`, or null | `present`: this row's node/offer was in the latest collection. `absent`: it was not (carried or withdrawn, e.g. Lium A9 flicker holds). A carried / `absent` row keeps the last recorded `node_id`; it is not cleared or invented. Null when the collector does not say. Current non-Lium collectors do not set this, so their rows are null. |
+
+`min_bill_usd_per_hour` and `min_bill_basis` have the same meaning as in the P37/P43 section and are now also on `find_available_gpus` and `estimate_job_cost` rows. Brief `compare_gpu_prices` rows always include `min_bill_usd_per_hour` (this supersedes the earlier rule that brief carried it only when `min_gpus` > 1). `excluded_min_gpus` stays full-mode only; brief still reports `min_gpus_unmet`.
+
+API-cloud plan or SKU identifiers (for example a CoreWeave or Lambda catalog SKU) will go in a future separate `offer_id` / `sku_id` field, never in `node_id`.
+
+Id-matched price-move series (so a $7 to $9 move can be told apart from a different node entering the cheapest-row set) need `node_id` on successive snapshots. Published daily snapshots do not yet carry `node_id`; that series cannot be built until collectors persist `node_id` and a later snapshot/history import includes it. Until then, change events still emit `old_node_id` / `new_node_id` / `same_node` (MCP: `from_node_id` / `to_node_id` / `same_node`) with nulls. This change only exposes the fields on current rows and on change events when a snapshot actually recorded an id.
 
 ## Receipt `daily_snapshot_url` (T48)
 
