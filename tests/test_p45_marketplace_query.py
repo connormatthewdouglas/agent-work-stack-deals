@@ -192,6 +192,7 @@ _BRIEF_ALLOWLISTED = (
     "node_id", "min_rentable_gpu_count", "min_rentable_read_at", "collection_presence",
     "min_bill_usd_per_hour", "min_bill_basis",
     "stock_read_state", "stock_read_outcome", "stock_read_outcome_reason", "stock_read_state_as_of",
+    "last_attempt_at", "last_known_stock_stale",  # P87 (brief: only when the newest attempt is newer than the last good read)
 )
 # Cap on the JSON bytes those fields add to compare_gpu_prices(gpu="A100 SXM", limit=8, mode="brief").
 # Measured ~2465 bytes on 2026-12-04; 2700 leaves a small margin for longer node ids without a silent bloat.
