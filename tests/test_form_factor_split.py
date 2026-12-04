@@ -14,7 +14,7 @@ def _pin_feed_clock(monkeypatch):
     """Judge the committed page and feed as of the moment the generator built them (same pin as tests/test_cost_pages.py).
     Without it, compare_gpu_prices read availability with the wall clock: once a 1 h stock claim (e.g. Hyperstack
     'H100 NVLink' out of stock) expired, the MCP pick changed while the committed page kept the build-time pick."""
-    monkeypatch.setenv("LW_AVAIL_NOW", os.environ.get("LW_AVAIL_NOW") or FEED["feed_updated_at"])
+    monkeypatch.setenv("LW_AVAIL_NOW", FEED["feed_updated_at"])
     monkeypatch.setenv("LW_BUILD_HORIZON_MIN", "25")
 
 

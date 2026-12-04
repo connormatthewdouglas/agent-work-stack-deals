@@ -61,7 +61,33 @@ def _pop_parent_clock_if_head_data_differs() -> str | None:
     return None
 
 
-def test_committed_pages_match_pinned_generator():
+def test_pages_match_stamp_is_the_tree_feed_not_a_parent_clock(monkeypatch):
+    """check() must rebuild at the tree's feed_updated_at, even if a leftover job
+    pin or a clock moved 24-72h forward is still in the environment.
+
+    After the 2026-12-04 02:23 scout import, feed_updated_at was 07:20:06Z (1h
+    RunPod Secure Cloud claims already past the 25-min build horizon) while a
+    parent LW_AVAIL_NOW at the import start (06:46:31Z) sat before that cut.
+    Honoring the parent clock rebuilt the tree without the honest stale labels
+    and failed pages-match, the published-API test, and test_scout_v25.
+    """
+    stamp = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text(encoding="utf-8"))["feed_updated_at"]
+    from datetime import datetime, timedelta, timezone
+    base = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    for delta in (timedelta(hours=-2), timedelta(hours=24), timedelta(hours=72)):
+        ahead = (base + delta).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        monkeypatch.setenv("LW_AVAIL_NOW", ahead)
+        assert chk._stamp(ROOT) == stamp
+
+
+def test_committed_pages_match_pinned_generator(monkeypatch):
+    """A clean tree must match a regenerate at its feed stamp, even when the parent
+    clock has moved 72h past that stamp."""
+    stamp = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text(encoding="utf-8"))["feed_updated_at"]
+    from datetime import datetime, timedelta, timezone
+    ahead = (datetime.fromisoformat(stamp.replace("Z", "+00:00")) + timedelta(hours=72))
+    monkeypatch.setenv("LW_AVAIL_NOW", ahead.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    monkeypatch.setenv("LW_BUILD_HORIZON_MIN", "25")
     assert chk.check(ROOT) == 0
 
 
@@ -261,6 +287,29 @@ def test_collector_workflows_refresh_clock_on_retry_and_repin_to_feed_stamp():
         assert pin_commit != -1, name
         window = text[max(0, pin_commit - 600):pin_commit]
         assert feed_expr in window, name
+
+
+def test_check_latest_scout_import_repins_to_feed_stamp_before_pytest():
+    """check_latest_scout_import.sh must re-pin to the written feed_updated_at and
+    regenerate before pytest, like scout-import.yml.
+
+    The script used to export a start-of-run date clock and keep it through
+    pytest. If _finalize_feed_updated_at advanced the stamp (a 1h claim crossing
+    the 25-min horizon), pytest inherited the earlier clock and failed the same
+    way the 2026-12-04 02:23 import left main red for an unpinned full suite.
+    """
+    text = (ROOT / "scripts" / "check_latest_scout_import.sh").read_text(encoding="utf-8")
+    feed_expr = "json.load(open('api/v1/gpu-prices.json'))['feed_updated_at']"
+    # Start clock is a one-shot date assignment (not a retry loop).
+    first = text.find("date -u +%Y-%m-%dT%H:%M:%SZ")
+    assert first != -1
+    pytest_at = text.find("python3 -m pytest", first)
+    assert pytest_at != -1
+    # A re-pin to the written stamp, then generate, then pytest.
+    repin_at = text.find(feed_expr, first)
+    assert first < repin_at < pytest_at
+    gen_after = text.find("scripts/generate_seo_pages.py", repin_at)
+    assert 0 <= gen_after < pytest_at
 
 
 def test_lium_collect_pytest_after_pin_commit():

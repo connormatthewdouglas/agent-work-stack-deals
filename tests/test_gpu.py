@@ -175,8 +175,9 @@ def pinned_build_clock(monkeypatch):
     and on test order (importing scripts.generate_seo_pages, e.g. in test_core, setdefaults LW_BUILD_HORIZON_MIN=25
     for the rest of the session)."""
     api = json.loads((Path(__file__).resolve().parents[1] / "api" / "v1" / "gpu-prices.json").read_text())
-    # A caller that built the tree under a pinned clock (scripts/check_latest_scout_import.sh) passes that build time.
-    monkeypatch.setenv("LW_AVAIL_NOW", os.environ.get("LW_AVAIL_NOW") or api["feed_updated_at"])
+    # Always the committed feed stamp, not a leftover parent LW_AVAIL_NOW (a job start
+    # clock, or a clock moved 24-72h forward, can flip 1h claims across the horizon).
+    monkeypatch.setenv("LW_AVAIL_NOW", api["feed_updated_at"])
     monkeypatch.setenv("LW_BUILD_HORIZON_MIN", "25")
     # Rebuild rate indexes under that clock. An earlier test can leave _SCOUT/_CACHE
     # from a different clock (empty scout map -> git_history windows), so the
