@@ -55,8 +55,8 @@ def _fresh_cache():
     C._salt.clear()
 
 
-def rec(db, day, ref="install", uac="mcp:python-sdk", src="other", ip=IP, ua=UA, kind="mcp"):
-    asyncio.run(C.record(db, kind, ref, uac, src, ip, ua, day=day))
+def rec(db, day, ref="install", uac="mcp:python-sdk", src="other", ip=IP, ua=UA, kind="mcp", client_info=None):
+    asyncio.run(C.record(db, kind, ref, uac, src, ip, ua, day=day, client_info=client_info))
 
 
 def test_no_raw_ip_or_ua_in_storage():
@@ -159,3 +159,17 @@ def test_stats_json_keeps_existing_fields_and_adds_callers():
     assert "pulse-check" in note and "job-cost-docs" in note
     assert "HOUSE_IPS" in note and "classified before any hash is written" in note
     assert "Rows recorded before the house-ref and IP classification changes may still include those callers until they age out" in note
+
+
+def test_house_dogfood_ref_and_client_name_excluded_daily():
+    db = FakeD1()
+    assert C.is_house("house-dogfood", "other")
+    assert C.is_house("none", "other", {"name": "lw-house-dogfood-trial"})
+    assert C.is_house("install", "other", {"name": "LW-house-dogfood-trial"})
+    assert not C.is_house("install", "other", {"name": "cursor"})
+    rec(db, "2026-11-10", ref="house-dogfood", ip="198.51.100.11")
+    rec(db, "2026-11-10", ref="none", client_info={"name": "lw-house-dogfood-trial"}, ip="198.51.100.12")
+    rec(db, "2026-11-10", ref="install", client_info={"name": "lw-house-dogfood-trial"}, ip="198.51.100.13")
+    assert db.c.execute("SELECT COUNT(*) FROM callers").fetchone()[0] == 0
+    rec(db, "2026-11-10", ref="install", client_info={"name": "cursor"}, ip="198.51.100.14")
+    assert db.c.execute("SELECT COUNT(*) FROM callers").fetchone()[0] == 1

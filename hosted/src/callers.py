@@ -14,6 +14,10 @@ from house_net import HOUSE_SRC_CLASSES
 RETENTION_DAYS = 120  # same as hits
 HOUSE_REF_RE = re.compile(r"^(ci|qa|test|smoke|house-[a-z0-9_-]*|t\d+(-[a-z0-9_-]*)?)$")
 HOUSE_REF_EXACT = frozenset({"pulse-check", "job-cost-docs"})
+# Official MCP Registry install tag; excluded from weekly/demand the same way as mcp-registry.
+REGISTRY_REFS = frozenset({"mcp-registry", "registry-install"})
+# In-house Trial bot (clientInfo.name). Anchored exact match, case-insensitive.
+HOUSE_CLIENT_RE = re.compile(r"^lw-house-dogfood-trial$", re.I)
 _salt = {}  # isolate cache: {day: salt}; holds at most today's salt
 
 
@@ -21,11 +25,24 @@ def today():
     return datetime.now(timezone.utc).date().isoformat()
 
 
-def is_house(ref, src_class):
-    """True for src_class=house or github-actions, or a house ref: ci, qa*, test, smoke, house-*, readonly-*, t<N>/t<N>-*, pulse-check, job-cost-docs.
+def client_name(client_info=None) -> str:
+    """clientInfo.name from an MCP initialize payload, or empty."""
+    if not isinstance(client_info, dict):
+        return ""
+    return str(client_info.get("name") or "").strip()
+
+
+def is_house_client(client_info=None) -> bool:
+    """True for the in-house Trial bot clientInfo.name (lw-house-dogfood-trial)."""
+    return bool(HOUSE_CLIENT_RE.fullmatch(client_name(client_info)))
+
+
+def is_house(ref, src_class, client_info=None):
+    """True for src_class=house or github-actions, or a house ref: ci, qa*, test, smoke, house-*, readonly-*, t<N>/t<N>-*, pulse-check, job-cost-docs, or the Trial client name.
 
     github-actions is set in entry when CF-Connecting-IP is in the baked Actions CIDR list;
     house is also set when the IP is in the HOUSE_IPS secret. Classification happens before hashing.
+    ref=mcp-registry and ref=registry-install are not house (they are excluded separately on the weekly and demand paths).
     """
     r = ref or ""
     return (
@@ -34,6 +51,7 @@ def is_house(ref, src_class):
         or r.startswith("readonly-")
         or r.startswith("qa")
         or r in HOUSE_REF_EXACT
+        or is_house_client(client_info)
     )
 
 
@@ -53,9 +71,9 @@ async def _day_salt(db, day):
     return salt
 
 
-async def record(db, kind, ref, ua_class, src_class, ip, ua, day=None):
+async def record(db, kind, ref, ua_class, src_class, ip, ua, day=None, client_info=None):
     """Count one request. Never raises; does nothing for house traffic or before the migration is applied."""
-    if is_house(ref, src_class):
+    if is_house(ref, src_class, client_info):
         return
     day = day or today()
     try:

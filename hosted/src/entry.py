@@ -235,17 +235,31 @@ def _err(i, code, msg):
     return {"jsonrpc": "2.0", "id": i, "error": {"code": code, "message": msg}}
 
 
-async def _handle(msg, env, ref, bearer=None, cls=("other", "other"), ip=""):
+def _client_info_from_body(body):
+    """Pull clientInfo from an initialize (or any params.clientInfo) in a JSON-RPC body or batch."""
+    msgs = body if isinstance(body, list) else [body]
+    for m in msgs:
+        if not isinstance(m, dict):
+            continue
+        params = m.get("params") if isinstance(m.get("params"), dict) else {}
+        info = params.get("clientInfo")
+        if isinstance(info, dict) and (info.get("name") or info.get("version")):
+            return info
+    return {}
+
+
+async def _handle(msg, env, ref, bearer=None, cls=("other", "other"), ip="", client_info=None, ua=""):
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or "method" not in msg:
         return _err(msg.get("id") if isinstance(msg, dict) else None, -32600, "Invalid Request")
     i, m, p = msg.get("id"), msg["method"], msg.get("params") or {}
     if i is None:  # notification
         return None
+    info = client_info or ((p.get("clientInfo") if isinstance(p, dict) else None) or {})
     if m == "initialize":
         cn = str(((p.get("clientInfo") or {}).get("name")) or "").lower()
         # re24: a fixed vocabulary (known client tokens), so arbitrary clientInfo names can't grow the table
         await _hit(env, "initialize", "none" if not cn else next((c for t, c in MCP_CLIENTS if t in cn), "other"), ref, *cls)
-        await weekly_callers.record(env, p.get("clientInfo") or {}, ip, ref, *cls)
+        await weekly_callers.record(env, p.get("clientInfo") or {}, ip, ref, *cls, ua=ua)
         return _ok(i, {"protocolVersion": p.get("protocolVersion") or PROTOCOL if p.get("protocolVersion") in ("2025-03-26", "2025-06-18", "2025-11-25") else PROTOCOL,
                        "capabilities": {"tools": {"listChanged": False}},
                        "serverInfo": {"name": "lantern-works-deals", "title": "Lantern Works GPU Prices (hosted)", "version": core_deals.VERSION, "build": GIT_SHA},
@@ -256,9 +270,11 @@ async def _handle(msg, env, ref, bearer=None, cls=("other", "other"), ip=""):
         return _ok(i, {"tools": _tool_list()})
     if m == "tools/call":
         name, args = p.get("name"), p.get("arguments") or {}
+        await weekly_callers.record(env, info, ip, ref, *cls, tool_call=True, ua=ua)
+        count_stats = not weekly_callers.excluded(ref, cls[0] if cls else "other", cls[1] if cls and len(cls) > 1 else "other", info)
         if name in watch_store.NAMES:
             try:
-                out = await watch_store.call(name, args, env, bearer, _watch_feeds, fetch)
+                out = await watch_store.call(name, args, env, bearer, _watch_feeds, fetch, count_stats=count_stats)
             except core_deals.DealError as e:
                 out = {"ok": False, "error": {"code": e.code, "message": e.message}}
             await _count(env, name, ref)
@@ -286,8 +302,8 @@ async def _handle(msg, env, ref, bearer=None, cls=("other", "other"), ip=""):
             out = {"ok": False, "error": {"code": e.code, "message": e.message}}
         await _count(env, name, ref)
         await _hit(env, "tool", name, ref, *cls)
-        await demand.record(env.DB, name, args, out, ref, *cls)  # P8: bucketed aggregate only, never the raw arguments
-        if bearer or (isinstance(args, dict) and args.get("api_key")):
+        await demand.record(env.DB, name, args, out, ref, *cls, client_info=info)  # P8: bucketed aggregate only, never the raw arguments
+        if count_stats and (bearer or (isinstance(args, dict) and args.get("api_key"))):
             await watch_store.bump_pricing(env, args if isinstance(args, dict) else {}, bearer)  # T51: per-key weekly, pricing tools
         return _ok(i, {"content": [{"type": "text", "text": json.dumps(out)}], "structuredContent": out,
                        "isError": server.contract.is_error(out)})
@@ -361,13 +377,13 @@ class Default(WorkerEntrypoint):
                                         "rows": await _stats(self.env), "watches": await watch_store.stats(self.env),
                                         "hits_note": "T51: per UTC day x kind (feed/tool/initialize) x path or tool x ref x ua_class x src_class; kept >= 90 days; no IP or user agent stored",
                                         "hits": await _hits(self.env),
-                                        "callers_note": "distinct callers per UTC day (kind feed/mcp x ref x ua_class x src_class); only a daily-salted SHA-256 of IP+user agent is kept, the salt is deleted after its day, never raw IP or user agent; house traffic is not counted (src_class=house or github-actions, or a house ref: ci, qa*, test, smoke, house-*, readonly-*, t<N>/t<N>-*, pulse-check, job-cost-docs). GitHub Actions runner IPs (CIDRs from api.github.com/meta actions, baked at deploy) and addresses in the HOUSE_IPS Worker secret are classified before any hash is written; raw IPs are never stored. Rows recorded before the house-ref and IP classification changes may still include those callers until they age out",
+                                        "callers_note": "distinct callers per UTC day (kind feed/mcp x ref x ua_class x src_class); only a daily-salted SHA-256 of IP+user agent is kept, the salt is deleted after its day, never raw IP or user agent; house traffic is not counted (src_class=house or github-actions, or a house ref: ci, qa*, test, smoke, house-*, readonly-*, t<N>/t<N>-*, pulse-check, job-cost-docs, or clientInfo.name lw-house-dogfood-trial). GitHub Actions runner IPs (CIDRs from api.github.com/meta actions, baked at deploy) and addresses in the HOUSE_IPS Worker secret are classified before any hash is written; raw IPs are never stored. Rows recorded before the house-ref and IP classification changes may still include those callers until they age out",
                                         **await callers.stats(self.env.DB),
-                                        "demand_note": "P8: daily aggregate demand per UTC day x tool x GPU family (fixed list, else other) x region group x price tier x cheapest provider in our answer, plus traffic_class; no caller IDs, raw arguments or free text; demand_daily is traffic_class=external only; tagged classes (house, CI, known-bot, mcp-registry, readonly-*) and pre-migration legacy rows are in demand_daily_by_class; demand_shown is not published here",
+                                        "demand_note": "P8: daily aggregate demand per UTC day x tool x GPU family (fixed list, else other) x region group x price tier x cheapest provider in our answer, plus traffic_class; no caller IDs, raw arguments or free text; demand_daily is traffic_class=external only; tagged classes (house, CI, known-bot, mcp-registry including registry-install, readonly-*, Trial client name) and pre-migration legacy rows are in demand_daily_by_class; demand_shown is not published here",
                                         **await demand.stats(self.env.DB),
                                         "price_reports_note": "aggregate counts of retained external price-correction reports by reason only; notes, row fields, hashes and IPs are never published",
                                         "price_reports": await price_reports.stats(self.env.DB),
-                                        "weekly_callers_note": "per ISO week: distinct_callers and callers_3plus_days (hashes seen on 3 or more distinct UTC days). id is a 16-hex HMAC-SHA256 of clientInfo.name|version|IPv4 /24 or IPv6 /48 prefix, keyed by CALLER_ID_SECRET + the ISO week; raw IP, prefix and client name are never stored or logged; house, CI, known bots, GitHub Actions and MCP Registry health checks are not counted; missing secret is a no-op",
+                                        "weekly_callers_note": "per ISO week: distinct_callers and callers_3plus_days (hashes seen on 3 or more distinct UTC days that also made a tools/call that week; initialize-only hashes are omitted from callers_3plus_days). id is a 16-hex HMAC-SHA256 of clientInfo.name|version|IPv4 /24 or IPv6 /48 prefix, keyed by CALLER_ID_SECRET + the ISO week; raw IP, prefix and client name are never stored or logged; house, CI, known bots, GitHub Actions, MCP Registry health checks (ref=mcp-registry or registry-install, or a registry-like client name) and the Trial bot (ref=house-dogfood or clientInfo.name lw-house-dogfood-trial) are not counted; missing secret is a no-op",
                                         **await weekly_callers.stats(self.env.DB)}), headers={"content-type": "application/json", **CORS})
         if path == "/internal/watch-canary":
             # Signed-alert canary: POST verifies x-lantern-signature and records event_id + watch_id hash + time only.
@@ -406,14 +422,16 @@ class Default(WorkerEntrypoint):
                 body = json.loads(await request.text())
             except Exception:
                 return Response(json.dumps(_err(None, -32700, "Parse error")), status=400, headers={"content-type": "application/json", **CORS})
-            await callers.record(self.env.DB, "mcp", ref, *cls, request.headers.get("cf-connecting-ip"), request.headers.get("user-agent"))
+            cip = request.headers.get("cf-connecting-ip") or ""
+            ua = request.headers.get("user-agent")
+            info = _client_info_from_body(body)
+            await callers.record(self.env.DB, "mcp", ref, *cls, cip, ua, client_info=info)
             auth = request.headers.get("authorization") or ""
             bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else None
             if isinstance(body, list):
-                cip = request.headers.get("cf-connecting-ip") or ""
-                out = [r for r in [await _handle(x, self.env, ref, bearer, cls, cip) for x in body] if r is not None]
+                out = [r for r in [await _handle(x, self.env, ref, bearer, cls, cip, client_info=info, ua=ua) for x in body] if r is not None]
                 return Response(json.dumps(out) if out else "", status=200 if out else 202, headers={"content-type": "application/json", **CORS})
-            r = await _handle(body, self.env, ref, bearer, cls, request.headers.get("cf-connecting-ip") or "")
+            r = await _handle(body, self.env, ref, bearer, cls, cip, client_info=info, ua=ua)
             if r is None:
                 return Response("", status=202, headers=CORS)
             return Response(json.dumps(r), headers={"content-type": "application/json", **CORS})

@@ -7,7 +7,8 @@ fixed vocabulary or comes from our own published feed, never from the caller:
   - price_tier / cheapest_provider: tier_class and provider of the first-ranked result in OUR answer ('none' if no result)
 Every written row includes traffic_class (closed vocabulary). House includes src_class
 github-actions (Actions runner CIDRs, see house_net.py). Headline counts are
-SUM(n) WHERE traffic_class = 'external'. House, CI/QA/smoke/t<N>, known-bot, mcp-registry and
+SUM(n) WHERE traffic_class = 'external'. House, CI/QA/smoke/t<N>, known-bot, mcp-registry,
+registry-install, the Trial bot client name, and
 readonly-* rows stay in the table under their class (and on hits). Pre-migration rows are
 traffic_class='legacy' and stay out of the headline until they age out (120 UTC days).
 demand_shown stores a capped JSON array (max 5) of OUR shown result rows and prices.
@@ -63,14 +64,16 @@ def today():
     return datetime.now(timezone.utc).date().isoformat()
 
 
-def traffic_class(ref, ua_class, src_class) -> str:
+def traffic_class(ref, ua_class, src_class, client_info=None) -> str:
     """Classify a call from the identifying fields already on hits: ref, ua_class, src_class.
 
     Priority: known-bot, house, ci, mcp-registry, readonly, else external.
     House uses callers.is_house() (same rule as daily/weekly caller counts), so pulse-check,
-    job-cost-docs and qa-* are house, not external. More-specific later classes still apply:
-    ci (ref ci/qa/test/smoke/t<N>, or ua_class ci), mcp-registry (exact ref), and readonly
-    (ref prefix readonly-, including bare 'readonly-'). src/ua house, src github-actions and house-* stay house.
+    job-cost-docs, qa-*, house-dogfood and clientInfo.name lw-house-dogfood-trial are house, not external.
+    More-specific later classes still apply:
+    ci (ref ci/qa/test/smoke/t<N>, or ua_class ci), mcp-registry (exact ref mcp-registry or
+    registry-install), and readonly (ref prefix readonly-, including bare 'readonly-').
+    src/ua house, src github-actions and house-* stay house.
     """
     ref = "" if ref is None else str(ref)
     ua = "" if ua_class is None else str(ua_class)
@@ -78,7 +81,7 @@ def traffic_class(ref, ua_class, src_class) -> str:
     if ua == "known-bot":
         return "known-bot"
     if ua == "house" or src in ("house", "github-actions") or (
-        callers.is_house(ref, src)
+        callers.is_house(ref, src, client_info)
         and ua != "ci"
         and not ref.startswith("readonly-")
         and not (bool(HOUSE_REF_RE.match(ref)) and not ref.startswith("house-"))
@@ -86,16 +89,16 @@ def traffic_class(ref, ua_class, src_class) -> str:
         return "house"
     if ua == "ci" or bool(HOUSE_REF_RE.match(ref)):
         return "ci"
-    if ref == "mcp-registry":
+    if ref in callers.REGISTRY_REFS:
         return "mcp-registry"
     if ref.startswith("readonly-"):  # includes bare "readonly-" (empty suffix); same as site_stats.internal()
         return "readonly"
     return "external"
 
 
-def excluded(ref, ua_class, src_class):
+def excluded(ref, ua_class, src_class, client_info=None):
     """True when the call must not enter headline demand_daily (traffic_class is not external)."""
-    return traffic_class(ref, ua_class, src_class) != "external"
+    return traffic_class(ref, ua_class, src_class, client_info) != "external"
 
 
 def gpu_family(raw):
@@ -216,12 +219,12 @@ def shown_json(tool, out) -> str:
     return json.dumps(shown_list(tool, out), separators=(",", ":"), ensure_ascii=True)
 
 
-async def record(db, tool, args, out, ref, ua_class, src_class, day=None):
+async def record(db, tool, args, out, ref, ua_class, src_class, day=None, client_info=None):
     if tool not in TOOLS:
         return
     try:
         day = day or today()
-        cls = traffic_class(ref, ua_class, src_class)
+        cls = traffic_class(ref, ua_class, src_class, client_info)
         d = dims(tool, args, out)
         await db.prepare(
             "INSERT INTO demand(day, tool, gpu_family, region_group, price_tier, cheapest_provider, traffic_class, n) "

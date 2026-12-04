@@ -138,7 +138,7 @@ def test_house_rule_matches_callers():
 
 def test_entry_wires_demand_after_counting():
     src = (ROOT / "hosted" / "src" / "entry.py").read_text()
-    assert "import demand" in src and "await demand.record(env.DB, name, args, out, ref, *cls)" in src
+    assert "import demand" in src and "await demand.record(env.DB, name, args, out, ref, *cls, client_info=info)" in src
     assert "**await demand.stats(self.env.DB)" in src
 
 
@@ -151,6 +151,9 @@ def test_entry_wires_demand_after_counting():
     ("qa-", "other", "other", "house"),
     ("mcp-registry", "mcp:python-sdk", "other", "mcp-registry"),
     ("mcp-registry", "other", "other", "mcp-registry"),
+    ("registry-install", "mcp:python-sdk", "other", "mcp-registry"),
+    ("registry-install", "other", "other", "mcp-registry"),
+    ("house-dogfood", "mcp:python-sdk", "other", "house"),
     ("readonly-murmur", "other", "other", "readonly"),
     ("readonly-p38", "browser", "other", "readonly"),
     ("readonly-", "other", "other", "readonly"),  # bare prefix, empty suffix; matches site_stats.internal()
@@ -363,3 +366,23 @@ def test_pulse_check_job_cost_docs_and_qa_star_write_as_house():
     shown = st["demand_shown"]
     assert len(shown) == 1 and shown[0]["traffic_class"] == "house" and shown[0]["n"] == 3
     assert "Hyperstack" in shown[0]["shown"]
+
+
+def test_house_dogfood_client_name_is_house_demand():
+    assert D.traffic_class("none", "mcp:python-sdk", "other", {"name": "lw-house-dogfood-trial"}) == "house"
+    assert D.excluded("none", "mcp:python-sdk", "other", {"name": "lw-house-dogfood-trial"}) is True
+    assert D.traffic_class("install", "other", "other", {"name": "lw-house-dogfood-trial"}) == "house"
+    assert D.traffic_class("none", "mcp:python-sdk", "other", {"name": "cursor"}) == "external"
+    assert D.traffic_class("registry-install", "mcp:python-sdk", "other") == "mcp-registry"
+    db = FakeD1()
+    out = {"ok": True, "results": [{"advertiser": "Hyperstack", "tier_class": "on-demand", "hourly_usd": 2.5}]}
+    run(D.record(db, "compare_gpu_prices", {"gpu": "H100"}, out, "none", "mcp:python-sdk", "other",
+                 day="2026-11-10", client_info={"name": "lw-house-dogfood-trial"}))
+    run(D.record(db, "compare_gpu_prices", {"gpu": "H100"}, out, "house-dogfood", "mcp:python-sdk", "other",
+                 day="2026-11-10"))
+    run(D.record(db, "compare_gpu_prices", {"gpu": "H100"}, out, "registry-install", "mcp:python-sdk", "other",
+                 day="2026-11-10"))
+    st = run(D.stats(db, day="2026-11-10"))
+    assert st["demand_daily"] == []
+    classes = {r["traffic_class"]: r["n"] for r in st["demand_daily_by_class"]}
+    assert classes["house"] == 2 and classes["mcp-registry"] == 1

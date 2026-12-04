@@ -403,3 +403,23 @@ def test_note_redacts_obfuscated_emails():
     assert "vast.ai" in P.redact_note("available at vast.ai today")
     assert "lambda.cloud" in P.redact_note("price at lambda.cloud today")
     assert "3.50" in P.redact_note("priced at 3.50 still")
+
+
+def test_house_price_report_classified_as_house():
+    """HOUSE_IPS (src_class=house) and house refs are stored as traffic_class=house, not external."""
+    db = FakeD1()
+    rec(db, {"rate_id": "r-ips", "reason": "other"}, src_class="house", ref="none", ip="198.51.100.1")
+    rec(db, {"rate_id": "r-ref", "reason": "other"}, src_class="other", ref="house-dogfood", ip="198.51.100.2")
+    rec(db, {"rate_id": "r-pulse", "reason": "other"}, src_class="other", ref="pulse-check", ip="198.51.100.3")
+    rec(db, {"rate_id": "r-trial", "reason": "other"}, src_class="other", ref="none",
+        client_info={"name": "lw-house-dogfood-trial"}, ip="198.51.100.4")
+    rec(db, {"rate_id": "r-ext", "reason": "other"}, src_class="other", ref="none", ip="198.51.100.5")
+    rows = list(db.c.execute("SELECT rate_id, src_class, traffic_class FROM price_reports ORDER BY rate_id").fetchall())
+    got = {r[0]: (r[1], r[2]) for r in rows}
+    assert got["r-ips"] == ("house", "house")
+    assert got["r-ref"] == ("other", "house")
+    assert got["r-pulse"] == ("other", "house")
+    assert got["r-trial"] == ("other", "house")
+    assert got["r-ext"] == ("other", "external")
+    s = asyncio.run(P.stats(db, day="2026-11-29"))
+    assert s["n"] == 1 and s["by_reason"]["other"] == 1  # only the external row is published

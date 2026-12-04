@@ -2,6 +2,7 @@
 import asyncio
 import json
 import re
+import pytest
 import sqlite3
 import sys
 import types
@@ -61,8 +62,13 @@ class Env:
             self.CALLER_ID_SECRET = secret
 
 
-def rec(env, now=MON, ip=IP, info=INFO, ref="install", uac="mcp:cursor", src="other"):
-    asyncio.run(W.record(env, info, ip, ref, uac, src, now=now))
+@pytest.fixture(autouse=True)
+def _clear_weekly_cache():
+    W._info_cache.clear()
+
+
+def rec(env, now=MON, ip=IP, info=INFO, ref="install", uac="mcp:cursor", src="other", tool_call=False, ua="cursor/1"):
+    asyncio.run(W.record(env, info, ip, ref, uac, src, now=now, tool_call=tool_call, ua=ua))
 
 
 def test_same_signals_same_id_within_week_different_across_weeks():
@@ -116,6 +122,10 @@ def test_exclusions():
     rec(env, ref="qa")
     rec(env, info={"name": "MCP Registry", "version": "1.0"})
     rec(env, info={"name": "mcp-registry-probe", "version": "0"})
+    rec(env, ref="registry-install")
+    rec(env, ref="house-dogfood")
+    rec(env, ref="install", info={"name": "lw-house-dogfood-trial", "version": "1"})
+    rec(env, ref="none", info={"name": "LW-House-Dogfood-Trial", "version": "0"})
     assert db.c.execute("SELECT COUNT(*) FROM weekly_callers").fetchone()[0] == 0
     rec(env, ref="install", uac="mcp:cursor", src="other")
     assert db.c.execute("SELECT COUNT(*) FROM weekly_callers").fetchone()[0] == 1
@@ -155,6 +165,7 @@ def test_counts_distinct_and_3plus_days():
     rec(env, datetime(2026, 11, 16, tzinfo=timezone.utc), ip="203.0.113.1")
     rec(env, datetime(2026, 11, 17, tzinfo=timezone.utc), ip="203.0.113.1")
     rec(env, datetime(2026, 11, 18, tzinfo=timezone.utc), ip="203.0.113.1")
+    rec(env, datetime(2026, 11, 18, tzinfo=timezone.utc), ip="203.0.113.1", tool_call=True)
     rec(env, datetime(2026, 11, 16, tzinfo=timezone.utc), ip="198.51.100.9")
     rec(env, datetime(2026, 11, 16, tzinfo=timezone.utc), ip="198.51.100.9")  # same day, no extra
     s = asyncio.run(W.stats(db, now=MON))
@@ -164,7 +175,7 @@ def test_counts_distinct_and_3plus_days():
     days = db.c.execute("SELECT days_seen FROM weekly_callers WHERE h = ?", (
         W.caller_id(SECRET, "2026-W47", NAME, VER, W.network_prefix("203.0.113.1")),
     )).fetchone()[0]
-    assert days == "2026-11-16,2026-11-17,2026-11-18"
+    assert days == "2026-11-16,2026-11-17,2026-11-18+call"
 
 
 def test_missing_secret_is_noop():
@@ -199,3 +210,46 @@ def test_stats_json_and_initialize_hook():
     assert "weekly_callers.record(" in src
     assert "CALLER_ID_SECRET" in (ROOT / "hosted/wrangler.toml").read_text()
     assert "0007_weekly_callers.sql" in (ROOT / "hosted/migrations/0007_weekly_callers.sql").read_text()
+
+
+def test_registry_install_excluded_like_mcp_registry():
+    assert W.excluded("registry-install", "mcp:cursor", "other") is True
+    assert W.excluded("mcp-registry", "mcp:cursor", "other") is True
+    db = FakeD1()
+    env = Env(db)
+    rec(env, ref="registry-install", ip="203.0.113.40")
+    rec(env, ref="mcp-registry", ip="203.0.113.41")
+    assert db.c.execute("SELECT COUNT(*) FROM weekly_callers").fetchone()[0] == 0
+
+
+def test_initialize_only_hash_not_counted_in_3plus():
+    """A hash seen on 3+ days of initialize only is in distinct_callers, not callers_3plus_days."""
+    db = FakeD1()
+    env = Env(db)
+    for d in (16, 17, 18):
+        rec(env, datetime(2026, 11, d, tzinfo=timezone.utc), ip="203.0.113.1")
+    s = asyncio.run(W.stats(db, now=MON))
+    assert s["weekly_callers"] == [
+        {"iso_week": "2026-W47", "distinct_callers": 1, "callers_3plus_days": 0}
+    ]
+    days = db.c.execute("SELECT days_seen FROM weekly_callers").fetchone()[0]
+    assert days == "2026-11-16,2026-11-17,2026-11-18"
+    # A later tools/call in the same week promotes it, including via the initialize cache.
+    rec(env, datetime(2026, 11, 18, 18, tzinfo=timezone.utc), ip="203.0.113.1", tool_call=True)
+    s = asyncio.run(W.stats(db, now=MON))
+    assert s["weekly_callers"][0]["callers_3plus_days"] == 1
+    days = db.c.execute("SELECT days_seen FROM weekly_callers").fetchone()[0]
+    assert days.endswith("+call")
+
+
+def test_house_dogfood_ref_and_client_name_excluded_weekly():
+    db = FakeD1()
+    env = Env(db)
+    rec(env, ref="house-dogfood", ip="203.0.113.50")
+    rec(env, ref="none", info={"name": "lw-house-dogfood-trial", "version": "0.1"}, ip="203.0.113.51")
+    rec(env, ref="install", info={"name": "lw-house-dogfood-trial", "version": "0.1"}, ip="203.0.113.52")
+    assert W.excluded("house-dogfood", "mcp:python-sdk", "other")
+    assert W.excluded("none", "mcp:python-sdk", "other", {"name": "lw-house-dogfood-trial"})
+    assert db.c.execute("SELECT COUNT(*) FROM weekly_callers").fetchone()[0] == 0
+    rec(env, ref="install", info=INFO, ip="203.0.113.53")
+    assert db.c.execute("SELECT COUNT(*) FROM weekly_callers").fetchone()[0] == 1

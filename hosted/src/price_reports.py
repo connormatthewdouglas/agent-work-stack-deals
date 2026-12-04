@@ -4,7 +4,7 @@ Closed public fields only. No raw IP, email or contact field is accepted into th
 Abuse control reuses callers.py's per-UTC-day salt (caller_salts) and hashes sha256(salt|ip|ua)
 before insert; at most LIMIT reports per hash per day. 180-day retention is applied on write
 and on stats(). The table is private; /stats.json may publish aggregate counts by reason for
-traffic_class=external only.
+traffic_class=external only. HOUSE_IPS (src_class=house) and house refs are stored as traffic_class=house, not external.
 
 Rate-limit and hash caveats (accepted, not closed here):
 - The daily cap is COUNT then INSERT, not a single transaction, so two concurrent requests
@@ -311,15 +311,16 @@ def _stmt(db, sql, *a):
     return st.bind(*a) if a else st
 
 
-async def record(db, fields: dict, *, ip, ua, ua_class, src_class, ref="", day=None) -> str:
+async def record(db, fields: dict, *, ip, ua, ua_class, src_class, ref="", day=None, client_info=None) -> str:
     """Insert one report. Raises ReportError 429 or 503. Never stores ip or ua.
 
     The daily cap is COUNT then INSERT (not one transaction): concurrent requests can
     race and both insert. The hash is salt+IP+UA, so a new UA or IP is a new bucket.
+    HOUSE_IPS (src_class=house) and house refs / the Trial client name are traffic_class=house.
     """
     day = day or _today()
     created = _now()
-    tclass = demand.traffic_class(ref, ua_class, src_class)
+    tclass = demand.traffic_class(ref, ua_class, src_class, client_info)
     # Redact again at the door so a caller of record() cannot skip strip_note.
     if fields.get("note"):
         fields = {**fields, "note": redact_note(fields["note"])}
@@ -357,7 +358,7 @@ async def record(db, fields: dict, *, ip, ua, ua_class, src_class, ref="", day=N
 
 
 async def stats(db, day=None) -> dict:
-    """Aggregate counts by reason for traffic_class=external only. Empty if the table is missing.
+    """Aggregate counts by reason for traffic_class=external only. HOUSE_IPS (src_class=house) and house refs are stored as traffic_class=house, not external. Empty if the table is missing.
 
     Never returns notes, hashes or IPs. House, CI and other tagged classes are stored but not published.
     """

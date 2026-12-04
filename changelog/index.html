@@ -166,6 +166,9 @@
 <p>Reverse-chronological ships for <a href="https://thelanternworks.com/">Agent work-stack deals</a> (Lantern Works). Append new entries at the top. The generator renders this file to <a href="https://thelanternworks.com/changelog/">`changelog/`</a>.</p>
 <h2>Unreleased (site)</h2>
 <ul>
+<li>Hosted MCP returning-caller and house exclusions (2026-12-04): <code>ref=registry-install</code> is classified with <code>mcp-registry</code> (weekly callers, demand, docs). <code>callers_3plus_days</code> only counts a weekly hash that made a <code>tools/call</code> that week (initialize-only hashes stay in <code>distinct_callers</code>; marked in <code>days_seen</code> with a <code>+call</code> suffix, no D1 migration). The in-house Trial bot is excluded from daily callers, weekly callers, demand, and published watch/alert counters on <code>ref=house-dogfood</code> and on <code>clientInfo.name</code> <code>lw-house-dogfood-trial</code>. Price-correction reports from <code>HOUSE_IPS</code> or a house ref are <code>traffic_class=house</code>, not external. No production rows are rewritten.</li>
+</ul>
+<ul>
 <li>P86 follow-up (2026-12-04): a vendor-labelled static row with unknown availability (Nova Cloud RTX 4090) is no longer shown as listed and fresh; it is a silent row with the badge and last-read date. Legend ids are unique per table on a page. Stale legend copy cites the build-horizon constant. Silent copy says we read the vendor page (see last-read date) and it published no stock signal, and does not imply a fresh read.</li>
 </ul>
 <ul>
