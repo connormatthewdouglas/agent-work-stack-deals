@@ -123,7 +123,7 @@ On every up/down change in `/api/v1/gpu-price-changes.json` and in `changes` of 
 
 | Field | Type | Meaning |
 |---|---|---|
-| `change_kind` | `price`, `resize`, `both`, `rekey`, or `stock` | `price`: hourly rate moved, node size/minimum unchanged. `resize`: size/minimum moved, hourly rate unchanged. `both`: hourly rate and size/minimum both moved. `stock`: a true add or drop that did not pair as a resize. `rekey` (P83): same offer under a new series key, rate and size unchanged. |
+| `change_kind` | `price`, `resize`, `both`, `rekey`, or `stock` | `price`: hourly rate moved, node size/minimum unchanged. `resize`: size/minimum moved, hourly rate unchanged. `both`: hourly rate and size/minimum both moved. `stock`: a true add or drop that did not pair as a resize. `rekey` (P83): same offer family and size under a new series key (rate unchanged, or changed: see the P83 table). |
 | `previous_gpu_count` | integer, or absent | Node size on the previous snapshot when it differed. |
 | `previous_key` | string, or absent | Previous series key when it differed (the old key included `gpu_count`). |
 
@@ -147,11 +147,12 @@ How to read a paired event (same provider, GPU, tier and VRAM; exactly one row l
 | Per-GPU delta | Minimum-bill delta / size | `change` | `change_kind` |
 |---|---|---|---|
 | 0 | size and minimum unchanged (only the series key changed) | `rekey` | `rekey` |
+| not 0 | size and minimum unchanged, series key changed | `rekey` | `rekey` (old/new/`pct` and both deltas filled; not counted as up/down, because a key change means we cannot say the vendor repriced the same offer) |
 | 0 | size or minimum changed, so the minimum bill moved (or is unknown) | `resize` | `resize` |
-| not 0, size and minimum unchanged | | `up` / `down` | `price` |
+| not 0, size and minimum unchanged, same key | | `up` / `down` | `price` |
 | not 0, size or minimum changed | | `up` / `down` | `both` |
 
-`previous_key` is set on any paired event whose series key changed (resize, re-key, or a price move across a key change); `previous_gpu_count` only when the size changed. `counts.rekey` counts re-key events and, like `counts.resize`, is separate from up/down/new/removed. `get_price_changes` `direction` is `resize` or `rekey` for those events, and `kinds` accepts both. A same-key move has no key change, so it is always `price`.
+`previous_key` is set on any paired event whose series key changed (resize, re-key, or a price move across a key change); `previous_gpu_count` only when the size changed. `counts.rekey` counts re-key events and, like `counts.resize`, is separate from up/down/new/removed. `get_price_changes` `direction` is `resize` or `rekey` for those events, and `kinds` accepts both. A same-key move has no key change, so it is always `price`; a price change across a key change at the same size is a `rekey`.
 
 Median / aggregate rows (marketplace medians such as Vast.ai and Clore.ai) also carry, on every event, whether the set of offers behind the number changed:
 

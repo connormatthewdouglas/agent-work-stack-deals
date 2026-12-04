@@ -115,12 +115,48 @@ def test_rekey_same_offer_new_series_key_is_one_rekey_event():
     assert "re-keyed" in change_title(c)
 
 
-def test_rekey_with_price_move_is_an_ordinary_price_event_with_previous_key():
+def test_rekey_with_price_difference_is_still_one_rekey_event_with_previous_key():
     prev = [_row("RunPod", "H100", "Secure Cloud", 80, 1, 2.5, key="RunPod|H100|Secure Cloud|80|1")]
     cur = [_row("RunPod", "H100", "On-demand (Secure Cloud)", 80, 1, 2.0, key="RunPod|H100|On-demand (Secure Cloud)|80|1")]
-    c = build_changes(_snaps(prev, cur))["changes"][0]
-    assert c["change"] == "down" and c["change_kind"] == "price" and c["previous_key"] == "RunPod|H100|Secure Cloud|80|1"
+    d = build_changes(_snaps(prev, cur))
+    assert len(d["changes"]) == 1
+    c = d["changes"][0]
+    assert c["change"] == "rekey" and c["change_kind"] == "rekey" and c["previous_key"] == "RunPod|H100|Secure Cloud|80|1"
+    assert c["old_hourly_usd"] == 2.5 and c["new_hourly_usd"] == 2.0 and c["pct"] == -20.0
     assert c["per_gpu_delta_usd"] == -0.5 and c["min_bill_delta_usd"] == -0.5
+    assert d["counts"]["rekey"] == 1 and d["counts"]["down"] == d["counts"]["up"] == 0
+    assert "not classified as a price move" in change_title(c)
+
+
+def test_bjorn_shape_b200_6_00_vs_6_45_is_one_rekey_not_add_plus_remove():
+    # Fixture modeled on the reported shape (B200 $6.00 vs $6.45, same offer family and size, different series key).
+    prev = [_row("Lium", "B200", "Marketplace secure node", 192, 1, 6.0, key="Lium|B200|Marketplace secure node|192|1|a")]
+    cur = [_row("Lium", "B200", "Marketplace secure node", 192, 1, 6.45, key="Lium|B200|Marketplace secure node|192|1|b")]
+    d = build_changes(_snaps(prev, cur))
+    assert [c["change"] for c in d["changes"]] == ["rekey"]
+    c = d["changes"][0]
+    assert c["change_kind"] == "rekey" and c["previous_key"].endswith("|a") and c["key"].endswith("|b")
+    assert c["per_gpu_delta_usd"] == 0.45 and c["min_bill_delta_usd"] == 0.45
+    assert d["counts"]["new"] == d["counts"]["removed"] == 0 and d["counts"]["rekey"] == 1
+    row = price_changes(d, None, since=None)["changes"][0]
+    assert row["direction"] == "rekey" and row["change_kind"] == "rekey" and row["previous_key"].endswith("|a")
+
+
+def test_bjorn_shape_lium_rtx5090_secure_8x_min_4_00_to_3x_min_1_50_is_one_resize():
+    # per-GPU $0.50 on both days: 8 x 0.50 = $4.00/h minimum, 3 x 0.50 = $1.50/h minimum.
+    t = "Marketplace secure node"
+    prev = [_row("Lium", "RTX 5090", t, 32, 8, 0.5, min_gpus=8, min_rentable_gpu_count=8)]
+    cur = [_row("Lium", "RTX 5090", t, 32, 3, 0.5, min_gpus=3, min_rentable_gpu_count=3)]
+    d = build_changes(_snaps(prev, cur))
+    assert len(d["changes"]) == 1
+    c = d["changes"][0]
+    assert c["change"] == "resize" and c["change_kind"] == "resize"
+    assert c["per_gpu_delta_usd"] == 0.0
+    assert (c["old_min_bill_usd_per_hour"], c["new_min_bill_usd_per_hour"]) == (4.0, 1.5)
+    assert c["min_bill_delta_usd"] == -2.5 and c["min_bill_delta_pct"] == -62.5
+    assert d["counts"]["resize"] == 1 and d["counts"]["new"] == d["counts"]["removed"] == 0
+    row = price_changes(d, None, since=None)["changes"][0]
+    assert row["direction"] == "resize" and row["min_bill_delta_usd"] == -2.5 and row["per_gpu_delta_usd"] == 0.0
 
 
 def test_ambiguous_pairs_and_true_new_removed_still_not_paired_and_carry_nulls():
@@ -255,5 +291,6 @@ def test_watch_prices_prints_min_bill_for_resize():
            "previous_gpu_count": 4, "gpu_count": 2, "from_min_bill_usd_per_hour": 6.8, "to_min_bill_usd_per_hour": 3.4}
     assert m.format_move(row) == "$1.7 -> $1.7/hr (instance size changed 4x to 2x GPUs, minimum bill $6.8 -> $3.4/hr)"
     assert "re-keyed" in m.format_move({"from_hourly_usd": 1.0, "to_hourly_usd": 1.0, "change_pct": None, "direction": "rekey"})
+    assert "rate +7.5%" in m.format_move({"from_hourly_usd": 6.0, "to_hourly_usd": 6.45, "change_pct": 7.5, "direction": "rekey"})
     old = {k: v for k, v in row.items() if "min_bill" not in k}  # older rows: format unchanged
     assert m.format_move(old) == "$1.7 -> $1.7/hr (instance size changed 4x to 2x GPUs)"

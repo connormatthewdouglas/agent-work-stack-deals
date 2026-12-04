@@ -31,7 +31,9 @@ def _min_bill_note(c):
 def format_move(c):
     """Human line for one get_price_changes row, including a same-price resize (change_pct is None)."""
     if c.get("direction") == "rekey":
-        return f"${c['from_hourly_usd']} -> ${c['to_hourly_usd']}/hr (re-keyed: same offer, new series key)"
+        pct = c.get("change_pct")
+        moved = f", rate {pct:+}%" if pct else ""
+        return f"${c['from_hourly_usd']} -> ${c['to_hourly_usd']}/hr (re-keyed: new series key, size unchanged{moved})"
     if c.get("from_hourly_usd") is None:
         return f"newly tracked at ${c.get('to_hourly_usd')}/hr"
     if c.get("to_hourly_usd") is None:

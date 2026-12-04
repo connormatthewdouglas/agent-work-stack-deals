@@ -83,7 +83,8 @@ def count_changes(changes: list[dict]) -> dict:
     """up/down count only price moves (composition_flag is None or 'price').
     composition, mixed and unknown are additive, separate, and never included in up/down.
     resize-only events (change=resize) are counted in resize, not in up/down/new/removed.
-    re-key events (change=rekey: same offer, new series key, price and size unchanged) are counted in rekey only.
+    re-key events (change=rekey: same family and size, new series key; price may differ) are counted in rekey only,
+    never in up/down.
     """
     counts = {"down": 0, "up": 0, "new": 0, "removed": 0, "composition": 0, "mixed": 0, "unknown": 0, "resize": 0, "rekey": 0}
     for c in changes:
@@ -201,7 +202,10 @@ def _resize_event(old_key, o, new_key, n):
     """One event for a 1:1 family pair whose series key changed (P79/P83).
     Same per-GPU price + same size/minimum: change=rekey (same offer, new key; both deltas 0).
     Same per-GPU price + different size/minimum: change=resize (min_bill_delta_usd says what the bill did).
-    Different per-GPU price: an ordinary up/down event (change_kind price, or both when the size also changed)."""
+    Different per-GPU price + same size/minimum + different key: still change=rekey (one event, not add + remove): the
+      series key changed, so we cannot say the vendor repriced the same offer; old/new/pct and both deltas are populated and
+      the event is not counted as an up/down price move.
+    Different per-GPU price + changed size/minimum: an ordinary up/down event (change_kind both)."""
     kind = change_kind_for(o, n)
     old_p, new_p = round(o["hourly_usd"], 4), round(n["hourly_usd"], 4)
     if old_p == new_p:
@@ -211,6 +215,10 @@ def _resize_event(old_key, o, new_key, n):
                 "verified_at": n.get("verified_at"),
                 **gpu_history.change_gap(o.get("verified_at"), n.get("verified_at")),
                 "composition_flag": None, **_size_fields(o, n), **_deltas(o, n)}
+    if kind == "price" and old_key != new_key:
+        ev = _price_event(new_key, o, n, "rekey")
+        ev["change"] = "rekey"
+        return ev
     return _price_event(new_key, o, n, kind)
 
 
@@ -269,8 +277,12 @@ def change_title(c: dict) -> str:
                 f"hourly rate unchanged at {_fmt(c.get('new_hourly_usd') if c.get('new_hourly_usd') is not None else c.get('old_hourly_usd'))}"
                 + _min_bill_text(c))
     if c["change"] == "rekey":
-        return (f"{c['gpu']} at {c['vendor']} listing re-keyed (same offer, new series key); "
-                f"rate and size unchanged at {_fmt(c.get('new_hourly_usd'))}")
+        if c.get("old_hourly_usd") == c.get("new_hourly_usd"):
+            return (f"{c['gpu']} at {c['vendor']} listing re-keyed (same offer, new series key); "
+                    f"rate and size unchanged at {_fmt(c.get('new_hourly_usd'))}")
+        pair = "{} → {}".format(*(f"{x}/GPU-hr" for x in _pair(c['old_hourly_usd'], c['new_hourly_usd'])))
+        return (f"{c['gpu']} at {c['vendor']} listing re-keyed (new series key, size unchanged; "
+                f"not classified as a price move); rate {pair}")
     if c["change"] == "new":
         return f"Newly tracked: {c['gpu']} at {c['vendor']} {_fmt(c['new_hourly_usd'])}"
     return f"No longer ranked: {c['gpu']} at {c['vendor']} (was {_fmt(c['old_hourly_usd'])})"
