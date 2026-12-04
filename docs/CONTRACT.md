@@ -60,7 +60,7 @@ Hosted only, opt-in, free. No webhook, no email, no account, no cron. Delivery i
 - GPU names fold form-factor generations: 'A100 SXM4' = 'A100 SXM', 'H100 PCIe5' = 'H100 PCIe'. A form no tracked rate has is not_found in compare, estimate and watches.
 - `region="US"` drops rows whose unexpired published regions exclude it. Rows with no region evidence are kept, marked unresolved and ranked last; a watch never alerts on them.
 - Unknown stock is not confirmed availability. A row confirmed sold out never alerts.
-- `min_usable_memory_gb` on `compare_gpu_prices` only matches rows where the vendor states allocatable memory; rows with unknown usable memory are counted in `usable_memory_filter.unknown` and are never matched on nominal memory or `vram_gb`. To filter by card size (for example an A100 80GB), use `min_vram_gb` on `estimate_job_cost` (`min_vram_gb=80`). `compare_gpu_prices` has no `min_vram` or `min_vram_gb` parameter. Hosted `create_alert` and `watch_price` accept `vram_gb` for the same card-size filter.
+- `min_usable_memory_gb` on `compare_gpu_prices` only matches rows where the vendor states allocatable memory; rows with unknown usable memory are counted in `usable_memory_filter.unknown` and are never matched on nominal memory or `vram_gb`. To filter by minimum card size (for example an A100 80GB or larger), use `min_vram_gb` on `estimate_job_cost` (`min_vram_gb=80`). `compare_gpu_prices` has no `min_vram` or `min_vram_gb` parameter. Hosted `create_alert` and `watch_price` accept `vram_gb` as an exact match (`vram_gb=80` matches only 80GB rows, not 40GB).
 
 ## Stale prices
 

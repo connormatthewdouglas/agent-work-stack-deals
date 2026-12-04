@@ -279,8 +279,10 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
     with source_url; unknown stays 'unknown'. min_usable_memory_gb (optional) keeps only rows whose SOURCED usable
     memory meets it; rows with unknown usable memory are counted in usable_memory_filter.unknown and never matched
     on nominal memory or vram_gb. It only matches rows where the vendor states allocatable
-    memory, so use min_vram_gb on estimate_job_cost to filter by card size (e.g. A100 80GB means
-    min_vram_gb=80). compare_gpu_prices has no min_vram or min_vram_gb parameter.
+    memory, so use min_vram_gb on estimate_job_cost to filter by minimum card size (e.g. A100 80GB
+    means min_vram_gb=80, which keeps cards of 80GB or larger). compare_gpu_prices has no min_vram
+    or min_vram_gb parameter. Hosted create_alert and watch_price accept vram_gb as an exact match
+    (vram_gb=80 matches only 80GB rows, not 40GB).
     availability_rate_7d (when present): window_days is the planned window (7, not the observed span); observed_hours is the actual coverage from first_check_at to last_check_at (or window_end). coverage_note is set only when observed_hours is shorter than the planned window (e.g. "Covers 24.1h of the planned 7-day window."); otherwise null. When last_check_at is older than 7 days, rate is null, last_observed_rate / last_check_at stay visible, window_status is lapsed, and stale_age_hours is the age of last_check_at. availability_window_summary (file-level, also on this output): no_window_count is the number of ranked rates with no 7-day stock window, split by no_stock_source, read_no_usable_signal, and signal_no_window_yet; earliest_first_check_at is when current windows began (lapsed windows are excluded). content_build_id is a sha256 prefix of canonicalized rate content (timestamps and ids excluded); generation_id is unchanged.
     """
     if min_usable_memory_gb is not None and (not isinstance(min_usable_memory_gb, (int, float)) or isinstance(min_usable_memory_gb, bool)
