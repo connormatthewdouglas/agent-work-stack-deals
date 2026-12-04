@@ -31,7 +31,7 @@ python3 query_deals.py --include-examples     # keep synthetic example=true rows
 
 Machine-readable copy: `deals.json` → `query` object.
 
-Default feed: `https://thelanternworks.com/deals.json`
+Canonical feed: `https://thelanternworks.com/api/v1/deals.json`
 
 ## Stock-claim audit fields
 
