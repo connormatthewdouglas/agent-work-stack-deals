@@ -300,7 +300,7 @@ P81 (Brain #1442, vina). Every ranked rate in `gpu-prices.json` and every GPU ro
 
 | Field | Type | Meaning |
 |---|---|---|
-| `node_id` | string or null | Stable vendor-native identifier of the node or offer this row was priced from. Lium: the public nodes API `id` (UUID), set by `scripts/collect_lium.py` on the winning node (and on the lowest-minimum-bill node when that is a different node). Null when the provider does not supply an id. Not `rate_id`, not `deal_id`, and not parsed from `rent_url`. |
+| `node_id` | string or null | Stable vendor-native identifier of the node or offer this row was priced from. Lium: the public nodes API `id` (UUID), set by `scripts/collect_lium.py` on the winning node (and on the lowest-minimum-bill node when that is a different node). **Lium-only for now:** every other vendor's rows are null until their collectors persist a per-row offer id. Null when the provider does not supply an id. Not `rate_id`, not `deal_id`, and not parsed from `rent_url`. |
 | `min_rentable_gpu_count` | integer or null | Configured minimum rental size in GPUs, copied from the provider. Null when the provider does not supply one. Not inferred from `min_gpus`. |
 | `min_rentable_read_at` | string (ISO-8601 UTC) or null | When that minimum was read. Null when the minimum is null or untimed. |
 | `collection_presence` | `present`, `absent`, or null | `present`: this row's node/offer was in the latest collection. `absent`: it was not (carried or withdrawn, e.g. Lium A9 flicker holds). Null when the collector does not say. Current non-Lium collectors do not set this, so their rows are null. |
