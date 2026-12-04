@@ -515,30 +515,6 @@ def display_gpu(r: dict) -> str:
     return g
 
 
-
-def gpu_with_vram(r: dict) -> str:
-    """GPU name plus feed `vram_gb` when the name does not already include that size.
-
-    The published feed has no separate variant field. 40 GB and 80 GB A100 rows both
-    have gpu='A100' and are distinguished by vram_gb. Display only; row identity is
-    unchanged.
-    """
-    import re
-    g = (r.get("gpu") or "").strip()
-    v = r.get("vram_gb")
-    if v is None or v == "":
-        return g
-    try:
-        n = int(v)
-    except (TypeError, ValueError):
-        return g
-    if n <= 0:
-        return g
-    if any(int(m.group(1)) == n for m in re.finditer(r"\b(\d+)\s*GB\b", g, re.I)):
-        return g
-    return f"{g} {n} GB"
-
-
 FORM_ORDER = ("SXM", "PCIe", "NVL", "form not stated")
 
 
@@ -655,7 +631,7 @@ def _table_one(gen, rows: list[dict], full: dict[tuple, float], show_filter: boo
 
 
 def _jsonld(page_url: str, name: str, rows: list[dict], faqs: list[tuple[str, str]], gen) -> str:
-    items = [{"@type": "ListItem", "position": i, "name": f"{r['advertiser']} {gpu_with_vram(r)} ({r['tier']}) {_rate_str(r)}",
+    items = [{"@type": "ListItem", "position": i, "name": f"{r['advertiser']} {r['gpu']} ({r['tier']}) {_rate_str(r)}",
               "url": _vendor_url(gen, r)} for i, r in enumerate(rows, 1)]
     graph = [{"@type": "ItemList", "name": name, "url": page_url, "itemListOrder": "https://schema.org/ItemListOrderAscending",
               "numberOfItems": len(items), "itemListElement": items},
@@ -816,12 +792,12 @@ def write_model_page(gen, slug: str, fam: dict, all_rates: list[dict]) -> str:
     if claim and hourly:
         h = hourly[0]
         faqs.append((f"What is the cheapest {name} per hour among tracked providers?",
-                     f"{h['advertiser']} {gpu_with_vram(h)} ({h['tier']}) at {_rate_str(h)}, per the vendor's pricing page checked {h['verified_at'][:10]}. "
+                     f"{h['advertiser']} {h['gpu']} ({h['tier']}) at {_rate_str(h)}, per the vendor's pricing page checked {h['verified_at'][:10]}. "
                      f"That's {_money(h['price_usd'] * DEFAULT_HOURS)} for {DEFAULT_HOURS} GPU hours."))
     f0 = first_single(by_full)
     if f0 is not None:
         faqs.append((f"What does a full month of {name} cost?",
-                     f"Running one GPU all month ({HOURS_PER_MONTH_NOTE}), the lowest verified option among tracked providers is {f0['advertiser']} {gpu_with_vram(f0)} "
+                     f"Running one GPU all month ({HOURS_PER_MONTH_NOTE}), the lowest verified option among tracked providers is {f0['advertiser']} {f0['gpu']} "
                      f"({f0['tier']}) at about {_money(full[_key(f0)])}."))
     if any(r["tier"] == "On-demand (Community Cloud)" for r in rows):
         faqs.append(("What is the difference between RunPod Community Cloud and Secure Cloud?",
@@ -1002,7 +978,7 @@ def write_overview(gen, rates: list[dict], fams: dict, pages: dict[str, str]) ->
     title = f"GPU rental price comparison: {gen.live_rate_count()} verified rates (H100, H200, A100, L40S, RTX 4090) — {fresh}"
     desc = f"Compare verified cloud GPU rental prices from {', '.join(vendors)}: per-hour and monthly, sorted by cost, with vendor quotes and dates."
     head = _pick_cheapest(rows)
-    head_a = (f"Among verified offers, {head['advertiser']} {gpu_with_vram(head)} ({head['tier']}) at {_rate_str(head)}. The lowest hourly rate isn't always the lowest cost per job; compare VRAM and speed for your model.") if head else "No single-GPU pay-as-you-go rate is tracked."
+    head_a = (f"Among verified offers, {head['advertiser']} {head['gpu']} ({head['tier']}) at {_rate_str(head)}. The lowest hourly rate isn't always the lowest cost per job; compare VRAM and speed for your model.") if head else "No single-GPU pay-as-you-go rate is tracked."
     faqs = [
         ("Which GPU rental is cheapest per hour among tracked providers?", head_a),
         ("How often are prices checked?", f"Each rate shows the date it was verified against the vendor's pricing page. The newest check on this page is {fresh}."),
