@@ -117,6 +117,64 @@ On every up/down change in `/api/v1/gpu-price-changes.json` and in `changes` of 
 | `gap_days` | number (2 dp) or null | Days from `last_verified_before` to the `verified_at` of the first snapshot that showed the new price. The vendor changed the price inside that window: after `last_verified_before`, and at or before `last_verified_before` + `gap_days`. Null when either timestamp is missing, or when they are out of order. |
 
 
+## change_kind and node resizes (additive, P79, Nov 2026)
+
+`/api/v1/gpu-price-changes.json` keys a stable product by provider + GPU + tier + VRAM. Node size (`gpu_count`) and any recorded minimum (`min_gpus`, `min_rentable_gpu_count`, `min_bill_usd_per_hour`) are fields on the event, not part of that family key. When the last two daily snapshots have exactly one ranked row leaving a family and exactly one entering it (typical Lium node reshuffle), that is one modified row rather than a `removed` plus a `new`. Ambiguous families (two or more leaves and/or entries) are left as separate `new`/`removed` events; they are not guessed into pairs. `rate_id` for a collapsed event is the current (new) row's id; `previous_key` / `previous_gpu_count` name the prior series.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `change_kind` | `price`, `resize`, `both`, `rekey`, or `stock` | `price`: hourly rate moved, node size/minimum unchanged. `resize`: size/minimum moved, hourly rate unchanged. `both`: hourly rate and size/minimum both moved. `stock`: a true add or drop that did not pair as a resize. `rekey` (P83): same offer family and size under a new series key (rate unchanged, or changed: see the P83 table). |
+| `previous_gpu_count` | integer, or absent | Node size on the previous snapshot when it differed. |
+| `previous_key` | string, or absent | Previous series key when it differed (the old key included `gpu_count`). |
+
+`counts.resize` counts resize-only events (`change=resize`). `counts.down` / `counts.up` still include `change_kind=both` (those are also price moves) and exclude composition/mixed/unknown, as before. `get_price_changes` passes `change_kind` through; `kinds` may include `resize`. Existing `event_id`s for ordinary price moves are unchanged. Daily snapshots may also carry `min_gpus` / `min_rentable_gpu_count` / `min_bill_usd_per_hour` when the source record already has them; older snapshot files are not rewritten.
+
+Example: Lium H200 Marketplace secure node, 8× at $3.50/GPU-hr on 2026-11-28 and 1× at $4.154/GPU-hr on 2026-11-29, is one `change=up` event with `change_kind=both`, `previous_gpu_count=8`, `gpu_count=1` — not a removal of the 8× row and a new 1× row.
+
+## Per-GPU and minimum-bill deltas, re-keys, and median composition (additive, P83, Dec 2026)
+
+Every change event carries both numbers a reader needs to size a job: the per-GPU price delta and the minimum-bill delta. Minimum bill = minimum GPU count × per-GPU `hourly_usd` (the same definition as `min_bill_usd_per_hour` in `gpu-prices.json`). They appear on `/api/v1/gpu-price-changes.json` events, on `changes` in `/api/v1/gpu-prices/history.json`, and on `get_price_changes` rows. The feed names the two sides `old_` / `new_`; `get_price_changes` rows name them `from_` / `to_`. Always present; null when a side is missing or a minimum is unknown (a multi-GPU row with no recorded `min_gpus` / `min_rentable_gpu_count` in an older snapshot has no minimum bill: it is not guessed as the GPU count).
+
+| Feed field | `get_price_changes` field | Type | Meaning |
+|---|---|---|---|
+| `per_gpu_delta_usd` | `per_gpu_delta_usd` | number or null | New minus old per-GPU hourly price (4 dp). `0.0` for a resize or re-key. Null on `new` / `removed`. |
+| `old_min_gpu_count`, `new_min_gpu_count` | `from_min_gpu_count`, `to_min_gpu_count` | integer or null | Minimum GPUs billed on each side: recorded `min_gpus`, else `min_rentable_gpu_count`, else 1 for a single-GPU row; null for a multi-GPU row with no recorded minimum. |
+| `old_min_bill_usd_per_hour`, `new_min_bill_usd_per_hour` | `from_min_bill_usd_per_hour`, `to_min_bill_usd_per_hour` | number or null | Minimum bill per hour on each side (min GPU count × per-GPU price). |
+| `min_bill_delta_usd`, `min_bill_delta_pct` | same | number or null | New minus old minimum bill, in USD per hour and as a percent (1 dp). Null when either side is unknown. |
+
+How to read a paired event (same provider, GPU, tier and VRAM; exactly one row leaving and one entering; ambiguous pairs stay `new` / `removed`):
+
+| Per-GPU delta | Minimum-bill delta / size | `change` | `change_kind` |
+|---|---|---|---|
+| 0 | size and minimum unchanged (only the series key changed) | `rekey` | `rekey` |
+| not 0 | size and minimum unchanged, series key changed | `rekey` | `rekey` (old/new/`pct` and both deltas filled; not counted as up/down, because a key change means we cannot say the vendor repriced the same offer) |
+| 0 | size or minimum changed, so the minimum bill moved (or is unknown) | `resize` | `resize` |
+| not 0, size and minimum unchanged, same key | | `up` / `down` | `price` |
+| not 0, size or minimum changed | | `up` / `down` | `both` |
+
+`previous_key` is set on any paired event whose series key changed (resize, re-key, or a price move across a key change); `previous_gpu_count` only when the size changed. `counts.rekey` counts re-key events and, like `counts.resize`, is separate from up/down/new/removed. `get_price_changes` `direction` is `resize` or `rekey` for those events, and `kinds` accepts both. A same-key move has no key change, so it is always `price`; a price change across a key change at the same size is a `rekey`.
+
+Median / aggregate rows (marketplace medians such as Vast.ai and Clore.ai) also carry, on every event, whether the set of offers behind the number changed:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `aggregate` | boolean | True when either side is a marketplace median. |
+| `offer_count_before`, `offer_count_after`, `offer_count_delta` | integer or null | The recorded listing counts and their net difference. Only the net change is known: host identity is not recorded, so gross added/removed counts are not emitted. Null when a side has no count. |
+| `composition_changed` | boolean or null | Aggregates only. `true`: the listing count changed, or `composition_flag` is `composition` / `mixed` (median and minimum diverged, or count and price both moved). `false`: the count is recorded on both sides and unchanged, and the median and minimum did not diverge (an equal-count swap of hosts cannot be seen). `null`: not an aggregate, or unknown (a count or the previous reading is missing). |
+
+Fixed-cohort headline for a median (the hosts present in both snapshots), also on every event (null for non-aggregates):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `host_cohort_basis` | string or null | Vendor-native id used for hosts: `vast_machine_id`, `clore_listing_id`, `lium_node_id`; null for a vendor with no id basis. |
+| `hosts_shared`, `hosts_added`, `hosts_removed` | integer or null | Unique hosts in both snapshots / only in the new one / only in the old one. Needs recorded host ids on both sides. |
+| `cohort_median_old_usd`, `cohort_median_new_usd`, `cohort_delta_usd`, `cohort_delta_pct` | number or null | Median per-GPU price of the shared hosts on each day and its change: the move with the host set held fixed. Needs recorded per-host prices (`host_prices_usd`) for every shared host on both sides. |
+| `cohort_unavailable_reason` | string or null | Null when the cohort delta was computed (or the row is not an aggregate). Otherwise why not: `no_host_id_basis`, `host_ids_not_recorded`, `host_prices_not_recorded`, `no_shared_hosts`. |
+
+Today the daily price snapshots record a median's value, lowest offer and listing count only (not host ids or per-host prices), so on current data the cohort fields are null with `host_ids_not_recorded`; `offer_count_before` / `offer_count_after` / `composition_changed` are what can be said. The existing `pct` is the move of the published median and is unchanged; read `cohort_delta_pct` as the headline when it is present. Host ids exist on the availability rows (`machine_ids`, P44/P77) but not per-host prices, and they are not joined into price snapshots.
+
+`composition_flag` (P45) is unchanged; `composition_changed` is the plain yes/no/unknown beside it and `offer_count_delta` is the denominator change. A median that moved with `composition_changed=true` is not evidence of a price move.
+
 ## last_known_in_stock and last_known_at (additive, P36, Nov 2026)
 
 On every GPU rate's `availability` in `gpu-prices.json` and in `compare_gpu_prices` / `estimate_job_cost` (full mode; brief rows carry them only when they add something: `in_stock` is null and last_known is a firm value). Display only: ranking still reads `in_stock`.
@@ -146,7 +204,7 @@ last_known is marked stale **8 hours** after `last_known_at`. That number is `AV
 |---|---|---|
 | `max_age_hours`, `availability_expires_at` | number / string or null | The current reading's claim window (P72). Shown on every row, including `no_source`. |
 | `availability_expires_claim` | `checked_at`, `last_known_at`, or absent (P76) | Which claim `availability_expires_at` is anchored on. A later null or `no_source` read stays `checked_at`; it is not the last in-stock claim's window. |
-| `last_known_expires_at` | string (date-time, UTC `Z`) or null | Expiry of the last firm stock claim, anchored on `last_known_at` (`last_known_at` + that claim's max-age). A later failed or `no_source` read never extends this window. Published on the feed when an older in-stock claim exists beside a newer read (P76), and on MCP results (P68). |
+| `last_known_expires_at` | string (date-time, UTC `Z`) or null | Expiry of the last firm stock claim, anchored on `last_known_at` (`last_known_at` + that claim's max-age). A later failed or `no_source` read never extends this window. The first good read after a no_source spell starts a new claim window: live `availability_expires_at` is anchored on that new `checked_at` plus the row's max-age, not this pre-spell last firm window (P80). Published on the feed when an older in-stock claim exists beside a newer read (P76), and on MCP results (P68). |
 | `last_known_max_age_hours` | number or null | TTL in hours that produced `last_known_expires_at`. |
 | `last_known_outside_window` | boolean | True when now is after `last_known_expires_at`. Absent when there is no last_known. |
 

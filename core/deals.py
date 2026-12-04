@@ -212,7 +212,23 @@ def freshness(data_checked_at: str | None, now: datetime | None = None) -> dict:
                             ") to see what moved."}
 
 
-CHANGE_KINDS = ("down", "up", "new", "removed", "same")
+CHANGE_KINDS = ("down", "up", "new", "removed", "same", "resize", "rekey")
+
+# P83 (additive): both deltas on every change row. Feed events name the sides old_/new_; MCP rows name them from_/to_.
+_DELTA_MAP = (("per_gpu_delta_usd", "per_gpu_delta_usd"), ("old_min_gpu_count", "from_min_gpu_count"),
+              ("new_min_gpu_count", "to_min_gpu_count"), ("old_min_bill_usd_per_hour", "from_min_bill_usd_per_hour"),
+              ("new_min_bill_usd_per_hour", "to_min_bill_usd_per_hour"), ("min_bill_delta_usd", "min_bill_delta_usd"),
+              ("min_bill_delta_pct", "min_bill_delta_pct"), ("aggregate", "aggregate"),
+              ("composition_changed", "composition_changed"), ("offer_count_before", "offer_count_before"),
+              ("offer_count_after", "offer_count_after"), ("offer_count_delta", "offer_count_delta"),
+              ("host_cohort_basis", "host_cohort_basis"), ("hosts_shared", "hosts_shared"), ("hosts_added", "hosts_added"),
+              ("hosts_removed", "hosts_removed"), ("cohort_median_old_usd", "cohort_median_old_usd"),
+              ("cohort_median_new_usd", "cohort_median_new_usd"), ("cohort_delta_usd", "cohort_delta_usd"),
+              ("cohort_delta_pct", "cohort_delta_pct"), ("cohort_unavailable_reason", "cohort_unavailable_reason"))
+
+
+def _delta_row(c: dict) -> dict:
+    return {dst: c[src] for src, dst in _DELTA_MAP if src in c}
 
 
 def _key_vram(key: str | None):
@@ -256,6 +272,8 @@ def _cursor_page(history: dict, cursor: str, gpu: str | None, kinds: set | None,
 
 
 def _direction(a, b, kind=None):
+    if kind in ("resize", "rekey"):
+        return kind
     if a is not None and b is not None:
         return "down" if b < a else "up" if b > a else "same"
     return kind if kind in ("new", "removed") else "new" if a is None else "removed"
@@ -271,6 +289,7 @@ def _history_row(c: dict) -> dict:
          "last_verified_before": c.get("last_verified_before"), "gap_days": c.get("gap_days"),
          # P45 (additive)
          "composition_flag": c.get("composition_flag"),
+         **_delta_row(c),  # P83 (additive)
          **({k: c[k] for k in ("lowest_offer_usd", "offer_count", "previous_lowest_offer_usd", "previous_offer_count") if k in c})}
     r["direction"] = _direction(r["from_hourly_usd"], r["to_hourly_usd"])
     return r
@@ -281,7 +300,7 @@ def price_changes(latest: dict | None, history: dict | None, since: str | None =
     """GPU price moves among tracked providers. since=None: the latest daily move (/api/v1/gpu-price-changes.json);
     since='YYYY-MM-DD': every move on or after that date (/api/v1/gpu-prices/history.json), newest first.
     cursor: every history event after the cursor, oldest first, with next_cursor/has_more (lossless watchers).
-    kinds: optional subset of down/up/new/removed/same."""
+    kinds: optional subset of down/up/new/removed/same/resize/rekey."""
     from .ids import encode_cursor, event_id, rate_id
     if since is not None:
         try:
@@ -315,7 +334,12 @@ def price_changes(latest: dict | None, history: dict | None, since: str | None =
                  "verified_at": c.get("verified_at"),
                  "last_verified_before": c.get("last_verified_before"), "gap_days": c.get("gap_days"),  # P46 (additive)
                  "composition_flag": c.get("composition_flag"),  # P45 (additive)
-                 **({k: c[k] for k in ("lowest_offer_usd", "offer_count", "previous_lowest_offer_usd", "previous_offer_count") if k in c})}
+                 "change_kind": c.get("change_kind"),  # P79 (additive)
+                 **_delta_row(c),  # P83 (additive)
+                 **({k: c[k] for k in ("lowest_offer_usd", "offer_count", "previous_lowest_offer_usd", "previous_offer_count",
+                                        "previous_gpu_count", "previous_key", "min_gpus", "min_rentable_gpu_count",
+                                        "min_bill_usd_per_hour", "previous_min_gpus", "previous_min_rentable_gpu_count",
+                                        "previous_min_bill_usd_per_hour") if k in c})}
             r["direction"] = _direction(r["from_hourly_usd"], r["to_hourly_usd"], c.get("change"))
             r["rate_id"] = rate_id({**r, "vram_gb": c.get("vram_gb") or _key_vram(c.get("key")),
                                     "billing_unit": c.get("billing_unit") or "hourly"})
@@ -335,7 +359,7 @@ def price_changes(latest: dict | None, history: dict | None, since: str | None =
             rows = [r for r in rows if q in (r.get("gpu") or "").lower()]
         if kset:
             rows = [r for r in rows if r["direction"] in kset]
-        rank = {"down": 0, "up": 1, "removed": 2, "new": 3, "same": 4}
+        rank = {"down": 0, "up": 1, "resize": 2, "rekey": 3, "removed": 4, "new": 5, "same": 6}
         rows.sort(key=lambda r: (r.get("vendor") or "", r.get("gpu") or ""))
         rows.sort(key=lambda r: rank[r["direction"]])
         rows.sort(key=lambda r: r.get("date") or "", reverse=True)
