@@ -155,17 +155,16 @@ def _availability_of(r: dict) -> dict:
 def stock_row_state(r: dict) -> str:
     """Classify a rate row into fresh, silent, stale, or never_read.
 
-    Uses only existing availability fields. Vendor-labelled static page labels
-    are not a capacity check and are shown as ordinary listed rows (fresh class
-    is reserved for a current in-stock or out-of-stock reading).
+    Uses only existing availability fields. There is no special case for
+    vendor-labelled static page labels: a current in_stock true/false claim
+    that has not expired is fresh; a recorded read with in_stock null is
+    silent; no timestamp is never_read. A static label with unknown
+    availability is not 'listed and fresh'.
     """
     a = _availability_of(r)
     status = str(a.get("status") or "")
     if a.get("availability_stale") or status.startswith("unknown (stale"):
         return STOCK_STATE_STALE
-    if a.get("basis") == "vendor_static_label" or status.startswith("vendor-labelled"):
-        # Listed with a static vendor label; not one of the four stock-check states.
-        return STOCK_STATE_FRESH if a.get("in_stock") is not None and not _claim_expired(a) else STOCK_STATE_NEVER_READ if not (a.get("checked_at") or a.get("stock_read_at")) else STOCK_STATE_FRESH
     if a.get("in_stock") is not None:
         if _claim_expired(a):
             return STOCK_STATE_STALE
@@ -190,6 +189,21 @@ def is_never_read_class(stock_cls: str) -> bool:
     return "no-stock-reading" in str(stock_cls).split()
 
 
+def _stock_badge_modifier(state: str) -> str:
+    """CSS modifier uses hyphens (never-read), not the internal underscore state name."""
+    return str(state).replace("_", "-")
+
+
+def stock_last_read_utc(r: dict) -> str | None:
+    """Absolute 'YYYY-MM-DD HH:MM UTC' of the stock check, or None. Never invented."""
+    a = _availability_of(r)
+    raw = a.get("stock_read_at") or a.get("checked_at")
+    ts = parse_row_time(raw) if raw else None
+    if ts is None:
+        return None
+    return ts.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+
+
 def stock_status_badge_html(r: dict) -> str:
     """Visible text badge + aria-label for silent, stale, and never-read rows."""
     state = stock_row_state(r)
@@ -197,17 +211,39 @@ def stock_status_badge_html(r: dict) -> str:
     if not badge:
         return ""
     text, aria = badge
+    last = stock_last_read_utc(r) if state == STOCK_STATE_SILENT else None
+    if last:
+        text = f"{text} · last read {last}"
+        aria = f"We read the vendor page (last read {last}) and it published no stock signal"
     esc = html_escape
-    return (f' <span class="stock-status-badge stock-status-badge--{esc(state, quote=True)}"'
-            f' aria-label="{esc(aria, quote=True)}">{esc(text)}</span>')
+    mod = _stock_badge_modifier(state)
+    title = f' title="{esc(aria, quote=True)}"' if last else ""
+    return (f' <span class="stock-status-badge stock-status-badge--{esc(mod, quote=True)}"'
+            f' aria-label="{esc(aria, quote=True)}"{title}>{esc(text)}</span>')
 
 
-def stock_status_legend_html(base: str | None = None) -> str:
+def _stock_legend_id(rows: list[dict] | None = None, legend_id: str | None = None) -> str:
+    """Unique id per table on a page. Prefix stays stock-status-legend."""
+    if legend_id:
+        return legend_id
+    parts = []
+    for r in rows or []:
+        parts.append((r.get("advertiser"), r.get("gpu"), r.get("tier"), r.get("vram_gb"),
+                      r.get("checked_at"), (r.get("availability") or {}).get("checked_at")))
+    digest = hashlib.sha1(repr(parts).encode()).hexdigest()[:8]
+    return f"stock-status-legend-{digest}"
+
+
+def stock_status_legend_html(base: str | None = None, rows: list[dict] | None = None,
+                             legend_id: str | None = None) -> str:
     """Legend for the four stock-row states. Linked from each price table."""
+    from core.gpu_availability import BUILD_HORIZON_MIN
     base = (base or "https://thelanternworks.com").rstrip("/")
     href = f"{html_escape(base, quote=True)}/methodology/#stock-row-status"
+    lid = html_escape(_stock_legend_id(rows, legend_id), quote=True)
+    horizon = int(BUILD_HORIZON_MIN)
     return (
-        '<div class="stock-status-legend" id="stock-status-legend">'
+        f'<div class="stock-status-legend" id="{lid}">'
         "<p><strong>Stock status on this table.</strong> "
         f'See <a href="{href}">methodology: how stock status is shown</a>. '
         "States use the feed's availability fields only; sort order is unchanged.</p>"
@@ -216,11 +252,15 @@ def stock_status_legend_html(base: str | None = None) -> str:
         "<span><strong>Listed and fresh</strong> — a current in-stock or out-of-stock "
         "reading, still inside the freshness window.</span></li>"
         '<li><span class="stock-status-swatch stock-status-swatch--silent" aria-hidden="true"></span>'
-        "<span><strong>Read, nothing published</strong> — we read the vendor, but they "
-        "published no stock signal (hatched row and a “No stock signal” badge).</span></li>"
+        "<span><strong>Read, nothing published</strong> — we read the vendor page "
+        "(see last-read date) and it published no stock signal (hatched row and a "
+        "“No stock signal” badge with the last-read date). This is not a claim that "
+        "the read is current.</span></li>"
         '<li><span class="stock-status-swatch stock-status-swatch--stale" aria-hidden="true"></span>'
-        "<span><strong>Stale</strong> — the last good stock reading is older than the "
-        "freshness window.</span></li>"
+        f"<span><strong>Stale</strong> — the last good stock reading is older than the "
+        f"freshness window. Static pages leave out claims within {horizon} minutes of "
+        "expiry (Scout cadence plus deploy); that cutoff is only for static output, "
+        "not a consumer-side grace.</span></li>"
         '<li><span class="stock-status-swatch stock-status-swatch--never-read" aria-hidden="true"></span>'
         "<span><strong>Never read</strong> — no stock check has been taken for this row. "
         "Rows labelled “No stock reading” are visually separated from stock-checked rows "
@@ -235,11 +275,11 @@ def median_footnote_html(rows: list[dict]) -> str:
     return ""
 
 
-def no_stock_note_html(rows: list[dict], base: str | None = None) -> str:
+def no_stock_note_html(rows: list[dict], base: str | None = None, legend_id: str | None = None) -> str:
     """Legend under a price table, plus the existing never-read note when those rows appear."""
     if not rows:
         return ""
-    return stock_status_legend_html(base)
+    return stock_status_legend_html(base, rows=rows, legend_id=legend_id)
 
 
 def _money(x: float) -> str:

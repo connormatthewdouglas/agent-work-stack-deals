@@ -95,6 +95,7 @@ def write(g) -> str:
     base = g.BASE
     src = (ROOT / "core" / "gpu.py").read_text(encoding="utf-8")
     stale, market = _const("STALE_DAYS", src), _const("MIN_MARKET_OFFERS", src)
+    horizon = _const("BUILD_HORIZON_MIN", (ROOT / "core" / "gpu_availability.py").read_text(encoding="utf-8"))
     crons = _crons()
     primary, fallback = _hhmm(crons[0]), _hhmm(crons[1])
     body = f"""  <nav class="crumbs"><a href="{base}/">Lantern Works</a> › Methodology</nav>
@@ -156,15 +157,15 @@ def write(g) -> str:
   </ul>
 
   <h2 id="stock-expiry">When a stock claim expires</h2>
-  <p>A published in-stock or sold-out claim is still valid at the exact instant in <code>availability_expires_at</code> (UTC). It is treated as unknown only after that instant: not in stock, and not sold out. The clock is UTC. There is no grace period and no clock-skew tolerance. Static pages and feeds drop a claim that would expire within 25 minutes so the published file does not outlive it; tools that read the feed still have to apply the expiry time themselves. The same <a href="{base}/api/#availability-expiry">rule is documented on the API page</a>.</p>
+  <p>A published in-stock or sold-out claim is still valid at the exact instant in <code>availability_expires_at</code> (UTC). It is treated as unknown only after that instant: not in stock, and not sold out. The clock is UTC. There is no grace period and no clock-skew tolerance. Static pages and feeds drop a claim that would expire within {horizon} minutes so the published file does not outlive it; tools that read the feed still have to apply the expiry time themselves. The same <a href="{base}/api/#availability-expiry">rule is documented on the API page</a>.</p>
   <p>How old a price is (<code>data_age_hours</code>) is measured from that row's own last price verification (<code>verified_at</code>, or <code>checked_at</code> if <code>verified_at</code> is missing), not from when the feed file was written.</p>
 
   <h2 id="stock-row-status">How stock status is shown on price tables</h2>
   <p>On GPU price tables, each vendor row is one of four states taken from the feed's existing availability fields (never invented):</p>
   <ul>
     <li><strong>Listed and fresh:</strong> a current in-stock or out-of-stock reading, still inside the freshness window.</li>
-    <li><strong>Read, nothing published:</strong> we read the vendor, but they published no stock signal (<code>in_stock</code> is null and a stock <code>checked_at</code> or <code>stock_read_at</code> is present). RunC.AI is an example: the public page has no stock signal and no no-signup availability API. This is not a sold-out claim, and it is not a stale prior reading.</li>
-    <li><strong>Stale:</strong> the last good stock reading is older than the freshness window (<code>availability_stale</code>, or a status of “unknown (stale availability…)”).</li>
+    <li><strong>Read, nothing published:</strong> we read the vendor page (see the last-read date on the row) and it published no stock signal (<code>in_stock</code> is null and a stock <code>checked_at</code> or <code>stock_read_at</code> is present). The last-read date is that check timestamp, not a claim that the read is current. RunC.AI is an example: the public page has no stock signal and no no-signup availability API. A vendor-labelled static page label with unknown availability is this state, not “listed and fresh”. This is not a sold-out claim, and it is not a stale prior reading.</li>
+    <li><strong>Stale:</strong> the last good stock reading is older than the freshness window (<code>availability_stale</code>, or a status of “unknown (stale availability…)”). Static pages leave out claims within {horizon} minutes of expiry (Scout cadence plus deploy); that cutoff is only for static output, not a consumer-side grace.</li>
     <li><strong>Never read:</strong> no stock check timestamp is on the row. This is not the same as stale, and not a claim that the vendor is sold out.</li>
   </ul>
   <p>These states are shown with a text badge (and an accessible name) plus row styling — a hatched background for “read, nothing published”, a dotted edge for stale, and a muted row for never read — not colour alone. Each table has a legend. Sort order is unchanged.</p>
