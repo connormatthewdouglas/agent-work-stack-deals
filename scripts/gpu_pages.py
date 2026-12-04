@@ -650,6 +650,18 @@ def _report_q(r: dict) -> str:
     return urlencode({k: v for k, v in q.items() if v})
 
 
+def _report_link_html(gen, r: dict) -> str:
+    """'Wrong price?' on a rate row: point at the on-site form only when that form is live."""
+    from core import repo_links as rl
+    from core.report_issue import form_live, report_issue_url
+    esc = gen.esc
+    if rl.is_self() and form_live():
+        return f' <a class="meta" rel="nofollow" href="{esc(report_issue_url(r))}">Wrong price?</a>'
+    if not rl.is_self():
+        return f' <a class="meta" rel="nofollow" href="{gen.BASE}/report-price/?{esc(_report_q(r))}">Wrong price?</a>'
+    return ""
+
+
 def display_gpu(r: dict) -> str:
     """Display label only (row names stay as-is for joins): an H100 row with no form gets 'SXM (HGX)' when the vendor
     quote says HGX (HGX boards are SXM), else 'form not stated', so SXM and PCIe rows never read alike."""
@@ -787,7 +799,7 @@ def _table_one(gen, rows: list[dict], full: dict[tuple, float], show_filter: boo
             f"<td data-label=\"Vendor quote\">{_quote_html(esc, r)}</td>"
             f"<td data-label=\"Verified\">{_verified_cell(r, esc)}</td>"
             f"<td data-label=\"Read\">{read_time_html(r, esc)}</td>" + (f"<td data-label=\"Availability\">{av_cell}</td>" if has_av else "")
-            + f"<td data-label=\"Link\">{'Referral link' if (r.get('affiliate') or r.get('referral_label')) else 'Direct link'} <a class=\"meta\" rel=\"nofollow\" href=\"{gen.BASE}/report-price/?{esc(_report_q(r))}\">Wrong price?</a></td></tr>")
+            + f"<td data-label=\"Link\">{'Referral link' if (r.get('affiliate') or r.get('referral_label')) else 'Direct link'}{_report_link_html(gen, r)}</td></tr>")
     tid = "rt" + hashlib.sha1(repr([_key(r) for r in rows]).encode()).hexdigest()[:8]
     filt = (f"<p><label><input type=\"checkbox\" onchange=\"document.querySelectorAll('#{tid} tbody tr').forEach("
             f"function(t){{t.hidden=this.checked&&t.dataset.tier!=='on-demand'}}.bind(this))\"> On-demand only</label> "

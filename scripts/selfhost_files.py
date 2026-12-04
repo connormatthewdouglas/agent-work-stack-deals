@@ -4,7 +4,7 @@ Copied from their repo sources at generate time (never hand-edited), so they can
 generated dirs are removed so a flip back leaves no stale copies. The path map lives in core/repo_links.py.
 Two deliberate edits to the published copies, both flagged in CHANGELOG.md:
   * LICENSE.txt: the personal copyright holder line is shown as 'Lantern Works' (no personal names on public pages).
-  * REPORT-WRONG-PRICE.txt: a notice is prepended because its GitHub issue links are unavailable while the repo is hidden.
+  * REPORT-WRONG-PRICE.txt: when the on-site form is not live, a coming-soon notice is prepended (the public form does not take submissions yet).
 """
 from __future__ import annotations
 
@@ -17,9 +17,8 @@ from core import repo_links as rl  # noqa: E402
 
 SCRUB = {"Copyright (c) 2026 Connor Douglas / Lantern Works": "Copyright (c) 2026 Lantern Works"}
 REPORT_NOTICE = (
-    "NOTE (REPO_LINKS=self): the GitHub issue form and issue links below are not available while the project's\n"
-    "GitHub repository is offline. The public report form at https://thelanternworks.com/report-price/ is paused\n"
-    "until a new reporting channel is set up. The rest of this document describes how reports are handled.\n\n"
+    "NOTE (REPO_LINKS=self): the public report form at https://thelanternworks.com/report-price/ is coming soon\n"
+    "and is not taking submissions yet. The rest of this document describes the form and how reports are handled.\n\n"
 )
 
 
@@ -27,7 +26,9 @@ def _render(src: str, text: str) -> str:
     for a, b in SCRUB.items():
         text = text.replace(a, b)
     if src == "docs/REPORT-WRONG-PRICE.md":
-        text = REPORT_NOTICE + text
+        from core.report_issue import form_live
+        if not form_live():
+            text = REPORT_NOTICE + text
     return text
 
 
