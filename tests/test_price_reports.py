@@ -423,3 +423,23 @@ def test_house_price_report_classified_as_house():
     assert got["r-ext"] == ("other", "external")
     s = asyncio.run(P.stats(db, day="2026-11-29"))
     assert s["n"] == 1 and s["by_reason"]["other"] == 1  # only the external row is published
+
+
+def test_submit_passes_trial_client_name():
+    """submit() classifies a report as house when the body carries the Trial client name (not stored)."""
+    db = FakeD1()
+    body = json.dumps({
+        "rate_id": "lambda:H100-SXM:on-demand",
+        "reason": "other",
+        "clientInfo": {"name": "lw-house-dogfood-trial", "version": "1"},
+    })
+    st, out, _ = _submit(db, body=body, headers={
+        "content-type": "application/json", "cf-connecting-ip": "198.51.100.40", "user-agent": UA,
+    })
+    assert st == 201 and out["ok"] is True
+    row = dict(db.c.execute("SELECT src_class, traffic_class, note FROM price_reports").fetchone())
+    assert row["src_class"] == "other" and row["traffic_class"] == "house"
+    blob = json.dumps(db.dump())
+    assert "lw-house-dogfood-trial" not in blob
+    s = asyncio.run(P.stats(db, day="2026-11-29"))
+    assert s["n"] == 0

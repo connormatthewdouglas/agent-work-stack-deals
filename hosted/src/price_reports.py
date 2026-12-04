@@ -216,6 +216,24 @@ def _observed_at(raw) -> str | None:
     return s
 
 
+def client_info_from_report(data) -> dict:
+    """Optional client name on a report body (not persisted). Used only to classify house traffic.
+
+    Accepts clientInfo={name, version}, client_info=..., or a client_name string.
+    """
+    if not isinstance(data, dict):
+        return {}
+    info = data.get("clientInfo")
+    if info is None:
+        info = data.get("client_info")
+    if isinstance(info, dict) and (info.get("name") or info.get("version")):
+        return {"name": info.get("name"), "version": info.get("version")}
+    name = data.get("client_name")
+    if isinstance(name, str) and name.strip():
+        return {"name": name.strip()}
+    return {}
+
+
 def parse_body(content_type: str | None, text: str) -> dict:
     """Parse JSON or form-encoded input into a flat dict of public fields."""
     ct = (content_type or "").split(";", 1)[0].strip().lower()
@@ -397,10 +415,13 @@ async def submit(request, env, *, ua_class, src_class, ref="") -> tuple[int, dic
             return 405, error_body("invalid_argument", "POST only"), {**headers, "allow": "POST, OPTIONS"}
         text = await read_body(request)
         ct = request.headers.get("content-type") if request.headers else None
-        fields = validate(parse_body(ct, text))
+        raw = parse_body(ct, text)
+        client_info = client_info_from_report(raw)
+        fields = validate(raw)
         ip = request.headers.get("cf-connecting-ip") if request.headers else None
         ua = request.headers.get("user-agent") if request.headers else None
-        rid = await record(env.DB, fields, ip=ip, ua=ua, ua_class=ua_class, src_class=src_class, ref=ref)
+        rid = await record(env.DB, fields, ip=ip, ua=ua, ua_class=ua_class, src_class=src_class, ref=ref,
+                           client_info=client_info)
         return 201, {"ok": True, "id": rid}, headers
     except ReportError as e:
         return e.status, error_body(e.code, e.message), headers

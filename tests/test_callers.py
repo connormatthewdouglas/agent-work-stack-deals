@@ -173,3 +173,24 @@ def test_house_dogfood_ref_and_client_name_excluded_daily():
     assert db.c.execute("SELECT COUNT(*) FROM callers").fetchone()[0] == 0
     rec(db, "2026-11-10", ref="install", client_info={"name": "cursor"}, ip="198.51.100.14")
     assert db.c.execute("SELECT COUNT(*) FROM callers").fetchone()[0] == 1
+
+
+def test_trial_client_name_match_is_anchored():
+    """HOUSE_CLIENT_RE is anchored; substring names must not match, exact name in any case must."""
+    assert C.is_house_client({"name": "lw-house-dogfood-trial"})
+    assert C.is_house_client({"name": "LW-House-Dogfood-Trial"})
+    assert C.is_house_client({"name": "  lw-house-dogfood-trial  "})
+    assert C.is_house("none", "other", {"name": "lw-house-dogfood-trial"})
+    for name in (
+        "xlw-house-dogfood-trial-2",
+        "lw-house-dogfood-trial-bot",
+        "lw-house-dogfood-trial-2",
+        "my-lw-house-dogfood-trial-x",
+        "prefix-lw-house-dogfood-trial",
+        "lw-house-dogfood",
+        "house-dogfood-trial",
+    ):
+        assert not C.is_house_client({"name": name}), name
+        assert not C.is_house("none", "other", {"name": name}), name
+    src = (ROOT / "hosted" / "src" / "callers.py").read_text()
+    assert 'r"^lw-house-dogfood-trial$"' in src

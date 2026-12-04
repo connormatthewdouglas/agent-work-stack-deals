@@ -248,6 +248,18 @@ def _client_info_from_body(body):
     return {}
 
 
+def _resolve_client_info(body, ip, ua, now=None):
+    """clientInfo from this JSON-RPC body, or the same-isolate initialize cache (IP+UA).
+
+    Streamable HTTP sends initialize and tools/call as separate POSTs; tools/call almost
+    never carries clientInfo. A cache miss returns {} and must not invent a weekly hash.
+    """
+    info = _client_info_from_body(body)
+    if info.get("name") or info.get("version"):
+        return info
+    return weekly_callers.recall_client(ip, now, ua) or {}
+
+
 async def _handle(msg, env, ref, bearer=None, cls=("other", "other"), ip="", client_info=None, ua=""):
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or "method" not in msg:
         return _err(msg.get("id") if isinstance(msg, dict) else None, -32600, "Invalid Request")
@@ -277,6 +289,8 @@ async def _handle(msg, env, ref, bearer=None, cls=("other", "other"), ip="", cli
                 out = await watch_store.call(name, args, env, bearer, _watch_feeds, fetch, count_stats=count_stats)
             except core_deals.DealError as e:
                 out = {"ok": False, "error": {"code": e.code, "message": e.message}}
+            # tool_calls and hits still log house refs (qa, house-dogfood, ...) in the public
+            # by-ref breakdown; Trial-by-name is treated the same and is not skipped here.
             await _count(env, name, ref)
             await _hit(env, "tool", name, ref, *cls)  # known watch tool names only
             return _ok(i, {"content": [{"type": "text", "text": json.dumps(out)}], "structuredContent": out, "isError": server.contract.is_error(out)})
@@ -424,7 +438,7 @@ class Default(WorkerEntrypoint):
                 return Response(json.dumps(_err(None, -32700, "Parse error")), status=400, headers={"content-type": "application/json", **CORS})
             cip = request.headers.get("cf-connecting-ip") or ""
             ua = request.headers.get("user-agent")
-            info = _client_info_from_body(body)
+            info = _resolve_client_info(body, cip, ua)
             await callers.record(self.env.DB, "mcp", ref, *cls, cip, ua, client_info=info)
             auth = request.headers.get("authorization") or ""
             bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else None

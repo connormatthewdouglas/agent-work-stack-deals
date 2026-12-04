@@ -177,10 +177,12 @@ async def record(env, client_info, ip, ref, ua_class, src_class, now=None, *, to
         now = now or datetime.now(timezone.utc)
         if tool_call and not (info.get("name") or info.get("version")):
             info = recall_client(ip, now, ua) or info
-        if excluded(ref, ua_class, src_class, info):
-            return
+        # Remember initialize clientInfo even when this handshake is excluded, so a later
+        # tools/call on this isolate can apply the same house/Trial/registry exclusion.
         if not tool_call:
             remember_client(ip, info, now, ua)
+        if excluded(ref, ua_class, src_class, info):
+            return
         prefix = network_prefix(ip)
         if prefix is None:
             return
