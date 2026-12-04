@@ -185,6 +185,27 @@ def test_price_changes_does_not_count_composition_as_a_price_drop():
     assert all("composition_flag" in r for r in brief["changes"])
 
 
+
+# Allowlisted brief fields excluded from the P45 0.4 compactness ratio (P7, P81, P82).
+_BRIEF_ALLOWLISTED = (
+    "rent_url", "rent_here",
+    "node_id", "min_rentable_gpu_count", "min_rentable_read_at", "collection_presence",
+    "min_bill_usd_per_hour", "min_bill_basis",
+    "stock_read_state", "stock_read_outcome", "stock_read_outcome_reason", "stock_read_state_as_of",
+)
+# Cap on the JSON bytes those fields add to compare_gpu_prices(gpu="A100 SXM", limit=8, mode="brief").
+# Measured ~2465 bytes on 2026-12-04; 2700 leaves a small margin for longer node ids without a silent bloat.
+_BRIEF_ALLOWLISTED_CAP = 2700
+
+
+def _brief_without_allowlisted(obj):
+    out = json.loads(json.dumps(obj))
+    for row in out.get("results") or []:
+        for k in _BRIEF_ALLOWLISTED:
+            row.pop(k, None)
+    return out
+
+
 def test_brief_keeps_compact_query_and_flag_under_size_budget():
     row = _vast()
     row["marketplace_query"] = marketplace_query(row)
@@ -220,17 +241,7 @@ def test_brief_keeps_compact_query_and_flag_under_size_budget():
     # them from this P45 compactness ratio; the 0.4 budget is unchanged.
     # P81 identity/min_bill and P82 stock_read_* also stay in brief (their own tests);
     # exclude them so this P45 ratio stays about query/flag compactness.
-    def _without_p7(obj):
-        out = json.loads(json.dumps(obj))
-        drop = ("rent_url", "rent_here",
-                "node_id", "min_rentable_gpu_count", "min_rentable_read_at", "collection_presence",
-                "min_bill_usd_per_hour", "min_bill_basis",
-                "stock_read_state", "stock_read_outcome", "stock_read_outcome_reason", "stock_read_state_as_of")
-        for row in out.get("results") or []:
-            for k in drop:
-                row.pop(k, None)
-        return out
-    ratio = len(json.dumps(_without_p7(brief))) / len(json.dumps(_without_p7(full_out)))
+    ratio = len(json.dumps(_brief_without_allowlisted(brief))) / len(json.dumps(_brief_without_allowlisted(full_out)))
     assert ratio < 0.4, f"brief is {ratio:.3f}x full after adding marketplace_query/composition_flag"
     assert any(r.get("rent_here") and r.get("rent_url") for r in brief["results"][:3])
     # At least one marketplace median row in this compare should carry the query and a flag key.
@@ -238,6 +249,18 @@ def test_brief_keeps_compact_query_and_flag_under_size_budget():
     queries = [row.get("marketplace_query") for row in brief["results"] if row.get("marketplace_query")]
     if queries:
         assert all(set(q) <= {"literal"} for q in queries)
+
+
+def test_allowlisted_brief_fields_stay_under_byte_cap():
+    """P7 + P81 + P82 brief fields excluded from the P45 ratio stay under 2700 bytes on A100 SXM limit=8."""
+    from mcp_server import server as s
+    brief = s.compare_gpu_prices(gpu="A100 SXM", limit=8, mode="brief")
+    assert brief["ok"] and brief.get("results")
+    allowlisted = len(json.dumps(brief)) - len(json.dumps(_brief_without_allowlisted(brief)))
+    assert allowlisted <= _BRIEF_ALLOWLISTED_CAP, (
+        f"allowlisted brief fields are {allowlisted} bytes on A100 SXM limit=8; cap is {_BRIEF_ALLOWLISTED_CAP}"
+    )
+
 
 
 def test_schema_and_manifest_lockstep():

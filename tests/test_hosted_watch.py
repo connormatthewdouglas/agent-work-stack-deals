@@ -584,3 +584,26 @@ def test_non_canary_webhook_still_fetched():
     p = Poster()
     out = run(S.deliver(e, evs, regs, p, now=7000))
     assert out["sent"] == 1 and p.calls, "ordinary webhooks must still go through fetch"
+
+
+def test_house_dogfood_excluded_from_watch_alert_counters():
+    """House/Trial traffic still creates a key, but is omitted from published signup and per-key counters."""
+    e = env()
+    f = feeds_for([snap("2026-11-01", DAY1)], prices_doc(DAY1))
+    counted = run(S.call("create_watch_key", {"webhook_url": "https://hooks.example.com/lw"}, e, None, f, Poster()))
+    assert counted["ok"], counted
+    house = run(S.call("create_watch_key", {"webhook_url": "https://hooks.example.com/lw-house"}, e, None, f, Poster(),
+                       count_stats=False))
+    assert house["ok"], house
+    n = e.WATCH_DB.c.execute("SELECT COALESCE(SUM(n), 0) FROM watch_metrics WHERE metric = 'signups'").fetchone()[0]
+    assert n == 1
+    # watch_price on the house key must not increment published calls
+    watch = run(S.call("watch_price", {"gpu": "H100", "max_hourly_usd": 2.0, "api_key": house["api_key"]},
+                       e, None, f, count_stats=False))
+    assert watch["ok"], watch
+    calls = e.WATCH_DB.c.execute("SELECT COALESCE(SUM(n), 0) FROM watch_key_counters WHERE metric = 'calls'").fetchone()[0]
+    assert calls == 0
+    # pricing bump is also skipped
+    run(S.bump_pricing(e, {"api_key": house["api_key"]}, None, count_stats=False))
+    pricing = e.WATCH_DB.c.execute("SELECT COALESCE(SUM(n), 0) FROM watch_key_counters WHERE metric = 'pricing_calls'").fetchone()[0]
+    assert pricing == 0
