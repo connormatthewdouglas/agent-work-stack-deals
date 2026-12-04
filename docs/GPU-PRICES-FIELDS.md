@@ -123,7 +123,7 @@ On every up/down change in `/api/v1/gpu-price-changes.json` and in `changes` of 
 
 | Field | Type | Meaning |
 |---|---|---|
-| `change_kind` | `price`, `resize`, `both`, or `stock` | `price`: hourly rate moved, node size/minimum unchanged. `resize`: size/minimum moved, hourly rate unchanged. `both`: hourly rate and size/minimum both moved. `stock`: a true add or drop that did not pair as a resize. |
+| `change_kind` | `price`, `resize`, `both`, `rekey`, or `stock` | `price`: hourly rate moved, node size/minimum unchanged. `resize`: size/minimum moved, hourly rate unchanged. `both`: hourly rate and size/minimum both moved. `stock`: a true add or drop that did not pair as a resize. `rekey` (P83): same offer family and size under a new series key (rate unchanged, or changed: see the P83 table). |
 | `previous_gpu_count` | integer, or absent | Node size on the previous snapshot when it differed. |
 | `previous_key` | string, or absent | Previous series key when it differed (the old key included `gpu_count`). |
 
@@ -131,17 +131,61 @@ On every up/down change in `/api/v1/gpu-price-changes.json` and in `changes` of 
 
 Example: Lium H200 Marketplace secure node, 8× at $3.50/GPU-hr on 2026-11-28 and 1× at $4.154/GPU-hr on 2026-11-29, is one `change=up` event with `change_kind=both`, `previous_gpu_count=8`, `gpu_count=1` — not a removal of the 8× row and a new 1× row.
 
+## Per-GPU and minimum-bill deltas, re-keys, and median composition (additive, P83, Dec 2026)
+
+Every change event carries both numbers a reader needs to size a job: the per-GPU price delta and the minimum-bill delta. Minimum bill = minimum GPU count × per-GPU `hourly_usd` (the same definition as `min_bill_usd_per_hour` in `gpu-prices.json`). They appear on `/api/v1/gpu-price-changes.json` events, on `changes` in `/api/v1/gpu-prices/history.json`, and on `get_price_changes` rows. The feed names the two sides `old_` / `new_`; `get_price_changes` rows name them `from_` / `to_`. Always present; null when a side is missing or a minimum is unknown (a multi-GPU row with no recorded `min_gpus` / `min_rentable_gpu_count` in an older snapshot has no minimum bill: it is not guessed as the GPU count).
+
+| Feed field | `get_price_changes` field | Type | Meaning |
+|---|---|---|---|
+| `per_gpu_delta_usd` | `per_gpu_delta_usd` | number or null | New minus old per-GPU hourly price (4 dp). `0.0` for a resize or re-key. Null on `new` / `removed`. |
+| `old_min_gpu_count`, `new_min_gpu_count` | `from_min_gpu_count`, `to_min_gpu_count` | integer or null | Minimum GPUs billed on each side: recorded `min_gpus`, else `min_rentable_gpu_count`, else 1 for a single-GPU row; null for a multi-GPU row with no recorded minimum. |
+| `old_min_bill_usd_per_hour`, `new_min_bill_usd_per_hour` | `from_min_bill_usd_per_hour`, `to_min_bill_usd_per_hour` | number or null | Minimum bill per hour on each side (min GPU count × per-GPU price). |
+| `min_bill_delta_usd`, `min_bill_delta_pct` | same | number or null | New minus old minimum bill, in USD per hour and as a percent (1 dp). Null when either side is unknown. |
+
+How to read a paired event (same provider, GPU, tier and VRAM; exactly one row leaving and one entering; ambiguous pairs stay `new` / `removed`):
+
+| Per-GPU delta | Minimum-bill delta / size | `change` | `change_kind` |
+|---|---|---|---|
+| 0 | size and minimum unchanged (only the series key changed) | `rekey` | `rekey` |
+| not 0 | size and minimum unchanged, series key changed | `rekey` | `rekey` (old/new/`pct` and both deltas filled; not counted as up/down, because a key change means we cannot say the vendor repriced the same offer) |
+| 0 | size or minimum changed, so the minimum bill moved (or is unknown) | `resize` | `resize` |
+| not 0, size and minimum unchanged, same key | | `up` / `down` | `price` |
+| not 0, size or minimum changed | | `up` / `down` | `both` |
+
+`previous_key` is set on any paired event whose series key changed (resize, re-key, or a price move across a key change); `previous_gpu_count` only when the size changed. `counts.rekey` counts re-key events and, like `counts.resize`, is separate from up/down/new/removed. `get_price_changes` `direction` is `resize` or `rekey` for those events, and `kinds` accepts both. A same-key move has no key change, so it is always `price`; a price change across a key change at the same size is a `rekey`.
+
+Median / aggregate rows (marketplace medians such as Vast.ai and Clore.ai) also carry, on every event, whether the set of offers behind the number changed:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `aggregate` | boolean | True when either side is a marketplace median. |
+| `offer_count_before`, `offer_count_after`, `offer_count_delta` | integer or null | The recorded listing counts and their net difference. Only the net change is known: host identity is not recorded, so gross added/removed counts are not emitted. Null when a side has no count. |
+| `composition_changed` | boolean or null | Aggregates only. `true`: the listing count changed, or `composition_flag` is `composition` / `mixed` (median and minimum diverged, or count and price both moved). `false`: the count is recorded on both sides and unchanged, and the median and minimum did not diverge (an equal-count swap of hosts cannot be seen). `null`: not an aggregate, or unknown (a count or the previous reading is missing). |
+
+Fixed-cohort headline for a median (the hosts present in both snapshots), also on every event (null for non-aggregates):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `host_cohort_basis` | string or null | Vendor-native id used for hosts: `vast_machine_id`, `clore_listing_id`, `lium_node_id`; null for a vendor with no id basis. |
+| `hosts_shared`, `hosts_added`, `hosts_removed` | integer or null | Unique hosts in both snapshots / only in the new one / only in the old one. Needs recorded host ids on both sides. |
+| `cohort_median_old_usd`, `cohort_median_new_usd`, `cohort_delta_usd`, `cohort_delta_pct` | number or null | Median per-GPU price of the shared hosts on each day and its change: the move with the host set held fixed. Needs recorded per-host prices (`host_prices_usd`) for every shared host on both sides. |
+| `cohort_unavailable_reason` | string or null | Null when the cohort delta was computed (or the row is not an aggregate). Otherwise why not: `no_host_id_basis`, `host_ids_not_recorded`, `host_prices_not_recorded`, `no_shared_hosts`. |
+
+Today the daily price snapshots record a median's value, lowest offer and listing count only (not host ids or per-host prices), so on current data the cohort fields are null with `host_ids_not_recorded`; `offer_count_before` / `offer_count_after` / `composition_changed` are what can be said. The existing `pct` is the move of the published median and is unchanged; read `cohort_delta_pct` as the headline when it is present. Host ids exist on the availability rows (`machine_ids`, P44/P77) but not per-host prices, and they are not joined into price snapshots.
+
+`composition_flag` (P45) is unchanged; `composition_changed` is the plain yes/no/unknown beside it and `offer_count_delta` is the denominator change. A median that moved with `composition_changed=true` is not evidence of a price move.
+
 ## Retrieving both sides of a price change (P85, Dec 2026)
 
-`changes[]` in `/api/v1/gpu-prices/history.json` lists only same-key up/down price moves. It does not carry `change_kind`, and it does not record resize-only events or a family node reshuffle (one node size leaving and another entering) as a single change row. Each history change row already has both sides (`from_hourly_usd`, `to_hourly_usd`, `change_pct`, plus `vendor`, `gpu`, `tier`, `key`, `rate_id`, `date`, `last_verified_before` and `gap_days`), so a later reader can recompute percent as `(new − old) / old × 100` (1 decimal) and the absolute move as `new − old`. Those history change rows do not include the new price's `verified_at`; read it from the matching `series[].points` entry for `date`, or from the snapshot row at `/data/snapshots/{date}.json`. The old timestamp is `last_verified_before` (the previous snapshot row's `verified_at`).
+`changes[]` in `/api/v1/gpu-prices/history.json` lists only same-key up/down price moves. It does not carry `change_kind`, and it does not record resize-only events, re-key events, or a family node reshuffle (one node size leaving and another entering) as a single change row. Each history change row already has both sides (`from_hourly_usd`, `to_hourly_usd`, `change_pct`, plus `vendor`, `gpu`, `tier`, `key`, `rate_id`, `date`, `last_verified_before` and `gap_days`), and after P83 it also carries the per-GPU and minimum-bill deltas. A later reader can recompute percent as `(new − old) / old × 100` (1 decimal) and the absolute move as `new − old`. Those history change rows do not include the new price's `verified_at`; read it from the matching `series[].points` entry for `date`, or from the snapshot row at `/data/snapshots/{date}.json`. The old timestamp is `last_verified_before` (the previous snapshot row's `verified_at`).
 
-`/api/v1/gpu-price-changes.json` (and MCP `get_price_changes` with no `since`) is only the diff of the two latest snapshots and is replaced at the next refresh. After P79 it also includes `change=resize` (hourly price unchanged; node size or a recorded minimum moved) as well as `up`, `down`, `new` and `removed`. Each row has `change_kind`: `price`, `resize`, `both`, or `stock` (see the P79 section above). Up/down and resize rows carry both `old_hourly_usd` and `new_hourly_usd` (equal on a resize-only event, so `pct` is null). `new` and `removed` are `change_kind=stock` unless a 1:1 family leave and enter was collapsed into one `resize` or `both` event; then `previous_key` / `previous_gpu_count` name the prior series, and both hourly prices are on that one row.
+`/api/v1/gpu-price-changes.json` (and MCP `get_price_changes` with no `since`) is only the diff of the two latest snapshots and is replaced at the next refresh. After P79/P83 it also includes `change=resize` (hourly price unchanged; node size or a recorded minimum moved) and `change=rekey` (same family and size under a new series key) as well as `up`, `down`, `new` and `removed`. Each row has `change_kind`: `price`, `resize`, `both`, `rekey`, or `stock` (see the P79 and P83 sections above). Up/down, resize and rekey rows carry both `old_hourly_usd` and `new_hourly_usd` (equal on a resize-only or price-unchanged rekey, so `pct` is null). `new` and `removed` are `change_kind=stock` unless a 1:1 family leave and enter was collapsed into one `resize`, `both` or `rekey` event; then `previous_key` / `previous_gpu_count` name the prior series, and both hourly prices are on that one row.
 
-To retrieve the full old and new listing rows from `/data/snapshots/`: use `previous_key` when it is present to look up the row in the previous snapshot, and `key` for the current date. If you look up only `key` on a collapsed resize/both event, the previous snapshot will not have that row (the old node size used a different series key). For a same-key up/down move, `key` is enough on both dates.
+To retrieve the full old and new listing rows from `/data/snapshots/`: use `previous_key` when it is present to look up the row in the previous snapshot, and `key` for the current date. If you look up only `key` on a collapsed resize, both or rekey event, the previous snapshot will not have that row (the old series key differed). For a same-key up/down move, `key` is enough on both dates.
 
-`get_price_changes(since=…)` and cursor paging still read `history.json` `changes[]`, so `kinds` of `new`, `removed` or `resize` return no historical rows. Reconstruct a historical add or delist from `series[]` (the first point, or a point with `status` `"removed"` that keeps the last known price) or by comparing ranked rows in successive `/data/snapshots/{date}.json` files. A historical family reshape (same provider/GPU/tier/VRAM, different `gpu_count`) is two series in history — a `removed` point on the old key and a first or later ranked point on the new key — not one history change row. The snapshot index starts 2026-10-27 and is not a file for every calendar day; the published series is not pruned.
+`get_price_changes(since=…)` and cursor paging still read `history.json` `changes[]`, so `kinds` of `new`, `removed`, `resize` or `rekey` return no historical rows. Reconstruct a historical add or delist from `series[]` (the first point, or a point with `status` `"removed"` that keeps the last known price) or by comparing ranked rows in successive `/data/snapshots/{date}.json` files. A historical family reshape or re-key (same provider/GPU/tier/VRAM, a different series key) is two series in history — a `removed` point on the old key and a first or later ranked point on the new key — not one history change row. The snapshot index starts 2026-10-27 and is not a file for every calendar day; the published series is not pruned.
 
-Gap (note only; not shipped here): `history.json` `changes[]` is still built only when a series is present in two consecutive snapshots at a different hourly price (`core/gpu_history.py` `build_history`). Resize-only events and collapsed family resizes exist on the latest-day feed (`core/gpu_changes.py` `build_changes`) and are not appended to `history.changes`.
+Gap (note only; not shipped here): `history.json` `changes[]` is still built only when a series is present in two consecutive snapshots at a different hourly price (`core/gpu_history.py` `build_history`). Resize, rekey and collapsed family events exist on the latest-day feed (`core/gpu_changes.py` `build_changes`) and are not appended to `history.changes`.
 
 
 ## last_known_in_stock and last_known_at (additive, P36, Nov 2026)

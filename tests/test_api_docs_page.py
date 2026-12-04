@@ -160,6 +160,9 @@ def test_api_docs_page_documents_p85_change_history():
     assert "replaced at the next refresh" in api
     assert "change_kind" in api and "previous_key" in api
     assert "resize" in api
+    assert "rekey" in api
+    # P83 kinds, not the pre-P83 set alone
+    assert "change_kind</code> of <code>price</code>, <code>resize</code>, <code>both</code>, <code>rekey</code>, or <code>stock</code>" in api
     assert "no published retention cap" in api or "not pruned" in api
     assert 'href="https://thelanternworks.com/api/#change-history"' in meth
 
@@ -201,3 +204,36 @@ def test_worked_change_example_recomputes_from_snapshot_rows():
     assert row["from_hourly_usd"] == ex["from_hourly_usd"]
     assert row["to_hourly_usd"] == ex["to_hourly_usd"]
     assert row["change_pct"] == ex["change_pct"]
+
+def test_both_kind_reason_min_rentable_appeared():
+    import api_docs_page
+
+    reason = api_docs_page.both_kind_reason(
+        {"change_kind": "both", "change": "down"},
+        {"hourly_usd": 0.39, "gpu_count": 1},
+        {"hourly_usd": 0.30, "gpu_count": 1, "min_rentable_gpu_count": 1},
+    )
+    assert reason is not None
+    assert "min_rentable_gpu_count" in reason
+    assert "appeared" in reason
+    assert "price drop" in reason
+    assert api_docs_page.both_kind_reason({"change_kind": "price", "change": "down"}, {}, {}) is None
+
+
+def test_api_docs_page_explains_why_example_is_both_when_verified():
+    """N2: if the worked example is change_kind=both, the page says why, from the feed."""
+    import api_docs_page
+
+    api = (ROOT / "api" / "index.html").read_text(encoding="utf-8")
+    ex = api_docs_page.worked_change_example(ROOT)
+    assert ex is not None
+    daily = api_docs_page.daily_change_for(ROOT, ex["key"], ex["date"])
+    if not daily or daily.get("change_kind") != "both":
+        return
+    old_key = daily.get("previous_key") or ex["key"]
+    old_row = api_docs_page.snapshot_row_for(ROOT, ex["previous_date"], old_key)
+    new_row = api_docs_page.snapshot_row_for(ROOT, ex["date"], ex["key"])
+    reason = api_docs_page.both_kind_reason(daily, old_row, new_row)
+    if reason:
+        assert reason in api
+        assert "change_kind=both" in api

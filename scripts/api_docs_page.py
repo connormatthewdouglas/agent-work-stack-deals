@@ -155,6 +155,54 @@ def daily_change_for(root: Path, key: str, day: str) -> dict | None:
     return next((c for c in doc.get("changes") or [] if c.get("key") == key), None)
 
 
+
+def snapshot_row_for(root: Path, day: str, key: str) -> dict | None:
+    """One ranked row from the source (or public) snapshot for `day`, or None."""
+    _dates, snap_dir = list_snapshot_dates(root)
+    if not snap_dir or not day or not key:
+        return None
+    path = snap_dir / f"{day}.json"
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return next((r for r in doc.get("rows") or [] if r.get("key") == key), None)
+
+
+def both_kind_reason(daily: dict, old_row: dict | None, new_row: dict | None) -> str | None:
+    """Why a latest-day row is change_kind=both, from the feed and the two snapshot rows.
+
+    Returns a short unescaped phrase, or None when the reason cannot be verified.
+    """
+    if not daily or str(daily.get("change_kind") or "") != "both":
+        return None
+    chg = str(daily.get("change") or "")
+    direction = "price drop" if chg == "down" else ("price rise" if chg == "up" else "price move")
+    appeared = []
+    changed = []
+    for field in ("min_rentable_gpu_count", "min_gpus", "gpu_count"):
+        old_v = None if not old_row or old_row.get(field) is None else old_row[field]
+        new_v = None if not new_row or new_row.get(field) is None else new_row[field]
+        if old_v is None and new_v is not None:
+            appeared.append((field, new_v))
+        elif old_v is not None and new_v is not None and old_v != new_v:
+            changed.append((field, old_v, new_v))
+    if appeared:
+        field, new_v = appeared[0]
+        return (
+            f"{field} appeared alongside the {direction}, verified against the previous "
+            f"and current snapshot rows and the daily-feed row (now {new_v}; the field "
+            f"was absent from the previous snapshot)"
+        )
+    if changed:
+        field, old_v, new_v = changed[0]
+        return (
+            f"{field} moved from {old_v} to {new_v} alongside the {direction}, "
+            f"verified against the previous and current snapshot rows and the daily-feed row"
+        )
+    return None
+
+
 def change_history_html(base: str, root: Path | None = None) -> str:
     """Docs section: how to pull both sides of a change and recompute the move."""
     root = Path(root or ROOT)
@@ -181,6 +229,12 @@ def change_history_html(base: str, root: Path | None = None) -> str:
                 f" On the latest-day changes feed this same move is <code>change={chg}</code> with "
                 f"<code>change_kind={kind}</code>"
             )
+            old_key = daily.get("previous_key") or ex["key"]
+            old_row = snapshot_row_for(root, ex["previous_date"], old_key)
+            new_row = snapshot_row_for(root, ex["date"], ex["key"])
+            reason = both_kind_reason(daily, old_row, new_row)
+            if reason:
+                daily_note += f" because {e(reason)}"
             if daily.get("previous_key"):
                 daily_note += (
                     f"; the previous series key is <code>{e(str(daily['previous_key']))}</code>"
@@ -201,11 +255,11 @@ def change_history_html(base: str, root: Path | None = None) -> str:
             )
         else:
             miss_txt = " In this build every calendar day in that range has a file."
-        retention = f"""  <p>Retention: the published snapshot files and <code>history.json</code> include every collected day from {e(ret['first'])} through {e(ret['last'])} ({e(str(ret['count']))} files in this build). There is no published retention cap or pruning step in the history builder.{miss_txt} Delisted rates stay in <code>history.json</code> <code>series[]</code> as points with <code>status</code> <code>removed</code> and the last known price; they are absent from later snapshot files. A rate can reappear later. On the latest-day feed, <code>new</code> and <code>removed</code> are true adds or drops that did not pair as a resize (<code>change_kind=stock</code>); a 1:1 family reshuffle is a <code>resize</code> or <code>both</code> event instead, not a <code>new</code> plus a <code>removed</code>.</p>
+        retention = f"""  <p>Retention: the published snapshot files and <code>history.json</code> include every collected day from {e(ret['first'])} through {e(ret['last'])} ({e(str(ret['count']))} files in this build). There is no published retention cap or pruning step in the history builder.{miss_txt} Delisted rates stay in <code>history.json</code> <code>series[]</code> as points with <code>status</code> <code>removed</code> and the last known price; they are absent from later snapshot files. A rate can reappear later. On the latest-day feed, <code>new</code> and <code>removed</code> are true adds or drops that did not pair as a resize or rekey (<code>change_kind=stock</code>); a 1:1 family reshuffle is a <code>resize</code>, <code>both</code> or <code>rekey</code> event instead, not a <code>new</code> plus a <code>removed</code>.</p>
 """
 
     return f"""  <h2 id="change-history">Recomputing a price move</h2>
-  <p>A published up/down change already carries both sides, so a later reader can recompute the move without guessing. In <a href="{base}/api/v1/gpu-prices/history.json"><code>/api/v1/gpu-prices/history.json</code></a> each <code>changes[]</code> row is a same-key price move and has <code>from_hourly_usd</code> (old) and <code>to_hourly_usd</code> (new), plus <code>vendor</code>, <code>gpu</code>, <code>tier</code>, <code>key</code>, <code>rate_id</code> and <code>date</code>. That file does not carry <code>change_kind</code> and does not list resize-only events. The daily feed <a href="{base}/api/v1/gpu-price-changes.json"><code>/api/v1/gpu-price-changes.json</code></a> uses <code>old_hourly_usd</code> and <code>new_hourly_usd</code> for the same idea, and also has <code>change=resize</code> (same hourly price, node size or a recorded minimum moved) and a <code>change_kind</code> of <code>price</code>, <code>resize</code>, <code>both</code>, or <code>stock</code>. Percent change is <code>(new − old) / old × 100</code>, rounded to one decimal (the published <code>change_pct</code> or <code>pct</code>). The absolute move is <code>new − old</code> USD per GPU-hour. On a resize-only event the two prices are equal and <code>pct</code> is null.</p>
+  <p>A published up/down change already carries both sides, so a later reader can recompute the move without guessing. In <a href="{base}/api/v1/gpu-prices/history.json"><code>/api/v1/gpu-prices/history.json</code></a> each <code>changes[]</code> row is a same-key price move and has <code>from_hourly_usd</code> (old) and <code>to_hourly_usd</code> (new), plus <code>vendor</code>, <code>gpu</code>, <code>tier</code>, <code>key</code>, <code>rate_id</code> and <code>date</code>. That file does not carry <code>change_kind</code> and does not list resize-only or rekey events. The daily feed <a href="{base}/api/v1/gpu-price-changes.json"><code>/api/v1/gpu-price-changes.json</code></a> uses <code>old_hourly_usd</code> and <code>new_hourly_usd</code> for the same idea, and also has <code>change=resize</code> (same hourly price, node size or a recorded minimum moved), <code>change=rekey</code> (same family and size under a new series key), and a <code>change_kind</code> of <code>price</code>, <code>resize</code>, <code>both</code>, <code>rekey</code>, or <code>stock</code>. Percent change is <code>(new − old) / old × 100</code>, rounded to one decimal (the published <code>change_pct</code> or <code>pct</code>). The absolute move is <code>new − old</code> USD per GPU-hour. On a resize-only event the two prices are equal and <code>pct</code> is null.</p>
   <p>To retrieve the full old and new listing rows (price, provider, GPU, tier, and timestamps):</p>
   <ol>
     <li>Take the change's <code>date</code> and <code>key</code> (or <code>rate_id</code>). If the latest-day row has <code>previous_key</code>, use that key for the old snapshot — the previous node size is a different series key.</li>
@@ -213,7 +267,7 @@ def change_history_html(base: str, root: Path | None = None) -> str:
     <li>GET <code>/data/snapshots/{{previous}}.json</code> and <code>/data/snapshots/{{date}}.json</code> and take the row with <code>previous_key</code> (when present) in the earlier file and <code>key</code> in the later file. For a same-key up/down move, <code>key</code> is enough on both dates.</li>
   </ol>
   <p>The old row's <code>verified_at</code> is the last time we confirmed the old price (also <code>last_verified_before</code> on the change). The new row's <code>verified_at</code> is the first snapshot that showed the new price. <code>history.json</code> change rows include <code>last_verified_before</code> and <code>gap_days</code> but not the new <code>verified_at</code>; read that from the new snapshot row or from the matching <code>series[].points</code> entry for that <code>date</code>. The MCP tool <code>get_price_changes</code> with no <code>since</code> (latest-day feed) does include <code>verified_at</code> on up/down rows; <code>get_price_changes(since=…)</code> reads the history file and so does not.</p>
-{example}  <p><code>history.json</code> <code>changes[]</code>, and therefore <code>get_price_changes(since=…)</code> and cursor paging, list only up/down price moves (both prices present). Newly tracked (<code>new</code>), no-longer-ranked (<code>removed</code>), and resize-only rates appear on the latest-day feed (<code>/api/v1/gpu-price-changes.json</code>, its RSS, and <code>get_price_changes</code> with no <code>since</code>). That file covers only the two latest snapshots and is replaced at the next refresh. A 1:1 family reshuffle on that feed is one <code>resize</code> or <code>both</code> row with <code>previous_key</code>, not a <code>removed</code> plus a <code>new</code>. Historical adds and delists are still retrievable: in <code>history.json</code> <code>series[]</code>, a first point is an add and a point with <code>status</code> <code>removed</code> is a delist (it keeps the last known price), or diff ranked rows in successive <code>/data/snapshots/YYYY-MM-DD.json</code> files. A historical family reshape (same provider, GPU, tier and VRAM, different <code>gpu_count</code>) is two series there, not one history change row.</p>
+{example}  <p><code>history.json</code> <code>changes[]</code>, and therefore <code>get_price_changes(since=…)</code> and cursor paging, list only up/down price moves (both prices present). Newly tracked (<code>new</code>), no-longer-ranked (<code>removed</code>), resize-only, and rekey rates appear on the latest-day feed (<code>/api/v1/gpu-price-changes.json</code>, its RSS, and <code>get_price_changes</code> with no <code>since</code>). That file covers only the two latest snapshots and is replaced at the next refresh. A 1:1 family reshuffle on that feed is one <code>resize</code>, <code>both</code> or <code>rekey</code> row with <code>previous_key</code>, not a <code>removed</code> plus a <code>new</code>. Historical adds and delists are still retrievable: in <code>history.json</code> <code>series[]</code>, a first point is an add and a point with <code>status</code> <code>removed</code> is a delist (it keeps the last known price), or diff ranked rows in successive <code>/data/snapshots/YYYY-MM-DD.json</code> files. A historical family reshape or re-key (same provider, GPU, tier and VRAM, a different series key) is two series there, not one history change row.</p>
 {retention}"""
 
 
