@@ -21,8 +21,40 @@ TITLE = "Cheapest GPU rental prices today | Lantern Works"
 DESC = ("Cheapest H100, A100 and RTX 4090 rentals today, compared across tracked cloud providers. "
         "Each price links the vendor and shows its age.")
 SPREAD = (("h100", "H100"), ("a100", "A100"), ("rtx-4090", "RTX 4090"))
+# Canonical series memory (same figures as scripts/gpu_index.py INDEX_GPUS). When a
+# family lists more than one stated VRAM size, the homepage row keeps only this size
+# so an A100 40GB is never the "cheapest A100" and is never mixed into the median.
+SERIES_VRAM = {"h100": 80, "a100": 80, "rtx-4090": 24}
 INSTALL_UVX = "uvx lantern-works-deals-mcp"
 INSTALL_PIP = "pip install lantern-works-deals-mcp"
+
+
+def gpu_mem_label(r: dict) -> str:
+    """Name the memory size when it is stated and not already in the GPU name."""
+    g = r.get("gpu") or ""
+    v = r.get("vram_gb")
+    if v and f"{v}GB" not in g.replace(" ", ""):
+        return f"{g} {v}GB"
+    return g
+
+
+def unmix_family_vram(slug: str, rows: list[dict]) -> list[dict]:
+    """Do not mix distinct stated memory sizes in one family headline (A100 40GB vs 80GB).
+
+    One stated size: keep only that size (unknown VRAM is not assumed to match).
+    Several stated sizes: keep the canonical series size when present, else the largest.
+    No stated sizes: leave the rows unchanged.
+    """
+    stated = [r for r in rows if r.get("vram_gb") is not None]
+    sizes = {r["vram_gb"] for r in stated}
+    if not sizes:
+        return rows
+    if len(sizes) == 1:
+        keep = next(iter(sizes))
+    else:
+        canon = SERIES_VRAM.get(slug)
+        keep = canon if canon in sizes else max(sizes)
+    return [r for r in rows if r.get("vram_gb") == keep]
 
 
 def _eligibility_js() -> str:
@@ -44,6 +76,7 @@ def spread(rates: list[dict]) -> list[dict]:
         from core.data_age import lead_key
         rs = [r for r in rates if family_of(r["gpu"]) == slug and r.get("hourly_equiv_usd") is not None
               and headline_eligible(r)]
+        rs = unmix_family_vram(slug, rs)
         rs = sorted(rs, key=lambda r: (*lead_key(r, prefer_on_demand=True), oos(r), r["hourly_equiv_usd"], r["advertiser"], r["gpu"]))
         if not rs:
             continue
@@ -74,9 +107,15 @@ def spread(rates: list[dict]) -> list[dict]:
             oos_n_label = f"{n_oos} out of stock excluded"
         else:
             oos_n_label = ""
-        out.append({"slug": slug, "name": name, "n": len(vals), "n_oos": n_oos, "vendors": len({r["advertiser"] for r in universe}),
+        sizes = {r.get("vram_gb") for r in rs if r.get("vram_gb") is not None}
+        display = name
+        if len(sizes) == 1:
+            v = next(iter(sizes))
+            if f"{v}GB" not in name.replace(" ", ""):
+                display = f"{name} {v}GB"
+        out.append({"slug": slug, "name": display, "n": len(vals), "n_oos": n_oos, "vendors": len({r["advertiser"] for r in universe}),
                     "min": vals[0], "median": statistics.median(vals), "max": vals[-1],
-                    "cheapest_vendor": lo["advertiser"], "cheapest_gpu": lo["gpu"], "cheapest_tier": lo.get("tier"),
+                    "cheapest_vendor": lo["advertiser"], "cheapest_gpu": gpu_mem_label(lo), "cheapest_tier": lo.get("tier"),
                     "checked": (lo.get("verified_at") or lo.get("checked_at") or "")[:10], "source_url": lo.get("source_url"),
                     "oos_caveat": caveat, "cheapest_price": lo["hourly_equiv_usd"], "oos_n_label": oos_n_label})
     return out
@@ -85,7 +124,10 @@ def spread(rates: list[dict]) -> list[dict]:
 JS = """  <script>
   (function(){
   const FAM={"h100":"H100","a100":"A100","rtx-4090":"RTX 4090"};
+  const SERIES_VRAM={h100:80,a100:80,"rtx-4090":24}; // scripts/gpu_index.py INDEX_GPUS; same as home_page.SERIES_VRAM
   function fam(g){for(const k in FAM){const n=FAM[k];if(g===n||g.startsWith(n+" "))return k}return null}
+  function unmix(k,rows){const stated=rows.filter(r=>r.vram_gb!=null);const sizes=[...new Set(stated.map(r=>r.vram_gb))];if(!sizes.length)return rows;if(sizes.length>1){const canon=SERIES_VRAM[k];const keep=(canon!=null&&sizes.includes(canon))?canon:Math.max(...sizes);return rows.filter(r=>r.vram_gb===keep);}return rows.filter(r=>r.vram_gb===sizes[0]);}
+  function memLabel(r){const g=r.gpu||"";const v=r.vram_gb;if(v!=null&&!g.includes(v+"GB")&&!g.includes(v+" GB"))return g+" "+v+"GB";return g;}
   const m=v=>"$"+v.toFixed(2);
 """ + _eligibility_js() + """  fetch("/api/v1/gpu-prices.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(d=>{
     if(!d||!Array.isArray(d.rates))return;
@@ -95,7 +137,7 @@ JS = """  <script>
     const leadKey=r=>{const h=ageH(r);return [(h==null||h>48)?1:0, (r.tier_class||"on-demand")!=="on-demand"?1:0];}; // core.data_age.lead_key(..., prefer_on_demand=True); 48=DEGRADED_HOURS
     for(const k in FAM){
       const oos=r=>r.availability&&r.availability.in_stock===false?1:0;
-      const allElig=d.rates.filter(r=>fam(r.gpu)===k&&r.hourly_equiv_usd!=null&&headlineEligible(r)).sort((a,b)=>{const ka=leadKey(a),kb=leadKey(b);return ka[0]-kb[0]||ka[1]-kb[1]||oos(a)-oos(b)||a.hourly_equiv_usd-b.hourly_equiv_usd||(a.advertiser||"").localeCompare(b.advertiser||"");});
+      const allElig=unmix(k,d.rates.filter(r=>fam(r.gpu)===k&&r.hourly_equiv_usd!=null&&headlineEligible(r))).sort((a,b)=>{const ka=leadKey(a),kb=leadKey(b);return ka[0]-kb[0]||ka[1]-kb[1]||oos(a)-oos(b)||a.hourly_equiv_usd-b.hourly_equiv_usd||(a.advertiser||"").localeCompare(b.advertiser||"");});
       const inStock=allElig.filter(r=>!oos(r));
       const odStock=inStock.filter(r=>(r.tier_class||"on-demand")==="on-demand");
       const freshOd=odStock.filter(r=>!leadKey(r)[0]);
@@ -107,7 +149,7 @@ JS = """  <script>
       (row.querySelector(".lo strong")||row.querySelector(".lo")).textContent=m(v[0]);row.querySelector(".med").textContent=m(mid);row.querySelector(".hi").textContent=m(v[v.length-1]);
       const excluded=universe.filter(r=>!stat.includes(r));
       const allZero=excluded.length&&excluded.every(r=>{const ar=r.availability_rate_7d;return ar&&ar.in_stock_checks===0&&ar.known_checks>0;});
-      const x=universe.length-stat.length;row.querySelector(".n").textContent=stat.length+(x?" ("+x+(allZero?" not observed in stock in trailing checks, excluded":" out of stock excluded")+")":"");row.querySelector(".who").textContent=lo.advertiser+" ("+lo.gpu+", "+(lo.tier||"")+")";
+      const x=universe.length-stat.length;row.querySelector(".n").textContent=stat.length+(x?" ("+x+(allZero?" not observed in stock in trailing checks, excluded":" out of stock excluded")+")":"");row.querySelector(".who").textContent=lo.advertiser+" ("+memLabel(lo)+", "+(lo.tier||"")+")";
     }
   }).catch(()=>{});
   })();

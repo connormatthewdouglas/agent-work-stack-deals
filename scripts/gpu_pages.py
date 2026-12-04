@@ -548,35 +548,63 @@ def form_factor_heads(rows: list[dict]) -> list[tuple[str, dict | None]]:
     return [(f, picked.get(f)) for f in forms]
 
 
+def _form_line_item(gen, model, label, r) -> str:
+    tc = r.get("tier_class") or "on-demand"
+    tags = (" <em>(spot/interruptible)</em>" if tc == "interruptible" or r.get("interruptible") else "")
+    tags += " <em>(out of stock when checked)</em>" if out_of_stock(r) else ""
+    cost = f", {_money(r['monthly_cost_usd'])} for {DEFAULT_HOURS} h" if r.get("monthly_cost_usd") is not None else ""
+    return (f"<li><strong>{gen.esc(model)} {gen.esc(label)}</strong>: "
+            f"{gen.esc(r['advertiser'])} ({gen.esc(r.get('tier') or '')}) at {gen.esc(_rate_str(r))}{cost}{tags}</li>")
+
+
+def _form_eligible_rows(rows: list[dict]) -> list[dict]:
+    """Same single-GPU, non-reserved, non-serverless set form_factor_heads ranks."""
+    from core.gpu import min_gpus_unmet, split_by_form
+    from core.serverless import rate_reason
+    scoped = [r for r in rows if split_by_form(r.get("gpu"))]
+    payg = [r for r in scoped if (r.get("tier_class") or "on-demand") != "reserved"]
+    return [r for r in payg if not min_gpus_unmet(r, 1) and not rate_reason(r)]
+
+
 def _form_split(gen, rows, claims_cheapest: bool = True) -> str:
     """gpu_poor #18: never rank SXM against PCIe as one 'cheapest' (H100, A100). The qualifying row is
-    cheapest_by_form_factor's pick among single-GPU rows. min_gpus > 1 never fills the line."""
+    cheapest_by_form_factor's pick among single-GPU rows. min_gpus > 1 never fills the line.
+
+    When one form lists more than one stated memory size (A100 40GB vs 80GB), each size gets its
+    own line. A 40GB row is never the sole 'form not stated' cheapest for that form.
+    """
     from core.deals import NVLINK_FORM_NOTE
-    from core.gpu import split_by_form
+    from core.gpu import form_of, split_by_form
     lines = form_factor_heads(rows)
     if not lines:
         return ""
     scoped = [r for r in rows if split_by_form(r.get("gpu"))]
     model = (scoped[0].get("canonical_model") or scoped[0]["gpu"]).split()[0]
+    eligible = _form_eligible_rows(rows)
     items = ""
     for form, r in lines:
         label = "form not stated" if form == "not stated" else form
         if r is None:
             items += (f"<li><strong>{gen.esc(model)} {gen.esc(label)}</strong>: no single-GPU rate among tracked providers.</li>")
             continue
-        tc = r.get("tier_class") or "on-demand"
-        tags = (" <em>(spot/interruptible)</em>" if tc == "interruptible" or r.get("interruptible") else "")
-        tags += " <em>(out of stock when checked)</em>" if out_of_stock(r) else ""
-        cost = f", {_money(r['monthly_cost_usd'])} for {DEFAULT_HOURS} h" if r.get("monthly_cost_usd") is not None else ""
-        items += (f"<li><strong>{gen.esc(model)} {gen.esc(label)}</strong>: "
-                  f"{gen.esc(r['advertiser'])} ({gen.esc(r.get('tier') or '')}) at {gen.esc(_rate_str(r))}{cost}{tags}</li>")
+        form_rows = [x for x in eligible if form_of(x) == form]
+        sizes = sorted({x.get("vram_gb") for x in form_rows if x.get("vram_gb") is not None})
+        if len(sizes) > 1:
+            for sz in sizes:
+                group = [x for x in form_rows if x.get("vram_gb") == sz]
+                pick = min(group, key=lambda x: (out_of_stock(x), x.get("hourly_equiv_usd"), x.get("advertiser") or "", x.get("gpu") or ""))
+                items += _form_line_item(gen, model, f"{label} {sz} GB", pick)
+        else:
+            items += _form_line_item(gen, model, label, r)
     form_h = "Cheapest among tracked providers, by form factor" if claims_cheapest else "Among tracked providers, by form factor"
     line_w = "the cheapest" if claims_cheapest else "the lowest"
+    mem_w = " (and memory size, when sizes differ),"
     return (f"  <h2>{form_h}</h2>\n  <p>SXM, PCIe and NVL {gen.esc(model)}s differ in memory bandwidth, interconnect and power, so compare within one form factor. "
-            f"Each line is {line_w} single-GPU, non-reserved, non-serverless offer among tracked providers for that form, preferring offers not marked out of stock. "
+            f"Each line is {line_w} single-GPU, non-reserved, non-serverless offer among tracked providers for that form{mem_w} preferring offers not marked out of stock. "
             "Availability comparisons built on a small sample (about 5–10 checks, or less than 24 hours of coverage) are labelled in the Availability column and should be read as price-only; N is stated. "
             "A form with only multi-GPU minimums or serverless rates says no single-GPU rate. "
             "\u201cForm not stated\u201d means the vendor page doesn't say which. " + gen.esc(NVLINK_FORM_NOTE) + "</p>\n  <ul>" + items + "</ul>\n")
+
 
 
 def _table_one(gen, rows: list[dict], full: dict[tuple, float], show_filter: bool = True) -> str:
