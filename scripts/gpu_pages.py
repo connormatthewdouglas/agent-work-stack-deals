@@ -742,7 +742,7 @@ def _mem_note(gen, rows, od) -> str:
         return ""
     b = min(big, key=lambda x: (x["monthly_cost_usd"], x["advertiser"]))
     return (f" \u2014 memory sizes differ; cheapest on-demand {gen.esc(base)} {max(sizes)}GB among tracked providers: "
-            f"{_tied_names(gen, big, b)} {gen.esc(b['gpu'])} {max(sizes)}GB at {_money(b['monthly_cost_usd'])}")
+            f"{_tied_names(gen, big, b)} {gen.esc(b['gpu'])} {max(sizes)}GB at {_money(b['monthly_cost_usd'])} per {DEFAULT_HOURS} h")
 
 
 def _stock_tag(gen, r) -> str:
