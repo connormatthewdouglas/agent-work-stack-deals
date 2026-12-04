@@ -143,6 +143,14 @@ Every change event carries both numbers a reader needs to size a job: the per-GP
 | `min_bill_delta_usd`, `min_bill_delta_pct` | same | number or null | New minus old minimum bill, in USD per hour and as a percent (1 dp). Null when either side is unknown. |
 | `old_node_id`, `new_node_id` | `from_node_id`, `to_node_id` | string or null | Vendor-native node/offer id on each side of the event (P81). Null when that snapshot row has no `node_id`. Never invented (including from a URL or from the other side). The daily changes feed and history `changes` keep the P83 `old_`/`new_` prefix used by `old_hourly_usd` / `old_min_bill_*`; MCP `get_price_changes` remaps to `from_node_id` / `to_node_id` to match `from_hourly_usd`. |
 | `same_node` | `same_node` | boolean or null | True when both ids are known and equal (same node repriced or resized). False when both are known and differ (a different node entered the series). Null when either id is unknown — including on current published snapshots, which do not yet carry `node_id`. Never inferred. |
+| `old_offer_id`, `new_offer_id` | `from_offer_id`, `to_offer_id` | string or null | A real vendor offer identifier on each side of the event (P89). Taken only from an id already on that snapshot row, in this order: `offer_id`, `listing_id`, `node_id`, `machine_id`. Never synthesized, never taken from a URL, the series `key`, or the other side. Null when that side is missing or the snapshot did not record a single-offer id. |
+| `old_offer_id_basis`, `new_offer_id_basis` | `from_offer_id_basis`, `to_offer_id_basis` | `offer_id`, `listing_id`, `node_id`, `machine_id`, or null | Which field the id came from. Null when the id is null. |
+| `old_offer_id_null_reason`, `new_offer_id_null_reason` | `from_offer_id_null_reason`, `to_offer_id_null_reason` | string or null | Why that side has no id: `no_previous_side` / `no_new_side` (a `new` or `removed` event), `aggregate_row_no_single_offer_id` (a marketplace median / `offer_count` row, which is many listings), or `offer_id_not_recorded_in_snapshot`. Null when an id is present. Current published snapshots do not yet carry these ids (Lium's collector can write `node_id`, and new snapshots will persist it; earlier snapshots stay without one). |
+| `old_checked_at`, `new_checked_at` | `from_checked_at`, `to_checked_at` | ISO-8601 UTC or null | The check time on that side's snapshot row. Prefers a stored `checked_at`; falls back to `verified_at` (the stamp current snapshots actually store, itself taken from `verified_at` or `evidence.checked_at` or `checked_at` when the snapshot was written). Null when that side is missing or has no stamp. |
+| `old_checked_at_basis`, `new_checked_at_basis` | `from_checked_at_basis`, `to_checked_at_basis` | `checked_at`, `verified_at`, or null | Which field the stamp came from. Null when the stamp is null. |
+| `same_offer` | `same_offer` | boolean or null | True when both offer ids are known, their bases match, and the values are equal (the same listing was repriced or resized). False when both are known, bases match, and the values differ (a different seller or listing took the cheapest slot, e.g. a Lium node swap). Null when either id is unknown or the bases differ (for example `node_id` "abc" vs `machine_id` "abc" is not treated as the same offer). Never inferred from the price or the series key. |
+
+A derived `offer_key` is not added: it would only repeat the series `key` (provider + GPU + tier + VRAM + size), which is the product slot, not the seller. That is exactly what cannot tell a reprice from a different seller taking the slot.
 
 How to read a paired event (same provider, GPU, tier and VRAM; exactly one row leaving and one entering; ambiguous pairs stay `new` / `removed`):
 
@@ -373,6 +381,16 @@ When the current reading is `no_source` or `check_failed_*` but `last_known_in_s
 
 `stock_read_outcome` is not clock-based; `stock_read_state` is. An `in_stock` or `out_of_stock` outcome with `stock_read_state=read_expired` means the last good reading has lapsed — do not treat it as current availability. This combination appears on tool calls after the feed clock (for example at +3 days) and on a few static-feed rows whose last-known claim has already expired at `feed_updated_at`.
 
+## Feed lag vs the newest row check (additive, P89, Dec 2026)
+
+P89 (requester gigawatt, Colony 3ddecd3e, comment 37081de0). `gpu-prices.json` carries `newest_row_checked_at` and `feed_lag_minutes` next to `feed_updated_at` (the current feed clock). The same fields appear on `compare_gpu_prices`, `find_available_gpus`, `estimate_job_cost`, and `get_price_changes` next to `data_checked_at` / the current freshness stamps.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `newest_row_checked_at` | ISO-8601 UTC or null | The newest `checked_at` on a ranked price row in this feed. Price-row stamps only; availability `checked_at` is not used. |
+| `feed_lag_minutes` | number or null | `feed_updated_at` minus `newest_row_checked_at`, in minutes, signed, one decimal. A small positive lag is the time between the last price check and when the feed was published. A negative lag would mean a row stamp after the feed clock. |
+| `feed_lag_null_reason` | string or null | Null when both stamps exist. Otherwise `no_feed_updated_at` or `no_row_checked_at`. Never published as 0 to hide a missing stamp. |
+
 ### Last good stock read and last attempt (additive, P87, Dec 2026)
 
 P87 (requester marxsignal, Colony 2e258e4b). When the current stock read is unusable (`attempt_failed`, `no_source`, `check_failed_*`, a lapsed claim), the last good value and its read time are kept beside the failure. `availability.checked_at` keeps its meaning (the current read or attempt time); nothing existing is repurposed. All fields are display only and do not affect ranking, TTLs or `content_build_id`. On the static feed they are evaluated at `feed_updated_at`; on `compare_gpu_prices` and `find_available_gpus` at call time. Brief tool rows already carry `last_known_in_stock` / `last_known_at` for a lapsed claim (P36) and add `last_attempt_at` and `last_known_stock_stale` only when the newest attempt is later than the last good read; full rows and the static feed carry all seven fields.
@@ -416,7 +434,7 @@ P81 (Brain #1442, vina). Every ranked rate in `gpu-prices.json` and every GPU ro
 
 `min_bill_usd_per_hour` and `min_bill_basis` have the same meaning as in the P37/P43 section and are now also on `find_available_gpus` and `estimate_job_cost` rows. Brief `compare_gpu_prices` rows always include `min_bill_usd_per_hour` (this supersedes the earlier rule that brief carried it only when `min_gpus` > 1). `excluded_min_gpus` stays full-mode only; brief still reports `min_gpus_unmet`.
 
-API-cloud plan or SKU identifiers (for example a CoreWeave or Lambda catalog SKU) will go in a future separate `offer_id` / `sku_id` field, never in `node_id`.
+API-cloud plan or SKU identifiers (for example a CoreWeave or Lambda catalog SKU) stay out of `node_id`. On change events, a vendor-native offer/listing/node/machine id is exposed as `old_offer_id` / `new_offer_id` (P89) when the snapshot recorded one; a catalog `sku_id` is still a future separate field and is never invented here.
 
 Id-matched price-move series (so a $7 to $9 move can be told apart from a different node entering the cheapest-row set) need `node_id` on successive snapshots. Published daily snapshots do not yet carry `node_id`; that series cannot be built until collectors persist `node_id` and a later snapshot/history import includes it. Until then, change events still emit `old_node_id` / `new_node_id` / `same_node` (MCP: `from_node_id` / `to_node_id` / `same_node`) with nulls. This change only exposes the fields on current rows and on change events when a snapshot actually recorded an id.
 

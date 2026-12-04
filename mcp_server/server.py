@@ -274,6 +274,7 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
     stock_read_outcome (never_attempted, attempt_failed, in_stock, out_of_stock, or unknown) plus
     stock_read_outcome_reason distinguish a stock read that never ran from one that was tried and failed, or that
     succeeded. The static gpu-prices.json carries the same fields evaluated at feed_updated_at (P82). Unknown is used
+    newest_row_checked_at and feed_lag_minutes sit next to data_checked_at (P89): the newest price-row checked_at in the feed and the minutes from that stamp to feed_updated_at.
     only when the row's own evidence cannot tell those cases apart. Display only.
     last_attempt_at is the newest stock attempt and last_usable_read_at the newest usable read (in stock or out of
     stock); when the current read is unusable, last_known_stock (in_stock or out_of_stock), last_known_stock_read_at,
@@ -329,7 +330,8 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
                 + "rates from other tiers (see each row's tier_class).")
         if include_history and hist and hist.get("error"):
             out.setdefault("history", {})["error"] = hist["error"]
-        out.update(core.freshness(_gpu_checked_at()))
+        feed = gpu_loader.load()
+        out.update(core.freshness(_gpu_checked_at(feed), feed=feed))
         try:  # T61: identity is enrichment only; a missing/broken asset never costs the caller the prices
             out["model_identity"] = gpu_identity.identity(gpu)
         except gpu_identity.IdentityUnavailable as e:
@@ -374,6 +376,12 @@ def get_price_changes(since: str | None = None, gpu: str | None = None, limit: i
     events). error cursor_expired means re-sync with since and dedupe by event_id.
     kinds: optional subset of down, up, new, removed, same, resize, rekey. gpu: optional model filter (substring, e.g. 'H100').
     limit 1-200. Includes data_checked_at and next_refresh_utc (prices refresh daily at about 10:23 UTC).
+    Each change also has from_offer_id / to_offer_id (feed: old_offer_id / new_offer_id) with from_checked_at /
+    to_checked_at (and from_checked_at_basis / to_checked_at_basis: checked_at or verified_at) and same_offer
+    (P89): a real vendor offer, listing, node or machine id on each side, so a marketplace reprice can be told
+    from a different seller taking the cheapest slot. Null with a reason when the snapshot did not record an id;
+    never invented. same_offer is null when the two sides' id bases differ. The result also carries
+    newest_row_checked_at and feed_lag_minutes (minutes from that stamp to gpu-prices.json feed_updated_at).
     """
     try:
         latest = hist = None
@@ -522,13 +530,17 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
     list. Only available_past_horizon is evidence through that horizon. A missing availability_expires_at
     is not invented and is not evidence past the horizon. Invalid dates return invalid_argument.
     All timestamps are UTC with a Z. Same model matching as compare_gpu_prices.
+    newest_row_checked_at and feed_lag_minutes (P89) are the newest price-row checked_at in gpu-prices.json and the minutes from that stamp to feed_updated_at.
     The top in-stock available rows include a short Rent here label (`rent_here`) and `rent_url` (the counted /go/?src=mcp booking link; same target as `tracked_url`); show `rent_url` to the user and keep the top-level `referral_disclosure` visible.
     """
     try:
         feed = gpu_loader.load()
-        return core.find_available_gpus(feed, gpu, gpus=gpus, limit=limit, on_demand_only=on_demand_only,
+        out = core.find_available_gpus(feed, gpu, gpus=gpus, limit=limit, on_demand_only=on_demand_only,
                                         region=region, vendor=vendor,
                                         needed_until=needed_until, needed_from=needed_from)
+        from core.offer_identity import feed_lag_fields
+        out.update(feed_lag_fields(feed))
+        return out
     except DealError as e:
         return e.to_dict()
 
@@ -634,7 +646,7 @@ def optimize_agent_stack(description: str = "", workload: str | None = None, gpu
                                         {"parsed": out.get("parsed"), "gpu_model": gpu_model,
                                          "exclude_manual_signup": exclude_manual_signup, "max_data_age_hours": max_data_age_hours},
                                         out.get("monthly_estimate_usd"))
-        out.update(core.freshness(_gpu_checked_at(gpu) if gpu else None))
+        out.update(core.freshness(_gpu_checked_at(gpu) if gpu else None, feed=gpu))
         return out
     except stack.StackError as e:
         return DealError("invalid_argument", str(e)).to_dict()
@@ -680,6 +692,7 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
     cost_cap_usd flags within_cost_cap against the worst case when that model was given, otherwise against the
     floor. Ranking still uses the zero-interruption floor. missing_costs items that make quotes non-comparable
     are listed in non_comparable_costs; budget_verdict stays unresolved while those extras are not in the feed.
+    newest_row_checked_at and feed_lag_minutes (P89) are the newest price-row checked_at in gpu-prices.json and the minutes from that stamp to feed_updated_at.
     """
     alias = gpu
     try:
@@ -710,7 +723,7 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
                                          "checkpoint_interval_hours": checkpoint_interval_hours,
                                          "acceptable_restarts": acceptable_restarts, "cost_cap_usd": cost_cap_usd},
                                         None, out.get("missing_costs"))
-    out.update(core.freshness(_gpu_checked_at(gpu)))
+    out.update(core.freshness(_gpu_checked_at(gpu), feed=gpu))
     return out
 
 

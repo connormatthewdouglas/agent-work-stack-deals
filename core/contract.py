@@ -69,7 +69,12 @@ SPEC = {
                            "host_cohort_basis", "hosts_shared", "hosts_added", "hosts_removed", "cohort_median_old_usd",
                            "cohort_median_new_usd", "cohort_delta_usd", "cohort_delta_pct", "cohort_unavailable_reason",
                            # P81: node identity on change rows (MCP from_/to_; feed uses old_/new_)
-                           "from_node_id", "to_node_id", "same_node"]),
+                           "from_node_id", "to_node_id", "same_node",
+                           # P89
+                           "from_offer_id", "to_offer_id", "from_offer_id_basis", "to_offer_id_basis",
+                           "from_offer_id_null_reason", "to_offer_id_null_reason",
+                           "from_checked_at", "to_checked_at",
+                           "from_checked_at_basis", "to_checked_at_basis", "same_offer"]),
     "get_price_moves": (["period", "as_of", "count", "results"], "results",
                         ["rank", "vendor", "gpu", "direction", "pct"],
                         ["ok", "period", "as_of", "window_start", "window_end", "count", "considered", "results", "label"],
@@ -176,7 +181,19 @@ EXTRA_PROPS = {
                                                                # P81: node identity on each side; same_node is null when either id is unknown
                                                                "from_node_id": {"type": ["string", "null"]},
                                                                "to_node_id": {"type": ["string", "null"]},
-                                                               "same_node": {"type": ["boolean", "null"]}}}},
+                                                               "same_node": {"type": ["boolean", "null"]},
+                                                               # P89: offer id + checked_at on each side (MCP from_/to_; feed old_/new_)
+                                                               "from_offer_id": {"type": ["string", "null"]},
+                                                               "to_offer_id": {"type": ["string", "null"]},
+                                                               "from_offer_id_basis": {"type": ["string", "null"], "enum": ["offer_id", "listing_id", "node_id", "machine_id", None]},
+                                                               "to_offer_id_basis": {"type": ["string", "null"], "enum": ["offer_id", "listing_id", "node_id", "machine_id", None]},
+                                                               "from_offer_id_null_reason": {"type": ["string", "null"], "enum": ["no_previous_side", "no_new_side", "offer_id_not_recorded_in_snapshot", "aggregate_row_no_single_offer_id", None]},
+                                                               "to_offer_id_null_reason": {"type": ["string", "null"], "enum": ["no_previous_side", "no_new_side", "offer_id_not_recorded_in_snapshot", "aggregate_row_no_single_offer_id", None]},
+                                                               "from_checked_at": {"type": ["string", "null"], "format": "date-time"},
+                                                               "to_checked_at": {"type": ["string", "null"], "format": "date-time"},
+                                                               "from_checked_at_basis": {"type": ["string", "null"], "enum": ["checked_at", "verified_at", None]},
+                                                               "to_checked_at_basis": {"type": ["string", "null"], "enum": ["checked_at", "verified_at", None]},
+                                                               "same_offer": {"type": ["boolean", "null"]}}}},
     },
 }
 # T39: rate_id on every compared rate and optimizer option; quote_id receipt on optimize/estimate responses.
@@ -389,6 +406,17 @@ for _t in ("compare_gpu_prices", "estimate_job_cost"):  # P68/P76 (additive): cl
     SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + ["max_age_hours", "availability_expires_at",
                                                     "last_known_expires_at", "last_known_max_age_hours",
                                                     "last_known_outside_window", "availability_expires_claim"],)
+# P89 (additive): feed lag next to current freshness stamps; brief keeps them where data_checked_at already lives,
+# and on find_available_gpus / get_price_changes which show a current feed clock.
+_FEED_LAG = {
+    "newest_row_checked_at": {"type": ["string", "null"], "format": "date-time"},
+    "feed_lag_minutes": {"type": ["number", "null"]},
+    "feed_lag_null_reason": {"type": ["string", "null"], "enum": ["no_feed_updated_at", "no_row_checked_at", None]},
+}
+for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost", "get_price_changes"):
+    SPEC[_t] = (SPEC[_t][0], SPEC[_t][1], SPEC[_t][2], list(SPEC[_t][3]) + list(_FEED_LAG), SPEC[_t][4])
+    EXTRA_PROPS.setdefault(_t, {}).update(_FEED_LAG)
+
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):  # P7: top-N Rent here line stays in brief
     SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + ["rent_url", "rent_here"],)
 # P81 (Brain #1442): node identity, collection presence, and min_bill stay in brief

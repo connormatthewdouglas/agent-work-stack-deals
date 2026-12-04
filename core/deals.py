@@ -205,11 +205,30 @@ def latest_checked_at(values) -> str | None:
     return best.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if best else None
 
 
-def freshness(data_checked_at: str | None, now: datetime | None = None) -> dict:
+
+def _prices_feed_for_lag() -> dict | None:
+    """The published gpu-prices.json, when it can be loaded without a network fetch. Display only."""
+    from pathlib import Path
+    import json
+    p = Path(__file__).resolve().parents[1] / "api" / "v1" / "gpu-prices.json"
+    if not p.is_file():
+        return None
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
+def freshness(data_checked_at: str | None, now: datetime | None = None, feed: dict | None = None) -> dict:
     since = (data_checked_at or "")[:10] or None
-    return {"data_checked_at": data_checked_at, "next_refresh_utc": next_refresh_utc(now),
+    out = {"data_checked_at": data_checked_at, "next_refresh_utc": next_refresh_utc(now),
             "refresh_hint": "Prices refresh daily; call get_price_changes(" + (f"since='{since}'" if since else "") +
                             ") to see what moved."}
+    if feed is not None:
+        from .offer_identity import feed_lag_fields
+        out.update(feed_lag_fields(feed))
+    return out
 
 
 CHANGE_KINDS = ("down", "up", "new", "removed", "same", "resize", "rekey")
@@ -226,7 +245,16 @@ _DELTA_MAP = (("per_gpu_delta_usd", "per_gpu_delta_usd"), ("old_min_gpu_count", 
               ("cohort_median_new_usd", "cohort_median_new_usd"), ("cohort_delta_usd", "cohort_delta_usd"),
               ("cohort_delta_pct", "cohort_delta_pct"), ("cohort_unavailable_reason", "cohort_unavailable_reason"),
               # P81: feed old_node_id/new_node_id (P83 old_/new_ convention); MCP from_node_id/to_node_id
-              ("old_node_id", "from_node_id"), ("new_node_id", "to_node_id"), ("same_node", "same_node"))
+              ("old_node_id", "from_node_id"), ("new_node_id", "to_node_id"), ("same_node", "same_node"),
+              # P89: offer id + checked_at on each side (feed old_/new_; MCP from_/to_)
+              ("old_offer_id", "from_offer_id"), ("new_offer_id", "to_offer_id"),
+              ("old_offer_id_basis", "from_offer_id_basis"), ("new_offer_id_basis", "to_offer_id_basis"),
+              ("old_offer_id_null_reason", "from_offer_id_null_reason"),
+              ("new_offer_id_null_reason", "to_offer_id_null_reason"),
+              ("old_checked_at", "from_checked_at"), ("new_checked_at", "to_checked_at"),
+              ("old_checked_at_basis", "from_checked_at_basis"),
+              ("new_checked_at_basis", "to_checked_at_basis"),
+              ("same_offer", "same_offer"))
 
 
 def _delta_row(c: dict) -> dict:
@@ -435,7 +463,8 @@ def price_changes(latest: dict | None, history: dict | None, since: str | None =
     if not checked:  # history rows carry no check time: fall back to the newest daily snapshot date
         checked = doc.get("last_snapshot") or doc.get("date") or window.get("to")
         basis = "date of the newest daily snapshot (no per-row check time in this source)"
-    out.update(freshness(checked))
+    feed = _prices_feed_for_lag()
+    out.update(freshness(checked, feed=feed))
     out["data_checked_at_basis"] = basis if checked else "unknown: source had no snapshot date"
     out.pop("refresh_hint")
     return out
