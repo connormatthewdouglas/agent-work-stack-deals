@@ -276,6 +276,12 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
     succeeded. The static gpu-prices.json carries the same fields evaluated at feed_updated_at (P82). Unknown is used
     newest_row_checked_at and feed_lag_minutes sit next to data_checked_at (P89): the newest price-row checked_at in the feed and the minutes from that stamp to feed_updated_at.
     only when the row's own evidence cannot tell those cases apart. Display only.
+    last_attempt_at is the newest stock attempt and last_usable_read_at the newest usable read (in stock or out of
+    stock); when the current read is unusable, last_known_stock (in_stock or out_of_stock), last_known_stock_read_at,
+    last_known_stock_age_hours and last_known_stock_stale (past the row's max age) give the last good read beside it
+    (P87). It is history, not a current claim; null with last_known_stock_reason when no prior usable read was recorded.
+    Brief rows add last_attempt_at and last_known_stock_stale only when the newest attempt is later than the last good
+    read (last_known_in_stock and last_known_at already show the value and its time); full rows always carry all seven fields.
     A degraded row is shown and flagged but never ranked first while a fresh row exists; if none is fresh,
     stale_fallback=true and the summary says so.
     By default a rate whose price is older than 168 h is never ranked or named cheapest: it is listed in stale_prices
@@ -504,6 +510,9 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
     read_expired) measured at call time from stock_read_at or the stock checked_at; never invented.
     stock_read_outcome and stock_read_outcome_reason (P82) say whether a stock read was never attempted,
     attempted and failed, or succeeded (in stock / out of stock).
+    last_attempt_at, last_usable_read_at and, while the current read is unusable, last_known_stock with
+    last_known_stock_read_at, last_known_stock_age_hours and last_known_stock_stale (P87) keep the last good read
+    beside the failure; it is history, never a current claim, and null with last_known_stock_reason when none exists.
     availability_expires_claim names which claim availability_expires_at belongs to;
     last_known_expires_at is the older in-stock claim's own expiry when one exists beside a newer read.
     A crashed probe may add probe_error and probe_attempted_at (attempt

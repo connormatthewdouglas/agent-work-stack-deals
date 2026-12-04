@@ -314,6 +314,17 @@ EXTRA_PROPS["get_price_trend"] = {"windows": {"type": "array", "items": _TREND_W
                                   "rate_id": {"type": "string"}, "vendor": _str, "gpu": _str, "tier": _str,
                                   "vram_gb": {"type": ["integer", "null"]}, "gpu_count": {"type": ["integer", "null"]},
                                   "as_of": _str, "first_snapshot": _str, "last_snapshot": _str}
+# P87 (additive, marxsignal): last good stock value and last attempt time beside an unusable read
+_LAST_KNOWN_STOCK = {
+    "last_attempt_at": {"type": ["string", "null"], "format": "date-time"},
+    "last_usable_read_at": {"type": ["string", "null"], "format": "date-time"},
+    "last_known_stock": {"type": ["string", "null"], "enum": ["in_stock", "out_of_stock", None]},
+    "last_known_stock_read_at": {"type": ["string", "null"], "format": "date-time"},
+    "last_known_stock_age_hours": {"type": ["number", "null"], "minimum": 0},
+    "last_known_stock_stale": {"type": ["boolean", "null"]},
+    "last_known_stock_reason": {"type": ["string", "null"], "enum": [
+        "current_read_usable", "no_prior_usable_read_recorded", "no_stock_attempt_recorded", None]},
+}
 _LIVE_ITEM = {"type": "object", "properties": {
     "advertiser": _str, "vendor": _str, "gpu": _str, "tier": _str, "tier_class": _str, "rate_id": _str,
     "hourly_usd": _num, "min_gpus": {"type": ["integer", "null"]}, "in_stock": _bool, "checked_at": _str,
@@ -335,7 +346,8 @@ _LIVE_ITEM = {"type": "object", "properties": {
      "stock_read_state": {"type": ["string", "null"], "enum": ["never_read", "read", "read_expired", None]},
      "stock_read_outcome": {"type": ["string", "null"], "enum": ["never_attempted", "attempt_failed", "in_stock", "out_of_stock", "unknown", None]},
      "stock_read_outcome_reason": _str,
-     "stock_read_state_as_of": {"type": ["string", "null"], "format": "date-time"}}}
+     "stock_read_state_as_of": {"type": ["string", "null"], "format": "date-time"},
+     **_LAST_KNOWN_STOCK}}
 EXTRA_PROPS["find_available_gpus"] = {
     "available": {"type": "array", "items": _LIVE_ITEM},
     "sold_out": {"type": "array", "items": _LIVE_ITEM},
@@ -417,11 +429,17 @@ _STOCK_READ_OUTCOME = {
     "stock_read_outcome_reason": _str,
     "stock_read_state_as_of": {"type": ["string", "null"], "format": "date-time"},
 }
+# Brief already carries last_known_in_stock / last_known_at for a lapsed claim (P36). P87 adds last_attempt_at and
+# last_known_stock_stale to brief only when the newest attempt is later than the last good read (response-size
+# budget); full rows always carry all seven fields.
+_LAST_KNOWN_BRIEF = ("last_attempt_at", "last_known_stock_stale")
 for _t in ("compare_gpu_prices", "find_available_gpus"):
     SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + [
         "stock_read_state", "stock_read_outcome", "stock_read_outcome_reason", "stock_read_state_as_of",
+        *_LAST_KNOWN_BRIEF,
     ],)
 EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"].update(_STOCK_READ_OUTCOME)
+EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"].update(_LAST_KNOWN_STOCK)
 # P69 (additive): job-window horizon buckets stay in brief when a horizon is given
 SPEC["find_available_gpus"] = (
     SPEC["find_available_gpus"][0],
@@ -617,6 +635,12 @@ def _brief_row(tool: str, row: dict, keys: list) -> dict:
             if k in av and k not in LAST_KNOWN_KEYS and k not in LAST_KNOWN_WINDOW_KEYS:
                 out[k] = av[k]
     out.update(_brief_last_known(row.get("availability")))
+    if tool in ("compare_gpu_prices", "find_available_gpus"):
+        att, good = row.get("last_attempt_at"), row.get("last_known_stock_read_at")
+        if not (row.get("last_known_stock") is not None and isinstance(att, str) and isinstance(good, str)
+                and att > good):  # P87: both are UTC "...Z" stamps, so string order is time order
+            for k in _LAST_KNOWN_BRIEF:
+                out.pop(k, None)
     out.update(_brief_failure_reason(row))
     if not out.get("failure_reason"):
         out.pop("failure_reason", None)

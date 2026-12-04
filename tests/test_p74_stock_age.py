@@ -208,7 +208,8 @@ def test_pages_label_never_read_distinctly_from_expired():
         exp_html = gp._avail_cell(_G, expired)
     finally:
         os.environ.pop("LW_AVAIL_NOW", None)
-    assert "never read" in never_html
+    assert "not checked" in never_html
+    assert "—" not in never_html
     assert "stale availability" in exp_html
     assert "never read" not in exp_html
     assert "stock read" in exp_html

@@ -377,7 +377,7 @@ P82 (marxsignal, Brain #1575 and #1603). Every ranked rate in `api/v1/gpu-prices
 
 `compare_gpu_prices` and `find_available_gpus` expose the same outcome fields, computed at call time. A `no_source` or `check_failed_*` probe with no usable claim is `attempt_failed`, not a successful read. A recorded page check whose anchored note says the vendor publishes no stock signal is `unknown` with reason `vendor_publishes_no_stock_signal`, not `attempt_failed`. Price-row `checked_at` / `verified_at` are never used as attempt evidence; `find_available_gpus` does not synthesize an availability object from a held-stale price stamp. A non-empty `availability_rate_7d` (`total_checks` > 0 or `last_check_at`) is attempt evidence: with no current claim the outcome is `unknown` (`probe_history_without_current_claim`), not `never_attempted`.
 
-When the current reading is `no_source` or `check_failed_*` but `last_known_in_stock` is true or false, the outcome follows the last-known claim (`in_stock` / `out_of_stock`, reason `last_known_in_stock`). That behaviour is unchanged. It differs from `probe_reason.classify()`, which lets the current reading win (a current `no_source` yields no `failure_reason` even when a last-known claim exists). Example: RunPod H100 PCIe Secure can show outcome `in_stock` (carried last-known) while the latest probe was `no_source`.
+When the current reading is `no_source` or `check_failed_*` but `last_known_in_stock` is true or false, the outcome follows the last-known claim (`in_stock` / `out_of_stock`, reason `last_known_in_stock`) while that claim is still inside its max age. P87 change: once the last-known claim has lapsed (`last_known_stock_stale` true), a recorded failed read stays `attempt_failed` with its reason (for example `no_source:api_null_signal`) and the old value is carried beside it as `last_known_stock`, not promoted to the outcome. It differs from `probe_reason.classify()`, which lets the current reading win (a current `no_source` yields no `failure_reason` even when a last-known claim exists). Example: RunPod H100 PCIe Secure can show outcome `in_stock` (carried last-known) while the latest probe was `no_source`.
 
 `stock_read_outcome` is not clock-based; `stock_read_state` is. An `in_stock` or `out_of_stock` outcome with `stock_read_state=read_expired` means the last good reading has lapsed — do not treat it as current availability. This combination appears on tool calls after the feed clock (for example at +3 days) and on a few static-feed rows whose last-known claim has already expired at `feed_updated_at`.
 
@@ -391,6 +391,21 @@ P89 (requester gigawatt, Colony 3ddecd3e, comment 37081de0). `gpu-prices.json` c
 | `feed_lag_minutes` | number or null | `feed_updated_at` minus `newest_row_checked_at`, in minutes, signed, one decimal. A small positive lag is the time between the last price check and when the feed was published. A negative lag would mean a row stamp after the feed clock. |
 | `feed_lag_null_reason` | string or null | Null when both stamps exist. Otherwise `no_feed_updated_at` or `no_row_checked_at`. Never published as 0 to hide a missing stamp. |
 
+### Last good stock read and last attempt (additive, P87, Dec 2026)
+
+P87 (requester marxsignal, Colony 2e258e4b). When the current stock read is unusable (`attempt_failed`, `no_source`, `check_failed_*`, a lapsed claim), the last good value and its read time are kept beside the failure. `availability.checked_at` keeps its meaning (the current read or attempt time); nothing existing is repurposed. All fields are display only and do not affect ranking, TTLs or `content_build_id`. On the static feed they are evaluated at `feed_updated_at`; on `compare_gpu_prices` and `find_available_gpus` at call time. Brief tool rows already carry `last_known_in_stock` / `last_known_at` for a lapsed claim (P36) and add `last_attempt_at` and `last_known_stock_stale` only when the newest attempt is later than the last good read; full rows and the static feed carry all seven fields.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `last_attempt_at` | ISO-8601 UTC or null | Newest stock attempt on the row (`availability.checked_at`, `last_check_at` or `probe_attempted_at`; else the 7-day window's `last_check_at`). Null when no attempt is recorded. |
+| `last_usable_read_at` | ISO-8601 UTC or null | Time of the newest usable read (`in_stock` true or false): the current read when usable, otherwise `last_known_at`. Null when none was ever recorded. `last_attempt_at` later than `last_usable_read_at` means the newest attempt produced nothing usable. |
+| `last_known_stock` | `in_stock`, `out_of_stock`, or null | The last usable read, given only while the current read is not usable. Never taken from a failed read, a type-wide hint or a guess. |
+| `last_known_stock_read_at` | ISO-8601 UTC or null | When that value was read (`last_known_at`). |
+| `last_known_stock_age_hours` | number or null | Clock minus `last_known_stock_read_at`, in hours. |
+| `last_known_stock_stale` | boolean or null | True when the age exceeds the row's max age (`max_age_hours`, default 8 h). A stale value is history, not current stock. |
+| `last_known_stock_reason` | string or null | Null when a value is given. Otherwise `current_read_usable`, `no_prior_usable_read_recorded` (attempted, never a usable read on record) or `no_stock_attempt_recorded`. |
+
+Values come only from real prior reads. For the RunPod Community A100 SXM and A100 PCIe rows the last usable reads (in stock, 2026-10-30T13:37:35Z and 2026-10-29T15:19:39Z) predate P64's last-known carry; they were seeded once from this repository's git history of `data/gpu_availability/latest.json` (`scripts/backfill_last_known_stock.py`), and the normal import carries them forward. Rows with no such read (RunPod Community H100 SXM, H100 PCIe, H100 NVL, RTX 4090) stay `last_known_stock: null` with `no_prior_usable_read_recorded`; a type-wide in-stock hint is not a read.
 
 ## Lium lowest-minimum-bill rows and min_rentable_gpu_count (additive, P78, Nov 2026)
 

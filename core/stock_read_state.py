@@ -22,6 +22,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from .data_age import _clock
+from .last_known_stock import FEED_KEYS as LAST_KNOWN_FEED_KEYS, last_known_stock_fields
 from .stock_age import stock_age_fields
 
 NEVER_ATTEMPTED = "never_attempted"
@@ -37,7 +38,7 @@ FEED_KEYS = (
     "stock_read_outcome",
     "stock_read_outcome_reason",
     "stock_read_state_as_of",
-)
+) + LAST_KNOWN_FEED_KEYS  # P87: last good stock value and last attempt time, beside the outcome
 
 # P38 / Scout T113: a probe started but produced no usable in_stock reading.
 _NO_SOURCE = "no_source"
@@ -242,6 +243,16 @@ def stock_read_outcome_fields(src: dict | None, now: datetime | str | None = Non
         return {"stock_read_outcome": IN_STOCK, "stock_read_outcome_reason": None, "stock_read_state_as_of": as_of}
     if in_stock is False:
         return {"stock_read_outcome": OUT_OF_STOCK, "stock_read_outcome_reason": None, "stock_read_state_as_of": as_of}
+    # P87: a recorded failed read (no_source, check_failed*, failure_reason, probe_error) whose last good value
+    # has lapsed stays attempt_failed with its reason. That value is kept beside it as last_known_stock, marked
+    # stale with its age, and is not promoted to the outcome. A last-known value still inside its max age keeps
+    # the P82 outcome (the claim has not expired; last_attempt_at shows the newer failed attempt).
+    if last in (True, False):
+        reason = _failed_reason(src)
+        if (reason and not reason.startswith(("type_wide_hint", "probe_attempted"))
+                and last_known_stock_fields(src, now)["last_known_stock_stale"]):
+            return {"stock_read_outcome": ATTEMPT_FAILED, "stock_read_outcome_reason": reason,
+                    "stock_read_state_as_of": as_of}
     if last is True:
         return {"stock_read_outcome": IN_STOCK, "stock_read_outcome_reason": "last_known_in_stock", "stock_read_state_as_of": as_of}
     if last is False:
@@ -308,6 +319,7 @@ def feed_stock_read_fields(row: dict | None, now: datetime | str | None = None) 
         "stock_read_outcome": out["stock_read_outcome"],
         "stock_read_outcome_reason": out["stock_read_outcome_reason"],
         "stock_read_state_as_of": out["stock_read_state_as_of"],
+        **last_known_stock_fields(row, clock),
     }
 
 
@@ -315,6 +327,7 @@ def attach_stock_read_outcome(row: dict, now: datetime | str | None = None) -> d
     """Add outcome fields on a tool row. Availability is passed through unchanged."""
     out = dict(row)
     out.update(stock_read_outcome_fields(row, now))
+    out.update(last_known_stock_fields(row, now))
     return out
 
 
