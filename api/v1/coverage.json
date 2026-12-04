@@ -2,9 +2,9 @@
   "schema": "lantern-works-coverage/1",
   "license": "CC BY 4.0",
   "source": "/api/v1/gpu-prices.json",
-  "feed_updated_at": "2026-12-04T03:10:05Z",
-  "generation_id": "20261204T005740Z-25cc1981",
-  "as_of": "2026-12-04T03:10:05Z",
+  "feed_updated_at": "2026-12-04T03:40:04Z",
+  "generation_id": "20261204T031037Z-09fa1a38",
+  "as_of": "2026-12-04T03:40:04Z",
   "cell_values": {
     "in stock": "sourced rate and a current in-stock claim at build time",
     "priced": "sourced rate; no current in-stock claim (unknown is not sold out)",
@@ -19,7 +19,7 @@
     "targets_not_yet_tracked": [],
     "vendors": 28,
     "cells_priced_or_in_stock": 123,
-    "cells_in_stock": 16,
+    "cells_in_stock": 21,
     "models_single_vendor": [
       "A10",
       "A10G",
@@ -206,9 +206,10 @@
           "checked_at": "2026-12-03T14:48:22Z"
         },
         "Hyperstack": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 3,
-          "checked_at": "2026-12-03T14:48:34Z"
+          "checked_at": "2026-12-03T14:48:34Z",
+          "stock_checked_at": "2026-12-04T03:09:29Z"
         },
         "Jarvislabs": {
           "status": "priced",
@@ -216,9 +217,10 @@
           "checked_at": "2026-12-03T14:48:40Z"
         },
         "Lambda": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-12-03T14:57:58Z"
+          "checked_at": "2026-12-03T14:57:58Z",
+          "stock_checked_at": "2026-12-04T03:09:28Z"
         },
         "Lium": {
           "status": "in stock",
@@ -257,14 +259,16 @@
           "checked_at": "2026-12-03T15:00:28Z"
         },
         "Vast.ai": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-03T15:00:40Z"
+          "checked_at": "2026-12-03T15:00:40Z",
+          "stock_checked_at": "2026-12-04T03:09:16Z"
         },
         "Verda (formerly DataCrunch)": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 4,
-          "checked_at": "2026-12-03T15:00:49Z"
+          "checked_at": "2026-12-03T15:00:49Z",
+          "stock_checked_at": "2026-12-04T03:09:27Z"
         }
       },
       "vendor_lists": {
@@ -274,7 +278,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 14,
-      "in_stock_vendor_count": 2
+      "in_stock_vendor_count": 6
     },
     {
       "model": "L40S",
@@ -451,9 +455,10 @@
           "checked_at": "2026-12-03T14:59:16Z"
         },
         "Vast.ai": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-03T15:00:46Z"
+          "checked_at": "2026-12-03T15:00:46Z",
+          "stock_checked_at": "2026-12-04T03:09:20Z"
         }
       },
       "vendor_lists": {
@@ -463,7 +468,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 8,
-      "in_stock_vendor_count": 1
+      "in_stock_vendor_count": 2
     },
     {
       "model": "B200",
