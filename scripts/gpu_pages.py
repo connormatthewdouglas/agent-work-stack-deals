@@ -119,8 +119,114 @@ def stock_label_html() -> str:
     return ' <small class="stock-reading-label">No stock reading</small>'
 
 
+# P86: four display states taken only from existing availability fields.
+# never_read vs stale are distinct (no stock timestamp vs a lapsed claim).
+# "silent" is a recorded read (availability.checked_at or stock_read_at) where
+# the vendor published no stock signal (in_stock is null, and it is not a stale
+# prior claim). A no-signal check is not a stock read (Gauge #385 B1 (a)).
+STOCK_STATE_FRESH = "fresh"
+STOCK_STATE_SILENT = "silent"
+STOCK_STATE_STALE = "stale"
+STOCK_STATE_NEVER_READ = "never_read"
+
+_STOCK_ROW_CLASSES = {
+    STOCK_STATE_FRESH: "stock-checked",
+    STOCK_STATE_SILENT: "stock-silent",
+    STOCK_STATE_STALE: "stock-stale",
+    STOCK_STATE_NEVER_READ: "no-stock-reading",
+}
+
+_STOCK_BADGES = {
+    STOCK_STATE_SILENT: ("No stock signal",
+                         "Read, but the vendor published no stock information"),
+    STOCK_STATE_STALE: ("Stale",
+                        "Stale: last good stock reading is older than the freshness window"),
+    STOCK_STATE_NEVER_READ: ("Never read",
+                             "Never read: no stock check has been taken for this row"),
+}
+
+
+def _availability_of(r: dict) -> dict:
+    src = r["row"] if isinstance(r.get("row"), dict) and "availability" not in r else r
+    a = src.get("availability") or {}
+    return a if isinstance(a, dict) else {}
+
+
+def stock_row_state(r: dict) -> str:
+    """Classify a rate row into fresh, silent, stale, or never_read.
+
+    Uses only existing availability fields. Vendor-labelled static page labels
+    are not a capacity check and are shown as ordinary listed rows (fresh class
+    is reserved for a current in-stock or out-of-stock reading).
+    """
+    a = _availability_of(r)
+    status = str(a.get("status") or "")
+    if a.get("availability_stale") or status.startswith("unknown (stale"):
+        return STOCK_STATE_STALE
+    if a.get("basis") == "vendor_static_label" or status.startswith("vendor-labelled"):
+        # Listed with a static vendor label; not one of the four stock-check states.
+        return STOCK_STATE_FRESH if a.get("in_stock") is not None and not _claim_expired(a) else STOCK_STATE_NEVER_READ if not (a.get("checked_at") or a.get("stock_read_at")) else STOCK_STATE_FRESH
+    if a.get("in_stock") is not None:
+        if _claim_expired(a):
+            return STOCK_STATE_STALE
+        return STOCK_STATE_FRESH
+    # in_stock is null: a check with a timestamp is "read, nothing published",
+    # even when an old no-signal expiry has passed (that is not a lapsed claim).
+    if a.get("checked_at") or a.get("stock_read_at"):
+        return STOCK_STATE_SILENT
+    return STOCK_STATE_NEVER_READ
+
+
+def _claim_expired(a: dict) -> bool:
+    from core.stock_age import claim_expired
+    return bool(claim_expired(a))
+
+
 def row_stock_class(r: dict) -> str:
-    return "no-stock-reading" if not has_stock_reading(r) else "stock-checked"
+    return _STOCK_ROW_CLASSES[stock_row_state(r)]
+
+
+def is_never_read_class(stock_cls: str) -> bool:
+    return "no-stock-reading" in str(stock_cls).split()
+
+
+def stock_status_badge_html(r: dict) -> str:
+    """Visible text badge + aria-label for silent, stale, and never-read rows."""
+    state = stock_row_state(r)
+    badge = _STOCK_BADGES.get(state)
+    if not badge:
+        return ""
+    text, aria = badge
+    esc = html_escape
+    return (f' <span class="stock-status-badge stock-status-badge--{esc(state, quote=True)}"'
+            f' aria-label="{esc(aria, quote=True)}">{esc(text)}</span>')
+
+
+def stock_status_legend_html(base: str | None = None) -> str:
+    """Legend for the four stock-row states. Linked from each price table."""
+    base = (base or "https://thelanternworks.com").rstrip("/")
+    href = f"{html_escape(base, quote=True)}/methodology/#stock-row-status"
+    return (
+        '<div class="stock-status-legend" id="stock-status-legend">'
+        "<p><strong>Stock status on this table.</strong> "
+        f'See <a href="{href}">methodology: how stock status is shown</a>. '
+        "States use the feed's availability fields only; sort order is unchanged.</p>"
+        "<ul>"
+        '<li><span class="stock-status-swatch stock-status-swatch--fresh" aria-hidden="true"></span>'
+        "<span><strong>Listed and fresh</strong> — a current in-stock or out-of-stock "
+        "reading, still inside the freshness window.</span></li>"
+        '<li><span class="stock-status-swatch stock-status-swatch--silent" aria-hidden="true"></span>'
+        "<span><strong>Read, nothing published</strong> — we read the vendor, but they "
+        "published no stock signal (hatched row and a “No stock signal” badge).</span></li>"
+        '<li><span class="stock-status-swatch stock-status-swatch--stale" aria-hidden="true"></span>'
+        "<span><strong>Stale</strong> — the last good stock reading is older than the "
+        "freshness window.</span></li>"
+        '<li><span class="stock-status-swatch stock-status-swatch--never-read" aria-hidden="true"></span>'
+        "<span><strong>Never read</strong> — no stock check has been taken for this row. "
+        "Rows labelled “No stock reading” are visually separated from stock-checked rows "
+        "(label plus muted style); sort order is unchanged.</span></li>"
+        "</ul></div>"
+    )
 
 
 def median_footnote_html(rows: list[dict]) -> str:
@@ -129,12 +235,11 @@ def median_footnote_html(rows: list[dict]) -> str:
     return ""
 
 
-def no_stock_note_html(rows: list[dict]) -> str:
-    kinds = {has_stock_reading(r) for r in rows}
-    if True in kinds and False in kinds:
-        return ('<p class="meta">Rows labelled “No stock reading” have no stock check in the feed. '
-                "They are visually separated from stock-checked rows (label plus muted style); sort order is unchanged.</p>")
-    return ""
+def no_stock_note_html(rows: list[dict], base: str | None = None) -> str:
+    """Legend under a price table, plus the existing never-read note when those rows appear."""
+    if not rows:
+        return ""
+    return stock_status_legend_html(base)
 
 
 def _money(x: float) -> str:
@@ -583,10 +688,13 @@ def _table_one(gen, rows: list[dict], full: dict[tuple, float], show_filter: boo
     esc = gen.esc
     trs = []
     from core.gpu import NO_STOCK_COLLECTION
-    # Keep the column when every scout claim has expired, or when a no-stock-collection vendor is listed,
-    # so 'unknown (stale ...)' and 'unmeasurable (no stock collection)' labels never silently disappear.
+    # Keep the column when every scout claim has expired, when a no-stock-collection vendor is listed,
+    # or when a row is silent / never-read, so those labels never silently disappear.
     has_av = any((r.get("availability") or {}).get("in_stock") is not None
                  or (r.get("availability") or {}).get("availability_stale")
+                 or (r.get("availability") or {}).get("checked_at")
+                 or (r.get("availability") or {}).get("stock_read_at")
+                 or stock_row_state(r) in (STOCK_STATE_SILENT, STOCK_STATE_STALE, STOCK_STATE_NEVER_READ)
                  or any(str(r.get("advertiser") or "").startswith(p) for p in NO_STOCK_COLLECTION)
                  for r in rows)
     kinds = {"manual snapshot" if str((r.get("availability") or {}).get("refresh", "")).startswith("manual") else "automated check"
@@ -599,11 +707,13 @@ def _table_one(gen, rows: list[dict], full: dict[tuple, float], show_filter: boo
         mark = serverless_mark(r).strip()
         srv = f" <strong>[{esc(mark)}]</strong>" if mark else ""
         stock_cls = row_stock_class(r)
-        stock_lbl = stock_label_html() if stock_cls == "no-stock-reading" and has_av else ""
-        av_cell = (_avail_cell(gen, r) + stock_lbl) if has_av else ""
+        stock_lbl = stock_label_html() if is_never_read_class(stock_cls) and has_av else ""
+        badge = stock_status_badge_html(r)
+        av_cell = (_avail_cell(gen, r) + badge + stock_lbl) if has_av else ""
+        vendor_cell = _vendor_link(gen, r) + (badge if not has_av else "")
         trs.append(
             f"<tr data-tier=\"{esc(tc)}\" class=\"{stock_cls}\"><td data-label=\"#\">{i}</td><td data-label=\"GPU\">{esc(display_gpu(r))}{(' ' + str(r['vram_gb']) + ' GB') if r.get('vram_gb') else ''}</td>"
-            f"<td data-label=\"Vendor\">{_vendor_link(gen, r)}</td>"
+            f"<td data-label=\"Vendor\">{vendor_cell}</td>"
             f"<td data-label=\"Type\">{esc(r['tier'])}{badge}{srv}</td><td data-label=\"Rate\">{_rate_cell_html(esc, r)}</td>"
             f"<td data-label=\"{DEFAULT_HOURS} h/month\"><strong>{_hours_cell(r, r['monthly_cost_usd'], DEFAULT_HOURS)}</strong></td><td data-label=\"Full month\">{_total_cell(r, full[_key(r)], HOURS_PER_MONTH)}</td>"
             f"<td data-label=\"Vendor quote\">{_quote_html(esc, r)}</td>"
@@ -619,7 +729,7 @@ def _table_one(gen, rows: list[dict], full: dict[tuple, float], show_filter: boo
     return (filt + f"<div class=\"tscroll rates-cards\"><table class=\"howto\" id=\"{tid}\"><thead><tr><th>#</th><th>GPU</th><th>Vendor</th><th>Type</th>"
             f"<th>Rate</th><th>{DEFAULT_HOURS} h/month</th><th title=\"hourly rate x {HOURS_PER_MONTH} h ({HOURS_PER_MONTH_NOTE}; x GPUs billed); monthly plans at their flat price\">Full month ({HOURS_PER_MONTH_NOTE}: rate × {HOURS_PER_MONTH}; × GPUs for whole multi-GPU instances; flat plans as listed)</th><th>Vendor quote</th>"
             "<th>Price verified</th><th>Read</th>" + (f"<th>Availability ({av_head}, time shown)</th>" if has_av else "") + "<th>Link</th></tr></thead><tbody>\n" + "\n".join(trs) + "\n</tbody></table></div>"
-            + median_footnote_html(rows) + no_stock_note_html(rows)
+            + median_footnote_html(rows) + no_stock_note_html(rows, getattr(gen, "BASE", None))
             + "<p class=\"meta\"><strong>Prices are GPU-hour only</strong>: they exclude storage, data egress and taxes. "
             "Each Vendor quote links that vendor's pricing page, where those costs are listed if published. <strong>Link:</strong> \u201cReferral link\u201d means Lantern Works may earn a commission if you sign up through it; \u201cDirect link\u201d goes to the vendor with no referral. Neither affects order. "
             "<strong>Vendor quote:</strong> a short excerpt of the vendor's pricing page; open it for the full text and source. "
@@ -1125,10 +1235,10 @@ def write_h100_vs(gen, rates):
             ["#", "Vendor", "H100 option", "Rate", f"{DEFAULT_HOURS} h/month", f"Full month ({HOURS_PER_MONTH_NOTE})", "Vendor quote", "Read"],
             [[i, _vendor_cell(gen, r), f"{gen.esc(r['gpu'])} · {gen.esc(r['tier'])}", gen.esc(_rate_str(r)),
               f"<strong>{_hours_cell(r, r['monthly_cost_usd'], DEFAULT_HOURS)}</strong>", _total_cell(r, full[_key(r)], HOURS_PER_MONTH), _quote_cell(gen, r),
-              read_time_html(r, gen.esc) + (stock_label_html() if not has_stock_reading(r) else "")]
+              read_time_html(r, gen.esc) + stock_status_badge_html(r) + (stock_label_html() if not has_stock_reading(r) else "")]
              for i, r in enumerate(fr, 1)],
             row_attrs=[f'class="{row_stock_class(r)}"' for r in fr],
-            footnote=median_footnote_html(fr) + no_stock_note_html(fr))
+            footnote=median_footnote_html(fr) + no_stock_note_html(fr, getattr(gen, "BASE", None)))
     t2 = _simple_table(["Vendor", "Lowest-priced H100 (tracked)", "Billing and extras"],
                        [[_vendor_cell(gen, r), f"{gen.esc(r['gpu'])} ({gen.esc(r['tier'])}) {gen.esc(_rate_str(r))}", gen.esc(_VENDOR_FACTS[v])]
                         for v, r in best.items()])
@@ -1156,10 +1266,10 @@ def write_per_vram(gen, rates):
     t = _simple_table(["#", "GPU", "Vendor", "Type", "Rate", "$ per GB VRAM-hour", "Vendor quote", "Read"],
                       [[i, f"{gen.esc(r['gpu'])} {r['vram_gb']} GB", _vendor_cell(gen, r), gen.esc(r["tier"]), gen.esc(_rate_str(r)),
                         f"<strong>${r['price_usd'] / r['vram_gb']:.4f}</strong>", _quote_cell(gen, r),
-                        read_time_html(r, gen.esc) + (stock_label_html() if not has_stock_reading(r) else "")]
+                        read_time_html(r, gen.esc) + stock_status_badge_html(r) + (stock_label_html() if not has_stock_reading(r) else "")]
                        for i, r in enumerate(rows, 1)],
                       row_attrs=[f'class="{row_stock_class(r)}"' for r in rows],
-                      footnote=median_footnote_html(rows) + no_stock_note_html(rows))
+                      footnote=median_footnote_html(rows) + no_stock_note_html(rows, getattr(gen, "BASE", None)))
     c = first_single(rows)
     big = [r for r in rows if r["vram_gb"] >= 80 and headline_eligible(r)]
     faqs = [("Which cloud GPU is cheapest per GB of VRAM among tracked providers?",
