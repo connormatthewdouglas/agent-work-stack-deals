@@ -112,7 +112,11 @@ def change_text(gen, ch, k, prev):
         return "removed"
     if c["change"] == "resize":
         old_n, new_n = c.get("previous_gpu_count"), c.get("gpu_count")
-        return f"instance size changed {old_n}x to {new_n}x GPUs"
+        txt = f"instance size changed {old_n}x to {new_n}x GPUs"
+        a, b = c.get("old_min_bill_usd_per_hour"), c.get("new_min_bill_usd_per_hour")
+        return txt + (f"; minimum bill {m(a)} to {m(b)}/hr" if a is not None and b is not None else "")
+    if c["change"] == "rekey":
+        return "re-keyed (same offer, new series key; rate and size unchanged)"
     return f"{c['change']} {c['pct']:+g}% since {gen.esc(prev)}"
 
 
