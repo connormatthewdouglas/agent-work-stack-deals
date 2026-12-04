@@ -329,7 +329,7 @@ def build_history(snapshots: list[dict]) -> dict:
                      "last_verified_at is the newest verified_at seen on that series' snapshot rows in the span, "
                      "verified_reads_in_span the number of distinct such stamps (daily snapshots, so intra-day re-reads "
                      "count once), last_verified_lag_days span_end minus last_verified_at (UTC dates); null with "
-                     "last_verified_null_reason when no real stamp exists (removed points). "
+                     "last_verified_null_reason when no real stamp exists (removed_not_read or no_verified_at_in_snapshot_rows). "
                      "changes: event_id = '<date>:<rate_id>:<up|down>', seq increases oldest -> newest (use get_price_changes cursors)."),
             "series": sorted(series.values(), key=lambda s: s["key"]), "changes": changes}
 

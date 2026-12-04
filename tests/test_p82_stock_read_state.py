@@ -33,6 +33,11 @@ _SIXTEEN_VENDORS = {
 }
 
 
+# P87 seeded last_known_* on the two RunPod Community A100 rows from real October reads in git history.
+# They stay among the 16 (they still have no *current* claim); only the "no last_known_at" half is relaxed for them.
+_P87_SEEDED_AT = {"2026-10-29T15:19:39Z", "2026-10-30T13:37:35Z"}
+
+
 def _load():
     return json.loads(FEED.read_text(encoding="utf-8"))
 
@@ -41,7 +46,8 @@ def _sixteen(data: dict) -> list[dict]:
     rows = []
     for r in data["rates"]:
         av = r.get("availability") if isinstance(r.get("availability"), dict) else {}
-        if av.get("availability_expires_at") and not av.get("last_known_at"):
+        if av.get("availability_expires_at") and (
+                not av.get("last_known_at") or av.get("last_known_at") in _P87_SEEDED_AT):
             rows.append(r)
     return rows
 
@@ -211,7 +217,7 @@ def test_sixteen_expiry_without_last_known_rows_on_pinned_feed():
         # None of the 16 is a successful current stock claim.
         av = r["availability"]
         assert av.get("in_stock") is None
-        assert not av.get("last_known_at")
+        assert not av.get("last_known_at") or av["last_known_at"] in _P87_SEEDED_AT
         # And none is "never ran": each has recorded attempt evidence.
         assert r["stock_read_outcome"] in {ATTEMPT_FAILED, UNKNOWN}, (r["advertiser"], r["gpu"], r["stock_read_outcome"], r["stock_read_outcome_reason"])
         assert r["stock_read_outcome"] != NEVER_ATTEMPTED

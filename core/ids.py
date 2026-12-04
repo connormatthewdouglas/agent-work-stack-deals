@@ -102,6 +102,9 @@ _CONTENT_SKIP = frozenset({
     # P82: derived at feed_updated_at; a restamp must not change the digest.
     "stock_read_state", "stock_read_outcome", "stock_read_outcome_reason",
     "stock_read_state_as_of",
+    # P87: last good stock value / attempt time, derived at feed_updated_at (age and stale are time-derived).
+    "last_attempt_at", "last_usable_read_at", "last_known_stock", "last_known_stock_read_at",
+    "last_known_stock_age_hours", "last_known_stock_stale", "last_known_stock_reason",
 })
 
 

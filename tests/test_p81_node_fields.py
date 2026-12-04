@@ -79,16 +79,23 @@ def test_lium_a9_carried_row_is_absent_and_keeps_its_node_id():
     assert live and all(r["collection_presence"] == "present" for r in live)
 
 
+from core.node_identity import COLLECTION_PRESENCE_VALUES as ALLOWED_PRESENCE
+
+
 def test_serializer_emits_identity_fields_on_every_rate_with_explicit_nulls():
     # load() reads vendor files + published overlay; use the committed feed as the source of truth for coverage
     rates = FEED["rates"]
     assert rates and all(k in r and (r[k] is None or r[k] == r[k]) for r in rates for k in IDENTITY_KEYS)
     lium = [r for r in rates if r["advertiser"] == "Lium"]
     others = [r for r in rates if r["advertiser"] != "Lium"]
-    assert lium and all(isinstance(r["min_rentable_gpu_count"], int) and r["min_rentable_gpu_count"] >= 1 for r in lium)
-    # Current committed Lium vendor file predates this collector change, so node_id / presence stay null
-    # until the next lium-collect. That is honest: we do not backfill from rent_url.
-    assert all(r.get("node_id") is None and r.get("collection_presence") is None for r in lium)
+    # Contract, not data: Lium rows may carry real identity once lium-collect runs with the P81 collector,
+    # or nulls before that (never backfilled from rent_url). Each value is null or valid.
+    for r in lium:
+        nid, pres, mrc = r["node_id"], r["collection_presence"], r["min_rentable_gpu_count"]
+        assert nid is None or (isinstance(nid, str) and nid.strip() == nid and nid != "")
+        assert pres is None or pres in ALLOWED_PRESENCE
+        assert (isinstance(mrc, int) and not isinstance(mrc, bool) and mrc >= 1) or (mrc is None and pres == "absent")
+        assert (mrc is None) == (r["min_rentable_read_at"] is None)
     assert others and all(r["min_rentable_gpu_count"] is None and r["node_id"] is None
                           and r["collection_presence"] is None and r["min_rentable_read_at"] is None for r in others)
     # A non-Lium row with min_gpus > 1 still has null min_rentable (never inferred)

@@ -3,7 +3,7 @@ title: "Does Thunder Compute charge for egress? (read Nov 29, 2026)"
 meta_description: "Thunder Compute's pricing page (read 2026-11-29) lists data egress as “No egress fees” at $0.00/GB. A FAQ on the same page agrees. H100 rates included."
 slug: /hidden-costs/does-thunder-compute-charge-egress/
 h1: "Does Thunder Compute charge for egress?"
-feed_updated_at: 2026-12-04T19:30:07Z
+feed_updated_at: 2026-12-04T20:59:39Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -30,13 +30,13 @@ A 2026-11-28 research read quoted “Data egress: No egress fees $0.00/GB” fro
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 4, 2026, 2:30 PM ET (2026-12-04 19:30 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 4, 2026, 3:59 PM ET (2026-12-04 20:59 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### On-demand
 
 | GPU | Tier | $/GPU-hr | Price date (ET) | GPUs in row | Source | Referral |
 |---|---|---|---|---|---|---|
-| H100 SXM | On-demand | $3.20 | Dec 3, 2026, 10:00 AM ET | 1 | [Vendor page](https://www.thundercompute.com/pricing) | Yes |
+| H100 SXM | On-demand | $3.20 | Dec 4, 2026, 3:33 PM ET | 1 | [Vendor page](https://www.thundercompute.com/pricing) | Yes |
 
 ## Referral disclosure
 
