@@ -79,7 +79,7 @@ Membership:
 - **scout-wider**: `price_check` is `batch` (`scripts/import_scout_wider.py` in the same 4-hourly `scout-import.yml` run).
 ## failure_reason, failure_reason_detail (additive, P41, Nov 2026; MCP)
 
-`compare_gpu_prices` and `estimate_job_cost` add these to every result's `availability` (and to the row itself). They describe a failed or "no" stock probe with a fixed reason, so a hit ratio can group the nos. Computed at call time from the probe outcome already on the row (`core/probe_reason.py`). A lapsed claim keeps the last no beside `last_known_in_stock` instead of dropping it. Brief rows carry the fields only when `failure_reason` is set. Ranking never reads them.
+`compare_gpu_prices` and `estimate_job_cost` add these to every result's `availability` (and to the row itself). They describe a failed or "no" stock probe with a fixed reason, so a hit ratio can group the nos. Computed at call time from the probe outcome already on the row (`core/probe_reason.py`). A lapsed claim keeps the last no beside `last_known_in_stock` instead of dropping it. Brief rows carry the fields only when `failure_reason` is set. `estimate_job_cost` ranking reads `failure_reason == 'sold_out'` through `sold_out_for_rank` (ignored when `last_known_in_stock` is True). `compare_gpu_prices` ranking still ignores these fields (P36).
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -177,7 +177,7 @@ Today the daily price snapshots record a median's value, lowest offer and listin
 
 ## last_known_in_stock and last_known_at (additive, P36, Nov 2026)
 
-On every GPU rate's `availability` in `gpu-prices.json` and in `compare_gpu_prices` / `estimate_job_cost` (full mode; brief rows carry them only when they add something: `in_stock` is null and last_known is a firm value). Display only: ranking still reads `in_stock`.
+On every GPU rate's `availability` in `gpu-prices.json` and in `compare_gpu_prices` / `estimate_job_cost` (full mode; brief rows carry them only when they add something: `in_stock` is null and last_known is a firm value). `compare_gpu_prices` ranking still reads only `in_stock` and ignores last_known (P36). `estimate_job_cost` ranking also demotes `last_known_in_stock` False (and `failure_reason == 'sold_out'` when last_known is not True) through `sold_out_for_rank`. `find_available_gpus` lists a last-known sold-out row with `in_stock` null under unknown, not sold_out; only a firm current `in_stock` False observation is listed as sold_out.
 
 | Field | Type | Meaning |
 |---|---|---|

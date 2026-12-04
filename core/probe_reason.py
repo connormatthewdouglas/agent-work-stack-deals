@@ -1,9 +1,12 @@
 """P41 (marxsignal, additive, display only): a fixed failure reason on failed / "no" availability
 probes, kept when the claim later lapses. Never guessed.
 
-Enum: sold_out, region, quota, other, or null when the source does not say. Ranking never reads these
-fields (it still reads in_stock). Computed at MCP finalize time from the probe outcome already on the
-row; HTTP-failed probes that Scout never wrote into a snapshot cannot be invented.
+Enum: sold_out, region, quota, other, or null when the source does not say.
+compare_gpu_prices ranking never reads these fields (it still reads in_stock; P36).
+estimate_job_cost ranking reads failure_reason == 'sold_out' through sold_out_for_rank,
+and ignores a leftover sold_out when last_known_in_stock is True. Computed at MCP
+finalize time from the probe outcome already on the row; HTTP-failed probes that
+Scout never wrote into a snapshot cannot be invented.
 """
 from __future__ import annotations
 

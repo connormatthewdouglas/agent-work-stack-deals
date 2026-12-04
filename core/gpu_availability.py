@@ -226,7 +226,9 @@ def last_known(src: dict) -> tuple[bool | None, str | None]:
     """P36/P64: the most recent firm stock answer and its check time. A current firm claim (in_stock true/false
     that is not a quota/region/rate-limit or check failure) is its own last known value; an unknown, failed, or
     lapsed claim keeps whatever an earlier pass recorded. Never invented: both null when no firm, dated claim
-    was ever seen. Display only; ranking reads in_stock, never these."""
+    was ever seen. compare_gpu_prices ranking still reads in_stock and ignores these
+    fields (P36). estimate_job_cost ranking demotes last_known_in_stock False through
+    sold_out_for_rank."""
     if is_firm_observation(src):
         return src["in_stock"], src.get("checked_at") or _check_ts(src)
     v, t = src.get("last_known_in_stock"), src.get("last_known_at")
