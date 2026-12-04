@@ -45,6 +45,11 @@ CSS = """
       .howto .rates-cards td { border: 0; border-bottom: 1px solid #eee; padding: .3rem 0; overflow-wrap: anywhere; }
       .rates-cards td:last-child { border-bottom: 0; }
       .rates-cards td::before { content: attr(data-label); display: block; font-size: .75rem; color: #555; font-weight: 600; }
+      .rates-cards tr.stock-silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); border-left: 3px dashed #44403c; }
+      .rates-cards tr.stock-stale { background: #fff7ed; border-left: 3px dotted #9a3412; }
+      .rates-cards tr.no-stock-reading,
+      .rates-cards tr.stock-never-read { background: #f1f5f9; border-left: 3px solid #444; }
+      .stock-status-badge { white-space: normal; }
     }
     .sitenav { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font-size: .9rem; padding: .5rem 0 .4rem; border-bottom: 0; margin-bottom: 0; }
     .sitenav-deals { font-size: .85rem; padding-top: .15rem; padding-bottom: .75rem; border-bottom: 1px solid #ddd; margin-bottom: 1rem; }

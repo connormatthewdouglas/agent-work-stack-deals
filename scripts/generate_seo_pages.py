@@ -115,9 +115,35 @@ CSS = """
     nav a { margin-right: .5rem; }
     .crumbs { font-size: .9rem; color: #555; margin-bottom: 1rem; }
     .meta { color: #333; }
-    tr.no-stock-reading { opacity: 0.78; }
-    tr.no-stock-reading td:first-child { border-left: 3px solid #444; }
+    /* P86: stock-row states use a pattern or edge mark plus a text badge, not colour alone.
+       Opacity is not used, so contrast stays at the same text colour. */
+    tr.stock-silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); }
+    tr.stock-silent td:first-child { border-left: 3px dashed #44403c; }
+    tr.stock-stale { background-color: #fff7ed; }
+    tr.stock-stale td:first-child { border-left: 3px dotted #9a3412; }
+    tr.stock-never-read, tr.no-stock-reading { background-color: #f1f5f9; }
+    tr.no-stock-reading td:first-child, tr.stock-never-read td:first-child { border-left: 3px solid #444; }
     .stock-reading-label { font-style: italic; font-weight: 600; }
+    .stock-status-badge { display: inline-block; font-size: .75rem; font-weight: 700; line-height: 1.2; border: 1px solid; border-radius: 999px; padding: .12rem .45rem; margin: .1rem 0 0 .35rem; white-space: nowrap; vertical-align: middle; }
+    .stock-status-badge--silent { background: #f5f5f4; color: #1c1917; border-color: #44403c; border-style: dashed; }
+    .stock-status-badge--stale { background: #ffedd5; color: #7c2d12; border-color: #9a3412; border-style: dotted; }
+    .stock-status-badge--never-read { background: #e2e8f0; color: #0f172a; border-color: #334155; }
+    .stock-status-legend { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: .7rem .9rem; margin: .5rem 0 1rem; font-size: .85rem; color: #111; }
+    .stock-status-legend p { margin: 0 0 .45rem; }
+    .stock-status-legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+    @media (min-width: 641px) {
+      .stock-status-legend ul { grid-template-columns: 1fr 1fr; }
+    }
+    .stock-status-legend li { display: flex; gap: .45rem; align-items: flex-start; }
+    .stock-status-swatch { flex: 0 0 1.15rem; width: 1.15rem; height: 1.15rem; margin-top: .15rem; border: 1px solid #444; border-radius: 2px; box-sizing: border-box; }
+    .stock-status-swatch--fresh { background: #fff; }
+    .stock-status-swatch--silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 4px, transparent 4px 8px); border-style: dashed; }
+    .stock-status-swatch--stale { background: #fff7ed; border-left-width: 3px; border-left-style: dotted; border-left-color: #9a3412; }
+    .stock-status-swatch--never-read { background: #f1f5f9; border-left: 3px solid #444; }
+    .tscroll table.sticky1 tr.stock-silent td:first-child { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); }
+    .tscroll table.sticky1 tr.stock-stale td:first-child { background-color: #fff7ed; }
+    .tscroll table.sticky1 tr.no-stock-reading td:first-child,
+    .tscroll table.sticky1 tr.stock-never-read td:first-child { background-color: #f1f5f9; }
     .verified { font-size: .85rem; color: #555; }
     a.cta { display: inline-block; margin-top: .5rem; font-weight: 600; }
     .howto { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 1rem 1.1rem; margin: 1rem 0 1.5rem; }
@@ -700,8 +726,12 @@ cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd
   <p>Without uv: <code>pip install lantern-works-deals-mcp</code>, then use <code>"command": "lantern-works-deals-mcp"</code>.</p>
 {git_fallback}  <p>The server fetches <code>{v1}</code> and caches it for 5 minutes. Set <code>LANTERN_DEALS_FILE</code> to a local JSON path to work offline. Errors come back as <code>{{"error": {{"code", "message"}}}}</code>; page with <code>next_cursor</code>.</p>
 
-  <h2 id="price-watch">GPU price watch (hosted, free, opt-in)</h2>
-  <p>On the hosted endpoint only (<code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=for-agents</code>; the local server stays keyless): <code>create_watch_key(webhook_url, email?)</code> returns an <code>api_key</code> and a <code>webhook_signing_secret</code> once. No payment; <code>email</code> is optional contact only. Then <code>watch_price(gpu, max_hourly_usd, region?, kinds?)</code>, <code>list_watches</code>, <code>delete_watch(watch_id)</code>, passing <code>api_key</code> or <code>Authorization: Bearer</code>. After the daily refresh the worker POSTs JSON to your public https webhook when a tracked rate crosses at or below your max, or a matching change (<code>down</code>/<code>up</code>/<code>new</code>) lands at or below it. Each <code>event_id</code> is sent at most once per watch. Verify <code>X-Lantern-Signature: t=&lt;unix&gt;,v1=&lt;hex&gt;</code> = HMAC-SHA256(secret, <code>"&lt;t&gt;.&lt;raw body&gt;"</code>) and reject stale <code>t</code>. Limits: 20 watches and 100 alerts per key per day.</p>
+  <h2 id="price-watch">GPU price alerts (hosted, free, opt-in)</h2>
+  <p>On the hosted endpoint only (<code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=for-agents</code>; the local server stays keyless). {len(install_page.HOSTED_EXTRA)} opt-in tools: {watch_tools}.</p>
+  <h3 id="poll-alerts">Poll-only alerts (no API key, no webhook)</h3>
+  <p>Start here: <code>create_alert</code>, <code>check_alerts</code> and <code>delete_alert</code>. <code>create_alert(gpu="H100", threshold_usd=2.0)</code> (or a <code>rate_id</code> from <code>compare_gpu_prices</code>) returns an <code>alert_token</code> once when you do not pass one; store it, because only a hash is kept. Then <code>check_alerts(alert_token)</code> after the daily refresh. An alert never fires on a stale price. No email, webhook or account.</p>
+  <h3 id="push-alerts">Advanced: push alerts</h3>
+  <p><code>watch_price</code> needs an <code>api_key</code> and a public <code>https</code> webhook URL. There is no dashboard signup: <code>create_watch_key(webhook_url, email?)</code> returns an <code>api_key</code> and a <code>webhook_signing_secret</code> once. No payment; <code>email</code> is optional contact only. Then <code>watch_price(gpu, max_hourly_usd, region?, kinds?)</code>, <code>list_watches</code>, <code>delete_watch(watch_id)</code>, passing <code>api_key</code> or <code>Authorization: Bearer</code>. Calling <code>watch_price</code> without a key fails with <code>unauthorized: missing or malformed api_key (get one with create_watch_key)</code>. After the daily refresh the worker POSTs JSON to your public https webhook when a tracked rate crosses at or below your max, or a matching change (<code>down</code>/<code>up</code>/<code>new</code>) lands at or below it. Each <code>event_id</code> is sent at most once per watch. Verify <code>X-Lantern-Signature: t=&lt;unix&gt;,v1=&lt;hex&gt;</code> = HMAC-SHA256(secret, <code>"&lt;t&gt;.&lt;raw body&gt;"</code>) and reject stale <code>t</code>. Limits: 20 watches and 100 alerts per key per day.</p>
 
   <h2>Handling the data</h2>
   <ul>

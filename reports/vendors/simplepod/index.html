@@ -43,9 +43,35 @@
     nav a { margin-right: .5rem; }
     .crumbs { font-size: .9rem; color: #555; margin-bottom: 1rem; }
     .meta { color: #333; }
-    tr.no-stock-reading { opacity: 0.78; }
-    tr.no-stock-reading td:first-child { border-left: 3px solid #444; }
+    /* P86: stock-row states use a pattern or edge mark plus a text badge, not colour alone.
+       Opacity is not used, so contrast stays at the same text colour. */
+    tr.stock-silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); }
+    tr.stock-silent td:first-child { border-left: 3px dashed #44403c; }
+    tr.stock-stale { background-color: #fff7ed; }
+    tr.stock-stale td:first-child { border-left: 3px dotted #9a3412; }
+    tr.stock-never-read, tr.no-stock-reading { background-color: #f1f5f9; }
+    tr.no-stock-reading td:first-child, tr.stock-never-read td:first-child { border-left: 3px solid #444; }
     .stock-reading-label { font-style: italic; font-weight: 600; }
+    .stock-status-badge { display: inline-block; font-size: .75rem; font-weight: 700; line-height: 1.2; border: 1px solid; border-radius: 999px; padding: .12rem .45rem; margin: .1rem 0 0 .35rem; white-space: nowrap; vertical-align: middle; }
+    .stock-status-badge--silent { background: #f5f5f4; color: #1c1917; border-color: #44403c; border-style: dashed; }
+    .stock-status-badge--stale { background: #ffedd5; color: #7c2d12; border-color: #9a3412; border-style: dotted; }
+    .stock-status-badge--never-read { background: #e2e8f0; color: #0f172a; border-color: #334155; }
+    .stock-status-legend { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: .7rem .9rem; margin: .5rem 0 1rem; font-size: .85rem; color: #111; }
+    .stock-status-legend p { margin: 0 0 .45rem; }
+    .stock-status-legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+    @media (min-width: 641px) {
+      .stock-status-legend ul { grid-template-columns: 1fr 1fr; }
+    }
+    .stock-status-legend li { display: flex; gap: .45rem; align-items: flex-start; }
+    .stock-status-swatch { flex: 0 0 1.15rem; width: 1.15rem; height: 1.15rem; margin-top: .15rem; border: 1px solid #444; border-radius: 2px; box-sizing: border-box; }
+    .stock-status-swatch--fresh { background: #fff; }
+    .stock-status-swatch--silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 4px, transparent 4px 8px); border-style: dashed; }
+    .stock-status-swatch--stale { background: #fff7ed; border-left-width: 3px; border-left-style: dotted; border-left-color: #9a3412; }
+    .stock-status-swatch--never-read { background: #f1f5f9; border-left: 3px solid #444; }
+    .tscroll table.sticky1 tr.stock-silent td:first-child { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); }
+    .tscroll table.sticky1 tr.stock-stale td:first-child { background-color: #fff7ed; }
+    .tscroll table.sticky1 tr.no-stock-reading td:first-child,
+    .tscroll table.sticky1 tr.stock-never-read td:first-child { background-color: #f1f5f9; }
     .verified { font-size: .85rem; color: #555; }
     a.cta { display: inline-block; margin-top: .5rem; font-weight: 600; }
     .howto { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 1rem 1.1rem; margin: 1rem 0 1.5rem; }
@@ -88,6 +114,11 @@
       .howto .rates-cards td { border: 0; border-bottom: 1px solid #eee; padding: .3rem 0; overflow-wrap: anywhere; }
       .rates-cards td:last-child { border-bottom: 0; }
       .rates-cards td::before { content: attr(data-label); display: block; font-size: .75rem; color: #555; font-weight: 600; }
+      .rates-cards tr.stock-silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); border-left: 3px dashed #44403c; }
+      .rates-cards tr.stock-stale { background: #fff7ed; border-left: 3px dotted #9a3412; }
+      .rates-cards tr.no-stock-reading,
+      .rates-cards tr.stock-never-read { background: #f1f5f9; border-left: 3px solid #444; }
+      .stock-status-badge { white-space: normal; }
     }
     .sitenav { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font-size: .9rem; padding: .5rem 0 .4rem; border-bottom: 0; margin-bottom: 0; }
     .sitenav-deals { font-size: .85rem; padding-top: .15rem; padding-bottom: .75rem; border-bottom: 1px solid #ddd; margin-bottom: 1rem; }
@@ -128,7 +159,7 @@
   <p class="crumbs"><a href="https://thelanternworks.com/">Home</a> · <a href="https://thelanternworks.com/reports/">Reports</a> · <a href="https://thelanternworks.com/reports/vendors/">Vendor sample reports</a> · SimplePod</p>
   <h1>SimplePod GPU price sample report</h1>
   <p>A one-page sample from Lantern Works, generated from the public price feed and daily snapshots. Rankings are among <strong>tracked vendors only</strong>, not the whole market. Price data is licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (attribution: Lantern Works).</p>
-  <p class="meta">Feed timestamp: <code>feed_updated_at=2026-12-04 07:00:06 UTC</code>. Prices verified through <code>2026-12-04 06:47:47 UTC</code>. 14-day window: 2026-11-21 to 2026-12-04 (inclusive), ending on the latest published snapshot date.</p>
+  <p class="meta">Feed timestamp: <code>feed_updated_at=2026-12-04 07:30:07 UTC</code>. Prices verified through <code>2026-12-04 06:47:47 UTC</code>. 14-day window: 2026-11-21 to 2026-12-04 (inclusive), ending on the latest published snapshot date.</p>
   <p>Vendor pricing page used as the source for current rows: <a href="https://simplepod.ai/pricing" rel="noopener">https://simplepod.ai/pricing</a>.</p>
   <p><strong>Currently unranked (stale).</strong> This vendor is on the tracked list but its published rows are held and not used in live rankings (Held: pricing page says $0.30/hour while the home page says Docker from $0.41/hour and VPS from $0.54/hour; &#x27;from&#x27; prices over a host pool, so not a single on-demand rate.). Prices below are the last recorded values; they are not a current rank. Each row is labelled stale and shows its last-verified date and age. Timestamps are not refreshed when a page is published.</p>
   <h2>Last held records</h2>
