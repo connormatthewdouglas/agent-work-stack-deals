@@ -191,5 +191,5 @@ def test_docs_and_legal_describe_hashed_ip_not_no_ip():
         _assert_honest_ip_wording(text)
         assert "sha256(salt | IP | user-agent)" in text
         assert "180 days" in text
-        assert "deleted when that UTC day ends" in text
+        assert "deleted after the day ends" in text
 
