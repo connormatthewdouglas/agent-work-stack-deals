@@ -4,8 +4,8 @@ and the lag between feed_updated_at and the newest price-row checked_at.
 Offer ids are copied only from a real identifier already on that snapshot or price row
 (offer_id, listing_id, node_id, or machine_id). Never synthesized, never taken from a URL,
 the series key, or the other side. A marketplace-median / offer_count row with no single id
-is null with a reason, not a picked listing. same_offer is True only when both ids are known
-and equal, False when both are known and differ, and null when either is unknown.
+is null with a reason, not a picked listing. same_offer is True only when both ids are known, their bases match, and the values are equal;
+False when both are known, bases match, and the values differ; and null when either id is unknown or the bases differ.
 
 Feed lag is display only. Ranking and content_build_id do not read it.
 """
@@ -23,6 +23,7 @@ FEED_CHANGE_KEYS = (
     "old_offer_id_basis", "new_offer_id_basis",
     "old_offer_id_null_reason", "new_offer_id_null_reason",
     "old_checked_at", "new_checked_at",
+    "old_checked_at_basis", "new_checked_at_basis",
     "same_offer",
 )
 MCP_CHANGE_KEYS = (
@@ -30,6 +31,7 @@ MCP_CHANGE_KEYS = (
     "from_offer_id_basis", "to_offer_id_basis",
     "from_offer_id_null_reason", "to_offer_id_null_reason",
     "from_checked_at", "to_checked_at",
+    "from_checked_at_basis", "to_checked_at_basis",
     "same_offer",
 )
 FEED_TO_MCP = {
@@ -37,6 +39,7 @@ FEED_TO_MCP = {
     "old_offer_id_basis": "from_offer_id_basis", "new_offer_id_basis": "to_offer_id_basis",
     "old_offer_id_null_reason": "from_offer_id_null_reason", "new_offer_id_null_reason": "to_offer_id_null_reason",
     "old_checked_at": "from_checked_at", "new_checked_at": "to_checked_at",
+    "old_checked_at_basis": "from_checked_at_basis", "new_checked_at_basis": "to_checked_at_basis",
     "same_offer": "same_offer",
 }
 
@@ -98,9 +101,19 @@ def offer_of(row: dict | None) -> tuple[str | None, str | None, str | None]:
 
 def checked_at_of(row: dict | None) -> str | None:
     """The side's own check time. Prefer checked_at; fall back to verified_at (what current snapshots store)."""
+    ts, _basis = checked_at_with_basis(row)
+    return ts
+
+
+def checked_at_with_basis(row: dict | None) -> tuple[str | None, str | None]:
+    """(stamp, basis). basis is checked_at or verified_at when a stamp is present, otherwise null."""
     if not isinstance(row, dict):
-        return None
-    return _z(row.get("checked_at")) or _z(row.get("verified_at"))
+        return None, None
+    if _z(row.get("checked_at")):
+        return _z(row.get("checked_at")), "checked_at"
+    if _z(row.get("verified_at")):
+        return _z(row.get("verified_at")), "verified_at"
+    return None, None
 
 
 def offer_change_fields(old: dict | None, new: dict | None) -> dict:
@@ -117,12 +130,15 @@ def offer_change_fields(old: dict | None, new: dict | None) -> dict:
             nid, nb, nreason = None, None, _NULL_NO_NEW
         else:
             nid, nb, nreason = offer_of(new)
+    ots, obasis = checked_at_with_basis(old)
+    nts, nbasis = checked_at_with_basis(new)
     return {
         "old_offer_id": oid, "new_offer_id": nid,
         "old_offer_id_basis": ob, "new_offer_id_basis": nb,
         "old_offer_id_null_reason": oreason, "new_offer_id_null_reason": nreason,
-        "old_checked_at": checked_at_of(old), "new_checked_at": checked_at_of(new),
-        "same_offer": None if oid is None or nid is None else oid == nid,
+        "old_checked_at": ots, "new_checked_at": nts,
+        "old_checked_at_basis": obasis, "new_checked_at_basis": nbasis,
+        "same_offer": None if oid is None or nid is None or ob != nb else oid == nid,
     }
 
 

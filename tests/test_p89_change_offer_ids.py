@@ -42,6 +42,40 @@ def test_same_offer_reprice_vs_different_seller():
 
     c = _doc([_row(1.70, "node-a")], [_row(1.29, "node-b", checked="2026-12-04T08:39:58Z")])["changes"][0]
     assert c["same_offer"] is False and c["old_offer_id"] == "node-a" and c["new_offer_id"] == "node-b"
+    assert c["old_checked_at_basis"] == "checked_at" and c["new_checked_at_basis"] == "checked_at"
+    mcp = price_changes({"date": "2026-12-04", "previous_date": "2026-12-03", "changes": [c]}, None)["changes"][0]
+    assert mcp["from_checked_at_basis"] == "checked_at" and mcp["to_checked_at_basis"] == "checked_at"
+    assert "old_checked_at_basis" not in mcp
+
+
+def test_same_offer_is_unknown_when_id_bases_differ():
+    """N2: the same string under node_id vs machine_id is not treated as the same offer."""
+    old = _row(1.70, offer=None)
+    new = _row(1.29, offer=None, checked="2026-12-04T08:39:58Z")
+    old["node_id"] = "abc"
+    new["machine_id"] = "abc"
+    c = _doc([old], [new])["changes"][0]
+    assert c["old_offer_id"] == c["new_offer_id"] == "abc"
+    assert c["old_offer_id_basis"] == "node_id" and c["new_offer_id_basis"] == "machine_id"
+    assert c["same_offer"] is None
+    mcp = price_changes({"date": "2026-12-04", "previous_date": "2026-12-03", "changes": [c]}, None)["changes"][0]
+    assert mcp["same_offer"] is None and mcp["from_offer_id_basis"] == "node_id"
+
+
+def test_checked_at_basis_prefers_checked_at_and_falls_back_to_verified_at():
+    only_v = _row(1.70, "node-a")
+    only_v.pop("checked_at", None)
+    only_v["verified_at"] = "2026-12-03T22:00:00+00:00"
+    both = _row(1.29, "node-a", checked="2026-12-04T08:39:58Z", verified="2026-12-04T07:00:00Z")
+    c = _doc([only_v], [both])["changes"][0]
+    assert c["old_checked_at"] == "2026-12-03T22:00:00Z" and c["old_checked_at_basis"] == "verified_at"
+    assert c["new_checked_at"] == "2026-12-04T08:39:58Z" and c["new_checked_at_basis"] == "checked_at"
+    missing = _row(1.29, "node-b")
+    missing.pop("checked_at", None)
+    missing.pop("verified_at", None)
+    f = offer_change_fields(missing, None)
+    assert f["old_checked_at"] is None and f["old_checked_at_basis"] is None
+    assert f["new_checked_at"] is None and f["new_checked_at_basis"] is None
 
 
 def test_missing_id_is_null_with_reason_never_invented():
@@ -150,10 +184,16 @@ def test_published_changes_and_feed_carry_the_fields():
             assert c["new_offer_id_basis"] and c["new_offer_id_null_reason"] is None
         else:
             assert c["new_offer_id_null_reason"]
-        if c["old_offer_id"] and c["new_offer_id"]:
+        if c["old_offer_id"] and c["new_offer_id"] and c["old_offer_id_basis"] == c["new_offer_id_basis"]:
             assert c["same_offer"] is (c["old_offer_id"] == c["new_offer_id"])
         else:
             assert c["same_offer"] is None
+        assert c["old_checked_at_basis"] in (None, "checked_at", "verified_at")
+        assert c["new_checked_at_basis"] in (None, "checked_at", "verified_at")
+        if c["old_checked_at"]:
+            assert c["old_checked_at_basis"] in ("checked_at", "verified_at")
+        else:
+            assert c["old_checked_at_basis"] is None
     feed = json.loads((ROOT / "api/v1/gpu-prices.json").read_text())
     for k in LAG_KEYS:
         assert k in feed

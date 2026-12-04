@@ -73,7 +73,8 @@ SPEC = {
                            # P89
                            "from_offer_id", "to_offer_id", "from_offer_id_basis", "to_offer_id_basis",
                            "from_offer_id_null_reason", "to_offer_id_null_reason",
-                           "from_checked_at", "to_checked_at", "same_offer"]),
+                           "from_checked_at", "to_checked_at",
+                           "from_checked_at_basis", "to_checked_at_basis", "same_offer"]),
     "get_price_moves": (["period", "as_of", "count", "results"], "results",
                         ["rank", "vendor", "gpu", "direction", "pct"],
                         ["ok", "period", "as_of", "window_start", "window_end", "count", "considered", "results", "label"],
@@ -190,6 +191,8 @@ EXTRA_PROPS = {
                                                                "to_offer_id_null_reason": {"type": ["string", "null"], "enum": ["no_previous_side", "no_new_side", "offer_id_not_recorded_in_snapshot", "aggregate_row_no_single_offer_id", None]},
                                                                "from_checked_at": {"type": ["string", "null"], "format": "date-time"},
                                                                "to_checked_at": {"type": ["string", "null"], "format": "date-time"},
+                                                               "from_checked_at_basis": {"type": ["string", "null"], "enum": ["checked_at", "verified_at", None]},
+                                                               "to_checked_at_basis": {"type": ["string", "null"], "enum": ["checked_at", "verified_at", None]},
                                                                "same_offer": {"type": ["boolean", "null"]}}}},
     },
 }

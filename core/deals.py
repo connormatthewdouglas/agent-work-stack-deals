@@ -252,6 +252,8 @@ _DELTA_MAP = (("per_gpu_delta_usd", "per_gpu_delta_usd"), ("old_min_gpu_count", 
               ("old_offer_id_null_reason", "from_offer_id_null_reason"),
               ("new_offer_id_null_reason", "to_offer_id_null_reason"),
               ("old_checked_at", "from_checked_at"), ("new_checked_at", "to_checked_at"),
+              ("old_checked_at_basis", "from_checked_at_basis"),
+              ("new_checked_at_basis", "to_checked_at_basis"),
               ("same_offer", "same_offer"))
 
 

@@ -371,10 +371,11 @@ def get_price_changes(since: str | None = None, gpu: str | None = None, limit: i
     kinds: optional subset of down, up, new, removed, same, resize, rekey. gpu: optional model filter (substring, e.g. 'H100').
     limit 1-200. Includes data_checked_at and next_refresh_utc (prices refresh daily at about 10:23 UTC).
     Each change also has from_offer_id / to_offer_id (feed: old_offer_id / new_offer_id) with from_checked_at /
-    to_checked_at and same_offer (P89): a real vendor offer, listing, node or machine id on each side, so a
-    marketplace reprice can be told from a different seller taking the cheapest slot. Null with a reason when
-    the snapshot did not record an id; never invented. The result also carries newest_row_checked_at and
-    feed_lag_minutes (minutes from that stamp to gpu-prices.json feed_updated_at).
+    to_checked_at (and from_checked_at_basis / to_checked_at_basis: checked_at or verified_at) and same_offer
+    (P89): a real vendor offer, listing, node or machine id on each side, so a marketplace reprice can be told
+    from a different seller taking the cheapest slot. Null with a reason when the snapshot did not record an id;
+    never invented. same_offer is null when the two sides' id bases differ. The result also carries
+    newest_row_checked_at and feed_lag_minutes (minutes from that stamp to gpu-prices.json feed_updated_at).
     """
     try:
         latest = hist = None
