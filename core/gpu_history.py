@@ -16,6 +16,7 @@ from pathlib import Path
 
 from .ids import event_id, rate_id, snapshot_id
 from .data_license import DATA_LICENSE
+from .node_identity import node_change_fields
 
 SNAPSHOT_SCHEMA = "lantern-works-gpu-snapshot/1"
 HISTORY_SCHEMA = "lantern-works-gpu-price-history/2"  # /2 adds rate_id, event_id, seq, snapshot_id (T38)
@@ -209,6 +210,7 @@ def build_history(snapshots: list[dict]) -> dict:
                                 "change_pct": round((new - old) / old * 100, 1) if old else None,
                                 **delta_fields(prev_row.get(k), row),  # P83 (additive): per-GPU and minimum-bill deltas
                                 **aggregate_change_fields(prev_row.get(k), row),  # P83 (additive): aggregate composition_changed
+                                **node_change_fields(prev_row.get(k), row),  # P81: old_node_id / new_node_id / same_node
                                 "status": row["status"], "source_url": source,
                                 **({"evidence": request} if request else {}),
                                 **change_gap((prev_row.get(k) or {}).get("verified_at"), row.get("verified_at")),

@@ -6,7 +6,10 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 from core import contract, deals, node_identity
-from core.node_identity import IDENTITY_KEYS, identity_fields
+from core.deals import price_changes
+from core.gpu_changes import build_changes
+from core.gpu_history import build_history
+from core.node_identity import IDENTITY_KEYS, identity_fields, normalize_node_id
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("collect_lium_p81", ROOT / "scripts" / "collect_lium.py")
@@ -163,3 +166,105 @@ def test_docs_and_schema_name_the_p81_fields():
     est = contract.output_schema("estimate_job_cost")["properties"]["results"]["items"]["properties"]
     for k in IDENTITY_KEYS + ("min_bill_usd_per_hour", "min_bill_basis"):
         assert k in live and k in est
+
+
+def test_lium_collector_whitespace_only_node_id_is_null():
+    n = _lium_node("   ", 0.40, 1, 2)
+    n["rent_url"] = "https://lium.io/browse-pods/from-url-only"
+    doc, _ = CL.build({"generated_at": GEN, "nodes": [n]}, None, NOW)
+    r = doc["records"][0]
+    assert r["node_id"] is None
+    assert r["collection_presence"] == "present"
+    assert r["rent_url"] == "https://lium.io/browse-pods/from-url-only"
+    assert normalize_node_id("   ") is None and normalize_node_id("\t") is None
+    assert normalize_node_id("") is None and normalize_node_id(None) is None
+
+
+def test_brief_compare_row_0_with_min_gpus_1_carries_min_bill():
+    """Atrium: every promise of min_bill on brief compare must hold for results[0] when min_gpus is 1."""
+    now = _clock()
+    row = {"advertiser": "TestCo", "gpu": "H100", "vram_gb": 80, "hourly_equiv_usd": 2.0, "price_usd": 2.0,
+           "unit": "hour", "tier": "On-demand", "billing": "per hour while running",
+           "basis": "synthetic brief min_bill row " * 2, "source_url": "https://example.test/h100",
+           "verified_at": "2026-12-04T06:39:47Z", "checked_at": "2026-12-04T06:39:47Z",
+           "min_gpus": 1, "price_status": "listed", "interruptible": False,
+           **{k: None for k in IDENTITY_KEYS}}
+    out = deals.compare_gpu_prices({"rates": [row], "feed_updated_at": row["checked_at"]}, "H100",
+                                   now=now, on_demand_only=False)
+    assert out["results"] and (out["results"][0].get("min_gpus") or 1) == 1
+    brief = contract.finalize("compare_gpu_prices", out, "brief")
+    r0 = brief["results"][0]
+    assert (r0.get("min_gpus") or 1) == 1
+    assert "min_bill_usd_per_hour" in r0 and r0["min_bill_usd_per_hour"] == 2.0
+    assert "excluded_min_gpus" not in brief  # full mode only; brief has the unmet count
+    assert "min_gpus_unmet" in brief
+
+
+def _chg_row(vendor, gpu, tier, vram, n, price, key=None, **kw):
+    r = {"vendor": vendor, "gpu": gpu, "tier": tier, "vram_gb": vram, "gpu_count": n, "hourly_usd": price,
+         "status": "ranked", "source_url": "https://x.example/p", "verified_at": "2026-11-29T00:00:00Z"}
+    r["key"] = key or f"{vendor}|{gpu}|{tier}|{vram}|{n}"
+    r.update(kw)
+    return r
+
+
+def test_change_event_same_node_repriced():
+    prev = [_chg_row("Lium", "H100", "Marketplace secure node", 80, 1, 2.0, node_id="node-a")]
+    cur = [_chg_row("Lium", "H100", "Marketplace secure node", 80, 1, 2.5, node_id="node-a")]
+    c = build_changes([{"date": "2026-11-28", "rows": prev}, {"date": "2026-11-29", "rows": cur}])["changes"][0]
+    assert c["change"] == "up"
+    assert c["old_node_id"] == "node-a" and c["new_node_id"] == "node-a" and c["same_node"] is True
+    mcp = price_changes({"date": "2026-11-29", "previous_date": "2026-11-28", "changes": [c]}, None)["changes"][0]
+    assert mcp["from_node_id"] == "node-a" and mcp["to_node_id"] == "node-a" and mcp["same_node"] is True
+    assert "old_node_id" not in mcp and "new_node_id" not in mcp
+
+
+def test_change_event_different_node_entering():
+    prev = [_chg_row("Lium", "H100", "Marketplace secure node", 80, 1, 2.0, node_id="node-a")]
+    cur = [_chg_row("Lium", "H100", "Marketplace secure node", 80, 1, 1.5, node_id="node-b")]
+    c = build_changes([{"date": "2026-11-28", "rows": prev}, {"date": "2026-11-29", "rows": cur}])["changes"][0]
+    assert c["old_node_id"] == "node-a" and c["new_node_id"] == "node-b" and c["same_node"] is False
+    mcp = price_changes({"date": "2026-11-29", "previous_date": "2026-11-28", "changes": [c]}, None)["changes"][0]
+    assert mcp["from_node_id"] == "node-a" and mcp["to_node_id"] == "node-b" and mcp["same_node"] is False
+
+
+def test_change_event_unknown_node_id_is_null_never_inferred():
+    # Snapshots without node_id (current published form): both sides null, same_node null — not guessed from the key.
+    prev = [_chg_row("Lium", "H100", "Marketplace secure node", 80, 1, 2.0)]
+    cur = [_chg_row("Lium", "H100", "Marketplace secure node", 80, 1, 1.5)]
+    c = build_changes([{"date": "2026-11-28", "rows": prev}, {"date": "2026-11-29", "rows": cur}])["changes"][0]
+    assert c["old_node_id"] is None and c["new_node_id"] is None and c["same_node"] is None
+    # One side only: still null, never inferred from the known side
+    cur[0]["node_id"] = "node-b"
+    c = build_changes([{"date": "2026-11-28", "rows": prev}, {"date": "2026-11-29", "rows": cur}])["changes"][0]
+    assert c["old_node_id"] is None and c["new_node_id"] == "node-b" and c["same_node"] is None
+    mcp = price_changes({"date": "2026-11-29", "previous_date": "2026-11-28", "changes": [c]}, None)["changes"][0]
+    assert mcp["from_node_id"] is None and mcp["to_node_id"] == "node-b" and mcp["same_node"] is None
+    # Whitespace-only on a snapshot is treated as unknown
+    prev[0]["node_id"] = "   "
+    c = build_changes([{"date": "2026-11-28", "rows": prev}, {"date": "2026-11-29", "rows": cur}])["changes"][0]
+    assert c["old_node_id"] is None and c["same_node"] is None
+
+
+def test_history_changes_carry_node_fields():
+    def snap(day, price, node=None):
+        r = _chg_row("Lium", "H100", "Marketplace secure node", 80, 1, price, node_id=node,
+                     price_usd=price, billing_unit="hourly")
+        return {"date": day, "rows": [r]}
+    h = build_history([snap("2026-11-28", 2.0, "node-a"), snap("2026-11-29", 2.5, "node-a")])
+    assert h["changes"] and h["changes"][0]["old_node_id"] == "node-a"
+    assert h["changes"][0]["new_node_id"] == "node-a" and h["changes"][0]["same_node"] is True
+    mcp = price_changes(None, h, since="2026-11-28")["changes"][0]
+    assert mcp["from_node_id"] == "node-a" and mcp["to_node_id"] == "node-a" and mcp["same_node"] is True
+    h2 = build_history([snap("2026-11-28", 2.0, "node-a"), snap("2026-11-29", 1.5, "node-b")])
+    assert h2["changes"][0]["same_node"] is False
+
+
+def test_docs_name_change_event_node_fields_and_offer_id_note():
+    doc = (ROOT / "docs/GPU-PRICES-FIELDS.md").read_text()
+    for k in ("old_node_id", "new_node_id", "from_node_id", "to_node_id", "same_node", "offer_id", "sku_id"):
+        assert f"`{k}`" in doc, k
+    assert "keeps the last recorded `node_id`" in doc
+    props = contract.EXTRA_PROPS["get_price_changes"]["changes"]["items"]["properties"]
+    for k in ("from_node_id", "to_node_id", "same_node"):
+        assert k in props and k in contract.SPEC["get_price_changes"][4]

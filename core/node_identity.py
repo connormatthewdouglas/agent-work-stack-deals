@@ -21,14 +21,17 @@ _IDENTITY_SCHEMA = {
 }
 
 
+def normalize_node_id(value):
+    """Vendor-native node/offer id, or None. Whitespace-only becomes null; never invented."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)) and not isinstance(value, int):
+        return None
+    return str(value).strip() or None
+
+
 def _node_id(row: dict):
-    v = row.get("node_id")
-    if v is None:
-        return None
-    if isinstance(v, bool) or isinstance(v, (int, float)) and not isinstance(v, int):
-        return None
-    s = str(v).strip()
-    return s or None
+    return normalize_node_id(row.get("node_id"))
 
 
 def _min_rentable(row: dict):
@@ -66,6 +69,19 @@ def identity_fields(row: dict | None) -> dict:
         "min_rentable_read_at": _read_at(src, mg),
         "collection_presence": _presence(src),
     }
+
+
+def node_change_fields(old: dict | None, new: dict | None) -> dict:
+    """old_node_id / new_node_id / same_node on a change event. Null when a side is unknown; never inferred.
+
+    same_node is True only when both ids are known and equal, False when both are known and differ,
+    and null when either id is missing. Feed events keep the old_/new_ prefix (P83); MCP remaps to
+    from_node_id / to_node_id.
+    """
+    o = normalize_node_id((old or {}).get("node_id"))
+    n = normalize_node_id((new or {}).get("node_id"))
+    return {"old_node_id": o, "new_node_id": n,
+            "same_node": None if o is None or n is None else o == n}
 
 
 def schema() -> dict:

@@ -53,6 +53,13 @@ LOWMIN_TIERS = {"secure": "Marketplace secure node (lowest minimum bill)",
 EXTRA = {"status": "unknown", "text": "Not verified in this pass.", "source_url": "https://lium.io/pricing"}
 
 
+
+def _node_id_of(value):
+    """Nodes API `id`, stripped; whitespace-only or missing becomes None. Never parsed from rent_url."""
+    if value is None:
+        return None
+    return str(value).strip() or None
+
 def fetch() -> dict:
     req = urllib.request.Request(NODES_URL, headers={"User-Agent": UA, "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=30) as r:
@@ -142,7 +149,7 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
         r.update(min_rentable_gpu_count=mg, min_rentable_read_at=gen)  # P78: configured minimum + its read time on every row
         # P81: winning node's vendor-native id (nodes API `id`); never invented from rent_url
         nid = b.get("id")
-        r.update(node_id=str(nid).strip() if nid not in (None, "") else None,
+        r.update(node_id=_node_id_of(nid),
                  collection_presence="present")
         if mg > 1:  # whole-node ask (A8): sold only as mg GPUs -> server price, per-GPU rate unchanged (T41-09)
             r.update(min_gpus=mg, gpu_count=mg, price_usd=round(p * mg, 4), server_hourly_usd=round(p * mg, 4))
@@ -175,7 +182,7 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
                               "note": f"Lium public nodes API: {b['available_gpu_count']} available GPUs on the lowest-minimum-bill node ({tier} tier)"},
              "evidence": {"source_url": NODES_URL, "quote": q, "checked_at": gen},
              "min_rentable_gpu_count": mg, "min_rentable_read_at": gen,
-             "node_id": (str(b["id"]).strip() if b.get("id") not in (None, "") else None),
+             "node_id": _node_id_of(b.get("id")),
              "collection_presence": "present"}
         if mg > 1:
             r.update(min_gpus=mg, gpu_count=mg, price_usd=bill, server_hourly_usd=bill)

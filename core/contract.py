@@ -67,7 +67,9 @@ SPEC = {
                            # P83 (jixing-ma, additive): did the offers behind a median change between snapshots
                            "aggregate", "composition_changed", "offer_count_before", "offer_count_after", "offer_count_delta",
                            "host_cohort_basis", "hosts_shared", "hosts_added", "hosts_removed", "cohort_median_old_usd",
-                           "cohort_median_new_usd", "cohort_delta_usd", "cohort_delta_pct", "cohort_unavailable_reason"]),
+                           "cohort_median_new_usd", "cohort_delta_usd", "cohort_delta_pct", "cohort_unavailable_reason",
+                           # P81: node identity on change rows (MCP from_/to_; feed uses old_/new_)
+                           "from_node_id", "to_node_id", "same_node"]),
     "get_price_moves": (["period", "as_of", "count", "results"], "results",
                         ["rank", "vendor", "gpu", "direction", "pct"],
                         ["ok", "period", "as_of", "window_start", "window_end", "count", "considered", "results", "label"],
@@ -170,7 +172,11 @@ EXTRA_PROPS = {
                                                                "previous_min_bill_usd_per_hour": _num,
                                                                "lowest_offer_usd": _num, "offer_count": {"type": ["integer", "null"], "minimum": 0},
                                                                "previous_lowest_offer_usd": _num,
-                                                               "previous_offer_count": {"type": ["integer", "null"], "minimum": 0}}}},
+                                                               "previous_offer_count": {"type": ["integer", "null"], "minimum": 0},
+                                                               # P81: node identity on each side; same_node is null when either id is unknown
+                                                               "from_node_id": {"type": ["string", "null"]},
+                                                               "to_node_id": {"type": ["string", "null"]},
+                                                               "same_node": {"type": ["boolean", "null"]}}}},
     },
 }
 # T39: rate_id on every compared rate and optimizer option; quote_id receipt on optimize/estimate responses.

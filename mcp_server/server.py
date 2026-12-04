@@ -236,9 +236,9 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
     the default falls back to all rates and says so in on_demand_fallback.
     gpus (optional, 1-1024; default 1, stated in assumptions): the GPU count you need. A rate ranks only when its
     min_gpus (smallest allocation sold) is <= gpus; rates sold only as larger allocations (e.g. 8-GPU nodes) are NOT
-    ranked and are listed in excluded_min_gpus (vendor, gpu, tier, min_gpus, gpu_count, hourly_usd, rate_id, source_url,
+    ranked and are listed in excluded_min_gpus in full mode (vendor, gpu, tier, min_gpus, gpu_count, hourly_usd, rate_id, source_url,
     checked_at, reason, min_bill_usd_per_hour, min_bill_basis, node_id, min_rentable_gpu_count, min_rentable_read_at,
-    collection_presence); min_gpus_unmet counts them (also in brief). Pass gpus=8 to
+    collection_presence); min_gpus_unmet counts them in both brief and full. Pass gpus=8 to
     compare 8-GPU nodes. If every rate needs more GPUs, the error says which gpus value ranks them.
     Each result has min_bill_usd_per_hour = min_gpus x hourly_usd (min_bill_basis: hourly_rate, per_second_rate or
     monthly_equivalent) in both brief and full modes (equals hourly_usd when min_gpus is 1; null when an input is

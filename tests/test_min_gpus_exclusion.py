@@ -166,5 +166,5 @@ def test_tool_description_lists_every_excluded_min_gpus_field():
     doc = " ".join((server.compare_gpu_prices.__doc__ or "").split())
     fields = list(EXTRA_PROPS["compare_gpu_prices"]["excluded_min_gpus"]["items"]["properties"])
     assert len(fields) == 16  # P81 (additive): + node_id, min_rentable_gpu_count, min_rentable_read_at, collection_presence
-    listed = doc[doc.index("listed in excluded_min_gpus ("):].split(")")[0]
+    listed = doc[doc.index("listed in excluded_min_gpus"):].split(")")[0]
     assert all(f in listed.replace(",", " ").replace("(", " ").split() for f in fields), (fields, listed)

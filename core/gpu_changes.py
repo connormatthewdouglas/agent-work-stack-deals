@@ -153,8 +153,11 @@ def build_changes(snapshots: list[dict] | None = None) -> dict:
 
 
 def _deltas(o, n):
-    """P83: per-GPU / minimum-bill deltas plus the aggregate composition_changed fields, on every event."""
-    return {**gpu_history.delta_fields(o, n), **gpu_history.aggregate_change_fields(o, n)}
+    """P83: per-GPU / minimum-bill deltas plus the aggregate composition_changed fields, on every event.
+    P81: old_node_id / new_node_id / same_node (null when a side is unknown; never inferred)."""
+    from core.node_identity import node_change_fields
+    return {**gpu_history.delta_fields(o, n), **gpu_history.aggregate_change_fields(o, n),
+            **node_change_fields(o, n)}
 
 
 def _base(k, r):

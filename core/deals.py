@@ -224,7 +224,9 @@ _DELTA_MAP = (("per_gpu_delta_usd", "per_gpu_delta_usd"), ("old_min_gpu_count", 
               ("host_cohort_basis", "host_cohort_basis"), ("hosts_shared", "hosts_shared"), ("hosts_added", "hosts_added"),
               ("hosts_removed", "hosts_removed"), ("cohort_median_old_usd", "cohort_median_old_usd"),
               ("cohort_median_new_usd", "cohort_median_new_usd"), ("cohort_delta_usd", "cohort_delta_usd"),
-              ("cohort_delta_pct", "cohort_delta_pct"), ("cohort_unavailable_reason", "cohort_unavailable_reason"))
+              ("cohort_delta_pct", "cohort_delta_pct"), ("cohort_unavailable_reason", "cohort_unavailable_reason"),
+              # P81: feed old_node_id/new_node_id (P83 old_/new_ convention); MCP from_node_id/to_node_id
+              ("old_node_id", "from_node_id"), ("new_node_id", "to_node_id"), ("same_node", "same_node"))
 
 
 def _delta_row(c: dict) -> dict:
