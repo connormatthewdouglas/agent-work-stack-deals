@@ -2,9 +2,9 @@
   "schema": "lantern-works-coverage/1",
   "license": "CC BY 4.0",
   "source": "/api/v1/gpu-prices.json",
-  "feed_updated_at": "2026-12-04T20:37:50Z",
+  "feed_updated_at": "2026-12-04T20:59:39Z",
   "generation_id": "20261204T185245Z-21f7ee5c",
-  "as_of": "2026-12-04T20:37:50Z",
+  "as_of": "2026-12-04T20:59:39Z",
   "cell_values": {
     "in stock": "sourced rate and a current in-stock claim at build time",
     "priced": "sourced rate; no current in-stock claim (unknown is not sold out)",
@@ -18,8 +18,8 @@
     "targets_total": 28,
     "targets_not_yet_tracked": [],
     "vendors": 28,
-    "cells_priced_or_in_stock": 123,
-    "cells_in_stock": 2,
+    "cells_priced_or_in_stock": 121,
+    "cells_in_stock": 14,
     "models_single_vendor": [
       "A10",
       "A10G",
@@ -131,9 +131,10 @@
           "checked_at": "2026-12-04T20:30:51Z"
         },
         "Lium": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-12-04T08:39:58Z"
+          "status": "in stock",
+          "rows": 4,
+          "checked_at": "2026-12-04T20:59:21Z",
+          "stock_checked_at": "2026-12-04T20:59:21Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -177,7 +178,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 15,
-      "in_stock_vendor_count": 1
+      "in_stock_vendor_count": 2
     },
     {
       "model": "A100",
@@ -218,11 +219,6 @@
           "status": "priced",
           "rows": 2,
           "checked_at": "2026-12-04T20:30:51Z"
-        },
-        "Lium": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-04T08:39:58Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -271,7 +267,7 @@
         "RunPod": "listed",
         "Vast.ai": "listed"
       },
-      "vendor_count": 14,
+      "vendor_count": 13,
       "in_stock_vendor_count": 1
     },
     {
@@ -296,11 +292,6 @@
           "status": "priced",
           "rows": 1,
           "checked_at": "2026-12-04T20:30:15Z"
-        },
-        "Lium": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-04T08:39:58Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -342,7 +333,7 @@
         "Clore.ai": "listed",
         "RunPod": "listed"
       },
-      "vendor_count": 11,
+      "vendor_count": 10,
       "in_stock_vendor_count": 0
     },
     {
@@ -370,9 +361,10 @@
           "checked_at": "2026-12-04T20:30:33Z"
         },
         "Lium": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-12-04T08:39:58Z"
+          "checked_at": "2026-12-04T20:59:21Z",
+          "stock_checked_at": "2026-12-04T20:59:21Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -400,7 +392,7 @@
         "RunPod": "listed"
       },
       "vendor_count": 8,
-      "in_stock_vendor_count": 0
+      "in_stock_vendor_count": 1
     },
     {
       "model": "RTX 4090",
@@ -411,9 +403,10 @@
       ],
       "vendors": {
         "Lium": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 3,
-          "checked_at": "2026-12-04T08:39:58Z"
+          "checked_at": "2026-12-04T20:59:21Z",
+          "stock_checked_at": "2026-12-04T20:59:21Z"
         },
         "Nova Cloud": {
           "status": "priced",
@@ -458,7 +451,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 8,
-      "in_stock_vendor_count": 0
+      "in_stock_vendor_count": 1
     },
     {
       "model": "B200",
@@ -474,9 +467,10 @@
           "checked_at": "2026-12-04T20:30:51Z"
         },
         "Lium": {
-          "status": "priced",
-          "rows": 4,
-          "checked_at": "2026-12-04T08:39:58Z"
+          "status": "in stock",
+          "rows": 2,
+          "checked_at": "2026-12-04T20:59:21Z",
+          "stock_checked_at": "2026-12-04T20:59:21Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -505,7 +499,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 6,
-      "in_stock_vendor_count": 0
+      "in_stock_vendor_count": 1
     },
     {
       "model": "RTX A6000",
@@ -521,9 +515,10 @@
           "checked_at": "2026-12-04T20:30:51Z"
         },
         "Lium": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-12-04T08:39:58Z"
+          "checked_at": "2026-12-04T20:59:21Z",
+          "stock_checked_at": "2026-12-04T20:59:21Z"
         },
         "Massed Compute": {
           "status": "priced",
@@ -552,7 +547,7 @@
         "RunPod": "listed"
       },
       "vendor_count": 6,
-      "in_stock_vendor_count": 0
+      "in_stock_vendor_count": 1
     },
     {
       "model": "RTX 5090",
@@ -573,9 +568,10 @@
           "checked_at": "2026-11-28T22:10:24Z"
         },
         "Lium": {
-          "status": "priced",
-          "rows": 3,
-          "checked_at": "2026-12-04T08:39:58Z"
+          "status": "in stock",
+          "rows": 2,
+          "checked_at": "2026-12-04T20:59:21Z",
+          "stock_checked_at": "2026-12-04T20:59:21Z"
         },
         "RunPod": {
           "status": "priced",
@@ -595,7 +591,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 5,
-      "in_stock_vendor_count": 0
+      "in_stock_vendor_count": 1
     },
     {
       "model": "RTX 6000 Ada",
@@ -611,9 +607,10 @@
           "checked_at": "2026-12-04T20:30:15Z"
         },
         "Lium": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-12-04T08:39:58Z"
+          "checked_at": "2026-12-04T20:59:21Z",
+          "stock_checked_at": "2026-12-04T20:59:21Z"
         },
         "Massed Compute": {
           "status": "priced",
@@ -636,7 +633,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 5,
-      "in_stock_vendor_count": 0
+      "in_stock_vendor_count": 1
     },
     {
       "model": "RTX PRO 6000",
@@ -655,9 +652,10 @@
           "checked_at": "2026-11-28T22:10:24Z"
         },
         "Lium": {
-          "status": "priced",
-          "rows": 4,
-          "checked_at": "2026-12-04T08:39:58Z"
+          "status": "in stock",
+          "rows": 3,
+          "checked_at": "2026-12-04T20:59:21Z",
+          "stock_checked_at": "2026-12-04T20:59:21Z"
         },
         "Massed Compute": {
           "status": "priced",
@@ -682,7 +680,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 5,
-      "in_stock_vendor_count": 0
+      "in_stock_vendor_count": 1
     },
     {
       "model": "B300",
@@ -694,9 +692,10 @@
       ],
       "vendors": {
         "Lium": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 3,
-          "checked_at": "2026-12-04T08:39:58Z"
+          "checked_at": "2026-12-04T20:59:21Z",
+          "stock_checked_at": "2026-12-04T20:59:21Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -719,7 +718,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 4,
-      "in_stock_vendor_count": 0
+      "in_stock_vendor_count": 1
     },
     {
       "model": "L40",
@@ -730,9 +729,10 @@
       ],
       "vendors": {
         "Lium": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-04T08:39:58Z"
+          "checked_at": "2026-12-04T20:59:21Z",
+          "stock_checked_at": "2026-12-04T20:59:21Z"
         },
         "Massed Compute": {
           "status": "priced",
@@ -755,7 +755,7 @@
         "RunPod": "listed"
       },
       "vendor_count": 4,
-      "in_stock_vendor_count": 0
+      "in_stock_vendor_count": 1
     },
     {
       "model": "MI300X",
@@ -851,9 +851,10 @@
       ],
       "vendors": {
         "Lium": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-04T08:39:58Z"
+          "checked_at": "2026-12-04T20:59:21Z",
+          "stock_checked_at": "2026-12-04T20:59:21Z"
         },
         "Massed Compute": {
           "status": "priced",
@@ -866,7 +867,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 2,
-      "in_stock_vendor_count": 0
+      "in_stock_vendor_count": 1
     },
     {
       "model": "L4",
@@ -903,9 +904,10 @@
       ],
       "vendors": {
         "Lium": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 3,
-          "checked_at": "2026-12-04T08:39:58Z"
+          "checked_at": "2026-12-04T20:59:21Z",
+          "stock_checked_at": "2026-12-04T20:59:21Z"
         },
         "RunPod": {
           "status": "priced",
@@ -919,7 +921,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 2,
-      "in_stock_vendor_count": 0
+      "in_stock_vendor_count": 1
     },
     {
       "model": "RTX A4000",
