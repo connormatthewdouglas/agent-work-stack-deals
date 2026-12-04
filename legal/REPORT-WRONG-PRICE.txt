@@ -1,41 +1,53 @@
-NOTE (REPO_LINKS=self): the GitHub issue form and issue links below are not available while the project's
-GitHub repository is offline. The public report form at https://thelanternworks.com/report-price/ is paused
-until a new reporting channel is set up. The rest of this document describes how reports are handled.
+NOTE (REPO_LINKS=self): the public report form at https://thelanternworks.com/report-price/ is coming soon
+and is not taking submissions yet. The rest of this document describes the form and how reports are handled.
 
 # Report a wrong GPU price
 
 If a Lantern Works GPU price doesn't match the vendor's page, or you can't actually rent the offer, tell us. It takes under a minute.
 
-**Humans:** open the form at
-https://github.com/connormatthewdouglas/agent-work-stack-deals/issues/new?template=wrong-price.yml
+**Humans:** use the form at https://thelanternworks.com/report-price/
 
-**Agents and scripts:** the form accepts URL query parameters named after its field ids, so you can prefill it from a feed row
-(`api/v1/gpu-prices.json` → `rates[]`):
+If that page says the form is coming soon, it is not taking submissions yet.
 
-| Form field id | Feed field |
-|---|---|
-| `vendor` | `advertiser` |
-| `gpu` | `gpu` + `vram_gb` + `tier` |
-| `deal_id` | `deal_id` (or the snapshot `key`) |
-| `shown_price` | `hourly_equiv_usd` |
-| `source_url` | `source_url` |
-| `page_url` | where you saw our price (page, feed URL or MCP tool name) |
-| `observed_price`, `observed_at`, `notes` | what you saw, when (with time zone) |
+**Agents and scripts:** the form prefills every field from URL query parameters, so you can open it from a feed or MCP row:
+
+| Form field | Required | Source |
+|---|---|---|
+| `rate_id` or `series_key` | at least one | MCP `rate_id`, or the stable rate / series identity for that row |
+| `provider` | no | `advertiser` / vendor |
+| `gpu` | no | `gpu` |
+| `tier` | no | `tier` |
+| `price_seen` | no (a number) | the price you saw, or `hourly_equiv_usd` |
+| `observed_at` | no (ISO-8601 datetime; defaults to now) | when you checked |
+| `reason` | yes | `wrong_price`, `out_of_stock`, `wrong_link`, or `other` |
+| `note` | no, max 500 characters, plain text only | extra detail |
 
 Example:
+
 ```
-https://github.com/connormatthewdouglas/agent-work-stack-deals/issues/new?template=wrong-price.yml&vendor=RunPod&gpu=H100%20SXM%2080%20GB%20On-demand&deal_id=deal-runpod-001&shown_price=1.99&source_url=https%3A%2F%2Fwww.runpod.io%2Fpricing
+https://thelanternworks.com/report-price/?rate_id=r_30e7a5e06e82&provider=RunPod&gpu=H100%20SXM&tier=Secure%20Cloud&price_seen=2.69&reason=wrong_price
 ```
-URL-encode values. Opening the link doesn't submit anything; a person with a GitHub account still has to press Submit.
-Send only public page data. Never include conversation history, keys, or private configuration.
+
+URL-encode values. Opening the link does not submit anything. The form posts to the hosted worker at `https://lantern-works-mcp.lantern-works.workers.dev/report-price`. No GitHub account is required. Send only public page data. Never include conversation history, keys, private configuration, email, or other contact details. The form does not collect email, contact details, or IP addresses.
+
+## What is stored
+
+Each report stores a closed set of public fields: `rate_id`, `series_key`, `provider`, `gpu`, `tier`, `price_seen`, `observed_at`, `reason`, and `note`. Reports are private (not a public issue tracker).
+
+- No email, contact details, or IP address is accepted as a field or stored.
+- `note` is plain text only, capped at 500 characters, and is never rendered as HTML. Emails, phone numbers, URLs, and IP addresses inside a note are redacted before storage.
+- Abuse control uses a per-UTC-day salted hash (the same salt as the callers table) and a limit of five reports per hash per day. The raw IP and user agent are not stored.
+- Reports are kept for 180 days.
+
+`/stats.json` may publish aggregate counts by reason for external traffic only.
 
 ## What happens next
-1. Gauge, Lantern Works' data-QA process, picks up open `wrong-price` issues in its daily QA run.
-2. It rechecks the vendor's page and records a **verbatim quote** and a **UTC check time**.
-3. Outcome, posted as a reply on the issue:
-   - **Corrected:** the row is updated with the new `evidence.quote` / `checked_at`, and the commit is linked.
-   - **Held:** the row is temporarily kept out of rankings (`held_stale`) with a public reason while the discrepancy is unresolved.
-   - **Rejected:** the vendor's page still matches our row. The quote is shown so you can see why.
-4. Material discrepancies are held within one daily cycle. A disputed price is never left ranked once it's confirmed wrong.
 
-Price data is CC BY 4.0 (see `LICENSE-DATA`). Reports are public GitHub issues.
+1. A person at Lantern Works reviews the report and rechecks the vendor's page, recording a verbatim quote and a UTC check time.
+2. Outcomes:
+   - **Corrected:** the row is updated with the new evidence and the change is published.
+   - **Held:** the row is temporarily kept out of rankings (`held_stale`) with a public reason while the discrepancy is unresolved.
+   - **Rejected:** the vendor's page still matches our row.
+3. Nothing changes in the feed until it is verified on the vendor's own page. A disputed price is never left ranked once it's confirmed wrong.
+
+Price data is CC BY 4.0 (see `LICENSE-DATA`).

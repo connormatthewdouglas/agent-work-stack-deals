@@ -41,6 +41,25 @@ def form_live() -> bool:
     return str(raw).strip().lower() in _TRUTHY
 
 
+
+def _row_rate_id(r: dict) -> str:
+    """Prefer an explicit rate_id; otherwise compute the stable id (public feed rows omit it)."""
+    v = r.get("rate_id")
+    if v:
+        return str(v)
+    from .ids import rate_id
+    return rate_id(r)
+
+
+def _row_series_key(r: dict) -> str:
+    """Prefer an explicit series_key; otherwise compute it (public feed and MCP rows omit it)."""
+    v = r.get("series_key")
+    if v:
+        return str(v)
+    from .rate_dates import series_key
+    return series_key(r)
+
+
 def _price(r: dict):
     return r.get("hourly_usd", r.get("hourly_equiv_usd", r.get("price_usd")))
 
@@ -58,8 +77,8 @@ def report_issue_url(r: dict, tool: str = "compare_gpu_prices") -> str:
     price = r.get("hourly_usd", r.get("hourly_equiv_usd", r.get("price_usd")))
     if rl.is_self() and form_live():
         q = {
-            "rate_id": r.get("rate_id") or "",
-            "series_key": r.get("series_key") or "",
+            "rate_id": _row_rate_id(r),
+            "series_key": _row_series_key(r),
             "provider": vendor,
             "gpu": r.get("gpu") or "",
             "tier": r.get("tier") or "",

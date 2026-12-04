@@ -126,3 +126,18 @@ def test_report_issue_note_is_lazy(monkeypatch):
     on = dl.REPORT_ISSUE_NOTE
     assert "the form posts to the hosted worker; no GitHub account or email is required;" in on
     assert off != on
+
+def test_flag_on_computes_ids_when_feed_row_omits_them(monkeypatch):
+    """Public feed rows have no rate_id/series_key; the prefill URL must still carry them."""
+    monkeypatch.setenv("LW_REPORT_FORM_LIVE", "1")
+    monkeypatch.setattr(rl, "is_self", lambda: True)
+    r = {"advertiser": "RunPod", "gpu": "H100 SXM", "vram_gb": 80, "tier": "Secure Cloud",
+         "hourly_equiv_usd": 2.69, "deal_id": "deal-runpod-001", "gpu_count": 1,
+         "checked_at": "2026-12-04T12:00:00Z"}
+    from core.ids import rate_id
+    from core.rate_dates import series_key
+    q = parse_qs(urlparse(report_issue_url(r)).query)
+    assert q["rate_id"] == [rate_id(r)]
+    assert q["series_key"] == [series_key(r)]
+    assert q["provider"] == ["RunPod"] and q["price_seen"] == ["2.69"]
+
