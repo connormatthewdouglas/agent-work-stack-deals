@@ -140,6 +140,10 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
                               "note": f"Lium public nodes API: {g['stock']} available GPUs ({tier} tier)"},
              "evidence": {"source_url": NODES_URL, "quote": q, "checked_at": gen}}
         r.update(min_rentable_gpu_count=mg, min_rentable_read_at=gen)  # P78: configured minimum + its read time on every row
+        # P81: winning node's vendor-native id (nodes API `id`); never invented from rent_url
+        nid = b.get("id")
+        r.update(node_id=str(nid).strip() if nid not in (None, "") else None,
+                 collection_presence="present")
         if mg > 1:  # whole-node ask (A8): sold only as mg GPUs -> server price, per-GPU rate unchanged (T41-09)
             r.update(min_gpus=mg, gpu_count=mg, price_usd=round(p * mg, 4), server_hourly_usd=round(p * mg, 4))
         if notes.get((fg, vram)):  # shared model-level VRAM note (same wording as every other vendor's row)
@@ -170,7 +174,9 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
                               "stock_level": f"{b['available_gpu_count']} GPUs free on 1 node",
                               "note": f"Lium public nodes API: {b['available_gpu_count']} available GPUs on the lowest-minimum-bill node ({tier} tier)"},
              "evidence": {"source_url": NODES_URL, "quote": q, "checked_at": gen},
-             "min_rentable_gpu_count": mg, "min_rentable_read_at": gen}
+             "min_rentable_gpu_count": mg, "min_rentable_read_at": gen,
+             "node_id": (str(b["id"]).strip() if b.get("id") not in (None, "") else None),
+             "collection_presence": "present"}
         if mg > 1:
             r.update(min_gpus=mg, gpu_count=mg, price_usd=bill, server_hourly_usd=bill)
         if notes.get((fg, vram)):
@@ -188,6 +194,7 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
         # quote/evidence stay the last captured ask (evidence = last parsed price); the price itself is withdrawn
         r.pop("server_hourly_usd", None)
         r.update(price_usd=None, hourly_usd=None, checked_at=gen,
+                 collection_presence="absent",  # P81: carried / not in this collection
                  availability={"in_stock": False, "checked_at": gen, "source": NODES_URL, "same_capture_as_price": True,
                                "stock_level": "0 GPUs free", "note": "No available node in the Lium public nodes feed"},
                  stale={"reason": f"no available Lium node at {gen}; price withheld until a node is listed again", "auto": True})

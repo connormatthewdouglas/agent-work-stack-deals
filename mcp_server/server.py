@@ -237,12 +237,18 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
     gpus (optional, 1-1024; default 1, stated in assumptions): the GPU count you need. A rate ranks only when its
     min_gpus (smallest allocation sold) is <= gpus; rates sold only as larger allocations (e.g. 8-GPU nodes) are NOT
     ranked and are listed in excluded_min_gpus (vendor, gpu, tier, min_gpus, gpu_count, hourly_usd, rate_id, source_url,
-    checked_at, reason, min_bill_usd_per_hour, min_bill_basis); min_gpus_unmet counts them (also in brief). Pass gpus=8 to
+    checked_at, reason, min_bill_usd_per_hour, min_bill_basis, node_id, min_rentable_gpu_count, min_rentable_read_at,
+    collection_presence); min_gpus_unmet counts them (also in brief). Pass gpus=8 to
     compare 8-GPU nodes. If every rate needs more GPUs, the error says which gpus value ranks them.
     Each result has min_bill_usd_per_hour = min_gpus x hourly_usd (min_bill_basis: hourly_rate, per_second_rate or
-    monthly_equivalent) and effective_at, when the vendor started charging this price (effective_at_basis vendor_stated,
+    monthly_equivalent) in both brief and full modes (equals hourly_usd when min_gpus is 1; null when an input is
+    missing) and effective_at, when the vendor started charging this price (effective_at_basis vendor_stated,
     or first_observed = first daily snapshot showing it after a different price, an upper bound; null when not datable),
     separate from last_verified. Neither affects ranking.
+    Each result also has node_id (stable vendor-native id of the node or offer this row was priced from),
+    min_rentable_gpu_count (configured minimum rental size in GPUs), min_rentable_read_at, and collection_presence
+    (present if that node/offer was in the latest collection, absent if it was carried or withdrawn). Each is null
+    when the provider did not supply it; never invented from min_gpus or from a URL.
     Full results also include batch_due_ledger: each scheduled build (gpu-refresh, lium-collect, scout-import,
     scout-wider) has expected_at, last_expected_at, and the member_rate_ids it covers, derived only from the
     workflow schedules. Brief mode omits the ledger.
@@ -483,6 +489,9 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
     no signal, quota/region failures, held rows, and the 7-day stock rate never count as in stock.
     gpus (default 1) is the existing min_gpus allocation rule, not a cluster free-count.
     stock_level is the vendor's own text when present; a free-GPU number is never invented.
+    Each result has min_bill_usd_per_hour and min_bill_basis (same meaning as compare_gpu_prices), plus
+    node_id, min_rentable_gpu_count, min_rentable_read_at, and collection_presence; each is null when the
+    provider did not supply it and is never invented.
     on_demand_only defaults to true and does not fall back to spot. limit 1-25 applies to available.
     Optional needed_until (job finish) and needed_from (job start) are ISO-8601 datetimes. When either
     is set, call-time available rows are also classified into available_past_horizon,
@@ -636,7 +645,10 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
     caveats}; your throughput always wins. Otherwise not_found 'missing: throughput for {gpu}'. Whole-instance billing:
     instances = ceil(gpus_per_job / gpus_per_instance), all allocated GPUs billed (9 GPUs on an 8-GPU-only
     offer bill 16). Reserved and held-stale rates are never ranked; spot/interruptible only if allow_interruptible.
-    Each result has rate_id, source_url, verified_at, data_age_hours/degraded/stale. Response has assumptions,
+    Each result has rate_id, source_url, verified_at, data_age_hours/degraded/stale, min_bill_usd_per_hour and
+    min_bill_basis (same meaning as compare_gpu_prices), plus node_id, min_rentable_gpu_count,
+    min_rentable_read_at, and collection_presence; each is null when the provider did not supply it and is
+    never invented. Response has assumptions,
     citations, missing_costs, budget_verdict (unresolved: extras unknown) and a quote_id. Compute subtotal only.
 
     Optional checkpoint_interval_hours and acceptable_restarts (together; or acceptable_restarts=0 alone) add a

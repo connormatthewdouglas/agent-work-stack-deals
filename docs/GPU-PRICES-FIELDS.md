@@ -47,7 +47,7 @@ Every timestamp in `api/v1/gpu-prices.json` is UTC with a trailing `Z` (e.g. `20
 
 ## effective_at and min_bill_usd_per_hour (additive, P37/P43, Nov 2026)
 
-On every rate in `gpu-prices.json` and every `compare_gpu_prices` result (full mode always; brief rows carry them only when they add something: `effective_at` when known, `min_bill_*` when `min_gpus` > 1). Computed by `core/rate_dates.py`. Display only: ranking never reads them.
+On every rate in `gpu-prices.json` and every `compare_gpu_prices`, `find_available_gpus`, and `estimate_job_cost` result. Full mode always has all four date/bill fields. Brief rows carry `effective_at` only when known, and always carry `min_bill_usd_per_hour` and `min_bill_basis` (P81; equals the per-GPU hourly price when `min_gpus` is 1; null when an input is missing). Computed by `core/rate_dates.py`. Display only: ranking never reads them.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -289,10 +289,25 @@ P78 (Brain #1382). Lium is a node marketplace. The collector keeps the cheapest 
 
 | Field | Type | Meaning |
 |---|---|---|
-| `min_rentable_gpu_count` | integer | The node's configured minimum rental size, copied from the nodes API. Equals `min_gpus` on Lium rows. Absent on other vendors. |
-| `min_rentable_read_at` | ISO-8601 UTC | When that minimum was read: the nodes snapshot `generated_at`. Not a fresh check stamp; `checked_at` and `verified_at` keep their capture-time meaning. |
+| `min_rentable_gpu_count` | integer or null | The node's configured minimum rental size, copied from the provider (Lium: the nodes API). Equals `min_gpus` on Lium rows. Explicit null on vendors that do not supply a value; never inferred from `min_gpus`. |
+| `min_rentable_read_at` | ISO-8601 UTC or null | When that minimum was read (Lium: the nodes snapshot `generated_at`). Not a fresh check stamp; `checked_at` and `verified_at` keep their capture-time meaning. Null when `min_rentable_gpu_count` is null or untimed. |
 
 `price_usd` stays the per-GPU rate and `min_bill_usd_per_hour` stays `min_gpus` x that rate. The extra row never replaces or re-prices the cheapest per-GPU row.
+
+## node_id, min_rentable_gpu_count, and collection_presence (additive, P81, Dec 2026)
+
+P81 (Brain #1442, vina). Every ranked rate in `gpu-prices.json` and every GPU row from `compare_gpu_prices`, `find_available_gpus`, and `estimate_job_cost` (brief and full) carries these fields, plus `min_bill_usd_per_hour` (already computed for the feed; now always present in MCP, including brief rows with `min_gpus` = 1). Schema stays `lantern-works-gpu-prices/1`. Ranking, TTLs, and existing keys are unchanged. A value is never invented: if the collector or vendor record did not supply it, the field is present and null.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `node_id` | string or null | Stable vendor-native identifier of the node or offer this row was priced from. Lium: the public nodes API `id` (UUID), set by `scripts/collect_lium.py` on the winning node (and on the lowest-minimum-bill node when that is a different node). Null when the provider does not supply an id. Not `rate_id`, not `deal_id`, and not parsed from `rent_url`. |
+| `min_rentable_gpu_count` | integer or null | Configured minimum rental size in GPUs, copied from the provider. Null when the provider does not supply one. Not inferred from `min_gpus`. |
+| `min_rentable_read_at` | string (ISO-8601 UTC) or null | When that minimum was read. Null when the minimum is null or untimed. |
+| `collection_presence` | `present`, `absent`, or null | `present`: this row's node/offer was in the latest collection. `absent`: it was not (carried or withdrawn, e.g. Lium A9 flicker holds). Null when the collector does not say. Current non-Lium collectors do not set this, so their rows are null. |
+
+`min_bill_usd_per_hour` and `min_bill_basis` have the same meaning as in the P37/P43 section and are now also on `find_available_gpus` and `estimate_job_cost` rows.
+
+Id-matched price-move series (so a $7 to $9 move can be told apart from a different node entering the cheapest-row set) need `node_id` on successive snapshots. Published daily snapshots do not yet carry `node_id`; that series cannot be built until collectors persist `node_id` and a later snapshot/history import includes it. This change only exposes the fields on current rows.
 
 ## Receipt `daily_snapshot_url` (T48)
 
