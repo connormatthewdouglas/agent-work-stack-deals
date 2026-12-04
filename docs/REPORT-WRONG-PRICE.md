@@ -33,7 +33,7 @@ Each report stores a closed set of public fields: `rate_id`, `series_key`, `prov
 
 - No email or contact details are accepted as a field or stored. No raw IP or user agent is stored.
 - `note` is plain text only, capped at 500 characters, and is never rendered as HTML. Emails, phone numbers, URLs, and IP addresses inside a note are redacted before storage.
-- For abuse control, the worker stores a daily-salted SHA-256 hash of the IP address and user agent (`sha256(salt | IP | user-agent)`), using the same per-UTC-day salt as the callers table, and allows at most five reports per hash per UTC day. The day's salt is deleted when that UTC day ends. Reports, including that hash, are kept for 180 days, then deleted.
+- For abuse control, the worker stores a daily-salted SHA-256 hash of the IP address and user agent (`sha256(salt | IP | user-agent)`), using the same per-UTC-day salt as the callers table, and allows at most five reports per hash per UTC day. The day's salt is deleted after the day ends. Reports, including that hash, are kept for 180 days, then deleted.
 
 `/stats.json` may publish aggregate counts by reason for external traffic only.
 
