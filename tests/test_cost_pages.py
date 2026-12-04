@@ -396,7 +396,7 @@ def test_j8_cheapest_a100_summary_names_memory_sizes():
     except ValueError:
         b = None
     if b:
-        clause = "memory sizes differ; cheapest on-demand A100 80GB among tracked providers: " + _label(b) + f" at ${b['hourly_equiv_usd'] * 100:,.2f}"
+        clause = "memory sizes differ; cheapest on-demand A100 80GB among tracked providers: " + _label(b) + f" at ${b['hourly_equiv_usd'] * 100:,.2f} per 100 h"
         if "memory sizes differ; cheapest on-demand A100 80GB" in s:
             assert clause in s
         # Clause is omitted when no second memory size is ranked (e.g. 40GB rows 48h-held).
