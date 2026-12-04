@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 
+import publish_snapshots
+
 ROOT = Path(__file__).resolve().parent.parent
 HOST = "thelanternworks.com"
 SKIP_DIRS = {".git", "node_modules", "dist", "scripts", "tests", "mcp_server", "core", "__pycache__",
@@ -18,6 +20,20 @@ SKIP_DIRS = {".git", "node_modules", "dist", "scripts", "tests", "mcp_server", "
 DOCS = ["README.md", "SKILL.md", "USAGE.md", "mcp_server/README.md", "skills/*/SKILL.md", "skills/*/*/SKILL.md"]
 ATTR = re.compile(r'(?:href|src)\s*=\s*["\']([^"\']+)["\']', re.I)
 MD_URL = re.compile(r'https?://(?:www\.)?thelanternworks\.com(/[^\s)"\'`<>\]]*)?')
+
+
+def _generated_snapshot_resolves(rel: str) -> bool:
+    """ /data/snapshots/index.json and /data/snapshots/YYYY-MM-DD.json are produced at
+    generate time. Treat them as present when the source snapshot exists, so a clean
+    checkout (CI tests job) does not need a prior generate. No other /data/ paths.
+    """
+    kind = publish_snapshots.published_rel_kind(rel)
+    if kind == "index":
+        return bool(publish_snapshots.list_dates())
+    if kind == "date":
+        day = rel.rsplit("/", 1)[-1][:-5]
+        return publish_snapshots.is_source_snapshot(publish_snapshots.SRC / f"{day}.json")
+    return False
 
 
 def resolve(path: str) -> bool:
@@ -28,6 +44,8 @@ def resolve(path: str) -> bool:
     p = ROOT / rel
     if path.endswith("/"):
         return (p / "index.html").exists()
+    if _generated_snapshot_resolves(rel):
+        return True
     # Jekyll renders a .md with front matter to .html (e.g. /skills/<name>/SKILL.html)
     md = p.with_suffix(".md")
     jekyll = p.suffix == ".html" and md.is_file() and md.read_text(encoding="utf-8").startswith("---")

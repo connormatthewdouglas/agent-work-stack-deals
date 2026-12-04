@@ -2,11 +2,39 @@
 """Gauge re21 P1: raw repo data (data/, snapshots/) is not published. Only allowlisted public files stay,
 with any availability fields stripped. With --check, nothing is changed; the run fails if raw data is in the site dir."""
 import json, os, sys, shutil
+import publish_snapshots
 AVAIL_KEYS = {"in_stock", "availability", "available_regions", "available_regions_detail", "available_regions_label",
               "stock_level", "checked_at", "availability_expires_at", "regions_expires_at", "derived_from_regions",
               "feed_status", "feed_min_offers", "availability_source"}
 ALLOW = {"data/deal_gotchas.json"}  # linked from /changelog/; curated notes, no stock fields
 RAW_DIRS = ("data", "snapshots")
+# Published daily GPU snapshots (copies of data/gpu_pricing/snapshots/). New dated
+# files are allowlisted by pattern so a new day needs no edit here. Served as-is
+# (like api/v1 feeds); do not strip historical fields. Paths use fullmatch plus a
+# real calendar date (impossible dates and a trailing newline are rejected).
+# Dated files must also carry schema lantern-works-gpu-snapshot/1.
+
+
+def _norm(rel: str) -> str:
+    return rel.replace("\\", "/")
+
+
+def is_snapshot_pub(rel: str) -> bool:
+    return publish_snapshots.published_rel_kind(_norm(rel)) is not None
+
+
+def is_allowed(rel: str) -> bool:
+    rel = _norm(rel)
+    return rel in ALLOW or publish_snapshots.published_rel_kind(rel) is not None
+
+
+def _dated_snapshot_schema_ok(path: str) -> bool:
+    try:
+        doc = json.load(open(path, encoding="utf-8"))
+    except Exception:
+        return False
+    return isinstance(doc, dict) and doc.get("schema") == publish_snapshots.SNAPSHOT_SCHEMA
+
 
 def strip(o):
     if isinstance(o, dict): return {k: strip(v) for k, v in o.items() if k not in AVAIL_KEYS}
@@ -40,10 +68,17 @@ def main():
     bad = []
     for rel in sorted(files(site)):
         p = os.path.join(site, rel)
-        if rel not in ALLOW:
+        if not is_allowed(rel):
             if check: bad.append(rel + " (raw data published)")
             else: os.remove(p)
             continue
+        if is_snapshot_pub(rel):
+            kind = publish_snapshots.published_rel_kind(_norm(rel))
+            if kind == "date" and not _dated_snapshot_schema_ok(p):
+                if check: bad.append(rel + " (published snapshot missing schema lantern-works-gpu-snapshot/1)")
+                else: os.remove(p)
+                continue
+            continue  # historical snapshots are published as stored
         o = json.load(open(p))
         if has_avail(o):
             if check: bad.append(rel + " (availability fields)")
@@ -53,6 +88,8 @@ def main():
             for root, dirs, fs in sorted(os.walk(os.path.join(site, d)), reverse=True):
                 if not os.listdir(root): os.rmdir(root)
     for rel in sorted(served_json(site)):  # any other served JSON must carry no stock claim / availability fields
+        if is_snapshot_pub(rel):
+            continue
         try: o = json.load(open(os.path.join(site, rel)))
         except Exception: continue
         if has_avail(o): bad.append(rel + " (served JSON with availability fields)")

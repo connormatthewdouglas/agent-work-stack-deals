@@ -4,6 +4,7 @@ import html, json, pathlib, re, shutil, subprocess
 import pytest
 
 from core import gpu as G
+from tests.feed_presence import require_in_feed, fresh_rates, load_feed, ranked
 
 
 @pytest.fixture(autouse=True)
@@ -47,11 +48,16 @@ def test_billed_count_and_subtotal_on_billed():
     """9x H100 for 10 hours: CoreWeave bills two 8-GPU instances (16 GPUs). The quote names the
     cheapest headline-eligible row; the table still shows CoreWeave billed math. A fixture where
     the named row has a multi-GPU minimum is asserted on the quote box itself."""
-    rates = json.loads((ROOT / "api/v1/gpu-prices.json").read_text())["rates"]
+    feed = json.loads((ROOT / "api/v1/gpu-prices.json").read_text())
+    rates = feed["rates"]
     cw = [r for r in G.estimate(rates, 10, 9, "H100") if r["advertiser"] == "CoreWeave"]
+    if not cw:
+        require_in_feed(feed, "CoreWeave", "H100")
+        cw = [r for r in G.estimate(fresh_rates("CoreWeave"), 10, 9, "H100") if r["advertiser"] == "CoreWeave"]
     assert cw and cw[0]["billed_gpus"] == 16 and cw[0]["instances"] == 2
     subtotal = round(cw[0]["price_usd"] * 10 * 16, 2)
     assert cw[0]["monthly_cost_usd"] == subtotal
+    # render() injects a frozen fixture that still includes CoreWeave billed math.
     out = render("?hours=10&gpus=9&gpu=H100&flat=0")
     assert "CoreWeave" in out["rows"] and "2 instances" in out["rows"]
     assert "9 requested, 16 billed" in out["rows"]

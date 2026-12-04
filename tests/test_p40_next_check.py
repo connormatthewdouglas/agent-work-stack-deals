@@ -14,11 +14,12 @@ WF = ROOT / ".github" / "workflows"
 NOW = datetime(2026, 11, 11, 22, 30, tzinfo=timezone.utc)
 
 
+
 def test_constants_match_the_workflow_files():
-    g = (WF / "gpu-refresh.yml").read_text()
-    assert f'cron: "{C.GPU_REFRESH_UTC[0][1]} {C.GPU_REFRESH_UTC[0][0]} * * *"' in g
-    assert f'cron: "{C.GPU_REFRESH_UTC[1][1]} {C.GPU_REFRESH_UTC[1][0]} * * *"' in g
-    assert f'cron: "{C.LIUM_COLLECT[1]} */{C.LIUM_COLLECT[0]} * * *"' in (WF / "lium-collect.yml").read_text()
+    # GitHub no longer schedules these workflows; box jobs keep the same clocks as these constants.
+    assert C.GPU_REFRESH_UTC == ((10, 23), (14, 47))
+    assert C.LIUM_COLLECT == (2, 40)
+    assert C.SCOUT_IMPORT == (4, 10)
     assert "collect_lium.py" in (WF / "lium-collect.yml").read_text()
     si = (WF / "scout-import.yml").read_text()
     assert re.search(rf"now\.hour % {C.SCOUT_IMPORT[0]} == 0 and {C.SCOUT_IMPORT[1]} <= now\.minute", si)

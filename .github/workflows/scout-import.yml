@@ -2,22 +2,21 @@ name: Scout availability import
 
 # Imports the latest Lantern Scout snapshot from the orphan branch scout-data (latest/), published by
 # scripts/push_scout_snapshot.sh (docs/SCOUT-DATA.md), and rebuilds pages and feeds so expired stock claims flip to unknown.
-# Hourly cheap gate (public repo: Actions minutes are free): a run does work only when (a) it is a 4-hourly slot
-# (00/04/08/12/16/20 UTC, 08:15 lands before the 10:23 UTC daily refresh), (b) scout-data has a snapshot not yet
-# imported, (c) a published stock claim has passed availability_expires_at (checked_at + 8 h), or (d) it was started by hand.
+# GitHub no longer schedules this workflow; box scout-import keeps the feed fresh. workflow_dispatch
+# with gated=true (Cloudflare cron Worker, re20 P2) still applies the cheap gate: a run does work only when
+# (a) it is a 4-hourly slot (00/04/08/12/16/20 UTC, 08:15 lands before the 10:23 UTC daily refresh),
+# (b) scout-data has a snapshot not yet imported, or (c) a published stock claim has passed
+# availability_expires_at (checked_at + 8 h). An ungated manual dispatch always does the work.
 # The importer keeps in_live_feed rows only and refuses a snapshot older than 8 h; a refusal keeps the current data,
 # is logged in the run summary, and the pages and feeds are still rebuilt (expired claims become unknown).
 # Commits only if something changed, then dispatches the gated Pages deploy. deals.json never changes here (feed integrity: an availability rebuild must not rewrite the deals feed).
 # Own concurrency group so a queued import does not cancel a pending price refresh.
 # Push conflicts are handled by rebasing onto origin/main before push (scripts/rebase_push_main.sh).
 on:
-  schedule:
-    - cron: "*/10 * * * *"  # backstop (GitHub's shortest is 5 min; runs may be delayed): gated, does work only on a 4-hourly slot, a new snapshot or an expired claim
-    - cron: "5-55/10 * * * *"  # fallback: GitHub dropped most scheduled runs since Nov 17; same gate, so extra ticks do nothing unless due
   workflow_dispatch:
     inputs:
       gated:
-        description: "true = apply the same gate as a scheduled run (used by the Cloudflare cron Worker, re20 P2)"
+        description: "true = apply the cheap 4-hourly/new-snapshot/expired-claim gate (used by the Cloudflare cron Worker, re20 P2)"
         required: false
         default: "false"
 
@@ -43,11 +42,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      # GitHub can drop both lium-collect crons for hours (Nov 19 04:10–13:23 UTC: no events created).
-      # This runs even when the import gate is closed. Scout snapshot pushes already dispatch this
-      # workflow, so the heal is independent of GitHub's scheduler. Repeat dispatches are safe:
-      # lium-collect concurrency does not cancel, a no-change run exits 0, and pushes rebase.
-      # A 60-minute cooldown after any attempt avoids a retry storm if collect is failing tests.
+      # GitHub no longer schedules lium-collect; box lium-collect keeps that feed fresh. This optional
+      # self-heal still runs when this workflow runs, even if the import gate is closed. Repeat
+      # dispatches are safe: lium-collect concurrency does not cancel, a no-change run exits 0, and
+      # pushes rebase. A 60-minute cooldown after any attempt avoids a retry storm if collect is failing tests.
       - name: Dispatch lium-collect if last success is older than 3h
         env:
           GH_TOKEN: ${{ github.token }}

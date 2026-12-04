@@ -6,7 +6,7 @@ v2.6: RunPod per-data-center, cloud-typed in-stock regions now fill available_re
 v2.5: add availability to current feed rows (H100/A100/RTX 4090). Repo untouched; stale vendors dropped.
 Join key: (vendor, gpu exact, vram_gb, cloud tier for RunPod / Verda spot / Lambda GPU count, region='all').
 Clore.ai: the collector's unrented_servers is copied to `unrented_servers` only, never to offer_count (feed offer_count = USD listings).
-Each row is tagged in_live_feed: present in the published https://thelanternworks.com/api/v1/gpu-prices.json `rates`, or repo-only."""
+Each row is tagged in_live_feed: present in the published https://thelanternworks.com/api/v1/gpu-prices.json `rates` or `held_stale` (T41-12 48h hold still lists last-sourced rows), or repo-only. Tier spelling is normalised so vendor-file "On-Demand" matches published "On-demand."""
 import json, glob, csv, os, subprocess, sys, urllib.request
 from datetime import datetime, timezone, timedelta
 SRC = os.path.join(os.environ.get("SCOUT_DIR") or os.path.dirname(os.path.abspath(__file__)), "feed-src")  # v3.1
@@ -30,14 +30,29 @@ def price_gate_ok(feed, snap):
     fp, sp = feed.get("hourly_usd"), snap.get("price_usd_hr")
     return (feed.get("vram_gb") is not None and feed.get("vram_gb") == snap.get("vram_gb")
             and isinstance(fp, (int, float)) and isinstance(sp, (int, float)) and abs(sp - fp) < 0.005)
-def live_key(vendor, gpu, vram, tier): return (norm_vendor(vendor), gpu, vram, tier)
+def norm_tier(tier: str) -> str:
+    """Published rates use 'On-demand'; some vendor files say 'On-Demand'."""
+    t = (tier or "").strip()
+    return "On-demand" if t.lower() == "on-demand" else t
+
+def live_key(vendor, gpu, vram, tier): return (norm_vendor(vendor), gpu, vram, norm_tier(tier))
+
+def keys_from_feed_doc(d: dict) -> set:
+    """live_key set from a gpu-prices document: ranked rates plus held_stale last-sourced records."""
+    keys = {live_key(x.get("advertiser") or "", x.get("gpu"), x.get("vram_gb"), x.get("tier") or "")
+            for x in (d.get("rates") or [])}
+    for h in d.get("held_stale") or []:
+        vendor = h.get("vendor") or ""
+        for rec in h.get("records") or []:
+            keys.add(live_key(vendor, rec.get("gpu"), rec.get("vram_gb"), rec.get("tier") or ""))
+    return keys
 
 def fetch_live_keys(url=LIVE):
-    """Set of live_key for every published rate, or None if the live feed can't be read (then rows are 'unknown')."""
+    """Set of live_key for every published rate and held_stale record, or None if the live feed can't be read (then rows are 'unknown')."""
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "LanternWorks-Scout/0.2 (+https://thelanternworks.com)"})
         with urllib.request.urlopen(req, timeout=40) as r: d = json.load(r)
-        return {live_key(x.get("advertiser") or "", x.get("gpu"), x.get("vram_gb"), x.get("tier") or "") for x in d["rates"]}, d.get("feed_updated_at")
+        return keys_from_feed_doc(d), d.get("feed_updated_at")
     except Exception as e:
         print("live feed unreadable:", type(e).__name__, file=sys.stderr); return None, None
 

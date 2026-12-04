@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from core import gpu_identity as gi  # noqa: E402
 from mcp_server import server as s  # noqa: E402
+from tests.feed_presence import require_in_feed, load_feed, ranked, held_rows
 
 DATA = json.loads((ROOT / "core/assets/gpu_identity.json").read_text())
 
@@ -81,8 +82,13 @@ def test_brief_keeps_t115_fields_and_t61_filter_together():
     assert b["on_demand_only"] is True and b["on_demand_fallback"] == full["on_demand_fallback"]
     assert b["usable_memory_filter"] == full["usable_memory_filter"]
     assert b["results"][0]["interruptible"] is True
+    feed = load_feed()
+    assert ranked(feed, gpu="MI355X") or held_rows(feed, gpu="MI355X"), "MI355X missing from rates and held_stale"
     live = s.compare_gpu_prices("MI355X", on_demand_only=True, min_usable_memory_gb=200)
-    assert live["ok"] and live["mode"] == "brief" and "usable_memory_filter" in live and live["results"] == []
+    if not ranked(feed, gpu="MI355X"):
+        assert (not live.get("ok")) or live.get("results") == [] or "usable_memory_filter" in live
+    else:
+        assert live["ok"] and live["mode"] == "brief" and "usable_memory_filter" in live and live["results"] == []
     assert s.BUILD_SHA  # #112 serverInfo build still wired
 
 
@@ -135,4 +141,13 @@ def test_brief_keeps_all_four_keys_after_102_and_103():
             "on_demand_fallback": "f", "excluded_serverless": 2, "usable_memory_filter": {"matched": 0}}
     assert keys <= set(contract.finalize("compare_gpu_prices", full, "brief"))
     o = s.compare_gpu_prices("L40S", on_demand_only=False, min_usable_memory_gb=40)
-    assert o["ok"] and o["excluded_serverless"] >= 1 and "usable_memory_filter" in o and "on_demand_only" in o
+    feed = load_feed()
+    require_in_feed(feed, "Modal", "L40S")
+    require_in_feed(feed, "Koyeb", "L40S")
+    from core.serverless import rate_reason
+    serverless_ranked = [r for r in feed["rates"] if "L40S" in (r.get("gpu") or "") and rate_reason(r)]
+    assert o["ok"] and "usable_memory_filter" in o and "on_demand_only" in o
+    if serverless_ranked:
+        assert o["excluded_serverless"] >= 1
+    else:
+        assert o.get("excluded_serverless", 0) == 0

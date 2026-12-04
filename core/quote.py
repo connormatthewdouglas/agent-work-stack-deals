@@ -53,7 +53,7 @@ RECEIPT_VERSION = 1
 
 
 def snapshot_url(date: str | None) -> str | None:
-    """Public daily snapshot URL for YYYY-MM-DD, or None when that path is not published yet (self mode, flag off)."""
+    """Public daily snapshot URL for YYYY-MM-DD, or None when snapshots_published() is off in self mode."""
     return _rl.snapshot_url(date) if date else None
 
 

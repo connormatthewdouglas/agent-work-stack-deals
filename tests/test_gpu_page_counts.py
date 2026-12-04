@@ -52,12 +52,21 @@ def test_h100_rental_price_page_count_and_nvl_line():
 def test_price_comparison_h100_plus_nvl_equals_feed():
     rates = _feed()
     html = (ROOT / "gpu/price-comparison/index.html").read_text()
-    row = lambda name: int(re.search(r">" + re.escape(name) + r"</a>(?: <em>[^<]*</em>)?</td><td>(\d+)</td>|<td>" + re.escape(name) + r"(?: <em>[^<]*</em>)?</td><td>(\d+)</td>", html).group(0).rsplit("<td>", 1)[1].split("<")[0])
-    h, nvl = row("H100"), row("H100 NVL")
-    assert h == sum(family_of(r["gpu"]) == "h100" for r in rates)
-    assert nvl == sum(family_of(r["gpu"]) == "h100-nvl" for r in rates)
-    assert h + nvl == len(_h100())
-    assert f"H100 ({h}) excludes the H100 NVL, listed separately ({nvl})" in html
+    def row(name):
+        m = re.search(r">" + re.escape(name) + r"</a>(?: <em>[^<]*</em>)?</td><td>(\d+)</td>|<td>" + re.escape(name) + r"(?: <em>[^<]*</em>)?</td><td>(\d+)</td>", html)
+        return int(m.group(0).rsplit("<td>", 1)[1].split("<")[0]) if m else 0
+    h_feed = sum(family_of(r["gpu"]) == "h100" for r in rates)
+    nvl_feed = sum(family_of(r["gpu"]) == "h100-nvl" for r in rates)
+    if h_feed:
+        h = row("H100")
+        assert h == h_feed
+    else:
+        h = 0
+    if nvl_feed:
+        nvl = row("H100 NVL")
+        assert nvl == nvl_feed
+        assert f"H100 ({h}) excludes the H100 NVL, listed separately ({nvl})" in html
+    assert (h_feed + nvl_feed) == len(_h100())
 
 
 def test_model_json_row_count():

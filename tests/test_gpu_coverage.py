@@ -17,6 +17,7 @@ from core.cost_per_job import estimate_job_cost, JobCostError  # noqa: E402
 from core import eligibility as EL  # noqa: E402
 import watch as W  # noqa: E402
 import coverage_page  # noqa: E402
+from tests.feed_presence import require_in_feed
 
 BASE = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text())
 NAMES = [("B200 SXM", 192), ("B300 SXM", 288), ("MI300X", 192), ("MI250", 128), ("L4", 24), ("L40", 48), ("L40S", 48),
@@ -113,7 +114,15 @@ def test_coverage_layers_separate():
 def test_coverage_json_built_from_feed():
     cov = json.loads((ROOT / "api" / "v1" / "coverage.json").read_text())
     feed = {(family_of(r["gpu"]) or r["gpu"], r["advertiser"]) for r in BASE["rates"] if not coverage_page.is_serverless(r)}
-    assert cov["excluded_serverless_rows"] >= 1 and all(m["vendors"].get("Modal") is None for m in cov["models"])
+    require_in_feed(BASE, "Modal")
+    require_in_feed(BASE, "Koyeb")
+    # excluded_serverless_rows counts serverless still present in rates (then dropped from coverage).
+    # After a 48h hold those rows have already left rates, so the count may be 0.
+    serverless_in_rates = sum(1 for r in BASE["rates"] if coverage_page.is_serverless(r))
+    assert cov["excluded_serverless_rows"] == serverless_in_rates
+    assert all(m["vendors"].get("Modal") is None for m in cov["models"])
+    if serverless_in_rates:
+        assert cov["excluded_serverless_rows"] >= 1
     cells = {(m["family"] or m["model"], v) for m in cov["models"] for v in m["vendors"]}
     assert cells == feed
     assert all(m["vendors"] == {} for m in cov["models"] if m["status"] == "not yet tracked")

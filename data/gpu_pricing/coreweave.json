@@ -6,10 +6,10 @@
   "billing_granularity": "hourly",
   "extras": {
     "egress": {
-      "status": "unknown",
-      "text": "Not verified in this pass.",
+      "status": "published",
+      "text": "Pricing page (storage section): \"no ingress, egress, or transfer fees\". Third-party tables list $0.08/GB; CoreWeave's own page says free. Recheck monthly.",
       "source_url": "https://www.coreweave.com/pricing",
-      "checked_at": "2026-10-28T13:12:17+00:00"
+      "checked_at": "2026-11-29T22:02:09+00:00"
     },
     "storage": {
       "status": "unknown",
@@ -29,47 +29,47 @@
       "vendor": "CoreWeave",
       "gpu": "H100",
       "vram_gb": 80,
-      "price_usd": 49.24,
+      "price_usd": 64.56,
       "billing_unit": "hourly",
-      "hourly_usd": 6.155,
+      "hourly_usd": 8.07,
       "interruptible": false,
       "tier": "On-demand, 8-GPU instance",
       "form_factor": null,
-      "quote": "NVIDIA HGX H100 On-Demand Price: $49.24 / Hour",
+      "quote": "NVIDIA HGX H100 On-Demand Price: $64.56 / Hour",
       "source_url": "https://www.coreweave.com/pricing",
-      "checked_at": "2026-11-28T17:59:27+00:00",
+      "checked_at": "2026-12-03T14:48:10+00:00",
       "gpu_count": 8,
-      "server_hourly_usd": 49.24,
+      "server_hourly_usd": 64.56,
       "min_gpus": 8,
       "evidence": {
         "source_url": "https://www.coreweave.com/pricing",
-        "quote": "NVIDIA HGX H100 On-Demand Price: $49.24 / Hour",
-        "checked_at": "2026-11-28T17:59:27+00:00"
+        "quote": "NVIDIA HGX H100 On-Demand Price: $64.56 / Hour",
+        "checked_at": "2026-12-03T14:48:10+00:00"
       },
-      "verified_at": "2026-11-28T17:59:27+00:00"
+      "verified_at": "2026-12-03T14:48:10+00:00"
     },
     {
       "vendor": "CoreWeave",
       "gpu": "H200",
       "vram_gb": 141,
-      "price_usd": 50.44,
+      "price_usd": 65.12,
       "billing_unit": "hourly",
-      "hourly_usd": 6.305,
+      "hourly_usd": 8.14,
       "interruptible": false,
       "tier": "On-demand, 8-GPU instance",
       "form_factor": null,
-      "quote": "NVIDIA HGX H200 On-Demand Price: $50.44 / Hour",
+      "quote": "NVIDIA HGX H200 On-Demand Price: $65.12 / Hour",
       "source_url": "https://www.coreweave.com/pricing",
-      "checked_at": "2026-11-28T17:59:27+00:00",
+      "checked_at": "2026-12-03T14:48:10+00:00",
       "gpu_count": 8,
-      "server_hourly_usd": 50.44,
+      "server_hourly_usd": 65.12,
       "min_gpus": 8,
       "evidence": {
         "source_url": "https://www.coreweave.com/pricing",
-        "quote": "NVIDIA HGX H200 On-Demand Price: $50.44 / Hour",
-        "checked_at": "2026-11-28T17:59:27+00:00"
+        "quote": "NVIDIA HGX H200 On-Demand Price: $65.12 / Hour",
+        "checked_at": "2026-12-03T14:48:10+00:00"
       },
-      "verified_at": "2026-11-28T17:59:27+00:00"
+      "verified_at": "2026-12-03T14:48:10+00:00"
     },
     {
       "vendor": "CoreWeave",
@@ -92,30 +92,35 @@
         "quote": "NVIDIA A100 On-Demand Price: $21.60 / Hour",
         "checked_at": "2026-11-28T17:59:27+00:00"
       },
-      "verified_at": "2026-11-28T17:59:27+00:00"
+      "verified_at": "2026-11-28T17:59:27+00:00",
+      "last_failed_check_at": "2026-12-03T14:47:42+00:00",
+      "stale": {
+        "reason": "Cited price $21.6 is no longer uniquely listed on https://www.coreweave.com/pricing (plan On-Demand still listed; parse: parsed) at 2026-12-01T20:22:32+00:00; held, not shown or ranked, until a unique listed price can be re-cited.",
+        "auto": true
+      }
     },
     {
       "vendor": "CoreWeave",
       "gpu": "L40S",
       "vram_gb": 48,
-      "price_usd": 18.0,
+      "price_usd": 26.4,
       "billing_unit": "hourly",
-      "hourly_usd": 2.25,
+      "hourly_usd": 3.3,
       "interruptible": false,
       "tier": "On-demand, 8-GPU instance",
       "form_factor": null,
-      "quote": "NVIDIA L40S On-Demand Price: $18.00 / Hour",
+      "quote": "NVIDIA L40S On-Demand Price: $26.40 / Hour",
       "source_url": "https://www.coreweave.com/pricing",
-      "checked_at": "2026-11-28T17:59:27+00:00",
+      "checked_at": "2026-12-03T14:48:10+00:00",
       "gpu_count": 8,
-      "server_hourly_usd": 18.0,
+      "server_hourly_usd": 26.4,
       "min_gpus": 8,
       "evidence": {
         "source_url": "https://www.coreweave.com/pricing",
-        "quote": "NVIDIA L40S On-Demand Price: $18.00 / Hour",
-        "checked_at": "2026-11-28T17:59:27+00:00"
+        "quote": "NVIDIA L40S On-Demand Price: $26.40 / Hour",
+        "checked_at": "2026-12-03T14:48:10+00:00"
       },
-      "verified_at": "2026-11-28T17:59:27+00:00"
+      "verified_at": "2026-12-03T14:48:10+00:00"
     },
     {
       "vendor": "CoreWeave",
@@ -129,13 +134,13 @@
       "form_factor": null,
       "quote": "NVIDIA GH200 On-Demand Price: $6.50 / Hour",
       "source_url": "https://www.coreweave.com/pricing",
-      "checked_at": "2026-11-28T17:59:27+00:00",
+      "checked_at": "2026-12-03T14:48:10+00:00",
       "evidence": {
         "source_url": "https://www.coreweave.com/pricing",
         "quote": "NVIDIA GH200 On-Demand Price: $6.50 / Hour",
-        "checked_at": "2026-11-28T17:59:27+00:00"
+        "checked_at": "2026-12-03T14:48:10+00:00"
       },
-      "verified_at": "2026-11-28T17:59:27+00:00"
+      "verified_at": "2026-12-03T14:48:10+00:00"
     }
   ]
 }

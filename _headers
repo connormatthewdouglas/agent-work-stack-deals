@@ -23,3 +23,10 @@
   Access-Control-Allow-Methods: GET
   Access-Control-Allow-Headers: Content-Type, If-None-Match
   Access-Control-Expose-Headers: ETag
+
+# Daily GPU price snapshots (byte-identical copies of data/gpu_pricing/snapshots/).
+# index.json is included; a one-hour cache covers a same-day rewrite of today's file.
+/data/snapshots/*
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
