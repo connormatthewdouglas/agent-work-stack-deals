@@ -1087,6 +1087,8 @@ def _live_item(r: dict, av: dict, reason: str | None = None, now=None) -> dict:
     from .stock_read_state import stock_read_outcome_fields
     item.update(stock_age_fields(av, now))
     item.update(stock_read_outcome_fields({"availability": av}, now))
+    from .last_known_stock import last_known_stock_fields
+    item.update(last_known_stock_fields({"availability": av}, now))
     return item
 
 
