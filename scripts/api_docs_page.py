@@ -172,7 +172,7 @@ def snapshot_row_for(root: Path, day: str, key: str) -> dict | None:
 def both_kind_reason(daily: dict, old_row: dict | None, new_row: dict | None) -> str | None:
     """Why a latest-day row is change_kind=both, from the feed and the two snapshot rows.
 
-    Returns a short unescaped phrase, or None when the reason cannot be verified.
+    Returns a short HTML phrase (field names in <code>), or None when the reason cannot be verified.
     """
     if not daily or str(daily.get("change_kind") or "") != "both":
         return None
@@ -190,14 +190,15 @@ def both_kind_reason(daily: dict, old_row: dict | None, new_row: dict | None) ->
     if appeared:
         field, new_v = appeared[0]
         return (
-            f"{field} appeared alongside the {direction}, verified against the previous "
-            f"and current snapshot rows and the daily-feed row (now {new_v}; the field "
-            f"was absent from the previous snapshot)"
+            f"<code>{html.escape(str(field))}</code> appeared alongside the {html.escape(direction)}, "
+            f"verified against the previous and current snapshot rows and the daily-feed row "
+            f"(now <code>{html.escape(str(new_v))}</code>; the field was absent from the previous snapshot)"
         )
     if changed:
         field, old_v, new_v = changed[0]
         return (
-            f"{field} moved from {old_v} to {new_v} alongside the {direction}, "
+            f"<code>{html.escape(str(field))}</code> moved from <code>{html.escape(str(old_v))}</code> "
+            f"to <code>{html.escape(str(new_v))}</code> alongside the {html.escape(direction)}, "
             f"verified against the previous and current snapshot rows and the daily-feed row"
         )
     return None
@@ -234,7 +235,7 @@ def change_history_html(base: str, root: Path | None = None) -> str:
             new_row = snapshot_row_for(root, ex["date"], ex["key"])
             reason = both_kind_reason(daily, old_row, new_row)
             if reason:
-                daily_note += f" because {e(reason)}"
+                daily_note += f" because {reason}"
             if daily.get("previous_key"):
                 daily_note += (
                     f"; the previous series key is <code>{e(str(daily['previous_key']))}</code>"
