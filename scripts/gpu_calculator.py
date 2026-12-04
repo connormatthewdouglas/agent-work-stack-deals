@@ -40,6 +40,7 @@ def write_history(gen) -> dict:
 
 
 from core.deals import apply_utc_z, deal_catalog_updated_at, latest_checked_at  # noqa: E402
+from core.stock_read_state import apply_to_feed  # noqa: E402
 from core.gpu_availability import now_utc  # noqa: E402
 
 
@@ -127,10 +128,30 @@ def build_payload(gen, deals: list[dict], feed_updated: str) -> dict:
     payload["rates"] = overlay_published_rates(payload["rates"], API_PATH)
     # P61 (additive): file-level window counts and a content digest; generation_id is unchanged.
     apply_utc_z(payload)
+    # P82: bake stock_read_state / outcome at the payload stamp (re-applied after finalize).
+    apply_to_feed(payload)
     payload["availability_window_summary"] = window_summary(payload["rates"])
     payload["content_build_id"] = content_build_id(payload["rates"])
     gen.assert_public_clean(payload)
     return payload
+
+
+_STOCK_READ_FEED_KEYS = (
+    "stock_read_state",
+    "stock_read_outcome",
+    "stock_read_outcome_reason",
+    "stock_read_state_as_of",
+)
+
+
+def _without_stock_read_fields(value):
+    """Drop P82 fields derived at feed_updated_at so they cannot move the stamp."""
+    if isinstance(value, list):
+        return [_without_stock_read_fields(v) for v in value]
+    if isinstance(value, dict):
+        out = {k: _without_stock_read_fields(v) for k, v in value.items() if k not in _STOCK_READ_FEED_KEYS}
+        return out
+    return value
 
 
 def _prices_unchanged(prev: dict, payload: dict) -> bool:
@@ -138,10 +159,14 @@ def _prices_unchanged(prev: dict, payload: dict) -> bool:
 
     Timestamps are compared after UTC-Z normalization so a format-only rewrite (+00:00 -> Z)
     is not treated as a price change and does not advance the stamp.
+    P82 stock_read_* fields are derived from those rows at the stamp and are ignored here.
     """
     import copy
-    return all(apply_utc_z(copy.deepcopy(prev.get(k))) == payload.get(k)
-               for k in ("rates", "held_stale", "vendors", "unpriced"))
+    return all(
+        apply_utc_z(_without_stock_read_fields(copy.deepcopy(prev.get(k))))
+        == apply_utc_z(_without_stock_read_fields(copy.deepcopy(payload.get(k))))
+        for k in ("rates", "held_stale", "vendors", "unpriced")
+    )
 
 
 def _finalize_feed_updated_at(payload: dict, prev: dict | None, clock: str, rows_at=None) -> None:
@@ -193,6 +218,9 @@ def write(gen, deals: list[dict], feed_updated: str) -> str:
                         os.environ["LW_AVAIL_NOW"] = saved
             _finalize_feed_updated_at(payload, prev, _build_clock_iso(), rows_at=_rows_at)
             apply_utc_z(payload)
+            apply_to_feed(payload)
+            from core.ids import content_build_id
+            payload["content_build_id"] = content_build_id(payload["rates"])
     write_history(gen)
     API_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     esc = gen.esc

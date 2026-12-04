@@ -198,8 +198,13 @@ def test_published_api_matches_records(pinned_build_clock):
     # Raw build_rates() alone is not the published contract and fails latest-scout-import
     # whenever the imported T112 set moves.
     from core.availability_rate import overlay_published_rates
+    from core.stock_read_state import apply_to_feed
     published = Path(__file__).resolve().parents[1] / "api" / "v1" / "gpu-prices.json"
-    assert api["rates"] == overlay_published_rates(built["rates"], published)
+    # Official publish path also bakes P82 stock_read_state / outcome at feed_updated_at.
+    overlaid = overlay_published_rates(built["rates"], published)
+    payload = {"feed_updated_at": api["feed_updated_at"], "rates": overlaid}
+    apply_to_feed(payload)
+    assert api["rates"] == payload["rates"]
     from core.owner_hold import is_held
     assert {v["vendor"] for v in api["vendors"]} == {d["vendor"] for d in load_vendor_files() if not d.get("stale") and not is_held(d.get("vendor"))}
     # Age holds (past STALE_DAYS / the 48h batch window) are part of held_stale even when the source row has no stale flag.
