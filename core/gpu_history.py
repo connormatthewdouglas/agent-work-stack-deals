@@ -172,6 +172,65 @@ def load_snapshots(directory: Path | None = None) -> list[dict]:
     return snaps
 
 
+def _verified_z(raw) -> str | None:
+    """A real verification stamp as UTC 'Z', or None. Never invents one."""
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    try:
+        ts = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    return ts.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _span_observe(s: dict, row: dict, day: str, new_point: bool) -> None:
+    """P88: fold one snapshot row into the span of the series' current point (same price/status until the next
+    point). Only the row's own verified_at is used; a snapshot day is never counted as a read."""
+    pts = s["points"]
+    if not pts or pts[-1].get("status") == "removed":
+        return
+    if new_point:
+        _span_close(s)
+        s["_span"] = {"point": pts[-1], "end": day, "verified": set()}
+    span = s["_span"]
+    span["end"] = day
+    v = _verified_z(row.get("verified_at"))
+    if v:
+        span["verified"].add(v)
+
+
+def _span_close(s: dict) -> None:
+    span = s.pop("_span", None)
+    if not span:
+        return
+    pt, stamps = span["point"], span["verified"]
+    if stamps:
+        last = max(stamps)
+        pt["last_verified_at"] = last
+        pt["verified_reads_in_span"] = len(stamps)
+        pt["last_verified_lag_days"] = (date.fromisoformat(span["end"]) - date.fromisoformat(last[:10])).days
+        pt["last_verified_null_reason"] = None
+    else:
+        pt["last_verified_at"] = None
+        pt["verified_reads_in_span"] = 0
+        pt["last_verified_lag_days"] = None
+        pt["last_verified_null_reason"] = "no_verified_at_in_snapshot_rows"
+    pt["span_end"] = span["end"]
+
+
+def _span_finish(s: dict) -> None:
+    _span_close(s)
+    for pt in s["points"]:
+        if pt.get("status") == "removed":
+            pt["last_verified_at"] = None
+            pt["verified_reads_in_span"] = 0
+            pt["last_verified_lag_days"] = None
+            pt["last_verified_null_reason"] = "removed_not_read"
+            pt["span_end"] = pt["date"]
+
+
 def build_history(snapshots: list[dict]) -> dict:
     """Series with change points + a flat, newest-first list of price changes between consecutive snapshots.
 
@@ -237,13 +296,18 @@ def build_history(snapshots: list[dict]) -> dict:
                     or last.get("lowest_offer_usd") != row.get("lowest_offer_usd")
                     or last.get("offer_count") != row.get("offer_count")):
                 s["points"].append(_point(row))
+            _span_observe(s, row, day, new_point=bool(s["points"]) and s["points"][-1]["date"] == day
+                          and s["points"][-1].get("status") != "removed")
             s["last_seen"] = day
             prev_row[k] = row
         for k, s in series.items():
             if k not in seen and s["points"] and s["points"][-1]["status"] != "removed":
+                _span_close(s)
                 p = s["points"][-1]
                 s["points"].append({"date": day, "price_usd": p["price_usd"], "hourly_usd": p["hourly_usd"],
                                     "status": "removed", "verified_at": p["verified_at"]})
+    for s in series.values():
+        _span_finish(s)
     # Two series with one rate_id on the same day would collide; disambiguate deterministically by key.
     by_eid: dict[str, list[dict]] = {}
     for c in changes:
@@ -265,6 +329,11 @@ def build_history(snapshots: list[dict]) -> dict:
             "last_seq": len(changes),
             "note": ("points are change points: each point is the first snapshot date at that price/status; "
                      "status 'held' = published but not ranked (stale or too thin a marketplace); 'removed' = no longer tracked. "
+                     "each point's span runs from its date to span_end (the last snapshot at that price/status): "
+                     "last_verified_at is the newest verified_at seen on that series' snapshot rows in the span, "
+                     "verified_reads_in_span the number of distinct such stamps (daily snapshots, so intra-day re-reads "
+                     "count once), last_verified_lag_days span_end minus last_verified_at (UTC dates); null with "
+                     "last_verified_null_reason when no real stamp exists (removed_not_read or no_verified_at_in_snapshot_rows). "
                      "changes: event_id = '<date>:<rate_id>:<up|down>', seq increases oldest -> newest (use get_price_changes cursors)."),
             "series": sorted(series.values(), key=lambda s: s["key"]), "changes": changes}
 
