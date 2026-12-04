@@ -483,7 +483,8 @@ def _avail_cell(gen, r: dict) -> str:
             # A no-signal check is not a stock read (Gauge #385 B1 (a)).
             return gen.esc(f"unknown (no signal), checked {t} UTC" + _expiry_claim_suffix(a))
         # Never read: distinct from a check that has expired (P74 / Brain #1172).
-        return "— never read"
+        # "not checked" is explicit; a bare em dash reads as an empty in-stock cell (P90).
+        return "not checked"
     # 0/N trailing reading: say "not observed in stock in N checks", not "out of stock" / "sold out".
     # Only when the current snapshot is out of stock. A live in-stock row must not take a lagging
     # 0/N series as the current claim (rate_7d is built from git history, so a capture just written
@@ -813,7 +814,7 @@ def _table_one(gen, rows: list[dict], full: dict[tuple, float], show_filter: boo
             + "<p class=\"meta\"><strong>Prices are GPU-hour only</strong>: they exclude storage, data egress and taxes. "
             "Each Vendor quote links that vendor's pricing page, where those costs are listed if published. <strong>Link:</strong> \u201cReferral link\u201d means Lantern Works may earn a commission if you sign up through it; \u201cDirect link\u201d goes to the vendor with no referral. Neither affects order. "
             "<strong>Vendor quote:</strong> a short excerpt of the vendor's pricing page; open it for the full text and source. "
-            + ("<strong>Availability:</strong> \u201c\u2014\u201d means no availability signal from this vendor for that offer. "
+            + ("<strong>Availability:</strong> \u201cnot checked\u201d means no stock check has been taken for that offer. "
                + STOCK_EXPLAINER + " " + RATE_FOOTNOTE + " " + REGIONS_NOTE + " " if has_av else
                "<strong>Availability</strong> is hidden because no vendor in this table publishes a stock signal yet; once one does, it shows as an automated check "
                "(" + STOCK_EXPLAINER + " " + RATE_FOOTNOTE + ") ")
