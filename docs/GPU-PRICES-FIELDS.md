@@ -352,6 +352,10 @@ P78 (Brain #1382). Lium is a node marketplace. The collector keeps the cheapest 
 
 `price_usd` stays the per-GPU rate and `min_bill_usd_per_hour` stays `min_gpus` x that rate. The extra row never replaces or re-prices the cheapest per-GPU row.
 
+## min_usable_memory_gb vs card size (T61)
+
+`min_usable_memory_gb` on `compare_gpu_prices` only matches rows where the vendor states allocatable memory; rows with unknown usable memory are counted in `usable_memory_filter.unknown` and are never matched on nominal memory or `vram_gb`. To filter by minimum card size (for example an A100 80GB or larger), use `min_vram_gb` on `estimate_job_cost` (`min_vram_gb=80`). `compare_gpu_prices` has no `min_vram` or `min_vram_gb` parameter. Hosted `create_alert` and `watch_price` accept `vram_gb` as an exact match (`vram_gb=80` matches only 80GB rows, not 40GB).
+
 ## Receipt `daily_snapshot_url` (T48)
 
 `optimize_stack`, `optimize_agent_stack` and `estimate_job_cost` receipts carry `feed_revision.daily_snapshot_url`. Type: string URL, or `null`. `null` means the public snapshot for that date is not published yet. In `REPO_LINKS=self` the intended path is `https://thelanternworks.com/data/snapshots/YYYY-MM-DD.json`; that path is gated off by default in `core/repo_links.py` until it is serving the daily files. The schema allows `null` (additive).
