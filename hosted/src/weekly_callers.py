@@ -15,6 +15,13 @@ days_seen stores comma-separated UTC dates. A hash that made at least one tools/
 week is marked with a "+call" suffix (no schema change). callers_3plus_days counts only
 hashes seen on 3 or more distinct UTC days that also made a tools/call that week;
 initialize-only hashes stay in distinct_callers but not in callers_3plus_days.
+
+A week is covered by tools/call evidence only if it begins after the earliest ISO week
+that contains any +call mark. days_seen also lists initialize days, so the exact first
+mark calendar day cannot be recovered; using the week after the first marked week is the
+first week known to have begun after evidence was being recorded. Weeks that are not
+covered publish callers_3plus_days as null with null_reason tools_call_evidence_not_recorded
+(never 0) and callers_3plus_days_unfiltered_legacy (the old any-request 3+ day count).
 """
 from __future__ import annotations
 
@@ -32,6 +39,7 @@ RETENTION_WEEKS = 18  # ~126 days, in line with the 120-day hits/callers window
 REGISTRY_REF = "mcp-registry"  # kept for callers; REGISTRY_REFS also includes registry-install
 REGISTRY_NAME_RE = re.compile(r"mcp[\s_-]*registry", re.I)
 TOOLS_MARK = "+call"
+NULL_REASON_EVIDENCE = "tools_call_evidence_not_recorded"
 # Best-effort isolate cache: initialize clientInfo recalled on a later tools/call from the same IP+UA.
 # Workers may drop this on a cold isolate; tools/call still works when clientInfo is on the request.
 _info_cache = {}
@@ -88,6 +96,23 @@ def _days_part(seen: str) -> str:
 
 def has_tool_call(seen: str) -> bool:
     return (seen or "").endswith(TOOLS_MARK)
+
+
+def first_marked_week(weeks_seen) -> str | None:
+    """Earliest ISO week that has any +call mark, or None if no marks exist yet."""
+    marked = [week for week, seens in weeks_seen.items() if any(has_tool_call(s) for s in seens)]
+    return min(marked) if marked else None
+
+
+def evidence_covers_week(week, first_marked) -> bool:
+    """True when this ISO week began after tools/call evidence was being recorded.
+
+    The first week that contains a +call mark is itself not covered: the mark may have
+    started mid-week, and days_seen mixes initialize days with the tools/call day so the
+    exact first mark date is not recoverable. String compare is safe for zero-padded
+    ISO week labels (YYYY-Www).
+    """
+    return first_marked is not None and week > first_marked
 
 
 def _format_days(days: list[str], saw_tool: bool) -> str:
@@ -190,7 +215,12 @@ async def record(env, client_info, ip, ref, ua_class, src_class, now=None, *, to
 
 
 async def stats(db, now=None):
-    """Per-ISO-week distinct_callers and callers_3plus_days. Empty before the migration is applied."""
+    """Per-ISO-week distinct_callers and callers_3plus_days. Empty before the migration is applied.
+
+    callers_3plus_days is null with null_reason tools_call_evidence_not_recorded when the week
+    is not fully covered by tools/call marks (see evidence_covers_week). Never published as 0
+    for missing evidence. Covered weeks use 0 only when evidence was recorded and no hash qualified.
+    """
     out = {"weekly_callers": []}
     try:
         now = now or datetime.now(timezone.utc)
@@ -202,15 +232,44 @@ async def stats(db, now=None):
         # Aggregate in Python so the +call marker is not counted as a day, and so
         # callers_3plus_days requires a tools/call that week (no schema change).
         weeks = {}
+        seen_by_week = {}
         for r in rows:
             row = _row(r)
             week = row["iso_week"]
             seen = row.get("days_seen") or ""
-            bucket = weeks.setdefault(week, {"iso_week": week, "distinct_callers": 0, "callers_3plus_days": 0})
+            bucket = weeks.setdefault(week, {
+                "iso_week": week,
+                "distinct_callers": 0,
+                "callers_3plus_days": 0,
+                "unfiltered_3plus": 0,
+            })
             bucket["distinct_callers"] += 1
-            if has_tool_call(seen) and len(_days(seen)) >= 3:
-                bucket["callers_3plus_days"] += 1
-        out["weekly_callers"] = sorted(weeks.values(), key=lambda r: r["iso_week"], reverse=True)[:52]
+            day_n = len(_days(seen))
+            if day_n >= 3:
+                bucket["unfiltered_3plus"] += 1
+                if has_tool_call(seen):
+                    bucket["callers_3plus_days"] += 1
+            seen_by_week.setdefault(week, []).append(seen)
+        first_marked = first_marked_week(seen_by_week)
+        published = []
+        for week in sorted(weeks, reverse=True)[:52]:
+            b = weeks[week]
+            if evidence_covers_week(week, first_marked):
+                published.append({
+                    "iso_week": week,
+                    "distinct_callers": b["distinct_callers"],
+                    "callers_3plus_days": b["callers_3plus_days"],
+                    "null_reason": None,
+                })
+            else:
+                published.append({
+                    "iso_week": week,
+                    "distinct_callers": b["distinct_callers"],
+                    "callers_3plus_days": None,
+                    "null_reason": NULL_REASON_EVIDENCE,
+                    "callers_3plus_days_unfiltered_legacy": b["unfiltered_3plus"],
+                })
+        out["weekly_callers"] = published
     except Exception:
         pass
     return out

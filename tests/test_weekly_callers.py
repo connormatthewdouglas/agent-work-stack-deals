@@ -71,6 +71,11 @@ def rec(env, now=MON, ip=IP, info=INFO, ref="install", uac="mcp:cursor", src="ot
     asyncio.run(W.record(env, info, ip, ref, uac, src, now=now, tool_call=tool_call, ua=ua))
 
 
+def seed_prior_evidence(env):
+    """A tools/call in W46 so W47 is a covered week (evidence starts the week after the first mark)."""
+    rec(env, SUN, ip="192.0.2.1", tool_call=True)
+
+
 def test_same_signals_same_id_within_week_different_across_weeks():
     week47, week46 = W.iso_week(MON), W.iso_week(SUN)
     assert week47 == "2026-W47" and week46 == "2026-W46"
@@ -162,6 +167,7 @@ def test_outside_ref_still_counted_weekly():
 def test_counts_distinct_and_3plus_days():
     db = FakeD1()
     env = Env(db)
+    seed_prior_evidence(env)
     rec(env, datetime(2026, 11, 16, tzinfo=timezone.utc), ip="203.0.113.1")
     rec(env, datetime(2026, 11, 17, tzinfo=timezone.utc), ip="203.0.113.1")
     rec(env, datetime(2026, 11, 18, tzinfo=timezone.utc), ip="203.0.113.1")
@@ -169,9 +175,11 @@ def test_counts_distinct_and_3plus_days():
     rec(env, datetime(2026, 11, 16, tzinfo=timezone.utc), ip="198.51.100.9")
     rec(env, datetime(2026, 11, 16, tzinfo=timezone.utc), ip="198.51.100.9")  # same day, no extra
     s = asyncio.run(W.stats(db, now=MON))
-    assert s["weekly_callers"] == [
-        {"iso_week": "2026-W47", "distinct_callers": 2, "callers_3plus_days": 1}
-    ]
+    by = {r["iso_week"]: r for r in s["weekly_callers"]}
+    assert by["2026-W47"] == {
+        "iso_week": "2026-W47", "distinct_callers": 2, "callers_3plus_days": 1, "null_reason": None,
+    }
+    assert "callers_3plus_days_unfiltered_legacy" not in by["2026-W47"]
     days = db.c.execute("SELECT days_seen FROM weekly_callers WHERE h = ?", (
         W.caller_id(SECRET, "2026-W47", NAME, VER, W.network_prefix("203.0.113.1")),
     )).fetchone()[0]
@@ -226,19 +234,24 @@ def test_initialize_only_hash_not_counted_in_3plus():
     """A hash seen on 3+ days of initialize only is in distinct_callers, not callers_3plus_days."""
     db = FakeD1()
     env = Env(db)
+    seed_prior_evidence(env)
     for d in (16, 17, 18):
         rec(env, datetime(2026, 11, d, tzinfo=timezone.utc), ip="203.0.113.1")
     s = asyncio.run(W.stats(db, now=MON))
-    assert s["weekly_callers"] == [
-        {"iso_week": "2026-W47", "distinct_callers": 1, "callers_3plus_days": 0}
-    ]
-    days = db.c.execute("SELECT days_seen FROM weekly_callers").fetchone()[0]
+    w47 = next(r for r in s["weekly_callers"] if r["iso_week"] == "2026-W47")
+    assert w47 == {
+        "iso_week": "2026-W47", "distinct_callers": 1, "callers_3plus_days": 0, "null_reason": None,
+    }
+    days = db.c.execute("SELECT days_seen FROM weekly_callers WHERE iso_week = '2026-W47'").fetchone()[0]
     assert days == "2026-11-16,2026-11-17,2026-11-18"
     # A later tools/call in the same week promotes it, including via the initialize cache.
     rec(env, datetime(2026, 11, 18, 18, tzinfo=timezone.utc), ip="203.0.113.1", tool_call=True)
     s = asyncio.run(W.stats(db, now=MON))
-    assert s["weekly_callers"][0]["callers_3plus_days"] == 1
-    days = db.c.execute("SELECT days_seen FROM weekly_callers").fetchone()[0]
+    w47 = next(r for r in s["weekly_callers"] if r["iso_week"] == "2026-W47")
+    assert w47["callers_3plus_days"] == 1
+    days = db.c.execute(
+        "SELECT days_seen FROM weekly_callers WHERE iso_week = '2026-W47'"
+    ).fetchone()[0]
     assert days.endswith("+call")
 
 
@@ -253,3 +266,54 @@ def test_house_dogfood_ref_and_client_name_excluded_weekly():
     assert db.c.execute("SELECT COUNT(*) FROM weekly_callers").fetchone()[0] == 0
     rec(env, ref="install", info=INFO, ip="203.0.113.53")
     assert db.c.execute("SELECT COUNT(*) FROM weekly_callers").fetchone()[0] == 1
+
+
+def test_3plus_null_when_tools_call_evidence_not_recorded_for_week():
+    """Missing tools/call evidence is published as null, never as 0."""
+    db = FakeD1()
+    env = Env(db)
+    # No +call marks anywhere: even a 3-day initialize-only hash must not become 0.
+    for d in (16, 17, 18):
+        rec(env, datetime(2026, 11, d, tzinfo=timezone.utc), ip="203.0.113.1")
+    s = asyncio.run(W.stats(db, now=MON))
+    assert s["weekly_callers"] == [{
+        "iso_week": "2026-W47",
+        "distinct_callers": 1,
+        "callers_3plus_days": None,
+        "null_reason": "tools_call_evidence_not_recorded",
+        "callers_3plus_days_unfiltered_legacy": 1,
+    }]
+    # A +call in the same week is not enough: that week may have started before marks existed.
+    rec(env, datetime(2026, 11, 18, 18, tzinfo=timezone.utc), ip="203.0.113.1", tool_call=True)
+    s = asyncio.run(W.stats(db, now=MON))
+    assert s["weekly_callers"] == [{
+        "iso_week": "2026-W47",
+        "distinct_callers": 1,
+        "callers_3plus_days": None,
+        "null_reason": "tools_call_evidence_not_recorded",
+        "callers_3plus_days_unfiltered_legacy": 1,
+    }]
+
+
+def test_3plus_counted_on_week_fully_covered_by_tools_call_evidence():
+    """The week after the first +call mark is covered and may publish 0 or a count."""
+    db = FakeD1()
+    env = Env(db)
+    seed_prior_evidence(env)
+    rec(env, datetime(2026, 11, 16, tzinfo=timezone.utc), ip="198.51.100.9")  # one-day, no tool
+    s = asyncio.run(W.stats(db, now=MON))
+    by = {r["iso_week"]: r for r in s["weekly_callers"]}
+    assert by["2026-W46"]["callers_3plus_days"] is None
+    assert by["2026-W46"]["null_reason"] == "tools_call_evidence_not_recorded"
+    assert by["2026-W46"]["callers_3plus_days_unfiltered_legacy"] == 0
+    assert by["2026-W47"] == {
+        "iso_week": "2026-W47", "distinct_callers": 1, "callers_3plus_days": 0, "null_reason": None,
+    }
+    rec(env, datetime(2026, 11, 16, tzinfo=timezone.utc), ip="203.0.113.1")
+    rec(env, datetime(2026, 11, 17, tzinfo=timezone.utc), ip="203.0.113.1")
+    rec(env, datetime(2026, 11, 18, tzinfo=timezone.utc), ip="203.0.113.1", tool_call=True)
+    s = asyncio.run(W.stats(db, now=MON))
+    by = {r["iso_week"]: r for r in s["weekly_callers"]}
+    assert by["2026-W47"]["callers_3plus_days"] == 1
+    assert by["2026-W47"]["null_reason"] is None
+    assert "callers_3plus_days_unfiltered_legacy" not in by["2026-W47"]
