@@ -220,7 +220,11 @@ _DELTA_MAP = (("per_gpu_delta_usd", "per_gpu_delta_usd"), ("old_min_gpu_count", 
               ("new_min_bill_usd_per_hour", "to_min_bill_usd_per_hour"), ("min_bill_delta_usd", "min_bill_delta_usd"),
               ("min_bill_delta_pct", "min_bill_delta_pct"), ("aggregate", "aggregate"),
               ("composition_changed", "composition_changed"), ("offer_count_before", "offer_count_before"),
-              ("offer_count_after", "offer_count_after"), ("offer_count_delta", "offer_count_delta"))
+              ("offer_count_after", "offer_count_after"), ("offer_count_delta", "offer_count_delta"),
+              ("host_cohort_basis", "host_cohort_basis"), ("hosts_shared", "hosts_shared"), ("hosts_added", "hosts_added"),
+              ("hosts_removed", "hosts_removed"), ("cohort_median_old_usd", "cohort_median_old_usd"),
+              ("cohort_median_new_usd", "cohort_median_new_usd"), ("cohort_delta_usd", "cohort_delta_usd"),
+              ("cohort_delta_pct", "cohort_delta_pct"), ("cohort_unavailable_reason", "cohort_unavailable_reason"))
 
 
 def _delta_row(c: dict) -> dict:

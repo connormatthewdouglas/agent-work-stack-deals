@@ -294,3 +294,86 @@ def test_watch_prices_prints_min_bill_for_resize():
     assert "rate +7.5%" in m.format_move({"from_hourly_usd": 6.0, "to_hourly_usd": 6.45, "change_pct": 7.5, "direction": "rekey"})
     old = {k: v for k, v in row.items() if "min_bill" not in k}  # older rows: format unchanged
     assert m.format_move(old) == "$1.7 -> $1.7/hr (instance size changed 4x to 2x GPUs)"
+
+
+# --- fixed host cohort for median events (Bjorn: Vast verified hosts 33 -> 37, median $0.4326 -> $0.4678) ----------
+
+COHORT_NONE = ("host_cohort_basis", "hosts_shared", "hosts_added", "hosts_removed", "cohort_median_old_usd",
+               "cohort_median_new_usd", "cohort_delta_usd", "cohort_delta_pct")
+
+
+def test_bjorn_vast_33_to_37_median_flags_composition_and_says_cohort_not_computable():
+    # Modeled on the reported shape. The daily price snapshots record the median, lowest offer and listing count only,
+    # so the fixed-cohort delta cannot be computed: explicit nulls plus a reason, never an estimate.
+    d = build_changes(_snaps([_med(33, 0.4326, 0.30)], [_med(37, 0.4678, 0.30)]))
+    c = d["changes"][0]
+    assert c["pct"] == 8.1 and c["composition_changed"] is True and c["composition_flag"] == "mixed"
+    assert (c["offer_count_before"], c["offer_count_after"], c["offer_count_delta"]) == (33, 37, 4)
+    assert c["host_cohort_basis"] == "vast_machine_id"
+    assert c["hosts_added"] is None and c["hosts_removed"] is None and c["hosts_shared"] is None
+    assert c["cohort_median_old_usd"] is None and c["cohort_delta_pct"] is None
+    assert c["cohort_unavailable_reason"] == "host_ids_not_recorded"
+    assert d["counts"]["up"] == 0 and d["counts"]["mixed"] == 1  # not counted as a price rise
+    assert "not classified as a price move" in change_title(c)
+
+
+def _hosts(ids, prices):
+    return {"machine_ids": list(ids), "host_prices_usd": dict(zip(map(str, ids), prices))}
+
+
+def test_fixed_cohort_headline_when_ids_and_prices_are_recorded():
+    # Synthetic fixture (no live data): 4 hosts stay at the same prices, 2 pricier hosts join, so the snapshot median
+    # moves while the fixed-cohort median does not.
+    old = _med(4, 0.40, 0.30, **_hosts([1, 2, 3, 4], [0.30, 0.38, 0.42, 0.50]))
+    new = _med(6, 0.44, 0.30, **_hosts([1, 2, 3, 4, 5, 6], [0.30, 0.38, 0.42, 0.50, 0.60, 0.70]))
+    c = build_changes(_snaps([old], [new]))["changes"][0]
+    assert c["pct"] == 10.0 and c["composition_changed"] is True
+    assert (c["hosts_shared"], c["hosts_added"], c["hosts_removed"]) == (4, 2, 0)
+    assert (c["cohort_median_old_usd"], c["cohort_median_new_usd"]) == (0.4, 0.4)
+    assert c["cohort_delta_usd"] == 0.0 and c["cohort_delta_pct"] == 0.0 and c["cohort_unavailable_reason"] is None
+    assert (c["offer_count_before"], c["offer_count_after"]) == (4, 6)
+
+
+def test_cohort_real_repricing_on_shared_hosts_shows_in_cohort_delta():
+    old = _med(3, 0.40, 0.30, **_hosts([1, 2, 3], [0.30, 0.40, 0.50]))
+    new = _med(3, 0.44, 0.33, **_hosts([1, 2, 3], [0.33, 0.44, 0.55]))
+    c = build_changes(_snaps([old], [new]))["changes"][0]
+    assert c["composition_flag"] == "price" and c["composition_changed"] is False
+    assert (c["hosts_added"], c["hosts_removed"]) == (0, 0)
+    assert c["cohort_delta_usd"] == 0.04 and c["cohort_delta_pct"] == 10.0
+
+
+def test_cohort_ids_without_prices_gives_added_removed_but_null_cohort_median():
+    old = _med(3, 0.40, 0.30, machine_ids=[1, 2, 3])
+    new = _med(3, 0.44, 0.30, machine_ids=[2, 3, 9])
+    c = build_changes(_snaps([old], [new]))["changes"][0]
+    assert (c["hosts_shared"], c["hosts_added"], c["hosts_removed"]) == (2, 1, 1)
+    assert c["composition_changed"] is True  # the host set differs even though the count did not
+    assert c["cohort_delta_pct"] is None and c["cohort_unavailable_reason"] == "host_prices_not_recorded"
+
+
+def test_cohort_no_shared_hosts_and_non_aggregates():
+    old = _med(2, 0.40, 0.30, **_hosts([1, 2], [0.3, 0.5]))
+    new = _med(2, 0.50, 0.40, **_hosts([7, 8], [0.4, 0.6]))
+    c = build_changes(_snaps([old], [new]))["changes"][0]
+    assert c["cohort_unavailable_reason"] == "no_shared_hosts" and c["hosts_shared"] == 0 and c["cohort_delta_pct"] is None
+    plain = build_changes(_snaps([_row("A", "H100", "On-demand", 80, 1, 2.0)], [_row("A", "H100", "On-demand", 80, 1, 2.2)]))["changes"][0]
+    assert all(plain[k] is None for k in COHORT_NONE) and plain["cohort_unavailable_reason"] is None
+
+
+def test_cohort_fields_in_history_mcp_rows_and_schema():
+    old = _med(3, 0.40, 0.30, **_hosts([1, 2, 3], [0.30, 0.40, 0.50]))
+    new = _med(3, 0.44, 0.33, **_hosts([1, 2, 3], [0.33, 0.44, 0.55]))
+    for r in (old, new):
+        r.update(price_usd=r["hourly_usd"], billing_unit="hourly")
+    h = gpu_history.build_history(_snaps([old], [new]))
+    assert h["changes"][0]["cohort_delta_pct"] == 10.0
+    row = price_changes(None, h, since="2026-11-01")["changes"][0]
+    assert row["cohort_delta_pct"] == 10.0 and row["hosts_shared"] == 3
+    row = price_changes(build_changes(_snaps([old], [new])), None, since=None)["changes"][0]
+    assert row["cohort_delta_usd"] == 0.04 and row["cohort_unavailable_reason"] is None
+    props = EXTRA_PROPS["get_price_changes"]["changes"]["items"]["properties"]
+    for k in COHORT_NONE + ("cohort_unavailable_reason",):
+        assert k in props and k in SPEC["get_price_changes"][4], k
+    assert set(props["cohort_unavailable_reason"]["enum"]) == {"no_host_id_basis", "host_ids_not_recorded",
+                                                              "host_prices_not_recorded", "no_shared_hosts", None}

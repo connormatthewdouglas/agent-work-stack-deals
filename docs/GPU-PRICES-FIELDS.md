@@ -162,6 +162,17 @@ Median / aggregate rows (marketplace medians such as Vast.ai and Clore.ai) also 
 | `offer_count_before`, `offer_count_after`, `offer_count_delta` | integer or null | The recorded listing counts and their net difference. Only the net change is known: host identity is not recorded, so gross added/removed counts are not emitted. Null when a side has no count. |
 | `composition_changed` | boolean or null | Aggregates only. `true`: the listing count changed, or `composition_flag` is `composition` / `mixed` (median and minimum diverged, or count and price both moved). `false`: the count is recorded on both sides and unchanged, and the median and minimum did not diverge (an equal-count swap of hosts cannot be seen). `null`: not an aggregate, or unknown (a count or the previous reading is missing). |
 
+Fixed-cohort headline for a median (the hosts present in both snapshots), also on every event (null for non-aggregates):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `host_cohort_basis` | string or null | Vendor-native id used for hosts: `vast_machine_id`, `clore_listing_id`, `lium_node_id`; null for a vendor with no id basis. |
+| `hosts_shared`, `hosts_added`, `hosts_removed` | integer or null | Unique hosts in both snapshots / only in the new one / only in the old one. Needs recorded host ids on both sides. |
+| `cohort_median_old_usd`, `cohort_median_new_usd`, `cohort_delta_usd`, `cohort_delta_pct` | number or null | Median per-GPU price of the shared hosts on each day and its change: the move with the host set held fixed. Needs recorded per-host prices (`host_prices_usd`) for every shared host on both sides. |
+| `cohort_unavailable_reason` | string or null | Null when the cohort delta was computed (or the row is not an aggregate). Otherwise why not: `no_host_id_basis`, `host_ids_not_recorded`, `host_prices_not_recorded`, `no_shared_hosts`. |
+
+Today the daily price snapshots record a median's value, lowest offer and listing count only (not host ids or per-host prices), so on current data the cohort fields are null with `host_ids_not_recorded`; `offer_count_before` / `offer_count_after` / `composition_changed` are what can be said. The existing `pct` is the move of the published median and is unchanged; read `cohort_delta_pct` as the headline when it is present. Host ids exist on the availability rows (`machine_ids`, P44/P77) but not per-host prices, and they are not joined into price snapshots.
+
 `composition_flag` (P45) is unchanged; `composition_changed` is the plain yes/no/unknown beside it and `offer_count_delta` is the denominator change. A median that moved with `composition_changed=true` is not evidence of a price move.
 
 ## last_known_in_stock and last_known_at (additive, P36, Nov 2026)
