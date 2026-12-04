@@ -393,8 +393,9 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
     if od_row:
         r = od_row
         extra = f" Sold as {r['min_gpus']}-GPU only ({m(r['server_hourly_usd'])}/hr per server)." if (r.get("min_gpus") or 1) > 1 and r.get("server_hourly_usd") else ""
+        extra += gp._mem_note(gen, ranked, r)
         od_h = "Cheapest on-demand among tracked providers" if claim else "On-demand among tracked providers"
-        cards.append(f"<div class=\"card\"><h2>{od_h}</h2><p><strong>{m(r['hourly_equiv_usd'])}/GPU-hr</strong> verified {verified_html(r)} · {vendor_link(gen, r)} · {esc(r['gpu'])} · {esc(r['tier'])}.{extra}</p></div>")
+        cards.append(f"<div class=\"card\"><h2>{od_h}</h2><p><strong>{m(r['hourly_equiv_usd'])}/GPU-hr</strong> verified {verified_html(r)} · {vendor_link(gen, r)} · {esc(gp._mem_label(ranked, r))} · {esc(r['tier'])}.{extra}</p></div>")
     if sp_row:
         r = sp_row
         note = " May be preempted." if r.get("interruptible") else ""
@@ -402,7 +403,7 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
             note += (f" Median of {r['offer_count']} offers, from in-stock listings only; "
                      f"lowest ${r['lowest_offer_usd']:g}.")
         sp_h = "Cheapest spot / community among tracked providers" if claim else "Spot / community among tracked providers"
-        cards.append(f"<div class=\"card\"><h2>{sp_h}</h2><p><strong>{m(r['hourly_equiv_usd'])}/GPU-hr</strong> verified {verified_html(r)} · {vendor_link(gen, r)} · {esc(r['gpu'])} · {esc(r['tier'])}.{note}</p></div>")
+        cards.append(f"<div class=\"card\"><h2>{sp_h}</h2><p><strong>{m(r['hourly_equiv_usd'])}/GPU-hr</strong> verified {verified_html(r)} · {vendor_link(gen, r)} · {esc(gp._mem_label(ranked, r))} · {esc(r['tier'])}.{note}</p></div>")
     body += cards
     if split:
         body.append(split)
@@ -485,7 +486,7 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
                     f"{esc(h.get('reason') or 'held until re-verified')}{last}{expired}{checked_note}.</small></p>")
     faqs = []
     if claim and od_row:
-        faqs.append((f"What is the cheapest {fam} among tracked providers per hour?", f"Among tracked providers, {od_row['advertiser']} at {m(od_row['hourly_equiv_usd'])} per GPU-hour on-demand ({od_row['tier']}), verified {od_row['verified_at'][:10]}."))
+        faqs.append((f"What is the cheapest {fam} among tracked providers per hour?", f"Among tracked providers, {od_row['advertiser']} at {m(od_row['hourly_equiv_usd'])} per GPU-hour on-demand ({gp._mem_label(ranked, od_row)}, {od_row['tier']}), verified {od_row['verified_at'][:10]}."))
     if claim and od_row and sp_row:
         faqs.append((f"Is spot cheaper for {fam}?", f"The cheapest spot/community rate among tracked providers is {m(sp_row['hourly_equiv_usd'])} ({sp_row['advertiser']}) vs {m(od_row['hourly_equiv_usd'])} on-demand. Spot or interruptible capacity may be preempted."))
     faqs.append(("Are egress and storage included?", "No. Totals exclude storage, egress, extra vCPU and taxes; each vendor's published terms (or 'not published') are shown in the table."))
