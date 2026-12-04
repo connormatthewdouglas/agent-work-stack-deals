@@ -7,9 +7,12 @@ stock_read_outcome is the attempt/result distinction marxsignal asked for
 (Brain #1575 / #1603): never_attempted, attempt_failed (with a reason when
 known), in_stock, out_of_stock, or unknown. Derived only from evidence already
 on the row (availability_reason, failure_reason, last_known_*, probe fields,
-and the P61 read-no-usable-signal rule: source, origin, or stock checked_at
-with in_stock null). Nothing is guessed: if that evidence cannot distinguish
-tried-and-failed from never-ran, the outcome is unknown with a reason.
+a non-empty availability_rate_7d window, anchored recorded notes, and the
+P61 read-no-usable-signal rule: source, origin, or stock checked_at with
+in_stock null). Price-row checked_at is never attempt evidence. Nothing is
+guessed: if that evidence cannot distinguish tried-and-failed from never-ran,
+the outcome is unknown with a reason. A recorded page check that the vendor
+publishes no stock signal is unknown, not attempt_failed.
 
 These fields are display only. Ranking, TTLs and stale_guard do not read them.
 Availability objects are not modified.
@@ -96,31 +99,74 @@ def _get(src: dict | None, key: str):
     return av.get(key)
 
 
-def _note_text(src: dict | None) -> str:
-    parts = []
+# Anchored phrases the pipeline itself writes onto availability.note.
+# A loose substring "no stock signal" is not enough: Hyperstack's
+# "Reservation prices have no stock signal and stay unknown" and crafted
+# notes such as "vendor says no stock signal API yet" must not match.
+_PUBLISHES_NO_STOCK_SIGNAL = "publishes no stock signal"
+_STATIC_PAGE_MARKUP = "static page markup, not a live capacity check"
+_STATIC_PAGE_LABEL = "static page label, not a capacity check"
+
+
+def _availability_note(src: dict | None) -> str:
+    """Only availability.note. Row status and availability_note are not used."""
     av = _availability(src)
-    for d in (av, src if isinstance(src, dict) else {}):
-        for key in ("note", "availability_note", "status"):
-            v = d.get(key) if isinstance(d, dict) else None
-            if isinstance(v, str) and v.strip() and v.strip() not in parts:
-                parts.append(v.strip())
-    return " ".join(parts)
+    note = av.get("note")
+    if isinstance(note, str) and note.strip():
+        return note.strip()
+    return ""
 
 
-def _note_reason(src: dict | None) -> str | None:
-    """Pass through a recorded note that already states why the signal is unusable.
+def _has_recorded_check(src: dict | None) -> bool:
+    av = _availability(src)
+    source = av.get("source")
+    checked = av.get("checked_at")
+    return bool((isinstance(checked, str) and checked.strip()) or (isinstance(source, str) and source.strip()))
 
-    These phrases are the pipeline's own wording (E2E, Jarvislabs, RunC.AI, Nova).
-    The note is evidence, not a guess.
+
+def _vendor_publishes_no_stock_signal(src: dict | None) -> bool:
+    """True when a recorded check found the vendor publishes no usable stock signal.
+
+    Requires a stock checked_at or source so a bare note cannot invent an attempt.
     """
-    text = _note_text(src).lower()
+    if not _has_recorded_check(src):
+        return False
+    av = _availability(src)
+    if av.get("basis") == "vendor_static_label":
+        return True
+    text = _availability_note(src).lower()
     if not text:
+        return False
+    if _PUBLISHES_NO_STOCK_SIGNAL in text:
+        return True
+    if _STATIC_PAGE_MARKUP in text or _STATIC_PAGE_LABEL in text:
+        return True
+    return False
+
+
+def _availability_rate_7d(src: dict | None) -> dict | None:
+    """Window object may live on the rate or inside availability."""
+    if not isinstance(src, dict):
         return None
-    if "static page" in text and "capacity check" in text:
-        return "note:static_page_label_not_capacity_check"
-    if "no stock signal" in text:
-        return "note:no_stock_signal"
+    av = _availability(src)
+    for d in (av, src):
+        obj = d.get("availability_rate_7d") if isinstance(d, dict) else None
+        if isinstance(obj, dict) and obj:
+            return obj
     return None
+
+
+def _has_window_attempt(src: dict | None) -> bool:
+    obj = _availability_rate_7d(src)
+    if not obj:
+        return False
+    last = obj.get("last_check_at")
+    if isinstance(last, str) and last.strip():
+        return True
+    checks = obj.get("total_checks")
+    if isinstance(checks, (int, float)) and not isinstance(checks, bool) and checks > 0:
+        return True
+    return False
 
 
 def _failed_reason(src: dict | None) -> str | None:
@@ -154,12 +200,13 @@ def _failed_reason(src: dict | None) -> str | None:
         return "probe_error"
     if _get(src, "probe_attempted_at"):
         return "probe_attempted"
-    note_reason = _note_reason(src)
-    if note_reason:
-        return note_reason
-    # Same evidence P61 uses for read_no_usable_signal.
-    if av.get("source") or av.get("origin") or av.get("checked_at"):
-        return "read_no_usable_signal"
+    # Type-wide in_stock hint with no confirmed region (RunPod RTX 4090 Community).
+    # availability_reason/status may say in_stock while in_stock itself is null.
+    # Do not invent no_source; give a specific reason instead of the P61 fallback.
+    if _get(src, "in_stock") is None:
+        hinted = _get(src, "availability_reason") or _get(src, "availability_status")
+        if hinted == "in_stock":
+            return "type_wide_hint_no_region_confirmed"
     return None
 
 
@@ -207,10 +254,33 @@ def stock_read_outcome_fields(src: dict | None, now: datetime | str | None = Non
             "stock_read_outcome_reason": reason,
             "stock_read_state_as_of": as_of,
         }
+    if _vendor_publishes_no_stock_signal(src):
+        return {
+            "stock_read_outcome": UNKNOWN,
+            "stock_read_outcome_reason": "vendor_publishes_no_stock_signal",
+            "stock_read_state_as_of": as_of,
+        }
+    # Same evidence P61 uses for read_no_usable_signal. Applied after formal
+    # failures and after a vendor-publishes-no-stock-signal note, so a page
+    # that has source/checked_at but no usable claim is not called a failed read
+    # when the recorded note says the vendor publishes no stock signal.
+    av = _availability(src)
+    if av.get("source") or av.get("origin") or av.get("checked_at"):
+        return {
+            "stock_read_outcome": ATTEMPT_FAILED,
+            "stock_read_outcome_reason": "read_no_usable_signal",
+            "stock_read_state_as_of": as_of,
+        }
     if _has_attempt_evidence(src):
         return {
             "stock_read_outcome": UNKNOWN,
             "stock_read_outcome_reason": "attempt_evidence_without_classifiable_reason",
+            "stock_read_state_as_of": as_of,
+        }
+    if _has_window_attempt(src):
+        return {
+            "stock_read_outcome": UNKNOWN,
+            "stock_read_outcome_reason": "probe_history_without_current_claim",
             "stock_read_state_as_of": as_of,
         }
     av = _availability(src)
