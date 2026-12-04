@@ -137,3 +137,65 @@ def test_api_and_for_agents_document_horizon():
         assert "Frosty" not in s and "Connor" not in s
     assert 'href="https://thelanternworks.com/for-agents/#horizon"' in api
     assert 'href="https://thelanternworks.com/api/#horizon"' in fa
+
+
+def test_api_docs_page_documents_p85_change_history():
+    """P85: both sides of a price move are documented, with a worked example from this tree."""
+    import api_docs_page
+
+    api = (ROOT / "api" / "index.html").read_text(encoding="utf-8")
+    meth = (ROOT / "methodology" / "index.html").read_text(encoding="utf-8")
+    assert 'id="change-history"' in api
+    assert 'id="change-history"' in meth
+    for s in (api, meth):
+        assert "from_hourly_usd" in s
+        assert "to_hourly_usd" in s
+        assert "/data/snapshots/" in s
+        assert "/api/v1/gpu-prices/history.json" in s
+        assert "Frosty" not in s and "Connor" not in s
+    assert "old_hourly_usd" in api and "new_hourly_usd" in api
+    assert "get_price_changes" in api
+    # Honest limits: history.changes is up/down only; latest-day feed is replaced.
+    assert "up/down price moves" in api
+    assert "replaced at the next refresh" in api
+    assert "no published retention cap" in api or "not pruned" in api
+    assert 'href="https://thelanternworks.com/api/#change-history"' in meth
+
+    ex = api_docs_page.worked_change_example(ROOT)
+    assert ex is not None
+    # The example on the page is recomputed from snapshot rows and matches history.json.
+    assert ex["vendor"] in api
+    assert ex["gpu"] in api
+    assert ex["event_id"] in api
+    assert str(ex["from_hourly_usd"]) in api
+    assert str(ex["to_hourly_usd"]) in api
+    assert str(ex["change_pct"]) in api
+    assert ex["previous_date"] in api and ex["date"] in api
+    assert ex["change_pct"] == ex["published_change_pct"]
+    assert f"/data/snapshots/{ex['previous_date']}.json" in api
+    assert f"/data/snapshots/{ex['date']}.json" in api
+
+    ret = api_docs_page.snapshot_retention(ROOT)
+    assert ret is not None
+    assert ret["first"] in api and ret["last"] in api
+    assert str(ret["count"]) in api
+    for miss in ret["missing"]:
+        assert miss in api
+        assert miss in meth
+
+
+def test_worked_change_example_recomputes_from_snapshot_rows():
+    import api_docs_page
+
+    ex = api_docs_page.worked_change_example(ROOT)
+    assert ex is not None
+    old, new = float(ex["from_hourly_usd"]), float(ex["to_hourly_usd"])
+    assert ex["abs_usd"] == round(new - old, 4)
+    assert ex["change_pct"] == round((new - old) / old * 100, 1)
+    # Confirmed against history.json for the same event.
+    import json
+    hist = json.loads((ROOT / "api" / "v1" / "gpu-prices" / "history.json").read_text(encoding="utf-8"))
+    row = next(c for c in hist["changes"] if c.get("event_id") == ex["event_id"])
+    assert row["from_hourly_usd"] == ex["from_hourly_usd"]
+    assert row["to_hourly_usd"] == ex["to_hourly_usd"]
+    assert row["change_pct"] == ex["change_pct"]

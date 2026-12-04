@@ -1,17 +1,194 @@
 """/api/: public JSON feeds and hosted MCP documentation."""
 from __future__ import annotations
 
+import html
+import json
+from datetime import date, timedelta
 from pathlib import Path
 import sys as _rl_sys
 _rl_sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]))
 from core import repo_links as rl  # noqa: E402
+from core.money import usd, usd_pair  # noqa: E402
 
 PATH = "api"
 ROOT = Path(__file__).resolve().parents[1]
 
+def previous_snapshot_date(dates: list[str], day: str) -> str | None:
+    """Last published snapshot date strictly before `day` (not always the previous calendar day)."""
+    earlier = [d for d in dates if d < day]
+    return earlier[-1] if earlier else None
+
+
+def snapshot_dirs(root: Path) -> list[Path]:
+    """Public copies if present (after generate), then the committed source snapshots."""
+    return [root / "data" / "snapshots", root / "data" / "gpu_pricing" / "snapshots"]
+
+
+def list_snapshot_dates(root: Path) -> tuple[list[str], Path | None]:
+    for d in snapshot_dirs(root):
+        if not d.is_dir():
+            continue
+        dates = []
+        for path in sorted(d.glob("????-??-??.json")):
+            try:
+                date.fromisoformat(path.stem)
+            except ValueError:
+                continue
+            if path.is_file():
+                dates.append(path.stem)
+        if dates:
+            return dates, d
+    return [], None
+
+
+def snapshot_retention(root: Path | None = None) -> dict | None:
+    """Retention facts from the snapshot files in this tree (no pruning claim beyond what is on file)."""
+    dates, _ = list_snapshot_dates(Path(root or ROOT))
+    if not dates:
+        return None
+    first, last = dates[0], dates[-1]
+    missing: list[str] = []
+    try:
+        start, end = date.fromisoformat(first), date.fromisoformat(last)
+    except ValueError:
+        start = end = None
+    if start and end:
+        day = start
+        have = set(dates)
+        while day <= end:
+            iso = day.isoformat()
+            if iso not in have:
+                missing.append(iso)
+            day += timedelta(days=1)
+    return {
+        "first": first,
+        "last": last,
+        "count": len(dates),
+        "missing": missing,
+    }
+
+
+def worked_change_example(root: Path | None = None) -> dict | None:
+    """Newest history.json up/down move whose old and new snapshot rows are on file.
+
+    Values are read from the snapshot files in this tree at build time (the committed
+    source under data/gpu_pricing/snapshots/, or the public copies after generate).
+    The move is recomputed from those snapshot rows, not copied blindly from change_pct.
+    """
+    root = Path(root or ROOT)
+    hist_path = root / "api" / "v1" / "gpu-prices" / "history.json"
+    dates, snap_dir = list_snapshot_dates(root)
+    if not hist_path.is_file() or not dates or snap_dir is None:
+        return None
+    try:
+        hist = json.loads(hist_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    def _example(c, prev, old, new):
+        old_p, new_p = c["from_hourly_usd"], c["to_hourly_usd"]
+        abs_usd = round(float(new_p) - float(old_p), 4)
+        pct = round((float(new_p) - float(old_p)) / float(old_p) * 100, 1)
+        return {
+            "date": c["date"],
+            "previous_date": prev,
+            "key": c["key"],
+            "rate_id": c.get("rate_id"),
+            "event_id": c.get("event_id"),
+            "vendor": c.get("vendor") or "",
+            "gpu": c.get("gpu") or "",
+            "tier": c.get("tier") or "",
+            "from_hourly_usd": old_p,
+            "to_hourly_usd": new_p,
+            "abs_usd": abs_usd,
+            "change_pct": pct,
+            "published_change_pct": c.get("change_pct"),
+            "old_verified_at": old.get("verified_at"),
+            "new_verified_at": new.get("verified_at"),
+        }
+
+    # Newest snapshot date that has a usable up/down move, then the largest |percent|
+    # on that day (deterministic; clearer than an arbitrary first row).
+    cache: dict[str, dict] = {}
+    found_day = None
+    best = None
+    for c in hist.get("changes") or []:
+        old_p, new_p = c.get("from_hourly_usd"), c.get("to_hourly_usd")
+        day, key = c.get("date"), c.get("key")
+        if old_p is None or new_p is None or not day or not key or not old_p:
+            continue
+        if found_day is not None and day < found_day:
+            break
+        prev = previous_snapshot_date(dates, day)
+        if not prev:
+            continue
+        for needed in (prev, day):
+            if needed not in cache:
+                path = snap_dir / f"{needed}.json"
+                try:
+                    cache[needed] = json.loads(path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    cache[needed] = {}
+        old = next((r for r in (cache.get(prev) or {}).get("rows") or [] if r.get("key") == key), None)
+        new = next((r for r in (cache.get(day) or {}).get("rows") or [] if r.get("key") == key), None)
+        if not old or not new:
+            continue
+        if old.get("hourly_usd") != old_p or new.get("hourly_usd") != new_p:
+            continue
+        cand = _example(c, prev, old, new)
+        found_day = day
+        if best is None or abs(cand["change_pct"]) > abs(best["change_pct"]):
+            best = cand
+    return best
+
+
+def change_history_html(base: str, root: Path | None = None) -> str:
+    """Docs section: how to pull both sides of a change and recompute the move."""
+    root = Path(root or ROOT)
+    ex = worked_change_example(root)
+    ret = snapshot_retention(root)
+    e = html.escape
+
+    example = ""
+    if ex:
+        old_s, new_s = usd_pair(ex["from_hourly_usd"], ex["to_hourly_usd"])
+        abs_s = usd(abs(ex["abs_usd"]))
+        sign = "down" if ex["abs_usd"] < 0 else "up"
+        match = (
+            " This matches the published <code>change_pct</code>."
+            if ex["change_pct"] == ex["published_change_pct"]
+            else f" The published <code>change_pct</code> on the change row is {e(str(ex['published_change_pct']))}."
+        )
+        example = f"""  <p>Worked example (values read from the published files in this build). On {e(ex['date'])}, {e(ex['vendor'])} {e(ex['gpu'])} ({e(ex['tier'])}) moved from {e(old_s)}/GPU-hr to {e(new_s)}/GPU-hr. The change row is <code>event_id</code> <code>{e(ex['event_id'] or '')}</code> (<code>rate_id</code> <code>{e(ex['rate_id'] or '')}</code>, <code>key</code> <code>{e(ex['key'])}</code>). The old snapshot row is in <a href="{base}/data/snapshots/{e(ex['previous_date'])}.json"><code>/data/snapshots/{e(ex['previous_date'])}.json</code></a> (<code>verified_at</code> {e(str(ex['old_verified_at'] or 'unknown'))}); the new row is in <a href="{base}/data/snapshots/{e(ex['date'])}.json"><code>/data/snapshots/{e(ex['date'])}.json</code></a> (<code>verified_at</code> {e(str(ex['new_verified_at'] or 'unknown'))}). Recomputed from those rows: percent change <code>({e(str(ex['to_hourly_usd']))} − {e(str(ex['from_hourly_usd']))}) / {e(str(ex['from_hourly_usd']))} × 100</code> = {e(str(ex['change_pct']))}%, absolute move {e(abs_s)}/GPU-hr ({e(sign)}).{match}</p>
+"""
+
+    retention = ""
+    if ret:
+        miss = ret["missing"]
+        if miss:
+            miss_txt = (
+                f" Days that were never collected have no file (in this build: {e(', '.join(miss))})."
+            )
+        else:
+            miss_txt = " In this build every calendar day in that range has a file."
+        retention = f"""  <p>Retention: the published snapshot files and <code>history.json</code> include every collected day from {e(ret['first'])} through {e(ret['last'])} ({e(str(ret['count']))} files in this build). There is no published retention cap or pruning step in the history builder.{miss_txt} Delisted rates stay in <code>history.json</code> <code>series[]</code> as points with <code>status</code> <code>removed</code> and the last known price; they are absent from later snapshot files. A rate can reappear later. <code>new</code> on the latest-day feed means ranked in the latest snapshot but not in the previous one, which is not always the first time that rate was tracked.</p>
+"""
+
+    return f"""  <h2 id="change-history">Recomputing a price move</h2>
+  <p>A published up/down change already carries both sides, so a later reader can recompute the move without guessing. In <a href="{base}/api/v1/gpu-prices/history.json"><code>/api/v1/gpu-prices/history.json</code></a> each <code>changes[]</code> row has <code>from_hourly_usd</code> (old) and <code>to_hourly_usd</code> (new), plus <code>vendor</code>, <code>gpu</code>, <code>tier</code>, <code>key</code>, <code>rate_id</code> and <code>date</code>. The daily feed <a href="{base}/api/v1/gpu-price-changes.json"><code>/api/v1/gpu-price-changes.json</code></a> uses <code>old_hourly_usd</code> and <code>new_hourly_usd</code> for the same idea. Percent change is <code>(new − old) / old × 100</code>, rounded to one decimal (the published <code>change_pct</code> or <code>pct</code>). The absolute move is <code>new − old</code> USD per GPU-hour.</p>
+  <p>To retrieve the full old and new listing rows (price, provider, GPU, tier, and timestamps):</p>
+  <ol>
+    <li>Take the change's <code>date</code> and <code>key</code> (or <code>rate_id</code>).</li>
+    <li>Read the previous snapshot date from <a href="{base}/data/snapshots/index.json"><code>/data/snapshots/index.json</code></a> — the last listed date strictly before <code>date</code>. That is not always the previous calendar day.</li>
+    <li>GET <code>/data/snapshots/{{previous}}.json</code> and <code>/data/snapshots/{{date}}.json</code> and take the row with that <code>key</code>.</li>
+  </ol>
+  <p>The old row's <code>verified_at</code> is the last time we confirmed the old price (also <code>last_verified_before</code> on the change). The new row's <code>verified_at</code> is the first snapshot that showed the new price. <code>history.json</code> change rows include <code>last_verified_before</code> and <code>gap_days</code> but not the new <code>verified_at</code>; read that from the new snapshot row or from the matching <code>series[].points</code> entry for that <code>date</code>. The MCP tool <code>get_price_changes</code> with no <code>since</code> (latest-day feed) does include <code>verified_at</code> on up/down rows; <code>get_price_changes(since=…)</code> reads the history file and so does not.</p>
+{example}  <p><code>history.json</code> <code>changes[]</code>, and therefore <code>get_price_changes(since=…)</code> and cursor paging, list only up/down price moves (both prices present). Newly tracked (<code>new</code>) and no-longer-ranked (<code>removed</code>) rates appear on the latest-day feed (<code>/api/v1/gpu-price-changes.json</code>, its RSS, and <code>get_price_changes</code> with no <code>since</code>). That file covers only the two latest snapshots and is replaced at the next refresh. Historical adds and delists are still retrievable: in <code>history.json</code> <code>series[]</code>, a first point is an add and a point with <code>status</code> <code>removed</code> is a delist (it keeps the last known price), or diff ranked rows in successive <code>/data/snapshots/YYYY-MM-DD.json</code> files.</p>
+{retention}"""
+
 
 def write(g) -> str:
     base = g.BASE
+    change_section = change_history_html(base)
     body = f"""  <nav class="crumbs"><a href="{base}/">Lantern Works</a> › API</nav>
   <h1>Public API</h1>
   <p>Lantern Works publishes GPU rental prices and deal data as JSON on this site, and a hosted MCP server. The feeds and the MCP server are public: no API key is required.</p>
@@ -22,7 +199,7 @@ def write(g) -> str:
     <li><a href="{base}/api/v1/gpu-prices.json"><code>{base}/api/v1/gpu-prices.json</code></a> — complete GPU price feed. Top-level fields include <code>feed_updated_at</code>, <code>license</code>, <code>methodology</code>, <code>ranking</code>, <code>hours_per_month</code> (730), <code>rates</code>, <code>unpriced</code> and <code>held_stale</code>. Each <code>rates</code> row includes <code>advertiser</code>, <code>gpu</code>, <code>vram_gb</code>, <code>price_usd</code>, <code>unit</code>, <code>tier</code>, <code>hourly_equiv_usd</code>, <code>billing</code>, <code>source_url</code> and <code>verified_at</code>.</li>
     <li><a href="{base}/api/v1/gpu-price-changes.json"><code>/api/v1/gpu-price-changes.json</code></a> — rates that went down, up, newly tracked or dropped between the last two daily snapshots (RSS: <a href="{base}/api/v1/gpu-price-changes.xml"><code>/api/v1/gpu-price-changes.xml</code></a>).</li>
     <li><a href="{base}/api/v1/gpu-price-digest.json"><code>/api/v1/gpu-price-digest.json</code></a> — digest of the biggest daily and 7-day tracked price moves (RSS: <a href="{base}/api/v1/gpu-price-digest.xml"><code>/api/v1/gpu-price-digest.xml</code></a>).</li>
-    <li><a href="{base}/api/v1/gpu-prices/history.json"><code>/api/v1/gpu-prices/history.json</code></a> — daily price history.</li>
+    <li><a href="{base}/api/v1/gpu-prices/history.json"><code>/api/v1/gpu-prices/history.json</code></a> — per-series change-point history and every up/down price move with both the old and new hourly prices. See <a href="#change-history">recomputing a price move</a>.</li>
     <li><a href="{base}/data/snapshots/index.json"><code>/data/snapshots/YYYY-MM-DD.json</code></a> — dated daily snapshots of tracked GPU prices. The <a href="{base}/data/snapshots/index.json">index</a> lists the days on file (the series starts 2026-10-27; not every calendar day has a file).</li>
     <li><a href="{base}/api/v1/gpu/index.json"><code>/api/v1/gpu/index.json</code></a> — small per-model index. Each model has a feed such as <a href="{base}/api/v1/gpu/h100.json"><code>/api/v1/gpu/h100.json</code></a>.</li>
     <li><a href="{base}/api/v1/deals.json"><code>/api/v1/deals.json</code></a> — deal feed. <a href="{base}/deals.json"><code>/deals.json</code></a> is a legacy alias of the same feed.</li>
@@ -31,6 +208,7 @@ def write(g) -> str:
     <li><a href="{base}/api/v1/gpu-price-index.json"><code>/api/v1/gpu-price-index.json</code></a> and <a href="{base}/api/v1/gpu-price-index.csv"><code>.csv</code></a> — historical index used on the GPU index pages.</li>
     <li><a href="{base}/api/v1/receipts.json"><code>/api/v1/receipts.json</code></a> and <a href="{base}/api/v1/receipts-proof-pack.json"><code>/api/v1/receipts-proof-pack.json</code></a> — receipt records linked from the <a href="{base}/receipts/">receipts</a> page.</li>
   </ul>
+{change_section}
   <p>Machine-readable description of these feeds and of the hosted worker endpoints that exist and respond: <a href="{base}/openapi.json"><code>{base}/openapi.json</code></a> (OpenAPI 3.1). Domain discovery for the hosted MCP server uses an <a href="{base}/.well-known/ai-catalog.json">AI Catalog</a> at <code>/.well-known/ai-catalog.json</code>, which points at the <a href="{base}/mcp/server-card.json">MCP Server Card</a>. Agent discovery stays at the existing <a href="{base}/agent.json"><code>/agent.json</code></a> (also listed in the catalog). This site does not publish <code>/.well-known/agent-card.json</code> or <code>/.well-known/agent.json</code>: those paths are the A2A Agent Card (and a contested alias), and this site is not an A2A server. Official MCP discovery does not use <code>/.well-known/mcp.json</code>; the recommended card location on the worker (<code>/mcp/server-card</code>) is not published there yet.</p>
 
   <h2 id="mcp">Hosted MCP</h2>

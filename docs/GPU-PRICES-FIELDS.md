@@ -117,6 +117,16 @@ On every up/down change in `/api/v1/gpu-price-changes.json` and in `changes` of 
 | `gap_days` | number (2 dp) or null | Days from `last_verified_before` to the `verified_at` of the first snapshot that showed the new price. The vendor changed the price inside that window: after `last_verified_before`, and at or before `last_verified_before` + `gap_days`. Null when either timestamp is missing, or when they are out of order. |
 
 
+## Retrieving both sides of a price change (P85, Dec 2026)
+
+`changes[]` in `/api/v1/gpu-prices/history.json` lists only up/down price moves. Each row already has both sides (`from_hourly_usd`, `to_hourly_usd`, `change_pct`, plus `vendor`, `gpu`, `tier`, `key`, `rate_id`, `date`, `last_verified_before` and `gap_days`), so a later reader can recompute percent as `(new − old) / old × 100` (1 decimal) and the absolute move as `new − old`. Those history change rows do not include the new price's `verified_at`; read it from the matching `series[].points` entry for `date`, or from the snapshot row at `/data/snapshots/{date}.json`. The old timestamp is `last_verified_before` (the previous snapshot row's `verified_at`).
+
+`/api/v1/gpu-price-changes.json` (and MCP `get_price_changes` with no `since`) is only the diff of the two latest snapshots. It includes `new` and `removed` as well as up/down, and up/down rows also have `verified_at` (the new side) plus `old_hourly_usd` / `new_hourly_usd`. That file is replaced at the next refresh.
+
+`get_price_changes(since=…)` and cursor paging read `history.json` `changes[]`, so `kinds` of `new` or `removed` return no historical rows. Reconstruct a historical add or delist from `series[]` (the first point, or a point with `status` `"removed"` that keeps the last known price) or by comparing ranked rows in successive `/data/snapshots/{date}.json` files. The snapshot index starts 2026-10-27 and is not a file for every calendar day; the published series is not pruned.
+
+Gap (not shipped here; belongs to Core/Scout if wanted): `history.json` `changes[]` is built only when a series is present in two consecutive snapshots at different prices (`core/gpu_history.py` `build_history`, the `last["hourly_usd"] != row["hourly_usd"]` branch). New and removed events are built only for the two latest snapshots in `core/gpu_changes.py` `build_changes`. A follow-up could append `new`/`removed` events to `history.changes` with `event_id` `<date>:<rate_id>:new|removed` and `from_hourly_usd`/`to_hourly_usd` (null on the missing side), and add `verified_at` for the new side on up/down history change rows (from the new snapshot row). The MCP `since`/`cursor` path in `core/deals.py` `price_changes` would then expose them.
+
 ## last_known_in_stock and last_known_at (additive, P36, Nov 2026)
 
 On every GPU rate's `availability` in `gpu-prices.json` and in `compare_gpu_prices` / `estimate_job_cost` (full mode; brief rows carry them only when they add something: `in_stock` is null and last_known is a firm value). Display only: ranking still reads `in_stock`.
