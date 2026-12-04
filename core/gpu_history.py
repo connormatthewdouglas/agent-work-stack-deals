@@ -48,6 +48,48 @@ def change_gap(before: str | None, after: str | None) -> dict:
     return {"last_verified_before": before if b else None, "gap_days": gap}
 
 
+def min_gpu_count(row: dict | None) -> int | None:
+    """Minimum GPUs billed for this row (P83): recorded min_gpus, else recorded min_rentable_gpu_count, else 1 for a
+    single-GPU row (a 1x row cannot bill fewer than one GPU). A multi-GPU row with no recorded minimum is None, never
+    guessed (older snapshot files predate min_gpus)."""
+    if not row:
+        return None
+    for k in ("min_gpus", "min_rentable_gpu_count"):
+        v = row.get(k)
+        if isinstance(v, int) and not isinstance(v, bool) and v >= 1:
+            return v
+    return 1 if (row.get("gpu_count") or 1) == 1 else None
+
+
+def min_bill(row: dict | None) -> float | None:
+    """Minimum bill per hour, USD (P83) = min_gpu_count x per-GPU hourly_usd, 4 dp. Same definition as
+    min_bill_usd_per_hour in gpu-prices.json (core.rate_dates.min_bill). None when either input is unknown."""
+    n, p = min_gpu_count(row), (row or {}).get("hourly_usd")
+    if n is None or not isinstance(p, (int, float)) or isinstance(p, bool):
+        return None
+    return round(n * p, 4)
+
+
+def aggregate_change_fields(old: dict | None, new: dict | None) -> dict:
+    from .marketplace import aggregate_change_fields as _f
+    return _f(old, new)
+
+
+def delta_fields(old: dict | None, new: dict | None) -> dict:
+    """P83 (additive): both deltas on one event. Always present, null when a side is missing or unknown.
+    per_gpu_delta_usd = new - old per-GPU hourly_usd; min_bill_delta_usd = new - old minimum bill (min_gpu_count x per-GPU price)."""
+    def _p(r):
+        v = (r or {}).get("hourly_usd")
+        return round(v, 4) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+    op, np_ = _p(old), _p(new)
+    ob, nb = min_bill(old), min_bill(new)
+    return {"per_gpu_delta_usd": round(np_ - op, 4) if op is not None and np_ is not None else None,
+            "old_min_gpu_count": min_gpu_count(old), "new_min_gpu_count": min_gpu_count(new),
+            "old_min_bill_usd_per_hour": ob, "new_min_bill_usd_per_hour": nb,
+            "min_bill_delta_usd": round(nb - ob, 4) if ob is not None and nb is not None else None,
+            "min_bill_delta_pct": round((nb - ob) / ob * 100, 1) if ob and nb is not None else None}
+
+
 def series_key(vendor: str, gpu: str, tier: str, vram_gb, gpu_count=1) -> str:
     tier = TIER_ALIASES.get(tier, tier)
     return f"{vendor}|{gpu}|{tier}|{vram_gb}|{gpu_count or 1}"
@@ -163,6 +205,8 @@ def build_history(snapshots: list[dict]) -> dict:
                                 "vendor": row["vendor"], "gpu": row["gpu"], "tier": row["tier"],
                                 "vram_gb": row["vram_gb"], "from_hourly_usd": old, "to_hourly_usd": new,
                                 "change_pct": round((new - old) / old * 100, 1) if old else None,
+                                **delta_fields(prev_row.get(k), row),  # P83 (additive): per-GPU and minimum-bill deltas
+                                **aggregate_change_fields(prev_row.get(k), row),  # P83 (additive): aggregate composition_changed
                                 "status": row["status"], "source_url": source,
                                 **({"evidence": request} if request else {}),
                                 **change_gap((prev_row.get(k) or {}).get("verified_at"), row.get("verified_at")),
