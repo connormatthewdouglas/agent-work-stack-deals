@@ -15,11 +15,73 @@ def _ranked(snap: dict) -> dict[str, dict]:
 
 
 
+def family_key(row: dict) -> tuple:
+    """Provider + GPU + tier + VRAM, excluding node size. A 1:1 resize in this family is one modified row."""
+    from core.gpu_history import TIER_ALIASES
+    tier = TIER_ALIASES.get(row.get("tier"), row.get("tier"))
+    return (row.get("vendor"), row.get("gpu"), tier, row.get("vram_gb"))
+
+
+def size_tuple(row: dict | None) -> tuple:
+    """Node size / minimum used to detect a resize. Missing minimums compare as None, never invented."""
+    if not row:
+        return (1, None, None, None)
+    return (
+        row.get("gpu_count") or 1,
+        row["min_gpus"] if "min_gpus" in row and row.get("min_gpus") is not None else row.get("min_rentable_gpu_count"),
+        row.get("min_rentable_gpu_count"),
+        row.get("min_bill_usd_per_hour"),
+    )
+
+
+def change_kind_for(old: dict, new: dict) -> str:
+    """price | resize | both | stock. Price is the hourly rate; resize is gpu_count / minimum / min_bill."""
+    price_changed = (
+        old.get("hourly_usd") is not None
+        and new.get("hourly_usd") is not None
+        and round(old["hourly_usd"], 4) != round(new["hourly_usd"], 4)
+    )
+    size_changed = size_tuple(old) != size_tuple(new)
+    if price_changed and size_changed:
+        return "both"
+    if size_changed:
+        return "resize"
+    if price_changed:
+        return "price"
+    return "stock"
+
+
+def _size_fields(old: dict | None, new: dict | None) -> dict:
+    """Current node size/minimum plus previous_* when this is a resize or both."""
+    r = new or old or {}
+    out = {}
+    for src_key, dst in (
+        ("min_gpus", "min_gpus"),
+        ("min_rentable_gpu_count", "min_rentable_gpu_count"),
+        ("min_bill_usd_per_hour", "min_bill_usd_per_hour"),
+    ):
+        if r.get(src_key) is not None:
+            out[dst] = r[src_key]
+    if old and new and size_tuple(old) != size_tuple(new):
+        out["previous_gpu_count"] = old.get("gpu_count") or 1
+        if old.get("key") and old.get("key") != new.get("key"):
+            out["previous_key"] = old["key"]
+        for src_key, dst in (
+            ("min_gpus", "previous_min_gpus"),
+            ("min_rentable_gpu_count", "previous_min_rentable_gpu_count"),
+            ("min_bill_usd_per_hour", "previous_min_bill_usd_per_hour"),
+        ):
+            if old.get(src_key) is not None:
+                out[dst] = old[src_key]
+    return out
+
+
 def count_changes(changes: list[dict]) -> dict:
     """up/down count only price moves (composition_flag is None or 'price').
     composition, mixed and unknown are additive, separate, and never included in up/down.
+    resize-only events (change=resize) are counted in resize, not in up/down/new/removed.
     """
-    counts = {"down": 0, "up": 0, "new": 0, "removed": 0, "composition": 0, "mixed": 0, "unknown": 0}
+    counts = {"down": 0, "up": 0, "new": 0, "removed": 0, "composition": 0, "mixed": 0, "unknown": 0, "resize": 0}
     for c in changes:
         flag = c.get("composition_flag")
         kind = c["change"]
@@ -45,44 +107,109 @@ def build_changes(snapshots: list[dict] | None = None) -> dict:
     doc["date"], doc["previous_date"] = cur["date"], prev["date"]
     a, b = _ranked(prev), _ranked(cur)
     out = []
+    leftover_old, leftover_new = {}, {}
     for k in sorted(set(a) | set(b)):
         o, n = a.get(k), b.get(k)
-        r = n or o
-        base = {"key": k, "vendor": r["vendor"], "gpu": r["gpu"], "tier": r.get("tier"), "gpu_count": r.get("gpu_count", 1),
-                "source_url": r.get("source_url")}
         if o and n:
-            old, new = round(o["hourly_usd"], 4), round(n["hourly_usd"], 4)
-            if old == new:
-                continue
-            kind = "down" if new < old else "up"
-            from core.marketplace import composition_fields, is_marketplace_median, stats_from
-            prev_s, cur_s = stats_from(o), stats_from(n)
-            # Only marketplace medians get a composition flag; listed prices stay ordinary price moves (flag null).
-            comp = (composition_fields(prev_s or None, cur_s or None)
-                    if is_marketplace_median(n) or is_marketplace_median(o) else {"composition_flag": None})
-            out.append({**base, "change": kind, "old_hourly_usd": old, "new_hourly_usd": new,
-                        "pct": round((new - old) / old * 100, 1) if old else None, "verified_at": n.get("verified_at"),
-                        # P46 (additive): last check at the old price (previous snapshot) and the gap to the new one
-                        **gpu_history.change_gap(o.get("verified_at"), n.get("verified_at")),
-                        # P45 (additive): composition vs price from successive med/min/n; never invent missing min/n
-                        "composition_flag": comp["composition_flag"],
-                        **({"lowest_offer_usd": cur_s["lowest_offer_usd"]} if "lowest_offer_usd" in cur_s else {}),
-                        **({"offer_count": cur_s["offer_count"]} if "offer_count" in cur_s else {}),
-                        **({"previous_lowest_offer_usd": prev_s["lowest_offer_usd"]} if "lowest_offer_usd" in prev_s else {}),
-                        **({"previous_offer_count": prev_s["offer_count"]} if "offer_count" in prev_s else {})})
+            ev = _same_key_event(k, o, n)
+            if ev:
+                out.append(ev)
         elif n:
-            out.append({**base, "change": "new", "old_hourly_usd": None, "new_hourly_usd": round(n["hourly_usd"], 4),
-                        "pct": None, "verified_at": n.get("verified_at"), "last_verified_before": None, "gap_days": None,
-                        "composition_flag": None})
+            leftover_new[k] = n
         else:
-            out.append({**base, "change": "removed", "old_hourly_usd": round(o["hourly_usd"], 4), "new_hourly_usd": None,
-                        "pct": None, "verified_at": None, "last_verified_before": None, "gap_days": None,
-                        "composition_flag": None})
-    order = {"down": 0, "up": 1, "new": 2, "removed": 3}
+            leftover_old[k] = o
+    used_old, used_new = set(), set()
+    from collections import defaultdict
+    by_old, by_new = defaultdict(list), defaultdict(list)
+    for k, r in leftover_old.items():
+        by_old[family_key(r)].append(k)
+    for k, r in leftover_new.items():
+        by_new[family_key(r)].append(k)
+    for fam in sorted(set(by_old) | set(by_new), key=lambda f: (f[0] or "", f[1] or "", str(f[2]), str(f[3]))):
+        ok, nk = by_old.get(fam, []), by_new.get(fam, [])
+        if len(ok) == 1 and len(nk) == 1:
+            ev = _resize_event(ok[0], leftover_old[ok[0]], nk[0], leftover_new[nk[0]])
+            out.append(ev)
+            used_old.add(ok[0])
+            used_new.add(nk[0])
+    for k, n in leftover_new.items():
+        if k in used_new:
+            continue
+        out.append(_stock_event(k, None, n, "new"))
+    for k, o in leftover_old.items():
+        if k in used_old:
+            continue
+        out.append(_stock_event(k, o, None, "removed"))
+    order = {"down": 0, "up": 1, "resize": 2, "new": 3, "removed": 4}
     out.sort(key=lambda c: (order[c["change"]], c["pct"] if c["pct"] is not None else 0, c["gpu"], c["vendor"], c["key"]))
     doc["changes"] = out
     doc["counts"] = count_changes(out)
     return doc
+
+
+def _base(k, r):
+    return {"key": k, "vendor": r["vendor"], "gpu": r["gpu"], "tier": r.get("tier"), "gpu_count": r.get("gpu_count", 1),
+            "source_url": r.get("source_url")}
+
+
+def _price_event(k, o, n, change_kind):
+    from core.marketplace import composition_fields, is_marketplace_median, stats_from
+    old_p, new_p = round(o["hourly_usd"], 4), round(n["hourly_usd"], 4)
+    kind = "down" if new_p < old_p else "up"
+    prev_s, cur_s = stats_from(o), stats_from(n)
+    # Only marketplace medians get a composition flag; listed prices stay ordinary price moves (flag null).
+    comp = (composition_fields(prev_s or None, cur_s or None)
+            if is_marketplace_median(n) or is_marketplace_median(o) else {"composition_flag": None})
+    return {**_base(k, n), "change": kind, "change_kind": change_kind,
+            "old_hourly_usd": old_p, "new_hourly_usd": new_p,
+            "pct": round((new_p - old_p) / old_p * 100, 1) if old_p else None, "verified_at": n.get("verified_at"),
+            # P46 (additive): last check at the old price (previous snapshot) and the gap to the new one
+            **gpu_history.change_gap(o.get("verified_at"), n.get("verified_at")),
+            # P45 (additive): composition vs price from successive med/min/n; never invent missing min/n
+            "composition_flag": comp["composition_flag"],
+            **({"lowest_offer_usd": cur_s["lowest_offer_usd"]} if "lowest_offer_usd" in cur_s else {}),
+            **({"offer_count": cur_s["offer_count"]} if "offer_count" in cur_s else {}),
+            **({"previous_lowest_offer_usd": prev_s["lowest_offer_usd"]} if "lowest_offer_usd" in prev_s else {}),
+            **({"previous_offer_count": prev_s["offer_count"]} if "offer_count" in prev_s else {}),
+            **_size_fields(o, n)}
+
+
+def _same_key_event(k, o, n):
+    old_p, new_p = round(o["hourly_usd"], 4), round(n["hourly_usd"], 4)
+    kind = change_kind_for(o, n)
+    if old_p == new_p:
+        if kind != "resize":
+            return None
+        return {**_base(k, n), "change": "resize", "change_kind": "resize",
+                "old_hourly_usd": old_p, "new_hourly_usd": new_p, "pct": None,
+                "verified_at": n.get("verified_at"),
+                **gpu_history.change_gap(o.get("verified_at"), n.get("verified_at")),
+                "composition_flag": None, **_size_fields(o, n)}
+    return _price_event(k, o, n, kind)
+
+
+def _resize_event(old_key, o, new_key, n):
+    kind = change_kind_for(o, n)
+    old_p, new_p = round(o["hourly_usd"], 4), round(n["hourly_usd"], 4)
+    if old_p == new_p:
+        ev = {**_base(new_key, n), "change": "resize", "change_kind": "resize",
+              "old_hourly_usd": old_p, "new_hourly_usd": new_p, "pct": None,
+              "verified_at": n.get("verified_at"),
+              **gpu_history.change_gap(o.get("verified_at"), n.get("verified_at")),
+              "composition_flag": None, **_size_fields(o, n)}
+        return ev
+    return _price_event(new_key, o, n, kind)
+
+
+def _stock_event(k, o, n, change):
+    r = n or o
+    ev = {**_base(k, r), "change": change, "change_kind": "stock",
+          "old_hourly_usd": None if n and not o else round(o["hourly_usd"], 4),
+          "new_hourly_usd": None if o and not n else round(n["hourly_usd"], 4),
+          "pct": None, "verified_at": (n or {}).get("verified_at"),
+          "last_verified_before": None, "gap_days": None, "composition_flag": None,
+          **_size_fields(o, n)}
+    return ev
 
 
 def _fmt(v):
@@ -112,6 +239,11 @@ def change_title(c: dict) -> str:
             return (f"{c['gpu']} at {c['vendor']} marketplace median changed{pct_s} "
                     f"(composition unknown: previous minimum or listing count was not recorded; not classified as a price move): {pair}")
         return (f"{c['gpu']} at {c['vendor']} {'dropped' if c['change'] == 'down' else 'rose'} {abs(c['pct'])}%: " + pair)
+    if c["change"] == "resize":
+        old_n, new_n = c.get("previous_gpu_count"), c.get("gpu_count")
+        size = f"{old_n}x → {new_n}x" if old_n is not None else f"{new_n}x"
+        return (f"{c['gpu']} at {c['vendor']} node resized ({size}); "
+                f"hourly rate unchanged at {_fmt(c.get('new_hourly_usd') if c.get('new_hourly_usd') is not None else c.get('old_hourly_usd'))}")
     if c["change"] == "new":
         return f"Newly tracked: {c['gpu']} at {c['vendor']} {_fmt(c['new_hourly_usd'])}"
     return f"No longer ranked: {c['gpu']} at {c['vendor']} (was {_fmt(c['old_hourly_usd'])})"
