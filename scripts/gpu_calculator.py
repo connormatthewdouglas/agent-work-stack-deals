@@ -130,6 +130,8 @@ def build_payload(gen, deals: list[dict], feed_updated: str) -> dict:
     apply_utc_z(payload)
     # P82: bake stock_read_state / outcome at the payload stamp (re-applied after finalize).
     apply_to_feed(payload)
+    from core.offer_identity import feed_lag_fields
+    payload.update(feed_lag_fields(payload))  # P89: after the finalized stamp
     payload["availability_window_summary"] = window_summary(payload["rates"])
     payload["content_build_id"] = content_build_id(payload["rates"])
     gen.assert_public_clean(payload)
@@ -219,6 +221,8 @@ def write(gen, deals: list[dict], feed_updated: str) -> str:
             _finalize_feed_updated_at(payload, prev, _build_clock_iso(), rows_at=_rows_at)
             apply_utc_z(payload)
             apply_to_feed(payload)
+            from core.offer_identity import feed_lag_fields
+            payload.update(feed_lag_fields(payload))
             from core.ids import content_build_id
             payload["content_build_id"] = content_build_id(payload["rates"])
     write_history(gen)
