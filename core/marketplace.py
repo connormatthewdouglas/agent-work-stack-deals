@@ -210,6 +210,92 @@ def composition_fields(previous: dict | None, current: dict | None) -> dict:
     return out
 
 
+COHORT_FIELDS = ("host_cohort_basis", "hosts_shared", "hosts_added", "hosts_removed", "cohort_median_old_usd",
+                 "cohort_median_new_usd", "cohort_delta_usd", "cohort_delta_pct", "cohort_unavailable_reason")
+# Why a fixed-cohort median could not be computed (cohort_unavailable_reason). Null when it was computed.
+COHORT_REASONS = ("no_host_id_basis", "host_ids_not_recorded", "host_prices_not_recorded", "no_shared_hosts")
+
+
+def _cohort_fields(prev: dict, cur: dict) -> dict:
+    """Fixed-cohort view of a marketplace median move (P83, Bjorn): the hosts present in BOTH snapshots, their median
+    on each side. Needs per-host ids on both snapshot rows (the vendor's id field in core.host_overlap.ID_FIELD) and
+    per-host per-GPU prices (host_prices_usd: {id: hourly_usd}). Today the daily price snapshots record neither (only
+    the median, the lowest offer and the listing count), so this is null with a reason, never an estimate."""
+    import statistics
+    from . import host_overlap as ho
+    out = {k: None for k in COHORT_FIELDS}
+    vendor = (cur or prev).get("vendor") or (cur or prev).get("advertiser")
+    field, basis = ho.ID_FIELD.get(vendor or "", (None, None))
+    out["host_cohort_basis"] = basis
+    if not field:
+        out["cohort_unavailable_reason"] = "no_host_id_basis"
+        return out
+    a, b = ho.recorded_ids(prev, field), ho.recorded_ids(cur, field)
+    if a is None or b is None:
+        out["cohort_unavailable_reason"] = "host_ids_not_recorded"
+        return out
+    a, b = {str(i) for i in a}, {str(i) for i in b}
+    shared = a & b
+    out.update(hosts_shared=len(shared), hosts_added=len(b - a), hosts_removed=len(a - b))
+    pp, cp = prev.get("host_prices_usd"), cur.get("host_prices_usd")
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    if not shared:
+        out["cohort_unavailable_reason"] = "no_shared_hosts"
+        return out
+    if not (isinstance(pp, dict) and isinstance(cp, dict)):
+        out["cohort_unavailable_reason"] = "host_prices_not_recorded"
+        return out
+    pp, cp = {str(k): v for k, v in pp.items()}, {str(k): v for k, v in cp.items()}
+    if not all(num(pp.get(i)) and num(cp.get(i)) for i in shared):
+        out["cohort_unavailable_reason"] = "host_prices_not_recorded"
+        return out
+    mo = round(statistics.median(pp[i] for i in shared), 4)
+    mn = round(statistics.median(cp[i] for i in shared), 4)
+    out.update(cohort_median_old_usd=mo, cohort_median_new_usd=mn, cohort_delta_usd=round(mn - mo, 4),
+               cohort_delta_pct=round((mn - mo) / mo * 100, 1) if mo else None)
+    return out
+
+
+def aggregate_change_fields(previous: dict | None, current: dict | None) -> dict:
+    """P83 (jixing-ma, additive): did the set of offers behind an aggregate (marketplace median) change between two
+    snapshots? Always present on every change event; nulls are explicit, never guessed.
+
+    aggregate: True when either side is a marketplace median (price_status=marketplace or a known published median).
+    offer_count_before / offer_count_after / offer_count_delta: the recorded listing counts (net; host identity is
+      not recorded, so gross added/removed counts cannot be known and are not emitted). Null when a side has no count.
+    Fixed-cohort view (COHORT_FIELDS): hosts_shared / hosts_added / hosts_removed and the median of the hosts present in
+      both snapshots (cohort_median_old_usd / _new_usd / cohort_delta_usd / cohort_delta_pct). Computed only when both
+      snapshot rows carry host ids and per-host prices; otherwise null with cohort_unavailable_reason (COHORT_REASONS).
+    composition_changed (aggregates only; null otherwise):
+      true  = listing count changed, or the existing composition_flag is composition/mixed (median and minimum moved in
+              different directions, or count and price both moved);
+      false = listing count recorded on both sides and unchanged, and the median/minimum did not diverge (a swap of
+              hosts at an equal count is not detectable from the recorded data);
+      null  = unknown (a count or the previous reading is missing and nothing else shows a change).
+    """
+    prev, cur = previous or {}, current or {}
+    if not (is_marketplace_median(prev) or is_marketplace_median(cur)):
+        return {"aggregate": False, "composition_changed": None, "offer_count_before": None,
+                "offer_count_after": None, "offer_count_delta": None, **{k: None for k in COHORT_FIELDS}}
+    p, c = stats_from(prev) if prev else {}, stats_from(cur) if cur else {}
+    nb, na = p.get("offer_count"), c.get("offer_count")
+    ints = all(isinstance(x, int) and not isinstance(x, bool) for x in (nb, na))
+    delta = na - nb if ints else None
+    flag = classify(p, c) if p and c else None
+    if flag in ("composition", "mixed") or (delta is not None and delta != 0):
+        changed = True
+    elif delta == 0 and flag in (None, "price"):
+        changed = False
+    else:
+        changed = None
+    cohort = _cohort_fields(prev, cur) if prev and cur else {**{k: None for k in COHORT_FIELDS},
+                                                             "cohort_unavailable_reason": "host_ids_not_recorded"}
+    if cohort["hosts_added"] or cohort["hosts_removed"]:
+        changed = True  # recorded host ids differ: the cohort changed even if the listing count did not
+    return {"aggregate": True, "composition_changed": changed, "offer_count_before": nb if isinstance(nb, int) else None,
+            "offer_count_after": na if isinstance(na, int) else None, "offer_count_delta": delta, **cohort}
+
+
 def is_price_move(flag: str | None) -> bool:
     """Only a 'price' flag may be described as a price move."""
     return flag == "price"

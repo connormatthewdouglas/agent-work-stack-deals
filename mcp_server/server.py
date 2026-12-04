@@ -346,13 +346,17 @@ def get_price_changes(since: str | None = None, gpu: str | None = None, limit: i
     the vendor source_url, a stable event_id (dedupe key) and rate_id.
     Marketplace median moves also have composition_flag (composition, price, mixed, unknown, or null) from
     successive median, minimum and listing count; composition, mixed and unknown are not price moves.
+    Every row carries per_gpu_delta_usd and min_bill_delta_usd (min GPU count x per-GPU price; null when unknown) plus
+    change_kind (price, resize, both, rekey, stock): a resize or re-key is one event, not a new row plus a removed row.
+    Median rows also carry composition_changed plus offer_count_before/after/delta, so a median move caused by a
+    different set of offers is distinguishable from a price move (null = unknown; host identity is not recorded).
 
     since: 'YYYY-MM-DD' returns every change on or after that date, newest first (daily snapshots in
     /api/v1/gpu-prices/history.json); omitted returns the latest day's moves (/api/v1/gpu-price-changes.json).
     cursor: pass next_cursor from a previous call to get every change after it, oldest first, with has_more;
     loop until has_more is false, and store next_cursor only after processing (a watcher never misses or repeats
     events). error cursor_expired means re-sync with since and dedupe by event_id.
-    kinds: optional subset of down, up, new, removed, same. gpu: optional model filter (substring, e.g. 'H100').
+    kinds: optional subset of down, up, new, removed, same, resize, rekey. gpu: optional model filter (substring, e.g. 'H100').
     limit 1-200. Includes data_checked_at and next_refresh_utc (prices refresh daily at about 10:23 UTC).
     """
     try:
