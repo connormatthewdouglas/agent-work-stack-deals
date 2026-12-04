@@ -13,7 +13,13 @@ sys.path.insert(0, str(ROOT))
 from core import repo_links as rl  # noqa: E402
 
 GH_URL = re.compile(r"https://(?:github\.com|raw\.githubusercontent\.com)/connormatthewdouglas/agent-work-stack-deals[^\"\'<>\s)`]*")
-GIST_URL = re.compile(r"https://(?:gist\.github\.com|gist\.githubusercontent\.com)/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e[^\"\'<>\s)`]*")
+# Full or truncated gist id (e.g. ab5c3a8\u2026), optional scheme, either gist host.
+GIST_URL = re.compile(
+    r"(?:https?://)?(?:gist\.github\.com|gist\.githubusercontent\.com)/"
+    r"[^\s\x22\x27<>)`]*ab5c3a8(?:[0-9a-f]*|\u2026|\.\.\.)?",
+    re.I,
+)
+CHANGELOG_HANDLE = re.compile(r"connormatthewdouglas", re.I)
 # Repo-install commands that 404 while the repo is hidden. Registry metadata (lhm.plugin.json, server.json) is out of scope.
 REPO_CMD = re.compile(
     r"git clone\s+https://github\.com/connormatthewdouglas/agent-work-stack-deals"
@@ -46,8 +52,35 @@ def test_self_mode_no_github_repo_links_in_generated_output():
 
 
 def test_self_mode_no_dead_gist_links_in_generated_output():
-    bad = {str(p.relative_to(ROOT)): GIST_URL.findall(p.read_text(encoding="utf-8"))
-           for p in GENERATED if GIST_URL.search(p.read_text(encoding="utf-8"))}
+    # Pages, served feeds, the MCP manifest, docs that named the old gist, and changelog source/output.
+    paths = list(GENERATED) + [
+        ROOT / "mcp" / "tools.manifest.json",
+        ROOT / "deals.json",
+        ROOT / "README.md",
+        ROOT / "USAGE.md",
+        ROOT / "CHANGELOG.md",
+        *sorted((ROOT / "changelog").rglob("*")),
+    ]
+    bad = {}
+    for p in paths:
+        if not p.is_file():
+            continue
+        hits = GIST_URL.findall(p.read_text(encoding="utf-8"))
+        if hits:
+            bad[str(p.relative_to(ROOT))] = hits
+    assert not bad, bad
+
+
+def test_public_changelog_has_no_github_handle():
+    # Frosty: keep the GitHub handle off public Lantern Works changelog pages (and their source).
+    paths = [ROOT / "CHANGELOG.md", *sorted((ROOT / "changelog").rglob("*"))]
+    bad = {}
+    for p in paths:
+        if not p.is_file():
+            continue
+        hits = CHANGELOG_HANDLE.findall(p.read_text(encoding="utf-8"))
+        if hits:
+            bad[str(p.relative_to(ROOT))] = hits
     assert not bad, bad
 
 
