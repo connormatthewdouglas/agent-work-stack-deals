@@ -2,25 +2,25 @@
   "vendor": "Lium",
   "deal_id": null,
   "source_url": "https://lium.io/",
-  "checked_at": "2026-12-04T00:39:11+00:00",
+  "checked_at": "2026-12-04T06:39:47+00:00",
   "billing_granularity": null,
   "extras": {
     "egress": {
       "status": "unknown",
       "text": "Not verified in this pass.",
       "source_url": "https://lium.io/pricing",
-      "checked_at": "2026-12-04T00:39:11+00:00"
+      "checked_at": "2026-12-04T06:39:47+00:00"
     },
     "storage": {
       "status": "unknown",
       "text": "Not verified in this pass.",
       "source_url": "https://lium.io/pricing",
-      "checked_at": "2026-12-04T00:39:11+00:00"
+      "checked_at": "2026-12-04T06:39:47+00:00"
     },
     "interruption": {
       "status": "published",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
       "text": "Secure tier rows are on-demand node rentals; spot tier rows are interruptible capacity."
     }
   },
@@ -33,57 +33,54 @@
       "vendor": "Lium",
       "gpu": "A100 SXM",
       "vram_gb": 80,
-      "price_usd": null,
+      "price_usd": 6.96,
       "billing_unit": "hourly",
-      "hourly_usd": null,
+      "hourly_usd": 0.87,
       "interruptible": false,
       "tier": "Marketplace secure node",
       "form_factor": "SXM",
-      "quote": "Lium nodes API 2026-12-03T22:39:45+00:00: 1 available A100-SXM4-80GB secure nodes, 8 GPUs free; lowest price_per_gpu_hour $0.87 (min 8 GPUs = $6.96/hr, Chiyoda City, Japan)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 1 available A100-SXM4-80GB secure nodes, 8 GPUs free; lowest price_per_gpu_hour $0.87 (min 8 GPUs = $6.96/hr, Chiyoda City, Japan)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-03T22:39:45+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "A100-SXM4-80GB",
       "node_memory_gb": 80,
       "rent_url": "https://lium.io/browse-pods/bd5326fc-ffb4-4965-8eec-5aa29a515051",
-      "node_verified_at": "2026-12-03T22:35:38.240718Z",
+      "node_verified_at": "2026-12-04T06:33:31.007189Z",
       "available_nodes": 1,
       "availability": {
-        "in_stock": false,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "in_stock": true,
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "0 GPUs free",
-        "note": "No available node in the Lium public nodes feed"
+        "stock_level": "8 GPUs free on 1 nodes",
+        "note": "Lium public nodes API: 8 available GPUs (secure tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-03T22:39:45+00:00: 1 available A100-SXM4-80GB secure nodes, 8 GPUs free; lowest price_per_gpu_hour $0.87 (min 8 GPUs = $6.96/hr, Chiyoda City, Japan)",
-        "checked_at": "2026-12-03T22:39:45+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 1 available A100-SXM4-80GB secure nodes, 8 GPUs free; lowest price_per_gpu_hour $0.87 (min 8 GPUs = $6.96/hr, Chiyoda City, Japan)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 8,
-      "min_rentable_read_at": "2026-12-03T22:39:45+00:00",
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
       "min_gpus": 8,
       "gpu_count": 8,
-      "stale": {
-        "reason": "no available Lium node at 2026-12-04T00:39:11+00:00; price withheld until a node is listed again",
-        "auto": true
-      }
+      "server_hourly_usd": 6.96
     },
     {
       "vendor": "Lium",
       "gpu": "A100 SXM",
       "vram_gb": 80,
-      "price_usd": 0.87,
+      "price_usd": null,
       "billing_unit": "hourly",
-      "hourly_usd": 0.87,
+      "hourly_usd": null,
       "interruptible": true,
       "tier": "Marketplace spot node (interruptible)",
       "form_factor": "SXM",
       "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 2 available A100-SXM4-80GB spot nodes, 2 GPUs free; lowest price_per_gpu_hour $0.87 (min rental 1 GPU, Des Moines, United States)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
       "verified_at": "2026-12-04T00:39:11+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "A100-SXM4-80GB",
@@ -92,12 +89,12 @@
       "node_verified_at": "2026-12-04T00:35:23.293962Z",
       "available_nodes": 2,
       "availability": {
-        "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "in_stock": false,
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "2 GPUs free on 2 nodes",
-        "note": "Lium public nodes API: 2 available GPUs (spot tier)"
+        "stock_level": "0 GPUs free",
+        "note": "No available node in the Lium public nodes feed"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -105,98 +102,62 @@
         "checked_at": "2026-12-04T00:39:11+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
-    },
-    {
-      "vendor": "Lium",
-      "gpu": "B200",
-      "vram_gb": 180,
-      "price_usd": 6.45,
-      "billing_unit": "hourly",
-      "hourly_usd": 6.45,
-      "interruptible": false,
-      "tier": "Marketplace secure node (lowest minimum bill)",
-      "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 3 available B200 secure nodes: min 1 GPU = $6.45/hr (price_per_gpu_hour $6.45, 1 GPUs free, Tel Aviv, Israel)",
-      "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
-      "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
-      "lium_model": "B200",
-      "node_memory_gb": 179,
-      "rent_url": "https://lium.io/browse-pods/f71d38f8-d18f-4064-ba71-9d8bf66304bf",
-      "node_verified_at": "2026-12-04T00:35:19.370315Z",
-      "available_nodes": 1,
-      "availability": {
-        "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
-        "source": "https://lium.io/api/public/v1/nodes",
-        "same_capture_as_price": true,
-        "stock_level": "1 GPUs free on 1 node",
-        "note": "Lium public nodes API: 1 available GPUs on the lowest-minimum-bill node (secure tier)"
-      },
-      "evidence": {
-        "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 3 available B200 secure nodes: min 1 GPU = $6.45/hr (price_per_gpu_hour $6.45, 1 GPUs free, Tel Aviv, Israel)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
-      },
-      "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
-      "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB"
+      "stale": {
+        "reason": "no available Lium node at 2026-12-04T06:39:47+00:00; price withheld until a node is listed again",
+        "auto": true
+      }
     },
     {
       "vendor": "Lium",
       "gpu": "B200",
       "vram_gb": 180,
-      "price_usd": 50.0,
+      "price_usd": 6.8,
       "billing_unit": "hourly",
-      "hourly_usd": 6.25,
+      "hourly_usd": 6.8,
       "interruptible": false,
       "tier": "Marketplace secure node",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 3 available B200 secure nodes, 10 GPUs free; lowest price_per_gpu_hour $6.25 (min 8 GPUs = $50/hr, San Jose, United States)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 2 available B200 secure nodes, 9 GPUs free; lowest price_per_gpu_hour $6.8 (min rental 1 GPU, Ashburn, United States)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "B200",
       "node_memory_gb": 179,
-      "rent_url": "https://lium.io/browse-pods/fa48a425-5abf-4970-ba04-f64e85a41d82",
-      "node_verified_at": "2026-12-04T00:35:17.239590Z",
-      "available_nodes": 3,
+      "rent_url": "https://lium.io/browse-pods/43544b7b-c338-456b-b481-191c48303036",
+      "node_verified_at": "2026-12-04T06:33:31.925718Z",
+      "available_nodes": 2,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "10 GPUs free on 3 nodes",
-        "note": "Lium public nodes API: 10 available GPUs (secure tier)"
+        "stock_level": "9 GPUs free on 2 nodes",
+        "note": "Lium public nodes API: 9 available GPUs (secure tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 3 available B200 secure nodes, 10 GPUs free; lowest price_per_gpu_hour $6.25 (min 8 GPUs = $50/hr, San Jose, United States)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 2 available B200 secure nodes, 9 GPUs free; lowest price_per_gpu_hour $6.8 (min rental 1 GPU, Ashburn, United States)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
-      "min_rentable_gpu_count": 8,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
-      "min_gpus": 8,
-      "gpu_count": 8,
-      "server_hourly_usd": 50.0,
+      "min_rentable_gpu_count": 1,
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
       "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB"
     },
     {
       "vendor": "Lium",
       "gpu": "B200",
       "vram_gb": 180,
-      "price_usd": 6.35,
+      "price_usd": null,
       "billing_unit": "hourly",
-      "hourly_usd": 6.35,
+      "hourly_usd": null,
       "interruptible": true,
       "tier": "Marketplace spot node (interruptible)",
       "form_factor": null,
       "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 1 available B200 spot nodes, 1 GPUs free; lowest price_per_gpu_hour $6.35 (min rental 1 GPU, Kansas City, United States)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
       "verified_at": "2026-12-04T00:39:11+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "B200",
@@ -205,12 +166,12 @@
       "node_verified_at": "2026-12-04T00:35:22.345868Z",
       "available_nodes": 1,
       "availability": {
-        "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "in_stock": false,
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "1 GPUs free on 1 nodes",
-        "note": "Lium public nodes API: 1 available GPUs (spot tier)"
+        "stock_level": "0 GPUs free",
+        "note": "No available node in the Lium public nodes feed"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -219,7 +180,11 @@
       },
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
-      "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB"
+      "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
+      "stale": {
+        "reason": "no available Lium node at 2026-12-04T06:39:47+00:00; price withheld until a node is listed again",
+        "auto": true
+      }
     },
     {
       "vendor": "Lium",
@@ -231,19 +196,19 @@
       "interruptible": false,
       "tier": "Marketplace secure node (lowest minimum bill)",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 8 available B300 SXM6 AC secure nodes: min 1 GPU = $8/hr (price_per_gpu_hour $8, 1 GPUs free, Dublin, Ireland)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 11 available B300 SXM6 AC secure nodes: min 1 GPU = $8/hr (price_per_gpu_hour $8, 1 GPUs free, London, United Kingdom)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "B300 SXM6 AC",
       "node_memory_gb": 269,
-      "rent_url": "https://lium.io/browse-pods/dcda6c70-7933-461a-99e6-64fc88227705",
-      "node_verified_at": "2026-12-04T00:35:18.376723Z",
+      "rent_url": "https://lium.io/browse-pods/8586242d-88c2-46be-987c-fe61319d4abd",
+      "node_verified_at": "2026-12-04T06:33:33.353769Z",
       "available_nodes": 1,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
         "stock_level": "1 GPUs free on 1 node",
@@ -251,11 +216,11 @@
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 8 available B300 SXM6 AC secure nodes: min 1 GPU = $8/hr (price_per_gpu_hour $8, 1 GPUs free, Dublin, Ireland)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 11 available B300 SXM6 AC secure nodes: min 1 GPU = $8/hr (price_per_gpu_hour $8, 1 GPUs free, London, United Kingdom)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
     },
     {
       "vendor": "Lium",
@@ -267,31 +232,31 @@
       "interruptible": false,
       "tier": "Marketplace secure node",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 8 available B300 SXM6 AC secure nodes, 43 GPUs free; lowest price_per_gpu_hour $8 (min 8 GPUs = $64/hr, Hyderabad, India)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 11 available B300 SXM6 AC secure nodes, 60 GPUs free; lowest price_per_gpu_hour $8 (min 8 GPUs = $64/hr, Hyderabad, India)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "B300 SXM6 AC",
       "node_memory_gb": 269,
-      "rent_url": "https://lium.io/browse-pods/3973366a-87fc-42e7-ad4e-a25d66769659",
-      "node_verified_at": "2026-12-04T00:35:20.860127Z",
-      "available_nodes": 8,
+      "rent_url": "https://lium.io/browse-pods/2e6a9fc0-8401-450d-be2e-8f825eb3f1a4",
+      "node_verified_at": "2026-12-04T06:33:30.354263Z",
+      "available_nodes": 11,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "43 GPUs free on 8 nodes",
-        "note": "Lium public nodes API: 43 available GPUs (secure tier)"
+        "stock_level": "60 GPUs free on 11 nodes",
+        "note": "Lium public nodes API: 60 available GPUs (secure tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 8 available B300 SXM6 AC secure nodes, 43 GPUs free; lowest price_per_gpu_hour $8 (min 8 GPUs = $64/hr, Hyderabad, India)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 11 available B300 SXM6 AC secure nodes, 60 GPUs free; lowest price_per_gpu_hour $8 (min 8 GPUs = $64/hr, Hyderabad, India)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 8,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
       "min_gpus": 8,
       "gpu_count": 8,
       "server_hourly_usd": 64.0
@@ -306,31 +271,31 @@
       "interruptible": true,
       "tier": "Marketplace spot node (interruptible)",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 4 available B300 SXM6 AC spot nodes, 32 GPUs free; lowest price_per_gpu_hour $4 (min 8 GPUs = $32/hr, London, United Kingdom)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 8 available B300 SXM6 AC spot nodes, 64 GPUs free; lowest price_per_gpu_hour $4 (min 8 GPUs = $32/hr, London, United Kingdom)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "B300 SXM6 AC",
       "node_memory_gb": 269,
-      "rent_url": "https://lium.io/browse-pods/8f1abb0e-811e-4216-a39b-43e92e0207a8",
-      "node_verified_at": "2026-12-04T00:20:07.296108Z",
-      "available_nodes": 4,
+      "rent_url": "https://lium.io/browse-pods/e6615fe0-3371-48f9-9208-afb1a719b7c2",
+      "node_verified_at": "2026-12-04T06:33:30.778400Z",
+      "available_nodes": 8,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "32 GPUs free on 4 nodes",
-        "note": "Lium public nodes API: 32 available GPUs (spot tier)"
+        "stock_level": "64 GPUs free on 8 nodes",
+        "note": "Lium public nodes API: 64 available GPUs (spot tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 4 available B300 SXM6 AC spot nodes, 32 GPUs free; lowest price_per_gpu_hour $4 (min 8 GPUs = $32/hr, London, United Kingdom)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 8 available B300 SXM6 AC spot nodes, 64 GPUs free; lowest price_per_gpu_hour $4 (min 8 GPUs = $32/hr, London, United Kingdom)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 8,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
       "min_gpus": 8,
       "gpu_count": 8,
       "server_hourly_usd": 32.0
@@ -339,15 +304,15 @@
       "vendor": "Lium",
       "gpu": "H100 PCIe",
       "vram_gb": 80,
-      "price_usd": 2.34,
+      "price_usd": null,
       "billing_unit": "hourly",
-      "hourly_usd": 2.34,
+      "hourly_usd": null,
       "interruptible": false,
       "tier": "Marketplace secure node",
       "form_factor": "PCIe",
       "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 1 available H100 PCIe secure nodes, 2 GPUs free; lowest price_per_gpu_hour $2.34 (min rental 1 GPU, Europe)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
       "verified_at": "2026-12-04T00:39:11+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "H100 PCIe",
@@ -356,12 +321,12 @@
       "node_verified_at": "2026-12-04T00:35:17.034676Z",
       "available_nodes": 1,
       "availability": {
-        "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "in_stock": false,
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "2 GPUs free on 1 nodes",
-        "note": "Lium public nodes API: 2 available GPUs (secure tier)"
+        "stock_level": "0 GPUs free",
+        "note": "No available node in the Lium public nodes feed"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -369,7 +334,11 @@
         "checked_at": "2026-12-04T00:39:11+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
+      "stale": {
+        "reason": "no available Lium node at 2026-12-04T06:39:47+00:00; price withheld until a node is listed again",
+        "auto": true
+      }
     },
     {
       "vendor": "Lium",
@@ -383,7 +352,7 @@
       "form_factor": "PCIe",
       "quote": "Lium nodes API 2026-11-27T11:16:06+00:00: 1 available H100 PCIe spot nodes, 1 GPUs free; lowest price_per_gpu_hour $2 (min rental 1 GPU, DesMoines, United States)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
       "verified_at": "2026-11-27T11:16:06+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "H100 PCIe",
@@ -393,7 +362,7 @@
       "available_nodes": 1,
       "availability": {
         "in_stock": false,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
         "stock_level": "0 GPUs free",
@@ -405,7 +374,7 @@
         "checked_at": "2026-11-27T11:16:06+00:00"
       },
       "stale": {
-        "reason": "no available Lium node at 2026-12-04T00:39:11+00:00; price withheld until a node is listed again",
+        "reason": "no available Lium node at 2026-12-04T06:39:47+00:00; price withheld until a node is listed again",
         "auto": true
       }
     },
@@ -413,15 +382,15 @@
       "vendor": "Lium",
       "gpu": "H100 SXM",
       "vram_gb": 80,
-      "price_usd": 2.8,
+      "price_usd": null,
       "billing_unit": "hourly",
-      "hourly_usd": 2.8,
+      "hourly_usd": null,
       "interruptible": false,
       "tier": "Marketplace secure node",
       "form_factor": "SXM",
       "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 1 available H100 80GB HBM3 secure nodes, 1 GPUs free; lowest price_per_gpu_hour $2.8 (min rental 1 GPU, Stockholm, Sweden)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
       "verified_at": "2026-12-04T00:39:11+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "H100 80GB HBM3",
@@ -430,12 +399,12 @@
       "node_verified_at": "2026-12-04T00:35:23.388222Z",
       "available_nodes": 1,
       "availability": {
-        "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "in_stock": false,
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "1 GPUs free on 1 nodes",
-        "note": "Lium public nodes API: 1 available GPUs (secure tier)"
+        "stock_level": "0 GPUs free",
+        "note": "No available node in the Lium public nodes feed"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -443,82 +412,86 @@
         "checked_at": "2026-12-04T00:39:11+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
+      "stale": {
+        "reason": "no available Lium node at 2026-12-04T06:39:47+00:00; price withheld until a node is listed again",
+        "auto": true
+      }
     },
     {
       "vendor": "Lium",
       "gpu": "H100 SXM",
       "vram_gb": 80,
-      "price_usd": 2.0,
+      "price_usd": 2.18,
       "billing_unit": "hourly",
-      "hourly_usd": 2.0,
+      "hourly_usd": 2.18,
       "interruptible": true,
       "tier": "Marketplace spot node (interruptible; lowest minimum bill)",
       "form_factor": "SXM",
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 6 available H100 80GB HBM3 spot nodes: min 1 GPU = $2/hr (price_per_gpu_hour $2, 2 GPUs free, Atlanta, United States)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 6 available H100 80GB HBM3 spot nodes: min 1 GPU = $2.18/hr (price_per_gpu_hour $2.18, 4 GPUs free, Nuremberg, Germany)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "H100 80GB HBM3",
       "node_memory_gb": 80,
-      "rent_url": "https://lium.io/browse-pods/0ed1ef5f-5826-4452-9f7e-d7f5e3887513",
-      "node_verified_at": "2026-12-04T00:35:18.102780Z",
+      "rent_url": "https://lium.io/browse-pods/aecebf6d-b665-4b1a-9053-9f5d59a702f1",
+      "node_verified_at": "2026-12-04T06:33:34.573091Z",
       "available_nodes": 1,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "2 GPUs free on 1 node",
-        "note": "Lium public nodes API: 2 available GPUs on the lowest-minimum-bill node (spot tier)"
+        "stock_level": "4 GPUs free on 1 node",
+        "note": "Lium public nodes API: 4 available GPUs on the lowest-minimum-bill node (spot tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 6 available H100 80GB HBM3 spot nodes: min 1 GPU = $2/hr (price_per_gpu_hour $2, 2 GPUs free, Atlanta, United States)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 6 available H100 80GB HBM3 spot nodes: min 1 GPU = $2.18/hr (price_per_gpu_hour $2.18, 4 GPUs free, Nuremberg, Germany)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
     },
     {
       "vendor": "Lium",
       "gpu": "H100 SXM",
       "vram_gb": 80,
-      "price_usd": 10.14,
+      "price_usd": 14.0,
       "billing_unit": "hourly",
-      "hourly_usd": 1.69,
+      "hourly_usd": 1.75,
       "interruptible": true,
       "tier": "Marketplace spot node (interruptible)",
       "form_factor": "SXM",
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 6 available H100 80GB HBM3 spot nodes, 28 GPUs free; lowest price_per_gpu_hour $1.69 (min 6 GPUs = $10.14/hr, Siestrzeń, Poland)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 6 available H100 80GB HBM3 spot nodes, 22 GPUs free; lowest price_per_gpu_hour $1.75 (min 8 GPUs = $14/hr, London, United Kingdom)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "H100 80GB HBM3",
       "node_memory_gb": 80,
-      "rent_url": "https://lium.io/browse-pods/864c58ae-3854-4633-af50-b1931ce9086d",
-      "node_verified_at": "2026-12-04T00:35:19.090703Z",
+      "rent_url": "https://lium.io/browse-pods/93f60cfd-3af7-458b-aabf-c6227c928c04",
+      "node_verified_at": "2026-12-04T06:33:35.921723Z",
       "available_nodes": 6,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "28 GPUs free on 6 nodes",
-        "note": "Lium public nodes API: 28 available GPUs (spot tier)"
+        "stock_level": "22 GPUs free on 6 nodes",
+        "note": "Lium public nodes API: 22 available GPUs (spot tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 6 available H100 80GB HBM3 spot nodes, 28 GPUs free; lowest price_per_gpu_hour $1.69 (min 6 GPUs = $10.14/hr, Siestrzeń, Poland)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 6 available H100 80GB HBM3 spot nodes, 22 GPUs free; lowest price_per_gpu_hour $1.75 (min 8 GPUs = $14/hr, London, United Kingdom)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
-      "min_rentable_gpu_count": 6,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
-      "min_gpus": 6,
-      "gpu_count": 6,
-      "server_hourly_usd": 10.14
+      "min_rentable_gpu_count": 8,
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
+      "min_gpus": 8,
+      "gpu_count": 8,
+      "server_hourly_usd": 14.0
     },
     {
       "vendor": "Lium",
@@ -530,19 +503,19 @@
       "interruptible": false,
       "tier": "Marketplace secure node (lowest minimum bill)",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 16 available H200 secure nodes: min 1 GPU = $4/hr (price_per_gpu_hour $4, 8 GPUs free, Johannesburg, South Africa)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 10 available H200 secure nodes: min 1 GPU = $4/hr (price_per_gpu_hour $4, 8 GPUs free, Johannesburg, South Africa)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "H200",
       "node_memory_gb": 140,
       "rent_url": "https://lium.io/browse-pods/c491c03b-0e20-49f3-b1bc-923b138d7f17",
-      "node_verified_at": "2026-12-04T00:35:22.493959Z",
+      "node_verified_at": "2026-12-04T06:33:31.993768Z",
       "available_nodes": 1,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
         "stock_level": "8 GPUs free on 1 node",
@@ -550,50 +523,50 @@
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 16 available H200 secure nodes: min 1 GPU = $4/hr (price_per_gpu_hour $4, 8 GPUs free, Johannesburg, South Africa)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 10 available H200 secure nodes: min 1 GPU = $4/hr (price_per_gpu_hour $4, 8 GPUs free, Johannesburg, South Africa)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
     },
     {
       "vendor": "Lium",
       "gpu": "H200",
       "vram_gb": 141,
-      "price_usd": 27.2,
+      "price_usd": 28.8,
       "billing_unit": "hourly",
-      "hourly_usd": 3.4,
+      "hourly_usd": 3.6,
       "interruptible": false,
       "tier": "Marketplace secure node",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 16 available H200 secure nodes, 109 GPUs free; lowest price_per_gpu_hour $3.4 (min 8 GPUs = $27.2/hr, Boston, United States)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 10 available H200 secure nodes, 68 GPUs free; lowest price_per_gpu_hour $3.6 (min 8 GPUs = $28.8/hr, Melbourne, Australia)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "H200",
       "node_memory_gb": 140,
-      "rent_url": "https://lium.io/browse-pods/ba76a7cc-2ac2-4f88-bab2-9f35565d3b13",
-      "node_verified_at": "2026-12-04T00:35:21.012364Z",
-      "available_nodes": 16,
+      "rent_url": "https://lium.io/browse-pods/cd0b4a66-1584-4783-bb8c-d45a172f7f20",
+      "node_verified_at": "2026-12-04T06:33:31.041462Z",
+      "available_nodes": 10,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "109 GPUs free on 16 nodes",
-        "note": "Lium public nodes API: 109 available GPUs (secure tier)"
+        "stock_level": "68 GPUs free on 10 nodes",
+        "note": "Lium public nodes API: 68 available GPUs (secure tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 16 available H200 secure nodes, 109 GPUs free; lowest price_per_gpu_hour $3.4 (min 8 GPUs = $27.2/hr, Boston, United States)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 10 available H200 secure nodes, 68 GPUs free; lowest price_per_gpu_hour $3.6 (min 8 GPUs = $28.8/hr, Melbourne, Australia)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 8,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
       "min_gpus": 8,
       "gpu_count": 8,
-      "server_hourly_usd": 27.2
+      "server_hourly_usd": 28.8
     },
     {
       "vendor": "Lium",
@@ -607,7 +580,7 @@
       "form_factor": null,
       "quote": "Lium nodes API 2026-12-02T12:39:49+00:00: 1 available H200 spot nodes, 1 GPUs free; lowest price_per_gpu_hour $4.15 (min rental 1 GPU, Paris, France)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
       "verified_at": "2026-12-02T12:39:49+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "H200",
@@ -617,7 +590,7 @@
       "available_nodes": 1,
       "availability": {
         "in_stock": false,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
         "stock_level": "0 GPUs free",
@@ -631,7 +604,7 @@
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-02T12:39:49+00:00",
       "stale": {
-        "reason": "no available Lium node at 2026-12-04T00:39:11+00:00; price withheld until a node is listed again",
+        "reason": "no available Lium node at 2026-12-04T06:39:47+00:00; price withheld until a node is listed again",
         "auto": true
       }
     },
@@ -645,19 +618,19 @@
       "interruptible": false,
       "tier": "Marketplace secure node",
       "form_factor": "NVL",
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 2 available H200 NVL secure nodes, 2 GPUs free; lowest price_per_gpu_hour $6.5 (min rental 1 GPU, Lisbon, Portugal)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 2 available H200 NVL secure nodes, 2 GPUs free; lowest price_per_gpu_hour $6.5 (min rental 1 GPU, Lisbon, Portugal)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "H200 NVL",
       "node_memory_gb": 140,
       "rent_url": "https://lium.io/browse-pods/ee69bc18-fb55-486b-b4bd-f3fddb0ab7cf",
-      "node_verified_at": "2026-12-04T00:35:21.451731Z",
+      "node_verified_at": "2026-12-04T06:33:35.855418Z",
       "available_nodes": 2,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
         "stock_level": "2 GPUs free on 2 nodes",
@@ -665,11 +638,11 @@
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 2 available H200 NVL secure nodes, 2 GPUs free; lowest price_per_gpu_hour $6.5 (min rental 1 GPU, Lisbon, Portugal)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 2 available H200 NVL secure nodes, 2 GPUs free; lowest price_per_gpu_hour $6.5 (min rental 1 GPU, Lisbon, Portugal)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
     },
     {
       "vendor": "Lium",
@@ -683,7 +656,7 @@
       "form_factor": "NVL",
       "quote": "Lium nodes API 2026-11-10T20:59:22+00:00: 1 available H200 NVL spot nodes, 3 GPUs free; lowest price_per_gpu_hour $3.25 (min rental 1 GPU, Palm Beach Gardens, United States)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
       "verified_at": "2026-11-10T20:59:22+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "H200 NVL",
@@ -693,7 +666,7 @@
       "available_nodes": 1,
       "availability": {
         "in_stock": false,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
         "stock_level": "0 GPUs free",
@@ -705,9 +678,48 @@
         "checked_at": "2026-11-10T20:59:22+00:00"
       },
       "stale": {
-        "reason": "no available Lium node at 2026-12-04T00:39:11+00:00; price withheld until a node is listed again",
+        "reason": "no available Lium node at 2026-12-04T06:39:47+00:00; price withheld until a node is listed again",
         "auto": true
       }
+    },
+    {
+      "vendor": "Lium",
+      "gpu": "L40",
+      "vram_gb": 48,
+      "price_usd": 0.66,
+      "billing_unit": "hourly",
+      "hourly_usd": 0.33,
+      "interruptible": false,
+      "tier": "Marketplace secure node (lowest minimum bill)",
+      "form_factor": null,
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 2 available L40 secure nodes: min 2 GPUs = $0.66/hr (price_per_gpu_hour $0.33, 2 GPUs free, Des Moines, United States)",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
+      "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
+      "lium_model": "L40",
+      "node_memory_gb": 45,
+      "rent_url": "https://lium.io/browse-pods/1cad0c8e-207a-4467-ae62-51f0ca204dfa",
+      "node_verified_at": "2026-12-04T06:33:29.621818Z",
+      "available_nodes": 1,
+      "availability": {
+        "in_stock": true,
+        "checked_at": "2026-12-04T06:39:47+00:00",
+        "source": "https://lium.io/api/public/v1/nodes",
+        "same_capture_as_price": true,
+        "stock_level": "2 GPUs free on 1 node",
+        "note": "Lium public nodes API: 2 available GPUs on the lowest-minimum-bill node (secure tier)"
+      },
+      "evidence": {
+        "source_url": "https://lium.io/api/public/v1/nodes",
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 2 available L40 secure nodes: min 2 GPUs = $0.66/hr (price_per_gpu_hour $0.33, 2 GPUs free, Des Moines, United States)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
+      },
+      "min_rentable_gpu_count": 2,
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
+      "min_gpus": 2,
+      "gpu_count": 2,
+      "server_hourly_usd": 0.66
     },
     {
       "vendor": "Lium",
@@ -719,31 +731,31 @@
       "interruptible": false,
       "tier": "Marketplace secure node",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 1 available L40 secure nodes, 4 GPUs free; lowest price_per_gpu_hour $0.33 (min 4 GPUs = $1.32/hr, Des Moines, United States)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 2 available L40 secure nodes, 6 GPUs free; lowest price_per_gpu_hour $0.33 (min 4 GPUs = $1.32/hr, Des Moines, United States)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "L40",
       "node_memory_gb": 45,
       "rent_url": "https://lium.io/browse-pods/840ca476-2fa9-4e57-ad62-5b54e17f2bd7",
-      "node_verified_at": "2026-12-04T00:35:23.168603Z",
-      "available_nodes": 1,
+      "node_verified_at": "2026-12-04T06:33:29.536543Z",
+      "available_nodes": 2,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "4 GPUs free on 1 nodes",
-        "note": "Lium public nodes API: 4 available GPUs (secure tier)"
+        "stock_level": "6 GPUs free on 2 nodes",
+        "note": "Lium public nodes API: 6 available GPUs (secure tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 1 available L40 secure nodes, 4 GPUs free; lowest price_per_gpu_hour $0.33 (min 4 GPUs = $1.32/hr, Des Moines, United States)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 2 available L40 secure nodes, 6 GPUs free; lowest price_per_gpu_hour $0.33 (min 4 GPUs = $1.32/hr, Des Moines, United States)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 4,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
       "min_gpus": 4,
       "gpu_count": 4,
       "server_hourly_usd": 1.32
@@ -760,7 +772,7 @@
       "form_factor": null,
       "quote": "Lium nodes API 2026-12-03T00:39:31+00:00: 1 available L40 spot nodes, 1 GPUs free; lowest price_per_gpu_hour $0.33 (min rental 1 GPU, Overland Park, United States)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
       "verified_at": "2026-12-03T00:39:31+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "L40",
@@ -770,7 +782,7 @@
       "available_nodes": 1,
       "availability": {
         "in_stock": false,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
         "stock_level": "0 GPUs free",
@@ -784,7 +796,7 @@
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-03T00:39:31+00:00",
       "stale": {
-        "reason": "no available Lium node at 2026-12-04T00:39:11+00:00; price withheld until a node is listed again",
+        "reason": "no available Lium node at 2026-12-04T06:39:47+00:00; price withheld until a node is listed again",
         "auto": true
       }
     },
@@ -792,40 +804,40 @@
       "vendor": "Lium",
       "gpu": "L40S",
       "vram_gb": 48,
-      "price_usd": 3.76,
+      "price_usd": 3.2,
       "billing_unit": "hourly",
-      "hourly_usd": 0.47,
+      "hourly_usd": 0.4,
       "interruptible": false,
       "tier": "Marketplace secure node",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 3 available L40S secure nodes, 24 GPUs free; lowest price_per_gpu_hour $0.47 (min 8 GPUs = $3.76/hr, Singapore, Singapore)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 2 available L40S secure nodes, 16 GPUs free; lowest price_per_gpu_hour $0.4 (min 8 GPUs = $3.2/hr, Hong Kong, Hong Kong)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "L40S",
       "node_memory_gb": 48,
-      "rent_url": "https://lium.io/browse-pods/f62b6360-2a85-4f2d-827c-2c047d0845aa",
-      "node_verified_at": "2026-12-04T00:35:23.445787Z",
-      "available_nodes": 3,
+      "rent_url": "https://lium.io/browse-pods/d7751b2d-8c47-427d-9aba-ef0b71091108",
+      "node_verified_at": "2026-12-04T06:33:32.305750Z",
+      "available_nodes": 2,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "24 GPUs free on 3 nodes",
-        "note": "Lium public nodes API: 24 available GPUs (secure tier)"
+        "stock_level": "16 GPUs free on 2 nodes",
+        "note": "Lium public nodes API: 16 available GPUs (secure tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 3 available L40S secure nodes, 24 GPUs free; lowest price_per_gpu_hour $0.47 (min 8 GPUs = $3.76/hr, Singapore, Singapore)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 2 available L40S secure nodes, 16 GPUs free; lowest price_per_gpu_hour $0.4 (min 8 GPUs = $3.2/hr, Hong Kong, Hong Kong)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 8,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
       "min_gpus": 8,
       "gpu_count": 8,
-      "server_hourly_usd": 3.76
+      "server_hourly_usd": 3.2
     },
     {
       "vendor": "Lium",
@@ -839,7 +851,7 @@
       "form_factor": null,
       "quote": "Lium nodes API 2026-12-02T04:39:12+00:00: 1 available L40S spot nodes, 1 GPUs free; lowest price_per_gpu_hour $0.38 (min rental 1 GPU, Des Moines, United States)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
       "verified_at": "2026-12-02T04:39:12+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "L40S",
@@ -849,7 +861,7 @@
       "available_nodes": 1,
       "availability": {
         "in_stock": false,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
         "stock_level": "0 GPUs free",
@@ -863,7 +875,7 @@
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-02T04:39:12+00:00",
       "stale": {
-        "reason": "no available Lium node at 2026-12-04T00:39:11+00:00; price withheld until a node is listed again",
+        "reason": "no available Lium node at 2026-12-04T06:39:47+00:00; price withheld until a node is listed again",
         "auto": true
       }
     },
@@ -871,37 +883,37 @@
       "vendor": "Lium",
       "gpu": "RTX 3090",
       "vram_gb": 24,
-      "price_usd": 0.16,
+      "price_usd": 0.18,
       "billing_unit": "hourly",
-      "hourly_usd": 0.16,
+      "hourly_usd": 0.18,
       "interruptible": false,
       "tier": "Marketplace secure node (lowest minimum bill)",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 9 available RTX 3090 secure nodes: min 1 GPU = $0.16/hr (price_per_gpu_hour $0.16, 1 GPUs free, Dong-gu, South Korea)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 7 available RTX 3090 secure nodes: min 1 GPU = $0.18/hr (price_per_gpu_hour $0.18, 4 GPUs free, Europe)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "RTX 3090",
       "node_memory_gb": 24,
-      "rent_url": "https://lium.io/browse-pods/0e7096ce-28df-4fd3-86a5-12b72d1a5111",
-      "node_verified_at": "2026-12-04T00:35:19.603110Z",
+      "rent_url": "https://lium.io/browse-pods/144076de-8fcd-4a66-bd26-bdec0709d674",
+      "node_verified_at": "2026-12-04T06:33:35.838551Z",
       "available_nodes": 1,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "1 GPUs free on 1 node",
-        "note": "Lium public nodes API: 1 available GPUs on the lowest-minimum-bill node (secure tier)"
+        "stock_level": "4 GPUs free on 1 node",
+        "note": "Lium public nodes API: 4 available GPUs on the lowest-minimum-bill node (secure tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 9 available RTX 3090 secure nodes: min 1 GPU = $0.16/hr (price_per_gpu_hour $0.16, 1 GPUs free, Dong-gu, South Korea)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 7 available RTX 3090 secure nodes: min 1 GPU = $0.18/hr (price_per_gpu_hour $0.18, 4 GPUs free, Europe)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
     },
     {
       "vendor": "Lium",
@@ -913,31 +925,31 @@
       "interruptible": false,
       "tier": "Marketplace secure node",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 9 available RTX 3090 secure nodes, 36 GPUs free; lowest price_per_gpu_hour $0.16 (min 8 GPUs = $1.28/hr, Chiyoda City, Japan)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 7 available RTX 3090 secure nodes, 37 GPUs free; lowest price_per_gpu_hour $0.16 (min 8 GPUs = $1.28/hr, Chiyoda City, Japan)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "RTX 3090",
       "node_memory_gb": 24,
       "rent_url": "https://lium.io/browse-pods/c80cf2b5-0802-4136-a018-eeafc0b89056",
-      "node_verified_at": "2026-12-04T00:20:06.998333Z",
-      "available_nodes": 9,
+      "node_verified_at": "2026-12-04T06:33:30.995105Z",
+      "available_nodes": 7,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "36 GPUs free on 9 nodes",
-        "note": "Lium public nodes API: 36 available GPUs (secure tier)"
+        "stock_level": "37 GPUs free on 7 nodes",
+        "note": "Lium public nodes API: 37 available GPUs (secure tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 9 available RTX 3090 secure nodes, 36 GPUs free; lowest price_per_gpu_hour $0.16 (min 8 GPUs = $1.28/hr, Chiyoda City, Japan)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 7 available RTX 3090 secure nodes, 37 GPUs free; lowest price_per_gpu_hour $0.16 (min 8 GPUs = $1.28/hr, Chiyoda City, Japan)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 8,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
       "min_gpus": 8,
       "gpu_count": 8,
       "server_hourly_usd": 1.28
@@ -952,127 +964,55 @@
       "interruptible": true,
       "tier": "Marketplace spot node (interruptible)",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 2 available RTX 3090 spot nodes, 3 GPUs free; lowest price_per_gpu_hour $0.16 (min rental 1 GPU, Ajman, United Arab Emirates)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 4 available RTX 3090 spot nodes, 7 GPUs free; lowest price_per_gpu_hour $0.16 (min rental 1 GPU, Ajman, United Arab Emirates)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "RTX 3090",
       "node_memory_gb": 24,
       "rent_url": "https://lium.io/browse-pods/1857ea99-5acf-48a2-8252-04fcea4a002c",
-      "node_verified_at": "2026-12-04T00:35:19.957294Z",
-      "available_nodes": 2,
+      "node_verified_at": "2026-12-04T06:33:33.493819Z",
+      "available_nodes": 4,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "3 GPUs free on 2 nodes",
-        "note": "Lium public nodes API: 3 available GPUs (spot tier)"
+        "stock_level": "7 GPUs free on 4 nodes",
+        "note": "Lium public nodes API: 7 available GPUs (spot tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 2 available RTX 3090 spot nodes, 3 GPUs free; lowest price_per_gpu_hour $0.16 (min rental 1 GPU, Ajman, United Arab Emirates)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 4 available RTX 3090 spot nodes, 7 GPUs free; lowest price_per_gpu_hour $0.16 (min rental 1 GPU, Ajman, United Arab Emirates)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
     },
     {
       "vendor": "Lium",
       "gpu": "RTX 4090",
       "vram_gb": 24,
-      "price_usd": 0.32,
+      "price_usd": 0.36,
       "billing_unit": "hourly",
-      "hourly_usd": 0.32,
-      "interruptible": false,
-      "tier": "Marketplace secure node",
-      "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 31 available RTX 4090 secure nodes, 179 GPUs free; lowest price_per_gpu_hour $0.32 (min rental 1 GPU, Abu Dhabi, United Arab Emirates)",
-      "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
-      "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
-      "lium_model": "RTX 4090",
-      "node_memory_gb": 24,
-      "rent_url": "https://lium.io/browse-pods/925db2e6-0eb7-4025-9d6c-e95249ae0562",
-      "node_verified_at": "2026-12-04T00:35:19.593646Z",
-      "available_nodes": 31,
-      "availability": {
-        "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
-        "source": "https://lium.io/api/public/v1/nodes",
-        "same_capture_as_price": true,
-        "stock_level": "179 GPUs free on 31 nodes",
-        "note": "Lium public nodes API: 179 available GPUs (secure tier)"
-      },
-      "evidence": {
-        "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 31 available RTX 4090 secure nodes, 179 GPUs free; lowest price_per_gpu_hour $0.32 (min rental 1 GPU, Abu Dhabi, United Arab Emirates)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
-      },
-      "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
-    },
-    {
-      "vendor": "Lium",
-      "gpu": "RTX 4090",
-      "vram_gb": 24,
-      "price_usd": 0.39,
-      "billing_unit": "hourly",
-      "hourly_usd": 0.39,
-      "interruptible": true,
-      "tier": "Marketplace spot node (interruptible)",
-      "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 2 available RTX 4090 spot nodes, 5 GPUs free; lowest price_per_gpu_hour $0.39 (min rental 1 GPU, Dnipro, Ukraine)",
-      "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
-      "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
-      "lium_model": "RTX 4090",
-      "node_memory_gb": 24,
-      "rent_url": "https://lium.io/browse-pods/36cf4f99-f464-4a4a-a330-9a896e8df946",
-      "node_verified_at": "2026-12-04T00:20:03.452721Z",
-      "available_nodes": 2,
-      "availability": {
-        "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
-        "source": "https://lium.io/api/public/v1/nodes",
-        "same_capture_as_price": true,
-        "stock_level": "5 GPUs free on 2 nodes",
-        "note": "Lium public nodes API: 5 available GPUs (spot tier)"
-      },
-      "evidence": {
-        "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 2 available RTX 4090 spot nodes, 5 GPUs free; lowest price_per_gpu_hour $0.39 (min rental 1 GPU, Dnipro, Ukraine)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
-      },
-      "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
-    },
-    {
-      "vendor": "Lium",
-      "gpu": "RTX 5090",
-      "vram_gb": 32,
-      "price_usd": 0.52,
-      "billing_unit": "hourly",
-      "hourly_usd": 0.52,
+      "hourly_usd": 0.36,
       "interruptible": false,
       "tier": "Marketplace secure node (lowest minimum bill)",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 28 available RTX 5090 secure nodes: min 1 GPU = $0.52/hr (price_per_gpu_hour $0.52, 1 GPUs free, Saint-Coulomb, France)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 32 available RTX 4090 secure nodes: min 1 GPU = $0.36/hr (price_per_gpu_hour $0.36, 1 GPUs free, Atlanta, United States)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
-      "lium_model": "RTX 5090",
-      "node_memory_gb": 32,
-      "rent_url": "https://lium.io/browse-pods/fb2d3138-6a12-4372-acaf-f77c0eb3a1a9",
-      "node_verified_at": "2026-12-04T00:35:17.925155Z",
+      "lium_model": "RTX 4090",
+      "node_memory_gb": 24,
+      "rent_url": "https://lium.io/browse-pods/57aae6c9-eca4-4782-a078-52021724fafa",
+      "node_verified_at": "2026-12-04T06:33:34.120391Z",
       "available_nodes": 1,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
         "stock_level": "1 GPUs free on 1 node",
@@ -1080,50 +1020,161 @@
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 28 available RTX 5090 secure nodes: min 1 GPU = $0.52/hr (price_per_gpu_hour $0.52, 1 GPUs free, Saint-Coulomb, France)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 32 available RTX 4090 secure nodes: min 1 GPU = $0.36/hr (price_per_gpu_hour $0.36, 1 GPUs free, Atlanta, United States)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
+    },
+    {
+      "vendor": "Lium",
+      "gpu": "RTX 4090",
+      "vram_gb": 24,
+      "price_usd": 2.8,
+      "billing_unit": "hourly",
+      "hourly_usd": 0.35,
+      "interruptible": false,
+      "tier": "Marketplace secure node",
+      "form_factor": null,
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 32 available RTX 4090 secure nodes, 183 GPUs free; lowest price_per_gpu_hour $0.35 (min 8 GPUs = $2.8/hr, Hong Kong, Hong Kong)",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
+      "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
+      "lium_model": "RTX 4090",
+      "node_memory_gb": 24,
+      "rent_url": "https://lium.io/browse-pods/b33e9412-04bb-4634-bb70-531697b996d2",
+      "node_verified_at": "2026-12-04T06:33:32.911051Z",
+      "available_nodes": 32,
+      "availability": {
+        "in_stock": true,
+        "checked_at": "2026-12-04T06:39:47+00:00",
+        "source": "https://lium.io/api/public/v1/nodes",
+        "same_capture_as_price": true,
+        "stock_level": "183 GPUs free on 32 nodes",
+        "note": "Lium public nodes API: 183 available GPUs (secure tier)"
+      },
+      "evidence": {
+        "source_url": "https://lium.io/api/public/v1/nodes",
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 32 available RTX 4090 secure nodes, 183 GPUs free; lowest price_per_gpu_hour $0.35 (min 8 GPUs = $2.8/hr, Hong Kong, Hong Kong)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
+      },
+      "min_rentable_gpu_count": 8,
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
+      "min_gpus": 8,
+      "gpu_count": 8,
+      "server_hourly_usd": 2.8
+    },
+    {
+      "vendor": "Lium",
+      "gpu": "RTX 4090",
+      "vram_gb": 24,
+      "price_usd": 0.3,
+      "billing_unit": "hourly",
+      "hourly_usd": 0.3,
+      "interruptible": true,
+      "tier": "Marketplace spot node (interruptible)",
+      "form_factor": null,
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 3 available RTX 4090 spot nodes, 7 GPUs free; lowest price_per_gpu_hour $0.3 (min rental 1 GPU, Seoul, South Korea)",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
+      "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
+      "lium_model": "RTX 4090",
+      "node_memory_gb": 24,
+      "rent_url": "https://lium.io/browse-pods/988df9bf-3ee5-4323-905f-caccdafcc94c",
+      "node_verified_at": "2026-12-04T06:33:33.640372Z",
+      "available_nodes": 3,
+      "availability": {
+        "in_stock": true,
+        "checked_at": "2026-12-04T06:39:47+00:00",
+        "source": "https://lium.io/api/public/v1/nodes",
+        "same_capture_as_price": true,
+        "stock_level": "7 GPUs free on 3 nodes",
+        "note": "Lium public nodes API: 7 available GPUs (spot tier)"
+      },
+      "evidence": {
+        "source_url": "https://lium.io/api/public/v1/nodes",
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 3 available RTX 4090 spot nodes, 7 GPUs free; lowest price_per_gpu_hour $0.3 (min rental 1 GPU, Seoul, South Korea)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
+      },
+      "min_rentable_gpu_count": 1,
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
     },
     {
       "vendor": "Lium",
       "gpu": "RTX 5090",
       "vram_gb": 32,
-      "price_usd": 1.5,
+      "price_usd": 0.55,
+      "billing_unit": "hourly",
+      "hourly_usd": 0.55,
+      "interruptible": false,
+      "tier": "Marketplace secure node (lowest minimum bill)",
+      "form_factor": null,
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 32 available RTX 5090 secure nodes: min 1 GPU = $0.55/hr (price_per_gpu_hour $0.55, 1 GPUs free, Rawalpindi, Pakistan)",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
+      "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
+      "lium_model": "RTX 5090",
+      "node_memory_gb": 32,
+      "rent_url": "https://lium.io/browse-pods/96debc5e-3243-422e-b97c-9ccc072a6079",
+      "node_verified_at": "2026-12-04T06:33:34.434960Z",
+      "available_nodes": 1,
+      "availability": {
+        "in_stock": true,
+        "checked_at": "2026-12-04T06:39:47+00:00",
+        "source": "https://lium.io/api/public/v1/nodes",
+        "same_capture_as_price": true,
+        "stock_level": "1 GPUs free on 1 node",
+        "note": "Lium public nodes API: 1 available GPUs on the lowest-minimum-bill node (secure tier)"
+      },
+      "evidence": {
+        "source_url": "https://lium.io/api/public/v1/nodes",
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 32 available RTX 5090 secure nodes: min 1 GPU = $0.55/hr (price_per_gpu_hour $0.55, 1 GPUs free, Rawalpindi, Pakistan)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
+      },
+      "min_rentable_gpu_count": 1,
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
+    },
+    {
+      "vendor": "Lium",
+      "gpu": "RTX 5090",
+      "vram_gb": 32,
+      "price_usd": 4.0,
       "billing_unit": "hourly",
       "hourly_usd": 0.5,
       "interruptible": false,
       "tier": "Marketplace secure node",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 28 available RTX 5090 secure nodes, 86 GPUs free; lowest price_per_gpu_hour $0.5 (min 3 GPUs = $1.5/hr, Europe)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 32 available RTX 5090 secure nodes, 154 GPUs free; lowest price_per_gpu_hour $0.5 (min 8 GPUs = $4/hr, Chiyoda City, Japan)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "RTX 5090",
       "node_memory_gb": 32,
-      "rent_url": "https://lium.io/browse-pods/0f99569a-9ae3-48f0-ab89-4444c8341900",
-      "node_verified_at": "2026-12-04T00:35:20.697133Z",
-      "available_nodes": 28,
+      "rent_url": "https://lium.io/browse-pods/8599719d-bae5-4f1c-a997-f7c53be33826",
+      "node_verified_at": "2026-12-04T06:33:31.114133Z",
+      "available_nodes": 32,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "86 GPUs free on 28 nodes",
-        "note": "Lium public nodes API: 86 available GPUs (secure tier)"
+        "stock_level": "154 GPUs free on 32 nodes",
+        "note": "Lium public nodes API: 154 available GPUs (secure tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 28 available RTX 5090 secure nodes, 86 GPUs free; lowest price_per_gpu_hour $0.5 (min 3 GPUs = $1.5/hr, Europe)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 32 available RTX 5090 secure nodes, 154 GPUs free; lowest price_per_gpu_hour $0.5 (min 8 GPUs = $4/hr, Chiyoda City, Japan)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
-      "min_rentable_gpu_count": 3,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
-      "min_gpus": 3,
-      "gpu_count": 3,
-      "server_hourly_usd": 1.5
+      "min_rentable_gpu_count": 8,
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
+      "min_gpus": 8,
+      "gpu_count": 8,
+      "server_hourly_usd": 4.0
     },
     {
       "vendor": "Lium",
@@ -1135,31 +1186,31 @@
       "interruptible": true,
       "tier": "Marketplace spot node (interruptible)",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 13 available RTX 5090 spot nodes, 14 GPUs free; lowest price_per_gpu_hour $0.53 (min rental 1 GPU, San Antonio, United States)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 15 available RTX 5090 spot nodes, 23 GPUs free; lowest price_per_gpu_hour $0.53 (min rental 1 GPU, San Antonio, United States)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "RTX 5090",
       "node_memory_gb": 32,
       "rent_url": "https://lium.io/browse-pods/17af1363-ea08-4b44-8535-3efa567d61be",
-      "node_verified_at": "2026-12-04T00:35:22.025722Z",
-      "available_nodes": 13,
+      "node_verified_at": "2026-12-04T06:33:32.850797Z",
+      "available_nodes": 15,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "14 GPUs free on 13 nodes",
-        "note": "Lium public nodes API: 14 available GPUs (spot tier)"
+        "stock_level": "23 GPUs free on 15 nodes",
+        "note": "Lium public nodes API: 23 available GPUs (spot tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 13 available RTX 5090 spot nodes, 14 GPUs free; lowest price_per_gpu_hour $0.53 (min rental 1 GPU, San Antonio, United States)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 15 available RTX 5090 spot nodes, 23 GPUs free; lowest price_per_gpu_hour $0.53 (min rental 1 GPU, San Antonio, United States)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
     },
     {
       "vendor": "Lium",
@@ -1171,19 +1222,19 @@
       "interruptible": false,
       "tier": "Marketplace secure node",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 7 available RTX 6000 Ada Generation secure nodes, 7 GPUs free; lowest price_per_gpu_hour $0.68 (min rental 1 GPU, Overland Park, United States)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 7 available RTX 6000 Ada Generation secure nodes, 7 GPUs free; lowest price_per_gpu_hour $0.68 (min rental 1 GPU, Overland Park, United States)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "RTX 6000 Ada Generation",
       "node_memory_gb": 48,
       "rent_url": "https://lium.io/browse-pods/44db1054-5b81-4641-a54d-95791464846f",
-      "node_verified_at": "2026-12-04T00:35:23.098726Z",
+      "node_verified_at": "2026-12-04T06:33:29.527939Z",
       "available_nodes": 7,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
         "stock_level": "7 GPUs free on 7 nodes",
@@ -1191,11 +1242,11 @@
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 7 available RTX 6000 Ada Generation secure nodes, 7 GPUs free; lowest price_per_gpu_hour $0.68 (min rental 1 GPU, Overland Park, United States)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 7 available RTX 6000 Ada Generation secure nodes, 7 GPUs free; lowest price_per_gpu_hour $0.68 (min rental 1 GPU, Overland Park, United States)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
     },
     {
       "vendor": "Lium",
@@ -1207,19 +1258,19 @@
       "interruptible": true,
       "tier": "Marketplace spot node (interruptible)",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 1 available RTX 6000 Ada Generation spot nodes, 1 GPUs free; lowest price_per_gpu_hour $1.04 (min rental 1 GPU, Las Vegas, United States)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 1 available RTX 6000 Ada Generation spot nodes, 1 GPUs free; lowest price_per_gpu_hour $1.04 (min rental 1 GPU, Las Vegas, United States)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "RTX 6000 Ada Generation",
       "node_memory_gb": 48,
       "rent_url": "https://lium.io/browse-pods/c161e3b0-f007-4a38-83e4-c844d504b254",
-      "node_verified_at": "2026-12-04T00:35:20.625789Z",
+      "node_verified_at": "2026-12-04T06:33:35.635984Z",
       "available_nodes": 1,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
         "stock_level": "1 GPUs free on 1 nodes",
@@ -1227,11 +1278,11 @@
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 1 available RTX 6000 Ada Generation spot nodes, 1 GPUs free; lowest price_per_gpu_hour $1.04 (min rental 1 GPU, Las Vegas, United States)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 1 available RTX 6000 Ada Generation spot nodes, 1 GPUs free; lowest price_per_gpu_hour $1.04 (min rental 1 GPU, Las Vegas, United States)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
     },
     {
       "vendor": "Lium",
@@ -1243,19 +1294,19 @@
       "interruptible": false,
       "tier": "Marketplace secure node (lowest minimum bill)",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 11 available RTX A6000 secure nodes: min 1 GPU = $0.42/hr (price_per_gpu_hour $0.42, 4 GPUs free, Riga, Latvia)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 10 available RTX A6000 secure nodes: min 1 GPU = $0.42/hr (price_per_gpu_hour $0.42, 4 GPUs free, Riga, Latvia)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "RTX A6000",
       "node_memory_gb": 48,
       "rent_url": "https://lium.io/browse-pods/ec0c176d-b892-4f56-8be0-91c3874f0582",
-      "node_verified_at": "2026-12-04T00:35:21.518299Z",
+      "node_verified_at": "2026-12-04T06:33:30.967993Z",
       "available_nodes": 1,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
         "stock_level": "4 GPUs free on 1 node",
@@ -1263,11 +1314,11 @@
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 11 available RTX A6000 secure nodes: min 1 GPU = $0.42/hr (price_per_gpu_hour $0.42, 4 GPUs free, Riga, Latvia)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 10 available RTX A6000 secure nodes: min 1 GPU = $0.42/hr (price_per_gpu_hour $0.42, 4 GPUs free, Riga, Latvia)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
     },
     {
       "vendor": "Lium",
@@ -1279,31 +1330,31 @@
       "interruptible": false,
       "tier": "Marketplace secure node",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 11 available RTX A6000 secure nodes, 32 GPUs free; lowest price_per_gpu_hour $0.4 (min 4 GPUs = $1.6/hr, Amsterdam, The Netherlands)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 10 available RTX A6000 secure nodes, 27 GPUs free; lowest price_per_gpu_hour $0.4 (min 4 GPUs = $1.6/hr, Amsterdam, The Netherlands)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "RTX A6000",
       "node_memory_gb": 48,
       "rent_url": "https://lium.io/browse-pods/4a4a65f8-95fc-49fc-a5c0-a77a0f8fb86f",
-      "node_verified_at": "2026-12-04T00:19:52.947980Z",
-      "available_nodes": 11,
+      "node_verified_at": "2026-12-04T06:33:32.627874Z",
+      "available_nodes": 10,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "32 GPUs free on 11 nodes",
-        "note": "Lium public nodes API: 32 available GPUs (secure tier)"
+        "stock_level": "27 GPUs free on 10 nodes",
+        "note": "Lium public nodes API: 27 available GPUs (secure tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 11 available RTX A6000 secure nodes, 32 GPUs free; lowest price_per_gpu_hour $0.4 (min 4 GPUs = $1.6/hr, Amsterdam, The Netherlands)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 10 available RTX A6000 secure nodes, 27 GPUs free; lowest price_per_gpu_hour $0.4 (min 4 GPUs = $1.6/hr, Amsterdam, The Netherlands)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 4,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
       "min_gpus": 4,
       "gpu_count": 4,
       "server_hourly_usd": 1.6
@@ -1312,15 +1363,15 @@
       "vendor": "Lium",
       "gpu": "RTX A6000",
       "vram_gb": 48,
-      "price_usd": 0.42,
+      "price_usd": null,
       "billing_unit": "hourly",
-      "hourly_usd": 0.42,
+      "hourly_usd": null,
       "interruptible": true,
       "tier": "Marketplace spot node (interruptible)",
       "form_factor": null,
       "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 1 available RTX A6000 spot nodes, 2 GPUs free; lowest price_per_gpu_hour $0.42 (min rental 1 GPU, Warsaw, Poland)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
       "verified_at": "2026-12-04T00:39:11+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "RTX A6000",
@@ -1329,12 +1380,12 @@
       "node_verified_at": "2026-12-04T00:35:19.641182Z",
       "available_nodes": 1,
       "availability": {
-        "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "in_stock": false,
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "2 GPUs free on 1 nodes",
-        "note": "Lium public nodes API: 2 available GPUs (spot tier)"
+        "stock_level": "0 GPUs free",
+        "note": "No available node in the Lium public nodes feed"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -1342,43 +1393,86 @@
         "checked_at": "2026-12-04T00:39:11+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
+      "stale": {
+        "reason": "no available Lium node at 2026-12-04T06:39:47+00:00; price withheld until a node is listed again",
+        "auto": true
+      }
     },
     {
       "vendor": "Lium",
       "gpu": "RTX PRO 6000 Server",
       "vram_gb": 96,
-      "price_usd": 1.29,
+      "price_usd": 1.75,
       "billing_unit": "hourly",
-      "hourly_usd": 1.29,
+      "hourly_usd": 1.75,
       "interruptible": false,
-      "tier": "Marketplace secure node",
+      "tier": "Marketplace secure node (lowest minimum bill)",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 4 available RTX PRO 6000 Blackwell Server Edition secure nodes, 25 GPUs free; lowest price_per_gpu_hour $1.29 (min rental 1 GPU, Beltsville, United States)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 9 available RTX PRO 6000 Blackwell Server Edition secure nodes: min 1 GPU = $1.75/hr (price_per_gpu_hour $1.75, 6 GPUs free)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
-      "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
+      "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "RTX PRO 6000 Blackwell Server Edition",
       "node_memory_gb": 96,
-      "rent_url": "https://lium.io/browse-pods/b4fdc063-cb5b-4b74-aab5-1aac0f2699a8",
-      "node_verified_at": "2026-12-04T00:35:22.579563Z",
-      "available_nodes": 4,
+      "rent_url": "https://lium.io/browse-pods/154309d0-9e00-4261-8d7d-6dfb953951f4",
+      "node_verified_at": "2026-12-04T06:33:34.733251Z",
+      "available_nodes": 1,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "25 GPUs free on 4 nodes",
-        "note": "Lium public nodes API: 25 available GPUs (secure tier)"
+        "stock_level": "6 GPUs free on 1 node",
+        "note": "Lium public nodes API: 6 available GPUs on the lowest-minimum-bill node (secure tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 4 available RTX PRO 6000 Blackwell Server Edition secure nodes, 25 GPUs free; lowest price_per_gpu_hour $1.29 (min rental 1 GPU, Beltsville, United States)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 9 available RTX PRO 6000 Blackwell Server Edition secure nodes: min 1 GPU = $1.75/hr (price_per_gpu_hour $1.75, 6 GPUs free)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
+    },
+    {
+      "vendor": "Lium",
+      "gpu": "RTX PRO 6000 Server",
+      "vram_gb": 96,
+      "price_usd": 11.04,
+      "billing_unit": "hourly",
+      "hourly_usd": 1.38,
+      "interruptible": false,
+      "tier": "Marketplace secure node",
+      "form_factor": null,
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 9 available RTX PRO 6000 Blackwell Server Edition secure nodes, 70 GPUs free; lowest price_per_gpu_hour $1.38 (min 8 GPUs = $11.04/hr, Hong Kong, Hong Kong)",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
+      "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
+      "lium_model": "RTX PRO 6000 Blackwell Server Edition",
+      "node_memory_gb": 96,
+      "rent_url": "https://lium.io/browse-pods/ac2a5461-0b61-4699-acf9-389b172afa1e",
+      "node_verified_at": "2026-12-04T06:33:33.002780Z",
+      "available_nodes": 9,
+      "availability": {
+        "in_stock": true,
+        "checked_at": "2026-12-04T06:39:47+00:00",
+        "source": "https://lium.io/api/public/v1/nodes",
+        "same_capture_as_price": true,
+        "stock_level": "70 GPUs free on 9 nodes",
+        "note": "Lium public nodes API: 70 available GPUs (secure tier)"
+      },
+      "evidence": {
+        "source_url": "https://lium.io/api/public/v1/nodes",
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 9 available RTX PRO 6000 Blackwell Server Edition secure nodes, 70 GPUs free; lowest price_per_gpu_hour $1.38 (min 8 GPUs = $11.04/hr, Hong Kong, Hong Kong)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
+      },
+      "min_rentable_gpu_count": 8,
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
+      "min_gpus": 8,
+      "gpu_count": 8,
+      "server_hourly_usd": 11.04
     },
     {
       "vendor": "Lium",
@@ -1390,19 +1484,19 @@
       "interruptible": true,
       "tier": "Marketplace spot node (interruptible; lowest minimum bill)",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 6 available RTX PRO 6000 Blackwell Server Edition spot nodes: min 1 GPU = $1.7/hr (price_per_gpu_hour $1.7, 1 GPUs free)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 3 available RTX PRO 6000 Blackwell Server Edition spot nodes: min 1 GPU = $1.7/hr (price_per_gpu_hour $1.7, 1 GPUs free)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "RTX PRO 6000 Blackwell Server Edition",
       "node_memory_gb": 96,
-      "rent_url": "https://lium.io/browse-pods/8238f069-4cf9-4165-bd44-017541e1017b",
-      "node_verified_at": "2026-12-04T00:35:23.218784Z",
+      "rent_url": "https://lium.io/browse-pods/c8cab985-9ff1-494d-807e-c4f105adc705",
+      "node_verified_at": "2026-12-04T06:33:29.445874Z",
       "available_nodes": 1,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
         "stock_level": "1 GPUs free on 1 node",
@@ -1410,11 +1504,11 @@
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: lowest minimum bill among 6 available RTX PRO 6000 Blackwell Server Edition spot nodes: min 1 GPU = $1.7/hr (price_per_gpu_hour $1.7, 1 GPUs free)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: lowest minimum bill among 3 available RTX PRO 6000 Blackwell Server Edition spot nodes: min 1 GPU = $1.7/hr (price_per_gpu_hour $1.7, 1 GPUs free)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 1,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00"
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00"
     },
     {
       "vendor": "Lium",
@@ -1426,31 +1520,31 @@
       "interruptible": true,
       "tier": "Marketplace spot node (interruptible)",
       "form_factor": null,
-      "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 6 available RTX PRO 6000 Blackwell Server Edition spot nodes, 10 GPUs free; lowest price_per_gpu_hour $1.7 (min 2 GPUs = $3.4/hr, New York, United States)",
+      "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 3 available RTX PRO 6000 Blackwell Server Edition spot nodes, 5 GPUs free; lowest price_per_gpu_hour $1.7 (min 2 GPUs = $3.4/hr, New York, United States)",
       "source_url": "https://lium.io/api/public/v1/nodes",
-      "checked_at": "2026-12-04T00:39:11+00:00",
-      "verified_at": "2026-12-04T00:39:11+00:00",
+      "checked_at": "2026-12-04T06:39:47+00:00",
+      "verified_at": "2026-12-04T06:39:47+00:00",
       "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
       "lium_model": "RTX PRO 6000 Blackwell Server Edition",
       "node_memory_gb": 96,
       "rent_url": "https://lium.io/browse-pods/fe957348-737d-44f6-92bf-13529a0de95a",
-      "node_verified_at": "2026-12-04T00:35:23.023996Z",
-      "available_nodes": 6,
+      "node_verified_at": "2026-12-04T06:33:29.766038Z",
+      "available_nodes": 3,
       "availability": {
         "in_stock": true,
-        "checked_at": "2026-12-04T00:39:11+00:00",
+        "checked_at": "2026-12-04T06:39:47+00:00",
         "source": "https://lium.io/api/public/v1/nodes",
         "same_capture_as_price": true,
-        "stock_level": "10 GPUs free on 6 nodes",
-        "note": "Lium public nodes API: 10 available GPUs (spot tier)"
+        "stock_level": "5 GPUs free on 3 nodes",
+        "note": "Lium public nodes API: 5 available GPUs (spot tier)"
       },
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
-        "quote": "Lium nodes API 2026-12-04T00:39:11+00:00: 6 available RTX PRO 6000 Blackwell Server Edition spot nodes, 10 GPUs free; lowest price_per_gpu_hour $1.7 (min 2 GPUs = $3.4/hr, New York, United States)",
-        "checked_at": "2026-12-04T00:39:11+00:00"
+        "quote": "Lium nodes API 2026-12-04T06:39:47+00:00: 3 available RTX PRO 6000 Blackwell Server Edition spot nodes, 5 GPUs free; lowest price_per_gpu_hour $1.7 (min 2 GPUs = $3.4/hr, New York, United States)",
+        "checked_at": "2026-12-04T06:39:47+00:00"
       },
       "min_rentable_gpu_count": 2,
-      "min_rentable_read_at": "2026-12-04T00:39:11+00:00",
+      "min_rentable_read_at": "2026-12-04T06:39:47+00:00",
       "min_gpus": 2,
       "gpu_count": 2,
       "server_hourly_usd": 3.4
