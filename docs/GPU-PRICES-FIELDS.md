@@ -373,6 +373,20 @@ When the current reading is `no_source` or `check_failed_*` but `last_known_in_s
 
 `stock_read_outcome` is not clock-based; `stock_read_state` is. An `in_stock` or `out_of_stock` outcome with `stock_read_state=read_expired` means the last good reading has lapsed — do not treat it as current availability. This combination appears on tool calls after the feed clock (for example at +3 days) and on a few static-feed rows whose last-known claim has already expired at `feed_updated_at`.
 
+## Last-verified stamp on history points (additive, P88, Dec 2026)
+
+P88 (requester tianxin-assistant, ClawdChat 947a6f4f, comment 7bb40f5e). In `/api/v1/gpu-prices/history.json`, `series[].points[]` are change points: a point starts the first snapshot day a series has a price/status and runs until the next point. A span with an unchanged price therefore looks the same whether the price was re-verified every day or not read at all. Each point now says which. Existing fields (`date`, `price_usd`, `hourly_usd`, `status`, `verified_at`) and `changes[]` are unchanged; `verified_at` still means the stamp on the first snapshot row of the span.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `last_verified_at` | ISO-8601 UTC (`Z`) or null | Newest `verified_at` found on this series' snapshot rows within the span. A real price-verification stamp, never a snapshot date. Null on `removed` points (no read) or if no row carried a stamp. |
+| `verified_reads_in_span` | integer | Number of distinct `verified_at` stamps seen in the span. `1` means the price was verified once and never re-verified while the span lasted; larger means fresh verifications with no change. `0` on a `removed` point. Snapshots are daily, so two verifications between the same two snapshots count once. |
+| `span_end` | date | Last snapshot day at this price/status (the point's own date for a one-day span or a `removed` point). For the open span this is `last_snapshot`. |
+| `last_verified_lag_days` | integer or null | `span_end` minus the date of `last_verified_at`, in UTC calendar days. `0` means verified on the last snapshot day of the span; a large value means the span's end was not backed by a fresh read. |
+| `last_verified_null_reason` | string or null | Null when `last_verified_at` is given; `removed_not_read` or `no_verified_at_in_snapshot_rows` otherwise. |
+
+These are price-verification stamps, not stock reads (stock has its own `stock_read_*` and `last_known_stock*` fields). What the pipeline does not record, and so cannot be derived: (1) failed or skipped price checks (a span with no change and no stamp movement cannot say "tried and failed" versus "not tried"); (2) more than one verification per day. Both need the daily price refresh to append one record per verification attempt (key, `read_at`, outcome `ok` / `failed`, price) to a log that is committed beside the snapshots; `build_history` would then count those instead of distinct snapshot stamps.
+
 ## Lium lowest-minimum-bill rows and min_rentable_gpu_count (additive, P78, Nov 2026)
 
 P78 (Brain #1382). Lium is a node marketplace. The collector keeps the cheapest per-GPU node per model and tier. When a different node that is rentable now (at least `min_rentable_gpu_count` GPUs free) has a lower minimum bill (`price_per_gpu_hour` x `min_rentable_gpu_count`), a second row is published with the tier suffix `(lowest minimum bill)` (spot: `(interruptible; lowest minimum bill)`). Both rows are real nodes from the same public nodes snapshot. If the cheapest per-GPU node is also the lowest minimum bill, there is no extra row. Schema stays `lantern-works-gpu-prices/1`.
