@@ -66,6 +66,20 @@ def _write(tmp_path, monkeypatch, *, live: bool, self_mode: bool = True) -> str:
     return (tmp_path / rp.PATH / "index.html").read_text(encoding="utf-8")
 
 
+
+def _assert_honest_ip_wording(s: str):
+    """Public copy must not claim we collect or store no IP; it stores a salted hash, not a raw IP."""
+    low = s.lower()
+    assert "no email" in low and "contact details" in low
+    assert "no raw ip" in low
+    assert "salted" in low and "hash" in low
+    assert "does not collect email, contact details, or ip addresses" not in low
+    assert "contact details or ip address" not in low
+    assert "contact details or your ip" not in low
+    assert "or ip address is accepted as a field or stored" not in low
+    assert "or ip is collected" not in low
+
+
 def test_gate_off_coming_soon_no_form(monkeypatch, tmp_path):
     assert form_live() is False  # committed default, before we touch env
     s = _write(tmp_path, monkeypatch, live=False)
@@ -75,6 +89,7 @@ def test_gate_off_coming_soon_no_form(monkeypatch, tmp_path):
     assert rp.ENDPOINT not in s  # do not point a coming-soon page at a live POST
     assert "Frosty" not in s and "Connor" not in s
     assert "email" not in s.lower() or "no email" in s.lower()
+    _assert_honest_ip_wording(s)
     body = s.split("<h1>", 1)[1]
     assert not re.search(r"\$\d", body)
 
@@ -88,6 +103,7 @@ def test_committed_page_is_coming_soon_while_flag_is_off():
     assert "<form" not in s and "issues/new" not in s
     assert rp.ENDPOINT not in s
     assert "Frosty" not in s and "Connor" not in s
+    _assert_honest_ip_wording(s)
     body = s.split("<h1>", 1)[1]
     assert not re.search(r"\$\d", body)
     assert "/report-price/" in (ROOT / "sitemap.xml").read_text(encoding="utf-8")
@@ -116,6 +132,7 @@ def test_gate_on_live_form_fields_prefill_and_endpoint(monkeypatch, tmp_path):
     assert "Thank you" in s
     assert "aria-live" in s
     assert "Frosty" not in s and "Connor" not in s
+    _assert_honest_ip_wording(s)
 
 
 def test_live_form_note_never_assigned_as_innerhtml(monkeypatch, tmp_path):
@@ -129,6 +146,7 @@ def test_live_form_note_never_assigned_as_innerhtml(monkeypatch, tmp_path):
     assert "createTextNode" in script
     # Prefill and the thank-you list go through value / text nodes, including note.
     assert 'el.value=v' in script or "el.value = v" in script
+    assert "el.maxLength" in script and "el.value.slice(0,max)" in script
     assert "rp-note" in s
 
 
@@ -165,3 +183,13 @@ def test_committed_gpu_rows_do_not_link_the_form_while_flag_is_off():
     if sample.is_file():
         text = sample.read_text(encoding="utf-8")
         assert "Wrong price?" not in text
+
+def test_docs_and_legal_describe_hashed_ip_not_no_ip():
+    docs = (ROOT / "docs" / "REPORT-WRONG-PRICE.md").read_text(encoding="utf-8")
+    legal = (ROOT / "legal" / "REPORT-WRONG-PRICE.txt").read_text(encoding="utf-8")
+    for text in (docs, legal):
+        _assert_honest_ip_wording(text)
+        assert "sha256(salt | IP | user-agent)" in text
+        assert "180 days" in text
+        assert "deleted when that UTC day ends" in text
+

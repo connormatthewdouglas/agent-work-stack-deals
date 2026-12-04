@@ -101,9 +101,9 @@ function prefill(){
   FIELDS.forEach(function(k){
     const el=$("rp-"+k); if(!el) return;
     const v=p.get(k); if(v) el.value=v;
+    const max=el.maxLength;
+    if(max>0 && el.value.length>max) el.value=el.value.slice(0,max);
   });
-  const note=$("rp-note");
-  if(note && note.value.length>NOTE_MAX) note.value=note.value.slice(0,NOTE_MAX);
   if(!$("rp-observed_at").value) $("rp-observed_at").value=new Date().toISOString();
   if(!$("rp-reason").value) $("rp-reason").value="wrong_price";
 }
@@ -189,7 +189,7 @@ def _coming_soon_body(base: str) -> str:
     return f"""  <nav class="crumbs"><a href="{base}/">Lantern Works</a> › <a href="{base}/methodology/">Methodology</a> › Report a wrong price</nav>
   <h1>Report a wrong GPU price</h1>
   <p>Saw a different price on a vendor's page than the one Lantern Works shows? It is re-checked by hand against the vendor's own page, and nothing changes in the feed until it is verified there (see <a href="{base}/methodology/">how prices are checked</a>).</p>
-  <p><strong>The public report form is coming soon.</strong> This page is not taking submissions yet. When it opens, it will post only public price fields to Lantern Works' hosted worker — no email, contact details or IP address, and any note is stored as plain text (never as HTML). The process is written up in <a href="{docs}">REPORT-WRONG-PRICE</a>.</p>
+  <p><strong>The public report form is coming soon.</strong> This page is not taking submissions yet. When it opens, it will post only public price fields to Lantern Works' hosted worker. No email or contact details are collected. The worker stores no raw IP or user agent; it keeps a salted daily hash of IP and user agent for abuse control. Any note is stored as plain text (never as HTML). The process is written up in <a href="{docs}">REPORT-WRONG-PRICE</a>.</p>
   <h2 id="fields">What a report will contain</h2>
   <ul>
     <li>A <code>rate_id</code> or <code>series_key</code> (at least one) so the row can be found again</li>
@@ -213,7 +213,7 @@ def _live_form_body(base: str) -> str:
     return f"""  <nav class="crumbs"><a href="{base}/">Lantern Works</a> › <a href="{base}/methodology/">Methodology</a> › Report a wrong price</nav>
   <h1>Report a wrong GPU price</h1>
   <p>Saw a different price on a vendor's page than the one Lantern Works shows? Tell us and it will be re-checked by hand against the vendor's own page. Nothing changes in the feed until it is verified there (see <a href="{base}/methodology/">how prices are checked</a>).</p>
-  <p>This form posts to Lantern Works' hosted worker. No GitHub account or email is required. We do not collect an email address, contact details or your IP. An optional note is stored as plain text only (never rendered as HTML), at most 500 characters. See <a href="{docs}">what a report stores</a>.</p>
+  <p>This form posts to Lantern Works' hosted worker. No GitHub account or email is required. We do not collect an email address or contact details. The worker stores no raw IP or user agent; it keeps a salted daily hash of IP and user agent for abuse control. An optional note is stored as plain text only (never rendered as HTML), at most 500 characters. See <a href="{docs}">what a report stores</a>.</p>
   <form id="rp" class="report-form" action="#" method="post" novalidate>
     <p id="rp-status" class="meta" role="status" aria-live="polite"></p>
     <p>Identify the row with a <code>rate_id</code> or a <code>series_key</code> (at least one is required). Links from a price row or an MCP result fill these in.</p>
