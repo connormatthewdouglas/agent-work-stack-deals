@@ -3,7 +3,7 @@ title: "Does Hyperstack charge for egress? (read Nov 29, 2026)"
 meta_description: "Hyperstack's pricing page (read 2026-11-29) lists egress/ingress traffic as free and says there are no extra bandwidth charges. H100 rates included."
 slug: /hidden-costs/does-hyperstack-charge-egress/
 h1: "Does Hyperstack charge for egress?"
-feed_updated_at: 2026-12-04T19:30:07Z
+feed_updated_at: 2026-12-04T20:34:25Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -30,15 +30,15 @@ A 2026-11-28 research read of the same page had the same wording (the live table
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 4, 2026, 2:30 PM ET (2026-12-04 19:30 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 4, 2026, 3:34 PM ET (2026-12-04 20:34 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### On-demand
 
 | GPU | Tier | $/GPU-hr | Price date (ET) | GPUs in row | Source | Referral |
 |---|---|---|---|---|---|---|
-| H100 PCIe | On-demand | $2.70 | Dec 3, 2026, 9:48 AM ET | 1 | [Vendor page](https://www.hyperstack.cloud/gpu-pricing) | No |
-| H100 NVLink | On-demand | $2.80 | Dec 3, 2026, 9:48 AM ET | 1 | [Vendor page](https://www.hyperstack.cloud/gpu-pricing) | No |
-| H100 SXM | On-demand | $3.84 | Dec 3, 2026, 9:48 AM ET | 1 | [Vendor page](https://www.hyperstack.cloud/gpu-pricing) | No |
+| H100 PCIe | On-demand | $2.70 | Dec 4, 2026, 3:30 PM ET | 1 | [Vendor page](https://www.hyperstack.cloud/gpu-pricing) | No |
+| H100 NVLink | On-demand | $2.80 | Dec 4, 2026, 3:30 PM ET | 1 | [Vendor page](https://www.hyperstack.cloud/gpu-pricing) | No |
+| H100 SXM | On-demand | $3.84 | Dec 4, 2026, 3:30 PM ET | 1 | [Vendor page](https://www.hyperstack.cloud/gpu-pricing) | No |
 
 ## Referral disclosure
 

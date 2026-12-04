@@ -3,7 +3,7 @@ title: "Does Vast.ai charge for egress? (read Nov 29, 2026)"
 meta_description: "Vast.ai docs (read 2026-11-29) say data transfer costs vary by host, cover upload and download, and are charged per byte. No single rate."
 slug: /hidden-costs/does-vast-ai-charge-egress/
 h1: "Does Vast.ai charge for egress?"
-feed_updated_at: 2026-12-04T19:30:07Z
+feed_updated_at: 2026-12-04T20:34:25Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -30,14 +30,14 @@ A 2026-11-28 research read quoted the same “vary by host” / “per byte tran
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor has no H100 row in the snapshot. The rows below are this vendor's tracked rates in the feed, not H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 4, 2026, 2:30 PM ET (2026-12-04 19:30 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor has no H100 row in the snapshot. The rows below are this vendor's tracked rates in the feed, not H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 4, 2026, 3:34 PM ET (2026-12-04 20:34 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### Marketplace
 
 | GPU | Tier | $/GPU-hr | Price date (ET) | GPUs in row | Source | Referral |
 |---|---|---|---|---|---|---|
-| RTX 4090 | Marketplace on-demand (verified; median per GPU) | $0.4678 | Dec 3, 2026, 10:00 AM ET | 1 | [Vendor page](https://console.vast.ai/api/v0/bundles/?q=%7B%22gpu_name%22%3A%7B%22eq%22%3A%22RTX%204090%22%7D%2C%22rentable%22%3A%7B%22eq%22%3Atrue%7D%2C%22rented%22%3A%7B%22eq%22%3Afalse%7D%2C%22verified%22%3A%7B%22eq%22%3Atrue%7D%2C%22type%22%3A%22on-demand%22%2C%22limit%22%3A1000%7D) | Yes |
-| A100 SXM | Marketplace on-demand (verified; median per GPU) | $1.1658 | Dec 3, 2026, 10:00 AM ET | 1 | [Vendor page](https://console.vast.ai/api/v0/bundles/?q=%7B%22gpu_name%22%3A%7B%22eq%22%3A%22A100%20SXM4%22%7D%2C%22rentable%22%3A%7B%22eq%22%3Atrue%7D%2C%22rented%22%3A%7B%22eq%22%3Afalse%7D%2C%22verified%22%3A%7B%22eq%22%3Atrue%7D%2C%22type%22%3A%22on-demand%22%2C%22limit%22%3A1000%7D) | Yes |
+| RTX 4090 | Marketplace on-demand (verified; median per GPU) | $0.4401 | Dec 4, 2026, 3:33 PM ET | 1 | [Vendor page](https://console.vast.ai/api/v0/bundles/?q=%7B%22gpu_name%22%3A%7B%22eq%22%3A%22RTX%204090%22%7D%2C%22rentable%22%3A%7B%22eq%22%3Atrue%7D%2C%22rented%22%3A%7B%22eq%22%3Afalse%7D%2C%22verified%22%3A%7B%22eq%22%3Atrue%7D%2C%22type%22%3A%22on-demand%22%2C%22limit%22%3A1000%7D) | Yes |
+| A100 SXM | Marketplace on-demand (verified; median per GPU) | $1.3552 | Dec 4, 2026, 3:33 PM ET | 1 | [Vendor page](https://console.vast.ai/api/v0/bundles/?q=%7B%22gpu_name%22%3A%7B%22eq%22%3A%22A100%20SXM4%22%7D%2C%22rentable%22%3A%7B%22eq%22%3Atrue%7D%2C%22rented%22%3A%7B%22eq%22%3Afalse%7D%2C%22verified%22%3A%7B%22eq%22%3Atrue%7D%2C%22type%22%3A%22on-demand%22%2C%22limit%22%3A1000%7D) | Yes |
 
 ## Referral disclosure
 
