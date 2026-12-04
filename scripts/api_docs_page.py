@@ -20,8 +20,8 @@ def previous_snapshot_date(dates: list[str], day: str) -> str | None:
 
 
 def snapshot_dirs(root: Path) -> list[Path]:
-    """Public copies if present (after generate), then the committed source snapshots."""
-    return [root / "data" / "snapshots", root / "data" / "gpu_pricing" / "snapshots"]
+    """Committed source snapshots first: public copies under data/snapshots/ may lag mid-generate."""
+    return [root / "data" / "gpu_pricing" / "snapshots", root / "data" / "snapshots"]
 
 
 def list_snapshot_dates(root: Path) -> tuple[list[str], Path | None]:
