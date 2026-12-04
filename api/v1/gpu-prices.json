@@ -12,7 +12,7 @@
     "docs": "https://thelanternworks.com/legal/REPORT-WRONG-PRICE.txt"
   },
   "source_feed": "https://thelanternworks.com/api/v1/deals.json",
-  "feed_updated_at": "2026-12-04T02:10:35Z",
+  "feed_updated_at": "2026-12-04T03:10:05Z",
   "generation_id": "20261204T005740Z-25cc1981",
   "wider_generation_id": "20261204T005740Z-25cc1981",
   "availability_collected_at": "2026-12-04T00:56:34Z",
@@ -13202,22 +13202,23 @@
         "checked_at": "2026-12-03T14:59:05Z"
       },
       "availability": {
-        "status": "unknown",
+        "status": "unknown (stale availability, last checked 2026-12-03 13:43 ET)",
         "in_stock": null,
         "checked_at": "2026-12-04T00:50:47Z",
-        "note": "RunPod's API gave a GPU-type-wide stock hint but no region of this cloud type was confirmed in stock at check time",
+        "note": "This availability check is past its availability_expires_at, or expires before the next rebuild, so it is shown as unknown (not in stock, not sold out) until a newer check is imported. Claim lifetimes: 15 min for Verda spot; 1 h for Lambda, Verda, RunPod/Oblivus overall, region and region-derived claims; 8 h for marketplace overall claims.",
         "source": "https://api.runpod.io/graphql gpuTypes.lowestPrice(secureCloud:true)",
         "origin": "scout",
         "availability_status": "in_stock",
         "availability_reason": "in_stock",
         "last_known_in_stock": true,
         "last_known_at": "2026-12-03T18:43:58Z",
+        "availability_stale": true,
         "max_age_hours": 8.0,
         "max_age_source": "policy",
         "availability_expires_at": "2026-12-04T08:50:47Z",
         "last_known_expires_at": "2026-12-04T02:43:58Z",
         "last_known_max_age_hours": 8.0,
-        "last_known_outside_window": false,
+        "last_known_outside_window": true,
         "availability_expires_claim": "checked_at"
       },
       "availability_rate_7d": {
@@ -19597,5 +19598,5 @@
     "signal_no_window_yet": 0,
     "earliest_first_check_at": "2026-11-27T00:52:49Z"
   },
-  "content_build_id": "8ac7bd4ab5283a49"
+  "content_build_id": "dbfa4bdfbb1a1e58"
 }
