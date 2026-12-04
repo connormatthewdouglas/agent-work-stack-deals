@@ -100,7 +100,12 @@ def test_spheron_l40s_labelled_rotating_marketplace_price():
     feed = json.loads(pathlib.Path("api/v1/gpu-prices.json").read_text())
     rows = [r for r in feed["rates"] if r["advertiser"] == "Spheron" and r["gpu"] == "L40S"]
     if not rows:  # T68: no live row today is data, not a regression
-        assert rec[0].get("no_capacity") or rec[0].get("stale") or rec[0].get("held"), "row missing from feed without a recorded reason"
+        held = [h for h in feed.get("held_stale") or []
+                if h.get("vendor") == "Spheron"
+                and any((x.get("gpu") or "") == "L40S" for x in h.get("records") or [])]
+        assert held or rec[0].get("no_capacity") or rec[0].get("stale") or rec[0].get("held"), (
+            "row missing from rates and held_stale without a recorded reason"
+        )
         return
     assert rows[0]["price_rotates"]["label"] == "rotating marketplace price"
     assert "rotating marketplace price" in pathlib.Path("gpu/cheapest-l40s-rental/index.html").read_text()

@@ -39,6 +39,28 @@ def test_checker_flags_missing_target():
     assert check_internal_links.resolve("/gpu/")
     assert not check_internal_links.resolve("/definitely-not-a-page/")
     assert check_internal_links.internal_path("https://example.com/x", "index.html") is None
+    # Generated publish paths are valid when the source snapshot exists (no generate required).
+    # Dates come from the archive so a later backfill cannot break the present/gap picks.
+    import publish_snapshots as ps
+    from datetime import date, timedelta
+    have = ps.list_dates()
+    assert have, "expected committed daily snapshots"
+    present = have[-1]
+    have_set = set(have)
+    start, end = date.fromisoformat(have[0]), date.fromisoformat(have[-1])
+    gap = None
+    day = start
+    while day <= end:
+        if day.isoformat() not in have_set:
+            gap = day.isoformat()
+            break
+        day += timedelta(days=1)
+    if gap is None:
+        gap = (start - timedelta(days=1)).isoformat()
+    assert check_internal_links.resolve("/data/snapshots/index.json")
+    assert check_internal_links.resolve(f"/data/snapshots/{present}.json")
+    assert not check_internal_links.resolve(f"/data/snapshots/{gap}.json")
+    assert not check_internal_links.resolve("/data/snapshots/9999-99-99.json")
 
 
 def test_deal_page_url_matches_generated_pages():

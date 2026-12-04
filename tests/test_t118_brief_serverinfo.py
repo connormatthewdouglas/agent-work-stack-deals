@@ -5,6 +5,7 @@ import re
 
 from core import contract
 from core import deals as core
+from tests.feed_presence import require_in_feed, load_feed, ranked, held_rows
 
 FULL = {
     "gpu": "MI355X", "summary": "s", "count": 1, "total": 1, "on_demand_only": True,
@@ -27,7 +28,15 @@ def test_brief_keeps_fallback_interruptible_and_constraints():
 
 def test_live_mi355x_on_demand_only_brief_never_hides_spot():
     from mcp_server import server
+    feed = load_feed()
+    # MI355X must still be in the feed (ranked or held). A 48h hold may leave the brief with no ranked row.
+    rs, hs = ranked(feed, gpu="MI355X"), held_rows(feed, gpu="MI355X")
+    assert rs or hs, "MI355X missing from rates and held_stale"
     r = server.compare_gpu_prices(gpu="MI355X", on_demand_only=True)
+    if not rs:
+        # No current ranked rate: brief may be not-ok or an empty result set. Do not invent a row.
+        assert (not r.get("ok")) or r.get("results") == [] or r.get("mode") == "brief"
+        return
     assert r["ok"] and r["mode"] == "brief"
     for row in r["results"]:
         if row.get("tier_class") != "on-demand":

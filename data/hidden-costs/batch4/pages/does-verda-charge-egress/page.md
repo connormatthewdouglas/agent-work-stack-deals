@@ -3,7 +3,7 @@ title: "Does Verda charge for egress? (read Nov 29, 2026)"
 meta_description: "No published statement found as of 2026-11-29 for Verda instance egress. Object storage egress is stated as free; that is storage, not instances."
 slug: /hidden-costs/does-verda-charge-egress/
 h1: "Does Verda charge for egress?"
-feed_updated_at: 2026-11-29T23:40:01Z
+feed_updated_at: 2026-12-04T06:40:33Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -31,19 +31,19 @@ A 2026-11-28 research read also found no instance-egress statement on the pricin
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Nov 29, 2026, 6:40 PM ET (2026-11-29 23:40 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 4, 2026, 1:40 AM ET (2026-12-04 06:40 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### On-demand
 
 | GPU | Tier | $/GPU-hr | Price date (ET) | GPUs in row | Source | Referral |
 |---|---|---|---|---|---|---|
-| H100 SXM | On-demand instance (1x GPU) | $5.293 | Nov 28, 2026, 1:02 PM ET | 1 | [Vendor page](https://verda.com/pricing) | No |
+| H100 SXM | On-demand instance (1x GPU) | $5.563 | Dec 3, 2026, 10:00 AM ET | 1 | [Vendor page](https://verda.com/pricing) | No |
 
 ### Spot / interruptible
 
 | GPU | Tier | $/GPU-hr | Price date (ET) | GPUs in row | Source | Referral |
 |---|---|---|---|---|---|---|
-| H100 SXM | Spot instance (1x GPU) | $2.647 | Nov 28, 2026, 1:02 PM ET | 1 | [Vendor page](https://verda.com/pricing) | No |
+| H100 SXM | Spot instance (1x GPU) | $2.782 | Dec 3, 2026, 10:00 AM ET | 1 | [Vendor page](https://verda.com/pricing) | No |
 
 ## Referral disclosure
 

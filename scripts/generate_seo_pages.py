@@ -541,6 +541,7 @@ def apply_compliance_gate(feed: dict) -> dict:
 def write_for_agents(deals: list[dict], feed: dict) -> Path:
     """/for-agents/: how agents query the feed and API. Facts come only from the feed and schema."""
     from core import repo_links as rl
+    from core.report_issue import form_live as _report_form_live
     if rl.is_self():
         qd_src = f'is published at <a href="{BASE}/query_deals.py">{BASE}/query_deals.py</a>'
         skill_src_note = ""
@@ -669,7 +670,7 @@ cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd
   <p><code>query_deals.py</code> {qd_src}; the feed's <code>query</code> object documents the shared filter contract.</p>
 
   <h2>Report a wrong price</h2>
-  <p>Report a wrong price: <a href="{BASE}/report-price/">/report-price/</a> ({rl.issue_form_html()}agents see <a href="{rl.file_url('docs/REPORT-WRONG-PRICE.md')}">docs/REPORT-WRONG-PRICE.md</a>). Feeds carry the same links in <code>report_issue</code>; MCP results carry a prefilled <code>report_issue_url</code>.</p>
+  <p>Report a wrong price: <a href="{BASE}/report-price/">/report-price/</a> ({rl.issue_form_html()}{"the form posts to the hosted worker; no GitHub account or email is required; " if rl.is_self() and _report_form_live() else ""}agents see <a href="{rl.file_url('docs/REPORT-WRONG-PRICE.md')}">docs/REPORT-WRONG-PRICE.md</a>). Feeds carry the same links in <code>report_issue</code>; MCP results carry a prefilled <code>report_issue_url</code>{" that opens this page with the public row fields filled in" if _report_form_live() else ""}.</p>
   <h2>Skill and MCP</h2>
   <ul>
     <li>Agent skill: raw <a href="{BASE}/SKILL.md">{BASE}/SKILL.md</a> (also rendered at <a href="{BASE}/skills/lantern-works-deals/SKILL.html">SKILL.html</a>{skill_src_note}). Copy it into your agent's skills folder.</li>
@@ -1816,17 +1817,36 @@ def _source_paths_for(url_path: str) -> list[str]:
     return []
 
 
+def _not_after_feed_day(day: str | None, cap: str | None) -> str | None:
+    """Drop a content date that is after the feed it was built from.
+
+    A UTC-midnight snapshot rewrite (scripts/sync_today_snapshot.py) can stamp
+    the changes/digest feeds with today's UTC date while gpu-prices.json
+    feed_updated_at is still yesterday. Sitemap lastmod must follow the feed
+    day in that case, never the wall clock and never a later snapshot date.
+    """
+    if day and cap and day > cap:
+        return cap
+    return day
+
+
 def _changes_content_day() -> str | None:
-    """Day the published price-changes feed moved. The file's own date, not the generator's commit and not the clock."""
+    """Day the published price-changes feed moved. The file's own date, not the generator's commit and not the clock.
+
+    Never after the GPU feed's own day (a midnight snapshot rewrite can run ahead).
+    """
     try:
         doc = json.loads((ROOT / "api/v1/gpu-price-changes.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return _iso_date(doc.get("date"))
+    return _not_after_feed_day(_iso_date(doc.get("date")), _gpu_feed_day())
 
 
 def _digest_content_day() -> str | None:
-    """Day the published price-moves digest moved (weekly window_end or daily date). Not the clock."""
+    """Day the published price-moves digest moved (weekly window_end or daily date). Not the clock.
+
+    Never after the GPU feed's own day (a midnight snapshot rewrite can run ahead).
+    """
     try:
         doc = json.loads((ROOT / "api/v1/gpu-price-digest.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -1834,7 +1854,8 @@ def _digest_content_day() -> str | None:
     weekly = _iso_date(((doc.get("weekly") or {}).get("window_end")))
     daily = _iso_date((doc.get("daily") or {}).get("date"))
     days = [d for d in (weekly, daily) if d]
-    return max(days) if days else None
+    day = max(days) if days else None
+    return _not_after_feed_day(day, _gpu_feed_day())
 
 
 _CHANGELOG_DAY_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
@@ -2524,6 +2545,8 @@ def main() -> None:
     tool_paths += seo_batch3_pages.write_all(sys.modules[__name__])
     import seo_batch4_pages
     tool_paths += seo_batch4_pages.write_all(sys.modules[__name__])
+    import publish_snapshots
+    publish_snapshots.write_all(ROOT)  # /data/snapshots/YYYY-MM-DD.json from data/gpu_pricing/snapshots/
     import vendor_sample_reports
     tool_paths += vendor_sample_reports.write_all(sys.modules[__name__])
     vendor_sample_reports._llms_update(ROOT)

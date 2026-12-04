@@ -12,20 +12,35 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from core import agent_stack, stack  # noqa: E402
 from core.serverless import rate_reason  # noqa: E402
 import cost_pages  # noqa: E402
+from tests.feed_presence import require_in_feed, fresh_rates
 
 FEED = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text())
 
 
+def _last_sourced_serverless(gpu="L40S"):
+    """FEED plus last-sourced Modal/Koyeb rows when those vendors are 48h-held."""
+    data = copy.deepcopy(FEED)
+    present = {r["advertiser"] for r in data["rates"] if r["gpu"] == gpu}
+    for vendor in ("Modal", "Koyeb"):
+        require_in_feed(FEED, vendor, gpu)
+        if vendor in present:
+            continue
+        for r in fresh_rates(vendor):
+            if r.get("gpu") == gpu or str(r.get("gpu") or "").startswith(gpu + " "):
+                data["rates"].append(r)
+    return data
+
+
 def _cheap_serverless(gpu="L40S"):
     """The feed with the real Modal and Koyeb rows for `gpu` repriced to $0.01/hr (cheaper than anything else)."""
-    data = copy.deepcopy(FEED)
+    data = _last_sourced_serverless(gpu)
     hit = []
     for r in data["rates"]:
-        if r["advertiser"] in ("Modal", "Koyeb") and r["gpu"] == gpu:
+        if r["advertiser"] in ("Modal", "Koyeb") and (r["gpu"] == gpu or str(r.get("gpu") or "").startswith(gpu + " ")):
             assert rate_reason(r), r["tier"]
             r.update(price_usd=0.01, hourly_equiv_usd=0.01)
             hit.append(r["advertiser"])
-    assert sorted(hit) == ["Koyeb", "Modal"]
+    assert sorted(set(hit)) == ["Koyeb", "Modal"]
     return data
 
 
@@ -33,7 +48,7 @@ def test_gpu_options_never_include_modal_or_koyeb():
     for gpu in ("L40S", "H100", "A100", "H200"):
         opts = stack._gpu_options(_cheap_serverless("L40S"), 100, gpu, set())
         assert opts and not {o["vendor"] for o in opts} & {"Modal", "Koyeb"}, gpu
-    held = stack.held_serverless(FEED, "L40S")
+    held = stack.held_serverless(_last_sourced_serverless("L40S"), "L40S")
     assert {h["vendor"] for h in held} == {"Koyeb", "Modal"} and all(h["reason"].startswith("serverless/per-second") for h in held)
 
 
@@ -56,7 +71,7 @@ def test_agent_stack_plan_never_names_serverless_cheapest():
 def test_cost_pages_use_the_shared_rule_not_the_tier_word():
     """A per-second row whose tier text lacks the word 'serverless' (real Modal L40S, relabelled as an on-demand,
     non-interruptible tier) must still never reach /cost/: the shared rule sees price_per_second_usd / billing_unit."""
-    data = copy.deepcopy(FEED)
+    data = _last_sourced_serverless("L40S")
     m = next(r for r in data["rates"] if r["advertiser"] == "Modal" and r["gpu"] == "L40S")
     m.update(tier="Nvidia L40S GPU (billed per second)", tier_class="on-demand", interruptible=False,
              price_usd=0.01, hourly_equiv_usd=0.01)

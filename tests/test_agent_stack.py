@@ -8,6 +8,8 @@ import pytest
 
 from core import agent_stack as a
 from core import compliance, stack
+from tests.feed_presence import require_in_feed, fresh_rates
+import copy
 
 
 @pytest.fixture(autouse=True)
@@ -181,10 +183,24 @@ def test_free_plan_price_is_not_a_budget():
 
 
 def test_gpu_branch_honours_manual_signup_exclusion():
-    base = a.plan("fine-tune on H100 100 gpu hours", DEALS, STACK, GPU)
+    gpu = GPU
+    base = a.plan("fine-tune on H100 100 gpu hours", DEALS, STACK, gpu, max_data_age_hours=100000)
     gl = next(l for l in base["lines"] if l["component"] == "gpu")
-    assert any(o.get("manual_signup_only") for o in [gl["choice"]] + gl.get("alternatives", [])), "fixture needs a manual-signup GPU vendor"
-    r = a.plan("fine-tune on H100 100 gpu hours", DEALS, STACK, GPU, exclude_manual_signup=True)
+    opts = [gl["choice"]] + gl.get("alternatives", [])
+    if not any(o.get("manual_signup_only") for o in opts):
+        # RunPod's deal is manual_only; inject last-sourced H100 rows if a 48h hold removed them from rates.
+        require_in_feed(GPU, "RunPod")
+        gpu = copy.deepcopy(GPU)
+        extra = [r for r in fresh_rates("RunPod") if "H100" in (r.get("gpu") or "")]
+        assert extra, "RunPod H100 missing from last-sourced rebuild"
+        for r in extra:
+            r.setdefault("deal_id", "deal-runpod-001")
+        gpu["rates"] = list(gpu["rates"]) + extra
+        base = a.plan("fine-tune on H100 100 gpu hours", DEALS, STACK, gpu, max_data_age_hours=100000)
+        gl = next(l for l in base["lines"] if l["component"] == "gpu")
+        opts = [gl["choice"]] + gl.get("alternatives", [])
+    assert any(o.get("manual_signup_only") for o in opts), "fixture needs a manual-signup GPU vendor"
+    r = a.plan("fine-tune on H100 100 gpu hours", DEALS, STACK, gpu, exclude_manual_signup=True, max_data_age_hours=100000)
     line = next(l for l in r["lines"] if l["component"] == "gpu")
     for o in ([line["choice"]] if line.get("choice") else []) + line.get("alternatives", []):
         assert not o.get("manual_signup_only"), o["vendor"]

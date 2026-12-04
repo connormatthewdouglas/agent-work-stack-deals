@@ -116,7 +116,7 @@ def test_self_mode_resolves_to_site(mode):
     assert rl.rewrite(f"see {rl.GITHUB}/blob/main/PRIVACY.md.") == "see https://thelanternworks.com/legal/PRIVACY.txt."
     with pytest.raises(KeyError):
         rl.file_url("no/such/file.md")
-    assert rl.snapshot_url("2026-11-29") is None
+    assert rl.snapshot_url("2026-11-29") == "https://thelanternworks.com/data/snapshots/2026-11-29.json"
     assert rl.stats_source_html() == ""
 
 
@@ -143,7 +143,7 @@ def test_wheel_defaults_to_self_when_site_config_absent(monkeypatch, tmp_path):
     monkeypatch.delenv("LW_REPO_LINKS", raising=False)
     monkeypatch.setattr(rl, "CONFIG", tmp_path / "no-such-site_config.json")
     assert rl.mode() == "self" and rl.is_self()
-    assert rl.snapshot_url("2026-11-29") is None
+    assert rl.snapshot_url("2026-11-29") == "https://thelanternworks.com/data/snapshots/2026-11-29.json"
     assert rl.stats_source_html() == ""
 
 
@@ -161,6 +161,14 @@ def test_self_mode_snapshot_url_enabled_by_flag(mode, monkeypatch):
     mode("self")
     monkeypatch.setenv("LW_SNAPSHOTS_PUBLISHED", "1")
     assert rl.snapshot_url("2026-11-29") == "https://thelanternworks.com/data/snapshots/2026-11-29.json"
+    assert rl.SNAPSHOT_SITE_PATH == "/data/snapshots/{date}.json"
+
+
+def test_self_mode_snapshot_url_hidden_by_env(mode, monkeypatch):
+    mode("self")
+    monkeypatch.setenv("LW_SNAPSHOTS_PUBLISHED", "0")
+    assert rl.snapshot_url("2026-11-29") is None
+    assert rl.snapshots_published() is False
 
 
 def test_hosted_stats_html_has_no_hidden_repo_links(mode):

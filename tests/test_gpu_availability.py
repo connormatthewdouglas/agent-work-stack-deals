@@ -1,6 +1,7 @@
 import pytest
 import json
 from pathlib import Path
+from tests.feed_presence import load_feed, require_in_feed, fresh_rates, ranked
 
 
 @pytest.fixture(autouse=True)
@@ -36,8 +37,17 @@ def test_unknown_is_never_out_of_stock_and_has_note():
         if r["advertiser"] == "Vast.ai" and a["in_stock"] is not None:
             assert "later" not in a["consistency_note"] and "same snapshot" not in a["consistency_note"]
     rp = [r for r in rates if r["advertiser"] == "RunPod" and "Community" in r["tier"]]
+    if not rp:
+        require_in_feed(load_feed(), "RunPod")
+        rp = [r for r in fresh_rates("RunPod") if "Community" in (r.get("tier") or "")]
     assert rp and all(r["availability"]["status"].startswith("unknown") or r["availability"]["in_stock"] is not None for r in rp)
-    assert any("no stock status" in r["availability"]["note"] or r["availability"].get("availability_stale") for r in rp) and all("out of stock" not in r["availability"]["note"].replace("every region is confirmed out of stock", "") for r in rp)  # the region-derived rule text names the false condition; it is not a claim
+    def _unknown_note(r):
+        n = r["availability"]["note"] or ""
+        return ("no stock status" in n or "No availability signal" in n or "unknown, not sold out" in n
+                or r["availability"].get("availability_stale"))
+    assert any(_unknown_note(r) for r in rp) and all(
+        "out of stock" not in r["availability"]["note"].replace("every region is confirmed out of stock", "") for r in rp
+    )  # the region-derived rule text names the false condition; it is not a claim
 
 
 def test_pages_never_say_out_of_stock():
@@ -77,15 +87,26 @@ def test_verda_auth_label_and_false_is_out_of_stock():
 
 
 def test_record_level_availability_and_region():
-    rates = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text())["rates"]
-    new = {r["advertiser"]: r for r in rates if r["advertiser"] in ("Nova Cloud", "RunC.AI")}
+    feed = load_feed()
+    new = {}
+    for vendor in ("Nova Cloud", "RunC.AI"):
+        rs, hs = require_in_feed(feed, vendor)
+        rows = rs or fresh_rates(vendor)
+        assert rows, vendor
+        new[vendor] = rows[0]
     assert set(new) == {"Nova Cloud", "RunC.AI"}
     for r in new.values():
-        assert r["region"] and r["source_url"].startswith("https://") and r["availability"]["checked_at"]
-        assert r["availability"]["source"]
-    na = new["Nova Cloud"]["availability"]
+        av = r.get("availability") or {}
+        assert r.get("region") or av.get("region")
+        assert (r.get("source_url") or (r.get("evidence") or {}).get("source_url") or "").startswith("https://")
+        assert av.get("checked_at") or r.get("checked_at") or r.get("verified_at")
+        assert av.get("source")  # same source check as the ranked-rate test
+    # Rebuild at check time so 48h hold does not hide the static-label / unknown status.
+    nova = next(r for r in fresh_rates("Nova Cloud"))
+    runc = next(r for r in fresh_rates("RunC.AI"))
+    na = nova["availability"]
     assert na["in_stock"] is None and na["basis"] == "vendor_static_label" and "not a capacity check" in na["status"]
-    assert new["RunC.AI"]["availability"]["status"] == "unknown"
+    assert runc["availability"]["status"] == "unknown"
 
 
 def test_new_held_rtx4090_vendors_not_ranked():

@@ -109,6 +109,44 @@ def _carried_held_rows(names: list[str]) -> list[dict]:
     return [r for r in rows if is_held(r.get("vendor"), names)]
 
 
+
+def _norm_tier(tier: str) -> str:
+    t = (tier or "").strip()
+    return "On-demand" if t.lower() == "on-demand" else t
+
+
+def _feed_row_key(vendor, gpu, vram, tier) -> tuple:
+    v = (vendor or "").split(" (formerly")[0].strip().lower()
+    return (v, (gpu or "").strip(), vram, _norm_tier(tier))
+
+
+def published_feed_keys(prices: dict) -> set:
+    """Keys of ranked rates and held_stale records in the local gpu-prices feed."""
+    keys = set()
+    for r in prices.get("rates") or []:
+        keys.add(_feed_row_key(r.get("advertiser"), r.get("gpu"), r.get("vram_gb"), r.get("tier")))
+    for h in prices.get("held_stale") or []:
+        for rec in h.get("records") or []:
+            keys.add(_feed_row_key(h.get("vendor"), rec.get("gpu"), rec.get("vram_gb"), rec.get("tier")))
+    return keys
+
+
+def row_belongs_in_feed(r: dict, published: set) -> bool:
+    """Import only rows confirmed on the published feed.
+
+    in_live_feed None/missing is still refused (unknown join must not go live).
+    in_live_feed False is Scout's read of public `rates` only; after the 48h hold
+    or an On-Demand/On-demand spelling miss that flag is not enough, so also
+    accept a row whose key is in the local rates or held_stale list.
+    """
+    flag = r.get("in_live_feed")
+    if flag is True:
+        return True
+    if flag is not False:
+        return False
+    return _feed_row_key(r.get("vendor"), r.get("gpu"), r.get("vram_gb"), r.get("tier")) in published
+
+
 def main() -> None:
     names = hold_names()
     carried = _carried_held_rows(names)
@@ -146,9 +184,11 @@ def main() -> None:
             if a.get("region") == "all":
                 overall[(str(a.get("vendor")).lower(), a.get("gpu_model"), a.get("tier"))] = a
             raw_rows.append(a)
+    prices_path = ROOT / "api" / "v1" / "gpu-prices.json"
+    published = published_feed_keys(json.loads(prices_path.read_text(encoding="utf-8"))) if prices_path.is_file() else set()
     rows = []
     for r in d["rows"]:
-        if r.get("in_live_feed") is not True:  # v2.5: only rows confirmed in the live feed (None/missing are skipped)
+        if not row_belongs_in_feed(r, published):  # v2.5: unknown (None/missing) never imports; False may still match held_stale
             continue
         row = {k: r.get(k) for k in KEEP}
         if row.get("feed_status") == "held_below_min_offers":  # v3.2: held rows are never shown as in stock

@@ -1,0 +1,189 @@
+#!/bin/bash
+# Lantern Works box job runner (replaces the GitHub Actions data workflows). NO git push, no gh, no GitHub API.
+# Usage: lw_job.sh <gpu-refresh [primary|fallback] | lium-collect | scout-import | verda-recite | site-stats | backup | watchdog | validate-daily | deploy>
+# Every run: lock -> regenerate data like the workflow did -> validate + tests -> commit to the LOCAL repo -> deploy-pages.sh.
+# Failure: working tree is reset to the pre-run commit (data stages) so nothing half-built stays; the last good deploy stays live;
+# ops/logs/ALERT-<job>.txt is written and the log is kept. Success removes the ALERT file.
+set -uo pipefail
+OPS=/workspace/lanternworks/ops
+REPO=/workspace/lanternworks/repo
+INBOX=/workspace/lanternworks/scout-inbox
+JOB=${1:?job}; ARG=${2:-}
+TS=$(date -u +%Y%m%dT%H%M%SZ)
+mkdir -p "$OPS/logs" "$OPS/locks"
+LOG="$OPS/logs/$JOB-$TS.log"
+exec >>"$LOG" 2>&1
+echo "=== $JOB $ARG start $(date -u +%FT%TZ)"
+exec 9>"$OPS/locks/pipeline.lock"
+flock -w 1500 9 || { echo "FAILED: could not get the pipeline lock in 25 min"; echo "$TS lock timeout" > "$OPS/logs/ALERT-$JOB.txt"; exit 1; }
+
+cd "$REPO"
+export PATH=/home/box/.local/bin:$PATH
+export LANTERN_DEALS_FILE=$REPO/api/v1/deals.json LANTERN_GPU_PRICES_FILE=$REPO/api/v1/gpu-prices.json \
+       LANTERN_GPU_HISTORY_FILE=$REPO/api/v1/gpu-prices/history.json LANTERN_GPU_CHANGES_FILE=$REPO/api/v1/gpu-price-changes.json \
+       LANTERN_STACK_PRICING_FILE=$REPO/api/v1/stack-pricing.json
+PRE=$(git rev-parse HEAD)
+STAGE=data
+
+fail() {  # $1 = reason
+  echo "FAILED($JOB, stage=$STAGE): $1"
+  if [ "$STAGE" = data ]; then git reset -q --hard "$PRE"; git clean -fdq; fi
+  git update-ref refs/remotes/origin/main "$(git rev-parse HEAD)"
+  { echo "time=$(date -u +%FT%TZ)"; echo "job=$JOB $ARG"; echo "stage=$STAGE"; echo "reason=$1"; echo "log=$LOG"; echo "last_log_lines:"; tail -n 25 "$LOG"; } > "$OPS/logs/ALERT-$JOB.txt"
+  echo "=== $JOB FAILED $(date -u +%FT%TZ)"; exit 1
+}
+ok() { rm -f "$OPS/logs/ALERT-$JOB.txt"; date -u +%FT%TZ > "$OPS/logs/$JOB.last_ok"; echo "=== $JOB OK $(date -u +%FT%TZ)"; exit 0; }
+pin() { export LW_AVAIL_NOW="$(python3 -c "import json; print(json.load(open('api/v1/gpu-prices.json'))['feed_updated_at'])")"; }
+now() { export LW_AVAIL_NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; }
+tests() {  # same gates as the workflows (pytest + validate); live-site-only/unrelated pieces stubbed (see ops note)
+  pin
+  python3 -m pytest -q tests --tb=short --deselect tests/test_server.py::test_user_agent_sent || return 3   # deselected: asserts env is unset, we set *_FILE for hermetic runs
+}
+refresh_ref() { git update-ref refs/remotes/origin/main "$(git rev-parse HEAD)"; }  # tests diff against origin/main; no remote exists, so point it at HEAD
+commit_pin() {  # $1 = message. Commit, then second pass: GPU index pins the commit that last changed gpu-prices.json.
+  git add -A; git commit -qm "$1" || true
+  pin; python3 scripts/gpu_index.py . api/v1 > /dev/null && python3 scripts/generate_seo_pages.py > /dev/null || return 3
+  if [ -n "$(git status --porcelain)" ]; then git add -A; git commit -qm "data: pin GPU index to the feed commit"; fi
+}
+publish() {  # local commit already made; validate once more, then deploy
+  refresh_ref
+  python3 scripts/validate_feed.py > /dev/null || fail "validate_feed failed"
+  STAGE=deploy
+  "$OPS/deploy-pages.sh" "$REPO" || fail "deploy-pages.sh failed (data committed locally; next successful run redeploys HEAD)"
+  STAGE=post
+}
+watch_events() {
+  [ -s /workspace/mart/secrets/watch_push_secret.txt ] || { echo "watch-alerts: no secret file, skipped"; return 0; }
+  WATCH_PUSH_SECRET="$(cat /workspace/mart/secrets/watch_push_secret.txt)" python3 scripts/push_watch_events.py || echo "WARN: watch-alerts push failed (non-fatal)"
+}
+
+case "$JOB" in
+gpu-refresh)
+  REBUILD=0
+  if [ "${ARG:-primary}" = fallback ]; then
+    f="data/gpu_pricing/snapshots/$(date -u +%F).json"
+    fresh=$(python3 -c 'import sys;sys.path.insert(0,"scripts");from datetime import datetime,timezone as t;import check_gpu_freshness as c;print(int(c.status(datetime.now(t.utc),20)[0]==0))' 2>/dev/null || echo 0)
+    if [ -f "$f" ] && [ "$fresh" = 1 ]; then REBUILD=1; echo "fallback slot: rebuild only"; fi
+  fi
+  refresh_ref
+  if [ "$REBUILD" = 1 ]; then python3 scripts/gpu_index.py . api/v1 > /dev/null || fail "gpu_index"
+  else
+    python3 scripts/refresh_gpu_prices.py --report /tmp/lw_refresh.md || fail "refresh_gpu_prices"
+    python3 scripts/refresh_stack_quotes.py --report /tmp/lw_stack.md > /dev/null || fail "refresh_stack_quotes"
+    cat /tmp/lw_refresh.md /tmp/lw_stack.md 2>/dev/null | tail -n 40
+  fi
+  now; python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (1)"
+  pin; python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (2)"
+  python3 scripts/check_gpu_changes.py --base HEAD || fail "check_gpu_changes"
+  tests || fail "pytest"
+  if [ -z "$(git status --porcelain)" ]; then echo "No data changes."; ok; fi
+  commit_pin "data: $([ $REBUILD = 1 ] && echo 'fallback rebuild (availability expiry)' || echo 'daily GPU price refresh') $(date -u +%F)" || fail "commit/pin"
+  publish; watch_events; ok ;;
+
+lium-collect)
+  refresh_ref
+  python3 scripts/collect_lium.py || { echo "collector refused; current data kept"; git checkout -q -- data/gpu_pricing; ok; }
+  python3 scripts/availability_rate_7d.py || fail "availability_rate_7d"
+  python3 scripts/sync_today_snapshot.py || fail "sync_today_snapshot"
+  now; python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (1)"
+  python3 scripts/gpu_index.py . api/v1 > /dev/null || fail "gpu_index"
+  python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (2)"
+  pin; python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (3)"
+  git diff --quiet -- deals.json api/v1/deals.json || fail "deals.json changed; not publishing"
+  [ -n "$(git status --porcelain)" ] || { echo "No changes."; ok; }
+  python3 scripts/validate_feed.py > /dev/null || fail "validate_feed"
+  tests || fail "pytest"
+  commit_pin "data: Lium collector $(python3 -c 'import json;print(json.load(open("data/gpu_pricing/lium.json"))["checked_at"])')" || fail "commit/pin"
+  tests || fail "pytest (after pin commit)"
+  publish; ok ;;
+
+scout-import)
+  # Gate (cheap). Source of snapshots is the local inbox $INBOX/latest (Scout publishes there; GitHub scout-data is unreachable).
+  MAN="$INBOX/latest/manifest.json"; [ -s "$MAN" ] || echo '{}' > /tmp/lw_manifest.json
+  [ -s "$MAN" ] && cp "$MAN" /tmp/lw_manifest.json
+  GATE=$(python3 - /tmp/lw_manifest.json "${ARG:-scheduled}" <<'PY'
+import json, sys
+from datetime import datetime, timezone, timedelta
+now = datetime.now(timezone.utc); SOON = timedelta(minutes=20)
+p = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
+m = json.load(open(sys.argv[1])); cur = json.load(open("data/gpu_availability/latest.json")).get("collected_at")
+rates = json.load(open("api/v1/gpu-prices.json"))["rates"]
+exp = [r["availability"]["availability_expires_at"] for r in rates if isinstance(r.get("availability"), dict) and r["availability"].get("in_stock") is not None and r["availability"].get("availability_expires_at") and p(r["availability"]["availability_expires_at"]) <= now + SOON]
+exp += [r["availability"]["regions_expires_at"] for r in rates if isinstance(r.get("availability"), dict) and r["availability"].get("available_regions") and r["availability"].get("regions_expires_at") and p(r["availability"]["regions_expires_at"]) <= now + SOON]
+why = ("manual" if sys.argv[2] == "manual" else "4-hourly slot" if now.hour % 4 == 0 and 10 <= now.minute < 25
+       else "new snapshot" if m.get("collected_at") and m.get("collected_at") != cur
+       else f"{len(exp)} claims expired or expiring within 20 min" if exp else "")
+print(why)
+PY
+  )
+  if [ -z "$GATE" ]; then echo "gate closed: nothing new, nothing expiring"; rm -f "$LOG"; exit 0; fi
+  echo "gate open: $GATE"
+  refresh_ref
+  S=/tmp/lw_import.log; : > $S
+  if [ -s "$INBOX/latest/feed_enriched_v2_latest.json" ] && [ -s "$INBOX/latest/availability_v2_latest.json" ]; then
+    if LW_SCOUT_MANIFESTS="$INBOX/latest/manifest.json:/dev/null" python3 scripts/import_scout_availability.py "$INBOX/latest/feed_enriched_v2_latest.json" > /tmp/lw_import_one.log 2>&1; then
+      echo "Imported: $(tail -1 /tmp/lw_import_one.log)"
+    else
+      echo "Import refused, current availability kept: $(tail -1 /tmp/lw_import_one.log)"; git checkout -q -- data/gpu_availability
+    fi
+    if [ -s "$INBOX/latest/t112_availability_rate_7d.json" ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d.get("kind")=="t112_availability_rate_inputs" else 1)' "$INBOX/latest/t112_availability_rate_7d.json"; then
+      cp "$INBOX/latest/t112_availability_rate_7d.json" data/gpu_availability/scout_rate_7d.json
+    fi
+    if [ -s "$INBOX/latest/wider_gpu_prices_latest.json" ]; then
+      gen=$(python3 -c 'import json;print(json.load(open("'"$INBOX"'/latest/manifest.json")).get("generation_id",""))' 2>/dev/null)
+      LW_WIDER_GEN="$gen" python3 scripts/import_scout_wider.py "$INBOX/latest/wider_gpu_prices_latest.json" || { git checkout -q -- data/gpu_pricing; echo "wider-gpu import refused, current records kept"; }
+      python3 scripts/sync_today_snapshot.py || fail "sync_today_snapshot"
+    fi
+  else echo "no snapshot in inbox: rebuild only (expired claims flip to unknown)"; fi
+  now
+  python3 scripts/normalize_gpu_sources.py || fail "normalize_gpu_sources"
+  python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (1)"
+  python3 scripts/gpu_index.py . api/v1 > /dev/null || fail "gpu_index"
+  python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (2)"
+  pin; python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (3)"
+  git diff --quiet -- deals.json api/v1/deals.json || fail "deals.json changed during an availability rebuild; not publishing"
+  [ -n "$(git status --porcelain)" ] || { echo "No changes after rebuild."; rm -f "$LOG"; ok; }
+  tests || fail "pytest"
+  commit_pin "data: Scout availability import/rebuild $(python3 -c 'import json;print(json.load(open("data/gpu_availability/latest.json")).get("collected_at"))')" || fail "commit/pin"
+  publish; ok ;;
+
+verda-recite)
+  refresh_ref
+  python3 scripts/recite_verda_prices.py --report /tmp/lw_recite.json || fail "recite_verda_prices"
+  sw=$(python3 -c "import json;d=json.load(open('/tmp/lw_recite.json'));print('1' if d.get('should_write') else '0'); " )
+  [ "$sw" = 1 ] || { echo "Nothing moved."; ok; }
+  export LW_AVAIL_NOW="$(python3 -c "import json;print(json.load(open('/tmp/lw_recite.json')).get('stamp') or '')")"
+  python3 scripts/generate_seo_pages.py > /dev/null || fail "generate"
+  python3 -m pytest -q tests --tb=line --deselect tests/test_server.py::test_user_agent_sent || fail "pytest"
+  python3 tests/release_gate/run_t41.py --source local /tmp/lw_t41.json || fail "release gate T41"
+  [ -n "$(git status --porcelain)" ] || { echo "tree clean"; ok; }
+  commit_pin "data: daily Verda pricing re-cite $(date -u +%F)" || fail "commit/pin"
+  publish; ok ;;
+
+site-stats)
+  refresh_ref
+  python3 scripts/site_stats.py || fail "site_stats"
+  [ -n "$(git status --porcelain stats.json)" ] || { echo "No change."; ok; }
+  git add stats.json; git commit -qm "data: weekly site stats $(date -u +%F)"
+  publish; ok ;;
+
+backup)
+  mkdir -p /workspace/lanternworks/backups
+  out=/workspace/lanternworks/backups/lw-data-$(date -u +%Y%m%d).tar.gz
+  tar -czf "$out" -C "$REPO" data api/v1 stats.json deals.json && echo "wrote $out ($(du -h "$out" | cut -f1))" || fail "tar"
+  ls -1t /workspace/lanternworks/backups/lw-data-*.tar.gz | tail -n +15 | xargs -r rm -f
+  find "$OPS/logs" -name "*.log" -mtime +14 -delete
+  ok ;;
+
+validate-daily)
+  # daily live checks (validate-and-deploy schedule): feed validator + advisory redeem-link check + freshness + pricing sources
+  python3 scripts/validate_feed.py || fail "validate_feed"
+  python3 scripts/validate_feed.py --links || echo "WARN: advisory link check reported issues (non-fatal, as in the workflow)"
+  python3 scripts/check_gpu_freshness.py || fail "check_gpu_freshness"
+  python3 scripts/check_gpu_sources.py --report /tmp/lw_gpu_sources.md || { cat /tmp/lw_gpu_sources.md | tail -n 30; fail "check_gpu_sources: records need a manual re-check"; }
+  ok ;;
+
+deploy)  STAGE=deploy; "$OPS/deploy-pages.sh" "$REPO" || fail "deploy-pages.sh"; ok ;;
+
+*) echo "unknown job $JOB"; exit 2 ;;
+esac

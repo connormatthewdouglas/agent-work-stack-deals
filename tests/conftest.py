@@ -40,3 +40,27 @@ def pin_committed_feed_clock(monkeypatch):
     monkeypatch.setenv("LW_AVAIL_NOW", os.environ.get("LW_AVAIL_NOW") or stamp)
     monkeypatch.setenv("LW_BUILD_HORIZON_MIN", "25")
     return stamp
+
+
+def pytest_collection_modifyitems(config, items):
+    """Job gates deselect (not skip/xfail) by class when LW_JOB_GATE is set.
+
+    Unset LW_JOB_GATE (CI and ad-hoc full runs) leaves the complete suite in place.
+    """
+    import os
+    gate = (os.environ.get("LW_JOB_GATE") or "").strip()
+    if not gate:
+        return
+    from scripts.job_test_classes import classify
+    keep, deselected = [], []
+    for item in items:
+        cls = classify(item.nodeid)
+        if gate == "hard" and cls["gate"] != "hard":
+            deselected.append(item)
+        elif gate == "vendor_health" and cls["gate"] != "vendor_health":
+            deselected.append(item)
+        else:
+            keep.append(item)
+    if deselected:
+        config.hook.pytest_deselected(items=deselected)
+        items[:] = keep
