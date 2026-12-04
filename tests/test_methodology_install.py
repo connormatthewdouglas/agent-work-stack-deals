@@ -87,7 +87,7 @@ def test_methodology_customers_buy_data_never_placement():
     assert "$49" not in s and "$99" not in s
     assert "P14" not in s and "P15" not in s
     # Existing anchors on this page stay present.
-    for anchor in ("like-for-like", "placement", "collected", "verified", "held", "reserved", "cadence", "license"):
+    for anchor in ("like-for-like", "placement", "collected", "verified", "held", "stock-expiry", "stock-row-status", "reserved", "cadence", "license"):
         assert f'id="{anchor}"' in s
 
 

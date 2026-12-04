@@ -797,13 +797,14 @@ def vendor_body(gen, bundle: dict, report: dict) -> str:
                 mid += f' · {e(ff)}'
             ev = _evidence_html(gen, r)
             stock_cls = gp.row_stock_class(src)
-            stock_lbl = gp.stock_label_html() if stock_cls == "no-stock-reading" else ""
+            stock_lbl = gp.stock_label_html() if gp.is_never_read_class(stock_cls) else ""
+            badge = gp.stock_status_badge_html(src)
             parts.append(
-                f'    <tr class="{stock_cls}"><td>{e(r["gpu"])}</td><td>{mid}{stock_lbl}</td><td>{rank_txt}</td>'
+                f'    <tr class="{stock_cls}"><td>{e(r["gpu"])}</td><td>{mid}{badge}{stock_lbl}</td><td>{rank_txt}</td>'
                 f"<td>{cheap}</td><td>{gp.read_time_html(src, e)}</td><td>{ev}</td></tr>\n"
             )
         parts.append("    </tbody></table></div>\n")
-        parts.append(gp.median_footnote_html(src_rows) + gp.no_stock_note_html(src_rows))
+        parts.append(gp.median_footnote_html(src_rows) + gp.no_stock_note_html(src_rows, getattr(gen, "BASE", None)))
 
     # Record-level age holds on a vendor that still has other ranked rates (e.g.
     # Spheron RTX 5090 past the 48h ranking limit while L40S is current) must still

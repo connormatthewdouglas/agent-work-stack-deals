@@ -43,9 +43,35 @@
     nav a { margin-right: .5rem; }
     .crumbs { font-size: .9rem; color: #555; margin-bottom: 1rem; }
     .meta { color: #333; }
-    tr.no-stock-reading { opacity: 0.78; }
-    tr.no-stock-reading td:first-child { border-left: 3px solid #444; }
+    /* P86: stock-row states use a pattern or edge mark plus a text badge, not colour alone.
+       Opacity is not used, so contrast stays at the same text colour. */
+    tr.stock-silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); }
+    tr.stock-silent td:first-child { border-left: 3px dashed #44403c; }
+    tr.stock-stale { background-color: #fff7ed; }
+    tr.stock-stale td:first-child { border-left: 3px dotted #9a3412; }
+    tr.stock-never-read, tr.no-stock-reading { background-color: #f1f5f9; }
+    tr.no-stock-reading td:first-child, tr.stock-never-read td:first-child { border-left: 3px solid #444; }
     .stock-reading-label { font-style: italic; font-weight: 600; }
+    .stock-status-badge { display: inline-block; font-size: .75rem; font-weight: 700; line-height: 1.2; border: 1px solid; border-radius: 999px; padding: .12rem .45rem; margin: .1rem 0 0 .35rem; white-space: nowrap; vertical-align: middle; }
+    .stock-status-badge--silent { background: #f5f5f4; color: #1c1917; border-color: #44403c; border-style: dashed; }
+    .stock-status-badge--stale { background: #ffedd5; color: #7c2d12; border-color: #9a3412; border-style: dotted; }
+    .stock-status-badge--never-read { background: #e2e8f0; color: #0f172a; border-color: #334155; }
+    .stock-status-legend { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: .7rem .9rem; margin: .5rem 0 1rem; font-size: .85rem; color: #111; }
+    .stock-status-legend p { margin: 0 0 .45rem; }
+    .stock-status-legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+    @media (min-width: 641px) {
+      .stock-status-legend ul { grid-template-columns: 1fr 1fr; }
+    }
+    .stock-status-legend li { display: flex; gap: .45rem; align-items: flex-start; }
+    .stock-status-swatch { flex: 0 0 1.15rem; width: 1.15rem; height: 1.15rem; margin-top: .15rem; border: 1px solid #444; border-radius: 2px; box-sizing: border-box; }
+    .stock-status-swatch--fresh { background: #fff; }
+    .stock-status-swatch--silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 4px, transparent 4px 8px); border-style: dashed; }
+    .stock-status-swatch--stale { background: #fff7ed; border-left-width: 3px; border-left-style: dotted; border-left-color: #9a3412; }
+    .stock-status-swatch--never-read { background: #f1f5f9; border-left: 3px solid #444; }
+    .tscroll table.sticky1 tr.stock-silent td:first-child { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); }
+    .tscroll table.sticky1 tr.stock-stale td:first-child { background-color: #fff7ed; }
+    .tscroll table.sticky1 tr.no-stock-reading td:first-child,
+    .tscroll table.sticky1 tr.stock-never-read td:first-child { background-color: #f1f5f9; }
     .verified { font-size: .85rem; color: #555; }
     a.cta { display: inline-block; margin-top: .5rem; font-weight: 600; }
     .howto { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 1rem 1.1rem; margin: 1rem 0 1.5rem; }
@@ -88,6 +114,11 @@
       .howto .rates-cards td { border: 0; border-bottom: 1px solid #eee; padding: .3rem 0; overflow-wrap: anywhere; }
       .rates-cards td:last-child { border-bottom: 0; }
       .rates-cards td::before { content: attr(data-label); display: block; font-size: .75rem; color: #555; font-weight: 600; }
+      .rates-cards tr.stock-silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); border-left: 3px dashed #44403c; }
+      .rates-cards tr.stock-stale { background: #fff7ed; border-left: 3px dotted #9a3412; }
+      .rates-cards tr.no-stock-reading,
+      .rates-cards tr.stock-never-read { background: #f1f5f9; border-left: 3px solid #444; }
+      .stock-status-badge { white-space: normal; }
     }
     .sitenav { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font-size: .9rem; padding: .5rem 0 .4rem; border-bottom: 0; margin-bottom: 0; }
     .sitenav-deals { font-size: .85rem; padding-top: .15rem; padding-bottom: .75rem; border-bottom: 1px solid #ddd; margin-bottom: 1rem; }
@@ -135,9 +166,9 @@
   <div class="tscroll"><table>
     <thead><tr><th>GPU</th><th>This vendor</th><th>Rank</th><th>Cheapest tracked</th><th>Read</th><th>Evidence</th></tr></thead>
     <tbody>
-    <tr class="no-stock-reading"><td>A10G</td><td>$1.006/hr · On-demand EC2 instance g5.xlarge (1x A10G, 4 vCPU, 16 GiB, 250 GB NVMe; whole-instance price), US East (N. Virginia) <small class="stock-reading-label">No stock reading</small></td><td>1 of 1</td><td>$1.006 · Amazon Web Services</td><td><time datetime="2026-12-03T14:47:45Z">read 16h ago</time></td><td><p><code>rate_id=r_f7f27a7439ba</code> · source check 2026-12-03 14:47:45 UTC · <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv" rel="noopener">https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv</a></p><blockquote><p>AWS Price List us-east-1 v20261201195509 pub 2026-12-01T19:55:09Z: RateCode 79BRGEEZC6TARVWJ.JRTCKXETXF.6YS6EN2CT7; g5.xlarge Linux Shared Used OnDemand &quot;PricePerUnit&quot;: &quot;1.0060000000&quot; USD/hr ($1.006)</p></blockquote></td></tr>
+    <tr class="no-stock-reading"><td>A10G</td><td>$1.006/hr · On-demand EC2 instance g5.xlarge (1x A10G, 4 vCPU, 16 GiB, 250 GB NVMe; whole-instance price), US East (N. Virginia) <span class="stock-status-badge stock-status-badge--never-read" aria-label="Never read: no stock check has been taken for this row">Never read</span> <small class="stock-reading-label">No stock reading</small></td><td>1 of 1</td><td>$1.006 · Amazon Web Services</td><td><time datetime="2026-12-03T14:47:45Z">read 16h ago</time></td><td><p><code>rate_id=r_f7f27a7439ba</code> · source check 2026-12-03 14:47:45 UTC · <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv" rel="noopener">https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv</a></p><blockquote><p>AWS Price List us-east-1 v20261201195509 pub 2026-12-01T19:55:09Z: RateCode 79BRGEEZC6TARVWJ.JRTCKXETXF.6YS6EN2CT7; g5.xlarge Linux Shared Used OnDemand &quot;PricePerUnit&quot;: &quot;1.0060000000&quot; USD/hr ($1.006)</p></blockquote></td></tr>
     </tbody></table></div>
-  <h2>Undercut in the last 14 days</h2>
+<div class="stock-status-legend" id="stock-status-legend-0a942988"><p><strong>Stock status on this table.</strong> See <a href="https://thelanternworks.com/methodology/#stock-row-status">methodology: how stock status is shown</a>. States use the feed's availability fields only; sort order is unchanged.</p><ul><li><span class="stock-status-swatch stock-status-swatch--fresh" aria-hidden="true"></span><span><strong>Listed and fresh</strong> — a current in-stock or out-of-stock reading, still inside the freshness window.</span></li><li><span class="stock-status-swatch stock-status-swatch--silent" aria-hidden="true"></span><span><strong>Read, nothing published</strong> — we read the vendor page (see last-read date) and it published no stock signal (hatched row and a “No stock signal” badge with the last-read date). This is not a claim that the read is current.</span></li><li><span class="stock-status-swatch stock-status-swatch--stale" aria-hidden="true"></span><span><strong>Stale</strong> — the last good stock reading is older than the freshness window. Static pages leave out claims within 25 minutes of expiry (Scout cadence plus deploy); that cutoff is only for static output, not a consumer-side grace.</span></li><li><span class="stock-status-swatch stock-status-swatch--never-read" aria-hidden="true"></span><span><strong>Never read</strong> — no stock check has been taken for this row. Rows labelled “No stock reading” are visually separated from stock-checked rows (label plus muted style); sort order is unchanged.</span></li></ul></div>  <h2>Undercut in the last 14 days</h2>
   <p>All 14 calendar days in the window have a published snapshot.</p>
   <p>An undercut observation is one snapshot day and GPU name where this vendor had a comparable ranked 1-GPU, non-spot, non-reserved rate and at least one other tracked vendor was strictly cheaper the same day. Counts are observations, not distinct hours. Days with no comparable ranked rate for this vendor are not counted as undercuts.</p>
   <p><strong>0 undercut observations</strong> across 14 snapshot days where this vendor had a comparable ranked rate on A10G.</p>
