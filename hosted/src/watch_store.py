@@ -183,7 +183,7 @@ async def _bump(db, key_id, metric, n=1):
                    "ON CONFLICT(key_id, day, metric) DO UPDATE SET n = n + excluded.n", key_id, _today(), metric, n)
 
 
-async def _auth(db, args, bearer):
+async def _auth(db, args, bearer, count_stats=True):
     key = args.get("api_key") or bearer
     key_id = W.parse_key(key)
     row = await _first(db, "SELECT k.key_hash, k.disabled, COALESCE(c.n, 0) AS calls FROM watch_keys k "
@@ -193,12 +193,15 @@ async def _auth(db, args, bearer):
         raise W.WatchError("unauthorized", "unknown or disabled api_key")
     if row["calls"] >= W.MAX_CALLS_PER_KEY_PER_DAY:
         raise W.WatchError("rate_limited", "daily call limit for this key reached; try again tomorrow (UTC)")
-    await _bump(db, key_id, "calls")
+    if count_stats:
+        await _bump(db, key_id, "calls")
     return key_id
 
 
-async def bump_pricing(env, args, bearer):
+async def bump_pricing(env, args, bearer, count_stats=True):
     """T51: weekly per-key activity for pricing tools too. A bad or missing key never fails the pricing call."""
+    if not count_stats:
+        return
     try:
         key = args.get("api_key") or bearer
         key_id = W.parse_key(key)
@@ -209,8 +212,12 @@ async def bump_pricing(env, args, bearer):
         pass
 
 
-async def call(name, args, env, bearer, feeds, fetch_fn=None):
-    """Run one hosted watch tool. feeds: async () -> (prices_doc, history_doc, latest_doc)."""
+async def call(name, args, env, bearer, feeds, fetch_fn=None, count_stats=True):
+    """Run one hosted watch tool. feeds: async () -> (prices_doc, history_doc, latest_doc).
+
+    count_stats=False skips public counter increments (house-dogfood / Trial bot) but still
+    performs the tool action.
+    """
     db = env.WATCH_DB
     try:
         if name == "create_watch_key":
@@ -226,14 +233,15 @@ async def call(name, args, env, bearer, feeds, fetch_fn=None):
             secret = W.signing_secret(master, key_id)
             await _run(db, "INSERT INTO watch_keys(key_id, key_hash, webhook_url, email, created_at, disabled) VALUES (?, ?, ?, ?, ?, 0)",
                        key_id, W.key_hash(key), url, email, _now_iso())
-            await _run(db, "INSERT INTO watch_metrics(day, metric, n) VALUES (?, 'signups', 1) "
-                           "ON CONFLICT(day, metric) DO UPDATE SET n = n + 1", _today())
+            if count_stats:
+                await _run(db, "INSERT INTO watch_metrics(day, metric, n) VALUES (?, 'signups', 1) "
+                               "ON CONFLICT(day, metric) DO UPDATE SET n = n + 1", _today())
             return {"ok": True, "key_id": key_id, "api_key": key, "webhook_signing_secret": secret,
                     "shown_once": "Store api_key and webhook_signing_secret now; they cannot be shown again.",
                     "signature": "Header X-Lantern-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, '<t>.<raw body>')>. "
                                  "Reject if t is more than 5 minutes old. X-Lantern-Event-Id is the dedupe key.",
                     "next": "call watch_price(gpu, max_hourly_usd, api_key=...)"}
-        key_id = await _auth(db, args, bearer)
+        key_id = await _auth(db, args, bearer, count_stats=count_stats)
         if name == "watch_price":
             spec = W.normalize_watch(args.get("gpu"), args.get("max_hourly_usd"), args.get("region"), args.get("kinds"),
                                      args.get("vram_gb"), args.get("tiers"), args.get("in_stock"))
