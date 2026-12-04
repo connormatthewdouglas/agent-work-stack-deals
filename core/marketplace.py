@@ -210,6 +210,39 @@ def composition_fields(previous: dict | None, current: dict | None) -> dict:
     return out
 
 
+def aggregate_change_fields(previous: dict | None, current: dict | None) -> dict:
+    """P83 (jixing-ma, additive): did the set of offers behind an aggregate (marketplace median) change between two
+    snapshots? Always present on every change event; nulls are explicit, never guessed.
+
+    aggregate: True when either side is a marketplace median (price_status=marketplace or a known published median).
+    offer_count_before / offer_count_after / offer_count_delta: the recorded listing counts (net; host identity is
+      not recorded, so gross added/removed counts cannot be known and are not emitted). Null when a side has no count.
+    composition_changed (aggregates only; null otherwise):
+      true  = listing count changed, or the existing composition_flag is composition/mixed (median and minimum moved in
+              different directions, or count and price both moved);
+      false = listing count recorded on both sides and unchanged, and the median/minimum did not diverge (a swap of
+              hosts at an equal count is not detectable from the recorded data);
+      null  = unknown (a count or the previous reading is missing and nothing else shows a change).
+    """
+    prev, cur = previous or {}, current or {}
+    if not (is_marketplace_median(prev) or is_marketplace_median(cur)):
+        return {"aggregate": False, "composition_changed": None, "offer_count_before": None,
+                "offer_count_after": None, "offer_count_delta": None}
+    p, c = stats_from(prev) if prev else {}, stats_from(cur) if cur else {}
+    nb, na = p.get("offer_count"), c.get("offer_count")
+    ints = all(isinstance(x, int) and not isinstance(x, bool) for x in (nb, na))
+    delta = na - nb if ints else None
+    flag = classify(p, c) if p and c else None
+    if flag in ("composition", "mixed") or (delta is not None and delta != 0):
+        changed = True
+    elif delta == 0 and flag in (None, "price"):
+        changed = False
+    else:
+        changed = None
+    return {"aggregate": True, "composition_changed": changed, "offer_count_before": nb if isinstance(nb, int) else None,
+            "offer_count_after": na if isinstance(na, int) else None, "offer_count_delta": delta}
+
+
 def is_price_move(flag: str | None) -> bool:
     """Only a 'price' flag may be described as a price move."""
     return flag == "price"

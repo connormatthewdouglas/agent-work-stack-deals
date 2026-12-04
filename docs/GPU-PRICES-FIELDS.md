@@ -123,13 +123,45 @@ On every up/down change in `/api/v1/gpu-price-changes.json` and in `changes` of 
 
 | Field | Type | Meaning |
 |---|---|---|
-| `change_kind` | `price`, `resize`, `both`, or `stock` | `price`: hourly rate moved, node size/minimum unchanged. `resize`: size/minimum moved, hourly rate unchanged. `both`: hourly rate and size/minimum both moved. `stock`: a true add or drop that did not pair as a resize. |
+| `change_kind` | `price`, `resize`, `both`, `rekey`, or `stock` | `price`: hourly rate moved, node size/minimum unchanged. `resize`: size/minimum moved, hourly rate unchanged. `both`: hourly rate and size/minimum both moved. `stock`: a true add or drop that did not pair as a resize. `rekey` (P83): same offer under a new series key, rate and size unchanged. |
 | `previous_gpu_count` | integer, or absent | Node size on the previous snapshot when it differed. |
 | `previous_key` | string, or absent | Previous series key when it differed (the old key included `gpu_count`). |
 
 `counts.resize` counts resize-only events (`change=resize`). `counts.down` / `counts.up` still include `change_kind=both` (those are also price moves) and exclude composition/mixed/unknown, as before. `get_price_changes` passes `change_kind` through; `kinds` may include `resize`. Existing `event_id`s for ordinary price moves are unchanged. Daily snapshots may also carry `min_gpus` / `min_rentable_gpu_count` / `min_bill_usd_per_hour` when the source record already has them; older snapshot files are not rewritten.
 
 Example: Lium H200 Marketplace secure node, 8× at $3.50/GPU-hr on 2026-11-28 and 1× at $4.154/GPU-hr on 2026-11-29, is one `change=up` event with `change_kind=both`, `previous_gpu_count=8`, `gpu_count=1` — not a removal of the 8× row and a new 1× row.
+
+## Per-GPU and minimum-bill deltas, re-keys, and median composition (additive, P83, Dec 2026)
+
+Every change event carries both numbers a reader needs to size a job: the per-GPU price delta and the minimum-bill delta. Minimum bill = minimum GPU count × per-GPU `hourly_usd` (the same definition as `min_bill_usd_per_hour` in `gpu-prices.json`). They appear on `/api/v1/gpu-price-changes.json` events, on `changes` in `/api/v1/gpu-prices/history.json`, and on `get_price_changes` rows. The feed names the two sides `old_` / `new_`; `get_price_changes` rows name them `from_` / `to_`. Always present; null when a side is missing or a minimum is unknown (a multi-GPU row with no recorded `min_gpus` / `min_rentable_gpu_count` in an older snapshot has no minimum bill: it is not guessed as the GPU count).
+
+| Feed field | `get_price_changes` field | Type | Meaning |
+|---|---|---|---|
+| `per_gpu_delta_usd` | `per_gpu_delta_usd` | number or null | New minus old per-GPU hourly price (4 dp). `0.0` for a resize or re-key. Null on `new` / `removed`. |
+| `old_min_gpu_count`, `new_min_gpu_count` | `from_min_gpu_count`, `to_min_gpu_count` | integer or null | Minimum GPUs billed on each side: recorded `min_gpus`, else `min_rentable_gpu_count`, else 1 for a single-GPU row; null for a multi-GPU row with no recorded minimum. |
+| `old_min_bill_usd_per_hour`, `new_min_bill_usd_per_hour` | `from_min_bill_usd_per_hour`, `to_min_bill_usd_per_hour` | number or null | Minimum bill per hour on each side (min GPU count × per-GPU price). |
+| `min_bill_delta_usd`, `min_bill_delta_pct` | same | number or null | New minus old minimum bill, in USD per hour and as a percent (1 dp). Null when either side is unknown. |
+
+How to read a paired event (same provider, GPU, tier and VRAM; exactly one row leaving and one entering; ambiguous pairs stay `new` / `removed`):
+
+| Per-GPU delta | Minimum-bill delta / size | `change` | `change_kind` |
+|---|---|---|---|
+| 0 | size and minimum unchanged (only the series key changed) | `rekey` | `rekey` |
+| 0 | size or minimum changed, so the minimum bill moved (or is unknown) | `resize` | `resize` |
+| not 0, size and minimum unchanged | | `up` / `down` | `price` |
+| not 0, size or minimum changed | | `up` / `down` | `both` |
+
+`previous_key` is set on any paired event whose series key changed (resize, re-key, or a price move across a key change); `previous_gpu_count` only when the size changed. `counts.rekey` counts re-key events and, like `counts.resize`, is separate from up/down/new/removed. `get_price_changes` `direction` is `resize` or `rekey` for those events, and `kinds` accepts both. A same-key move has no key change, so it is always `price`.
+
+Median / aggregate rows (marketplace medians such as Vast.ai and Clore.ai) also carry, on every event, whether the set of offers behind the number changed:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `aggregate` | boolean | True when either side is a marketplace median. |
+| `offer_count_before`, `offer_count_after`, `offer_count_delta` | integer or null | The recorded listing counts and their net difference. Only the net change is known: host identity is not recorded, so gross added/removed counts are not emitted. Null when a side has no count. |
+| `composition_changed` | boolean or null | Aggregates only. `true`: the listing count changed, or `composition_flag` is `composition` / `mixed` (median and minimum diverged, or count and price both moved). `false`: the count is recorded on both sides and unchanged, and the median and minimum did not diverge (an equal-count swap of hosts cannot be seen). `null`: not an aggregate, or unknown (a count or the previous reading is missing). |
+
+`composition_flag` (P45) is unchanged; `composition_changed` is the plain yes/no/unknown beside it and `offer_count_delta` is the denominator change. A median that moved with `composition_changed=true` is not evidence of a price move.
 
 ## last_known_in_stock and last_known_at (additive, P36, Nov 2026)
 
