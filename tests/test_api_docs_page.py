@@ -137,3 +137,103 @@ def test_api_and_for_agents_document_horizon():
         assert "Frosty" not in s and "Connor" not in s
     assert 'href="https://thelanternworks.com/for-agents/#horizon"' in api
     assert 'href="https://thelanternworks.com/api/#horizon"' in fa
+
+
+def test_api_docs_page_documents_p85_change_history():
+    """P85: both sides of a price move are documented, with a worked example from this tree."""
+    import api_docs_page
+
+    api = (ROOT / "api" / "index.html").read_text(encoding="utf-8")
+    meth = (ROOT / "methodology" / "index.html").read_text(encoding="utf-8")
+    assert 'id="change-history"' in api
+    assert 'id="change-history"' in meth
+    for s in (api, meth):
+        assert "from_hourly_usd" in s
+        assert "to_hourly_usd" in s
+        assert "/data/snapshots/" in s
+        assert "/api/v1/gpu-prices/history.json" in s
+        assert "Frosty" not in s and "Connor" not in s
+    assert "old_hourly_usd" in api and "new_hourly_usd" in api
+    assert "get_price_changes" in api
+    # Honest limits: history.changes is up/down only; latest-day feed is replaced.
+    assert "up/down price moves" in api
+    assert "replaced at the next refresh" in api
+    assert "change_kind" in api and "previous_key" in api
+    assert "resize" in api
+    assert "rekey" in api
+    # P83 kinds, not the pre-P83 set alone
+    assert "change_kind</code> of <code>price</code>, <code>resize</code>, <code>both</code>, <code>rekey</code>, or <code>stock</code>" in api
+    assert "no published retention cap" in api or "not pruned" in api
+    assert 'href="https://thelanternworks.com/api/#change-history"' in meth
+
+    ex = api_docs_page.worked_change_example(ROOT)
+    assert ex is not None
+    # The example on the page is recomputed from snapshot rows and matches history.json.
+    assert ex["vendor"] in api
+    assert ex["gpu"] in api
+    assert ex["event_id"] in api
+    assert str(ex["from_hourly_usd"]) in api
+    assert str(ex["to_hourly_usd"]) in api
+    assert str(ex["change_pct"]) in api
+    assert ex["previous_date"] in api and ex["date"] in api
+    assert ex["change_pct"] == ex["published_change_pct"]
+    assert f"/data/snapshots/{ex['previous_date']}.json" in api
+    assert f"/data/snapshots/{ex['date']}.json" in api
+
+    ret = api_docs_page.snapshot_retention(ROOT)
+    assert ret is not None
+    assert ret["first"] in api and ret["last"] in api
+    assert str(ret["count"]) in api
+    for miss in ret["missing"]:
+        assert miss in api
+        assert miss in meth
+
+
+def test_worked_change_example_recomputes_from_snapshot_rows():
+    import api_docs_page
+
+    ex = api_docs_page.worked_change_example(ROOT)
+    assert ex is not None
+    old, new = float(ex["from_hourly_usd"]), float(ex["to_hourly_usd"])
+    assert ex["abs_usd"] == round(new - old, 4)
+    assert ex["change_pct"] == round((new - old) / old * 100, 1)
+    # Confirmed against history.json for the same event.
+    import json
+    hist = json.loads((ROOT / "api" / "v1" / "gpu-prices" / "history.json").read_text(encoding="utf-8"))
+    row = next(c for c in hist["changes"] if c.get("event_id") == ex["event_id"])
+    assert row["from_hourly_usd"] == ex["from_hourly_usd"]
+    assert row["to_hourly_usd"] == ex["to_hourly_usd"]
+    assert row["change_pct"] == ex["change_pct"]
+
+def test_both_kind_reason_min_rentable_appeared():
+    import api_docs_page
+
+    reason = api_docs_page.both_kind_reason(
+        {"change_kind": "both", "change": "down"},
+        {"hourly_usd": 0.39, "gpu_count": 1},
+        {"hourly_usd": 0.30, "gpu_count": 1, "min_rentable_gpu_count": 1},
+    )
+    assert reason is not None
+    assert "min_rentable_gpu_count" in reason
+    assert "appeared" in reason
+    assert "price drop" in reason
+    assert api_docs_page.both_kind_reason({"change_kind": "price", "change": "down"}, {}, {}) is None
+
+
+def test_api_docs_page_explains_why_example_is_both_when_verified():
+    """N2: if the worked example is change_kind=both, the page says why, from the feed."""
+    import api_docs_page
+
+    api = (ROOT / "api" / "index.html").read_text(encoding="utf-8")
+    ex = api_docs_page.worked_change_example(ROOT)
+    assert ex is not None
+    daily = api_docs_page.daily_change_for(ROOT, ex["key"], ex["date"])
+    if not daily or daily.get("change_kind") != "both":
+        return
+    old_key = daily.get("previous_key") or ex["key"]
+    old_row = api_docs_page.snapshot_row_for(ROOT, ex["previous_date"], old_key)
+    new_row = api_docs_page.snapshot_row_for(ROOT, ex["date"], ex["key"])
+    reason = api_docs_page.both_kind_reason(daily, old_row, new_row)
+    if reason:
+        assert reason in api
+        assert "change_kind=both" in api
