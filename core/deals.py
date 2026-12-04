@@ -474,6 +474,32 @@ def out_of_stock(r: dict) -> bool:
     return isinstance(a, dict) and a.get("in_stock") is False
 
 
+def sold_out_for_rank(r: dict) -> bool:
+    """Demote sold-out and last-known-sold-out rows after in-stock/unknown.
+
+    ``out_of_stock`` stays the E5 predicate (in_stock is False only). A row with
+    in_stock null and failure_reason == 'sold_out', or last_known_in_stock
+    False, still ranks as sold out (kept visible, never hidden). A current
+    in_stock True claim is never demoted. A leftover failure_reason ==
+    'sold_out' is ignored when last_known_in_stock is True.
+    """
+    if out_of_stock(r):
+        return True
+    a = r.get("availability") if isinstance(r.get("availability"), dict) else {}
+    in_stock = a.get("in_stock") if a else r.get("in_stock")
+    if in_stock is True:
+        return False
+    last = a.get("last_known_in_stock") if "last_known_in_stock" in a else r.get("last_known_in_stock")
+    if last is True:
+        return False
+    if last is False:
+        return True
+    fr = r.get("failure_reason")
+    if fr is None:
+        fr = a.get("failure_reason")
+    return fr == "sold_out"
+
+
 def payg_eligible(rs: list, now: datetime | None = None) -> list:
     """Single-GPU pay-as-you-go rows for the named lowest rate (T41-21 / price-comparison summary).
 
@@ -560,6 +586,8 @@ def stock_phrase(a) -> str:
 
 def oos_note(r: dict) -> str:
     a = r.get("availability") or {}
+    if not out_of_stock(r) and sold_out_for_rank(r):
+        return "last known sold out"
     return "out of stock when checked" + (f" at {a['checked_at']}" if a.get("checked_at") else "")
 
 
@@ -1044,6 +1072,8 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
 
     Ranks confirmed live in-stock rows by stock freshness then price. Sold-out and unknown
     rows are listed separately with a reason. Never invents stock or a free-GPU count.
+    A last-known sold-out row with in_stock null is listed under unknown, not sold_out;
+    only a firm current in_stock False observation is sold_out.
     """
     from .ids import rate_id as _rate_id
     from .gpu import min_gpus_unmet

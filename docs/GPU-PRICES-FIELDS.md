@@ -79,7 +79,7 @@ Membership:
 - **scout-wider**: `price_check` is `batch` (`scripts/import_scout_wider.py` in the same 4-hourly `scout-import.yml` run).
 ## failure_reason, failure_reason_detail (additive, P41, Nov 2026; MCP)
 
-`compare_gpu_prices` and `estimate_job_cost` add these to every result's `availability` (and to the row itself). They describe a failed or "no" stock probe with a fixed reason, so a hit ratio can group the nos. Computed at call time from the probe outcome already on the row (`core/probe_reason.py`). A lapsed claim keeps the last no beside `last_known_in_stock` instead of dropping it. Brief rows carry the fields only when `failure_reason` is set. Ranking never reads them.
+`compare_gpu_prices` and `estimate_job_cost` add these to every result's `availability` (and to the row itself). They describe a failed or "no" stock probe with a fixed reason, so a hit ratio can group the nos. Computed at call time from the probe outcome already on the row (`core/probe_reason.py`). A lapsed claim keeps the last no beside `last_known_in_stock` instead of dropping it. Brief rows carry the fields only when `failure_reason` is set. `estimate_job_cost` ranking reads `failure_reason == 'sold_out'` through `sold_out_for_rank` (ignored when `last_known_in_stock` is True). `compare_gpu_prices` ranking still ignores these fields (P36).
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -175,9 +175,22 @@ Today the daily price snapshots record a median's value, lowest offer and listin
 
 `composition_flag` (P45) is unchanged; `composition_changed` is the plain yes/no/unknown beside it and `offer_count_delta` is the denominator change. A median that moved with `composition_changed=true` is not evidence of a price move.
 
+## Retrieving both sides of a price change (P85, Dec 2026)
+
+`changes[]` in `/api/v1/gpu-prices/history.json` lists only same-key up/down price moves. It does not carry `change_kind`, and it does not record resize-only events, re-key events, or a family node reshuffle (one node size leaving and another entering) as a single change row. Each history change row already has both sides (`from_hourly_usd`, `to_hourly_usd`, `change_pct`, plus `vendor`, `gpu`, `tier`, `key`, `rate_id`, `date`, `last_verified_before` and `gap_days`), and after P83 it also carries the per-GPU and minimum-bill deltas. A later reader can recompute percent as `(new − old) / old × 100` (1 decimal) and the absolute move as `new − old`. Those history change rows do not include the new price's `verified_at`; read it from the matching `series[].points` entry for `date`, or from the snapshot row at `/data/snapshots/{date}.json`. The old timestamp is `last_verified_before` (the previous snapshot row's `verified_at`).
+
+`/api/v1/gpu-price-changes.json` (and MCP `get_price_changes` with no `since`) is only the diff of the two latest snapshots and is replaced at the next refresh. After P79/P83 it also includes `change=resize` (hourly price unchanged; node size or a recorded minimum moved) and `change=rekey` (same family and size under a new series key) as well as `up`, `down`, `new` and `removed`. Each row has `change_kind`: `price`, `resize`, `both`, `rekey`, or `stock` (see the P79 and P83 sections above). Up/down, resize and rekey rows carry both `old_hourly_usd` and `new_hourly_usd` (equal on a resize-only or price-unchanged rekey, so `pct` is null). `new` and `removed` are `change_kind=stock` unless a 1:1 family leave and enter was collapsed into one `resize`, `both` or `rekey` event; then `previous_key` / `previous_gpu_count` name the prior series, and both hourly prices are on that one row.
+
+To retrieve the full old and new listing rows from `/data/snapshots/`: use `previous_key` when it is present to look up the row in the previous snapshot, and `key` for the current date. If you look up only `key` on a collapsed resize, both or rekey event, the previous snapshot will not have that row (the old series key differed). For a same-key up/down move, `key` is enough on both dates.
+
+`get_price_changes(since=…)` and cursor paging still read `history.json` `changes[]`, so `kinds` of `new`, `removed`, `resize` or `rekey` return no historical rows. Reconstruct a historical add or delist from `series[]` (the first point, or a point with `status` `"removed"` that keeps the last known price) or by comparing ranked rows in successive `/data/snapshots/{date}.json` files. A historical family reshape or re-key (same provider/GPU/tier/VRAM, a different series key) is two series in history — a `removed` point on the old key and a first or later ranked point on the new key — not one history change row. The snapshot index starts 2026-10-27 and is not a file for every calendar day; the published series is not pruned.
+
+Gap (note only; not shipped here): `history.json` `changes[]` is still built only when a series is present in two consecutive snapshots at a different hourly price (`core/gpu_history.py` `build_history`). Resize, rekey and collapsed family events exist on the latest-day feed (`core/gpu_changes.py` `build_changes`) and are not appended to `history.changes`.
+
+
 ## last_known_in_stock and last_known_at (additive, P36, Nov 2026)
 
-On every GPU rate's `availability` in `gpu-prices.json` and in `compare_gpu_prices` / `estimate_job_cost` (full mode; brief rows carry them only when they add something: `in_stock` is null and last_known is a firm value). Display only: ranking still reads `in_stock`.
+On every GPU rate's `availability` in `gpu-prices.json` and in `compare_gpu_prices` / `estimate_job_cost` (full mode; brief rows carry them only when they add something: `in_stock` is null and last_known is a firm value). `compare_gpu_prices` ranking still reads only `in_stock` and ignores last_known (P36). `estimate_job_cost` ranking also demotes `last_known_in_stock` False (and `failure_reason == 'sold_out'` when last_known is not True) through `sold_out_for_rank`. `find_available_gpus` lists a last-known sold-out row with `in_stock` null under unknown, not sold_out; only a firm current `in_stock` False observation is listed as sold_out.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -351,6 +364,10 @@ P78 (Brain #1382). Lium is a node marketplace. The collector keeps the cheapest 
 | `min_rentable_read_at` | ISO-8601 UTC | When that minimum was read: the nodes snapshot `generated_at`. Not a fresh check stamp; `checked_at` and `verified_at` keep their capture-time meaning. |
 
 `price_usd` stays the per-GPU rate and `min_bill_usd_per_hour` stays `min_gpus` x that rate. The extra row never replaces or re-prices the cheapest per-GPU row.
+
+## min_usable_memory_gb vs card size (T61)
+
+`min_usable_memory_gb` on `compare_gpu_prices` only matches rows where the vendor states allocatable memory; rows with unknown usable memory are counted in `usable_memory_filter.unknown` and are never matched on nominal memory or `vram_gb`. To filter by minimum card size (for example an A100 80GB or larger), use `min_vram_gb` on `estimate_job_cost` (`min_vram_gb=80`). `compare_gpu_prices` has no `min_vram` or `min_vram_gb` parameter. Hosted `create_alert` and `watch_price` accept `vram_gb` as an exact match (`vram_gb=80` matches only 80GB rows, not 40GB).
 
 ## Receipt `daily_snapshot_url` (T48)
 
