@@ -457,10 +457,10 @@
         "source_url": "https://www.runpod.io/pricing",
         "quote": "On-demand H100 NVL cloud GPU rental on Runpod. Community Cloud $2.59/hr, Secure Cloud $3.19/hr.",
         "availability": {
-          "status": "unknown",
+          "status": "unknown (stale availability, last checked 2026-12-04 10:02 ET)",
           "in_stock": null,
           "checked_at": "2026-12-04T18:45:52Z",
-          "note": "RunPod's public API returned no stock status or price for this cloud type at check time",
+          "note": "This availability check is past its availability_expires_at, or expires before the next rebuild, so it is shown as unknown (not in stock, not sold out) until a newer check is imported. Claim lifetimes: 15 min for Verda spot; 1 h for Lambda, Verda, RunPod/Oblivus overall, region and region-derived claims; 8 h for marketplace overall claims.",
           "source": "https://api.runpod.io/graphql gpuTypes.lowestPrice(secureCloud:true)",
           "origin": "scout",
           "availability_status": "unknown",
@@ -468,12 +468,13 @@
           "availability_reason_detail": "api_null_signal",
           "last_known_in_stock": true,
           "last_known_at": "2026-12-04T15:02:20Z",
+          "availability_stale": true,
           "max_age_hours": 8.0,
           "max_age_source": "policy",
           "availability_expires_at": "2026-12-05T02:45:52Z",
           "last_known_expires_at": "2026-12-04T23:02:20Z",
           "last_known_max_age_hours": 8.0,
-          "last_known_outside_window": false,
+          "last_known_outside_window": true,
           "availability_expires_claim": "checked_at"
         },
         "form_factor": "NVL",
@@ -1447,10 +1448,10 @@
       "source_url": "https://www.runpod.io/pricing",
       "quote": "On-demand H100 NVL cloud GPU rental on Runpod. Community Cloud $2.59/hr, Secure Cloud $3.19/hr.",
       "availability": {
-        "status": "unknown",
+        "status": "unknown (stale availability, last checked 2026-12-04 10:02 ET)",
         "in_stock": null,
         "checked_at": "2026-12-04T18:45:52Z",
-        "note": "RunPod's public API returned no stock status or price for this cloud type at check time",
+        "note": "This availability check is past its availability_expires_at, or expires before the next rebuild, so it is shown as unknown (not in stock, not sold out) until a newer check is imported. Claim lifetimes: 15 min for Verda spot; 1 h for Lambda, Verda, RunPod/Oblivus overall, region and region-derived claims; 8 h for marketplace overall claims.",
         "source": "https://api.runpod.io/graphql gpuTypes.lowestPrice(secureCloud:true)",
         "origin": "scout",
         "availability_status": "unknown",
@@ -1458,12 +1459,13 @@
         "availability_reason_detail": "api_null_signal",
         "last_known_in_stock": true,
         "last_known_at": "2026-12-04T15:02:20Z",
+        "availability_stale": true,
         "max_age_hours": 8.0,
         "max_age_source": "policy",
         "availability_expires_at": "2026-12-05T02:45:52Z",
         "last_known_expires_at": "2026-12-04T23:02:20Z",
         "last_known_max_age_hours": 8.0,
-        "last_known_outside_window": false,
+        "last_known_outside_window": true,
         "availability_expires_claim": "checked_at"
       },
       "form_factor": "NVL",
@@ -2185,5 +2187,5 @@
   "full_feed": "https://thelanternworks.com/api/v1/gpu-prices.json",
   "history": "https://thelanternworks.com/api/v1/gpu-prices/history.json",
   "generation_id": "20261204T185245Z-21f7ee5c",
-  "feed_updated_at": "2026-12-04T20:59:39Z"
+  "feed_updated_at": "2026-12-04T23:30:13Z"
 }
