@@ -3,7 +3,7 @@ title: "Does Lambda charge for egress? (read Nov 29, 2026)"
 meta_description: "Lambda's instances page (read 2026-11-29) says “Transparent pricing with no egress fees.” Quotes, scope, and this vendor's H100 rates."
 slug: /hidden-costs/does-lambda-charge-egress/
 h1: "Does Lambda charge for egress?"
-feed_updated_at: 2026-12-05T16:40:23Z
+feed_updated_at: 2026-12-05T19:10:14Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -31,7 +31,7 @@ A 2026-11-28 research read quoted “Transparent pricing with no egress fees.”
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 5, 2026, 11:40 AM ET (2026-12-05 16:40 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 5, 2026, 2:10 PM ET (2026-12-05 19:10 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### On-demand
 
