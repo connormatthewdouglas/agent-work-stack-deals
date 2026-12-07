@@ -23,12 +23,14 @@ try:  # installed wheel: core is vendored as a subpackage
     from lantern_works_deals_mcp.core import stack
     from lantern_works_deals_mcp.core import agent_stack
     from lantern_works_deals_mcp.core import contract, quote, cost_per_job, gpu_identity, arg_hints
+    from lantern_works_deals_mcp.core import reader_clock_age  # P93: reader-clock feed age
 except ImportError:  # repo checkout: shared top-level core/
     from core import VERSION, DealError, FeedLoader, GpuChangesLoader, GpuHistoryLoader, GpuPricesLoader, StackPricingLoader  # noqa: E402
     from core import deals as core  # noqa: E402
     from core import stack  # noqa: E402
     from core import agent_stack  # noqa: E402
     from core import contract, quote, cost_per_job, gpu_identity, arg_hints  # noqa: E402
+    from core import reader_clock_age  # noqa: E402  P93: reader-clock feed age
 
 INSTRUCTIONS = ("Get started: Lantern Works answers what a job will cost, GPU rental prices, and who has that GPU in stock, among tracked providers. "
                 "Best first call: estimate_job_cost(gpu_family=\"A100\", job_hours=8) for the cost of one job, not per hour. "
@@ -220,8 +222,7 @@ def _with_reader_clock_age(out, feed=None):
             feed = gpu_loader.load()
     except DealError:
         feed = None  # served_at is still reported; the age is null with no_feed_updated_at
-    from core.reader_clock_age import reader_clock_age_fields
-    out.update(reader_clock_age_fields(feed))
+    out.update(reader_clock_age.reader_clock_age_fields(feed))
     return out
 
 
