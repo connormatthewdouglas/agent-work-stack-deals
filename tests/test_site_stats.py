@@ -127,10 +127,12 @@ def test_generated_at_is_the_collection_clock():
     assert "receipts_funnel" in rep["weeks"][0]
 
 
-def test_weekly_workflow_rebases_before_push():
+def test_weekly_workflow_is_check_only():
+    """MRML-14: the box is the only writer of main; the weekly workflow builds stats.json and reports, never commits or pushes."""
     text = (Path(__file__).resolve().parents[1] / ".github/workflows/site-stats.yml").read_text(encoding="utf-8")
-    assert "site_stats.py" in text and "git rebase origin/main" in text and "git push origin HEAD:main" in text
-    assert text.index("git rebase origin/main") < text.index("git push origin HEAD:main")
+    assert "site_stats.py" in text and "contents: read" in text
+    for forbidden in ("git push", "git commit", "git rebase", "contents: write", "actions: write", "gh workflow run"):
+        assert forbidden not in text, forbidden
 
 
 def test_p8_demand_daily_copied_bucketed_only():

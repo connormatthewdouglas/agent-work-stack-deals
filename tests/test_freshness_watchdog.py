@@ -112,9 +112,10 @@ def test_last_success_older_than_twice_the_schedule():
     assert W.COLLECTORS == (("gpu-refresh.yml", 24), ("lium-collect.yml", 2), ("scout-import.yml", 4))
     bodies = {name: (ROOT / ".github/workflows" / name).read_text(encoding="utf-8") for name, _h in W.COLLECTORS}
     # GitHub no longer schedules these four workflows; box jobs use the same intervals as COLLECTORS.
-    # The cheap 4-hourly gate and the optional lium-collect self-heal dispatch remain in scout-import.yml.
+    # The cheap 4-hourly gate remains in scout-import.yml. MRML-14: the lium-collect self-heal dispatch was removed with the
+    # commit/push steps (the workflows are check-only; the box is the only writer of main).
     assert "4-hourly" in bodies["scout-import.yml"]
-    assert "Dispatch lium-collect if last success is older than 3h" in bodies["scout-import.yml"]
+    assert "Dispatch lium-collect" not in bodies["scout-import.yml"]
     assert W.collector_problems({"conclusion": "success", "url": "u"}, "2026-11-09T09:00:00Z",
                                 name="lium-collect.yml", interval_h=2, now=NOW) == []
     late = W.collector_problems({"conclusion": "success", "url": "u"}, "2026-11-09T07:00:00Z",

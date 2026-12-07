@@ -9,9 +9,12 @@ name: Scout availability import
 # availability_expires_at (checked_at + 8 h). An ungated manual dispatch always does the work.
 # The importer keeps in_live_feed rows only and refuses a snapshot older than 8 h; a refusal keeps the current data,
 # is logged in the run summary, and the pages and feeds are still rebuilt (expired claims become unknown).
-# Commits only if something changed, then dispatches the gated Pages deploy. deals.json never changes here (feed integrity: an availability rebuild must not rewrite the deals feed).
+# deals.json never changes here (feed integrity: an availability rebuild must not rewrite the deals feed).
 # Own concurrency group so a queued import does not cancel a pending price refresh.
-# Push conflicts are handled by rebasing onto origin/main before push (scripts/rebase_push_main.sh).
+# CHECK-ONLY (MRML-14, Bjorn 2026-12-07): the box is the only writer of main. This workflow imports, rebuilds and runs the gates
+# (including the full pytest) and opens the pipeline issue on failure, but never commits, pushes or dispatches a deploy or another
+# workflow. contents: read is the enforcement. The lium-collect self-heal dispatch was removed with it (it only existed to make
+# a committing run happen).
 on:
   workflow_dispatch:
     inputs:
@@ -21,8 +24,7 @@ on:
         default: "false"
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
   issues: write
 
 concurrency:
@@ -34,74 +36,13 @@ jobs:
     # A failed import fails the job. The issue comment below still runs (if: failure()).
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      actions: write
+      contents: read
       issues: write
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      # GitHub no longer schedules lium-collect; box lium-collect keeps that feed fresh. This optional
-      # self-heal still runs when this workflow runs, even if the import gate is closed. Repeat
-      # dispatches are safe: lium-collect concurrency does not cancel, a no-change run exits 0, and
-      # pushes rebase. A 60-minute cooldown after any attempt avoids a retry storm if collect is failing tests.
-      - name: Dispatch lium-collect if last success is older than 3h
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 - >> "$GITHUB_STEP_SUMMARY" <<'PY'
-          import json, os, subprocess, sys
-          from datetime import datetime, timezone, timedelta
-
-          def gh(*args):
-              r = subprocess.run(["gh", *args], check=False, capture_output=True, text=True)
-              return r.returncode, r.stdout, r.stderr
-
-          try:
-              repo = os.environ["GITHUB_REPOSITORY"]
-              now = datetime.now(timezone.utc)
-
-              def parse(ts):
-                  return datetime.fromisoformat(ts.replace("Z", "+00:00"))
-
-              code, out, err = gh(
-                  "run", "list", "--workflow", "lium-collect.yml", "--repo", repo,
-                  "--limit", "20", "--json", "status,conclusion,createdAt,updatedAt",
-              )
-              if code != 0:
-                  print(f"lium-collect self-heal: could not list runs ({(err or str(code)).strip()}); skipped")
-                  sys.exit(0)
-              runs = json.loads(out or "[]")
-              active = [r for r in runs if r.get("status") in ("in_progress", "queued", "waiting", "pending", "requested")]
-              if active:
-                  print(f"lium-collect self-heal: not dispatching; a run is already {active[0]['status']}")
-                  sys.exit(0)
-              if runs and (now - parse(runs[0]["createdAt"])) < timedelta(minutes=60):
-                  print(f"lium-collect self-heal: not dispatching; last attempt was at {runs[0]['createdAt']}")
-                  sys.exit(0)
-              code, out, err = gh(
-                  "run", "list", "--workflow", "lium-collect.yml", "--repo", repo,
-                  "--status", "success", "--limit", "1", "--json", "updatedAt,createdAt",
-              )
-              if code != 0:
-                  print(f"lium-collect self-heal: could not list successes ({(err or str(code)).strip()}); skipped")
-                  sys.exit(0)
-              successes = json.loads(out or "[]")
-              last_ts = (successes[0].get("updatedAt") or successes[0].get("createdAt")) if successes else None
-              last_at = parse(last_ts) if last_ts else None
-              if last_at and now - last_at < timedelta(hours=3):
-                  print(f"lium-collect self-heal: last success {last_ts} is fresh")
-                  sys.exit(0)
-              age = f"{(now - last_at).total_seconds() / 3600:.1f}h ago" if last_at else "no successful run found"
-              print(f"lium-collect self-heal: last success {age}; dispatching")
-              code, out, err = gh("workflow", "run", "lium-collect.yml", "--repo", repo, "--ref", "main")
-              if code != 0:
-                  print(f"lium-collect self-heal: dispatch failed ({(err or str(code)).strip()})")
-          except Exception as e:
-              print(f"lium-collect self-heal: skipped ({type(e).__name__}: {e})")
-              sys.exit(0)
-          PY
       - name: Gate (stdlib only)
         id: gate
         env:
@@ -138,7 +79,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r mcp_server/requirements.txt pytest pyyaml "jsonschema[format]==4.*"
         if: steps.gate.outputs.run == '1'
-      - name: Import (refusal keeps current data), rebuild, gate, commit, push, dispatch deploy
+      - name: Import (refusal keeps current data), rebuild, gate (check-only, no commit, no push, no dispatch)
         if: steps.gate.outputs.run == '1'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -147,8 +88,6 @@ jobs:
           LANTERN_DEALS_FILE: api/v1/deals.json
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           S="$GITHUB_STEP_SUMMARY"
           # set -e does not apply inside a function called with ||, so every step returns explicitly (3 = hard failure)
           run_import() {
@@ -207,24 +146,10 @@ jobs:
           echo "run_import rc=$rc"
           if [ "$rc" != 0 ] && [ -f "$RUNNER_TEMP/import.log" ]; then echo "---- import.log ----"; tail -n 40 "$RUNNER_TEMP/import.log" || true; fi
           [ "$rc" = 0 ] || { [ "$rc" = 1 ] && exit 0; exit 1; }
-          for i in 1 2 3 4; do
-            git add -A
-            git commit -qm "data: Scout availability import/rebuild $(python3 -c 'import json;print(json.load(open("data/gpu_availability/latest.json")).get("collected_at"))')"
-            # the index pins the commit that last changed gpu-prices.json, which only exists now: second pass, own commit
-            export LW_AVAIL_NOW="$(python3 -c "import json; print(json.load(open('api/v1/gpu-prices.json'))['feed_updated_at'])")"
-            python3 scripts/gpu_index.py . api/v1 > /dev/null && python3 scripts/generate_seo_pages.py > /dev/null
-            if [ -n "$(git status --porcelain)" ]; then git add -A && git commit -qm "data: pin GPU index to the feed commit"; fi
-            if sh scripts/rebase_push_main.sh; then pushed=1; break; fi
-            echo "push rejected; resetting to origin/main and rebuilding (attempt $i)"
-            git rebase --abort 2>/dev/null || true
-            git fetch -q origin main && git reset -q --hard origin/main
-            sleep $((i * 15))
-            rc=0; run_import || rc=$?
-            [ "$rc" = 0 ] || { [ "$rc" = 1 ] && exit 0; exit 1; }
-          done
-          [ "${pushed:-0}" = 1 ] || { echo "push failed after retries"; exit 1; }
-          sh scripts/dispatch_deploy_after_push.sh "$(git rev-parse HEAD)"
-          echo "Committed $(git rev-parse --short HEAD); dispatched validate-and-deploy." >> "$S"
+          # Check-only pin pass: the index/page pass the box commit gets, run on the working tree. Nothing is committed.
+          export LW_AVAIL_NOW="$(python3 -c "import json; print(json.load(open('api/v1/gpu-prices.json'))['feed_updated_at'])")"
+          python3 scripts/gpu_index.py . api/v1 > /dev/null && python3 scripts/generate_seo_pages.py > /dev/null
+          echo "Check-only: $(git status --porcelain | wc -l) file(s) would change; nothing committed or pushed (the box is the only writer of main)." >> "$S"
       - name: Open or update a GitHub issue when the import fails
         if: failure()
         env:
