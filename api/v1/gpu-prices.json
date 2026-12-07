@@ -22409,6 +22409,13 @@
   "newest_row_checked_at": "2026-12-07T20:40:01Z",
   "feed_lag_minutes": 0.1,
   "feed_lag_null_reason": null,
+  "reader_clock_age": {
+    "build_lag": "feed_lag_minutes (P89) = feed_updated_at - newest_row_checked_at, in minutes. How old the newest price-row check was when this file was built. Static: it does not grow after publication.",
+    "age_at_read_time": "feed_age_seconds = your clock when you read this file - feed_updated_at, in seconds. Not stored in this file, because a stored value would be frozen at build time.",
+    "mcp": "MCP compare_gpu_prices, find_available_gpus, estimate_job_cost and get_price_changes return served_at (the MCP server's clock when the response was built, served_at_basis reader_clock) with feed_age_seconds and feed_age_minutes (served_at - feed_updated_at, feed_age_basis reader_clock). If your own clock differs from the server's, recompute from served_at or feed_updated_at.",
+    "missing_stamp": "A missing or unparseable feed_updated_at gives feed_age_seconds null with feed_age_null_reason; never 0.",
+    "docs": "https://thelanternworks.com/docs/GPU-PRICES-FIELDS.md"
+  },
   "availability_window_summary": {
     "no_window_count": 128,
     "no_stock_source": 118,

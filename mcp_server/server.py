@@ -208,6 +208,23 @@ def _with_retrieval(out):
     return out
 
 
+def _with_reader_clock_age(out, feed=None):
+    """P93: served_at (server request-time clock) and feed_age_seconds / feed_age_minutes on the reader's clock.
+
+    Separate from build lag (feed_lag_minutes, P89). Display only; never turns an answer into an error.
+    """
+    if not isinstance(out, dict) or isinstance(out.get("error"), dict):
+        return out
+    try:
+        if feed is None:
+            feed = gpu_loader.load()
+    except DealError:
+        feed = None  # served_at is still reported; the age is null with no_feed_updated_at
+    from core.reader_clock_age import reader_clock_age_fields
+    out.update(reader_clock_age_fields(feed))
+    return out
+
+
 def _run(fn, *a, **kw) -> dict:
     try:
         return fn(loader.deals(), *a, **kw)
@@ -276,6 +293,7 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
     succeeded. The static gpu-prices.json carries the same fields evaluated at feed_updated_at (P82). Unknown is used
     newest_row_checked_at and feed_lag_minutes sit next to data_checked_at (P89): the newest price-row checked_at in the feed and the minutes from that stamp to feed_updated_at.
     only when the row's own evidence cannot tell those cases apart. Display only.
+    served_at and feed_age_seconds / feed_age_minutes (P93) are the age at read time on the reader's clock: served_at is this server's clock when the response was built (served_at_basis reader_clock) and feed_age_seconds = served_at - feed_updated_at. Separate from build lag feed_lag_minutes, which is static in gpu-prices.json. Null with feed_age_null_reason when feed_updated_at is missing; never 0.
     last_attempt_at is the newest stock attempt and last_usable_read_at the newest usable read (in stock or out of
     stock); when the current read is unusable, last_known_stock (in_stock or out_of_stock), last_known_stock_read_at,
     last_known_stock_age_hours and last_known_stock_stale (past the row's max age) give the last good read beside it
@@ -333,6 +351,7 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
             out.setdefault("history", {})["error"] = hist["error"]
         feed = gpu_loader.load()
         out.update(core.freshness(_gpu_checked_at(feed), feed=feed))
+        _with_reader_clock_age(out, feed)
         try:  # T61: identity is enrichment only; a missing/broken asset never costs the caller the prices
             out["model_identity"] = gpu_identity.identity(gpu)
         except gpu_identity.IdentityUnavailable as e:
@@ -386,6 +405,7 @@ def get_price_changes(since: str | None = None, gpu: str | None = None, limit: i
     from a different seller taking the cheapest slot. Null with a reason when the snapshot did not record an id;
     never invented. same_offer is null when the two sides' id bases differ. The result also carries
     newest_row_checked_at and feed_lag_minutes (minutes from that stamp to gpu-prices.json feed_updated_at).
+    served_at and feed_age_seconds / feed_age_minutes (P93) are the age at read time on the reader's clock: served_at is this server's clock when the response was built (served_at_basis reader_clock) and feed_age_seconds = served_at - feed_updated_at. Separate from build lag feed_lag_minutes, which is static in gpu-prices.json. Null with feed_age_null_reason when feed_updated_at is missing; never 0.
     """
     try:
         latest = hist = None
@@ -393,7 +413,10 @@ def get_price_changes(since: str | None = None, gpu: str | None = None, limit: i
             latest = changes_loader.load()
         else:
             hist = history_loader.load()
-        return core.price_changes(latest, hist, since=since, gpu=gpu, limit=limit, cursor=cursor, kinds=kinds)
+        out = core.price_changes(latest, hist, since=since, gpu=gpu, limit=limit, cursor=cursor, kinds=kinds)
+        # P93: measure the age against the same gpu-prices.json that supplied this result's P89 lag fields
+        # (local repo copy, no network), falling back to the loader's feed when that copy is absent (hosted).
+        return _with_reader_clock_age(out, core._prices_feed_for_lag())
     except DealError as e:
         return e.to_dict()
 
@@ -536,6 +559,7 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
     is not invented and is not evidence past the horizon. Invalid dates return invalid_argument.
     All timestamps are UTC with a Z. Same model matching as compare_gpu_prices.
     newest_row_checked_at and feed_lag_minutes (P89) are the newest price-row checked_at in gpu-prices.json and the minutes from that stamp to feed_updated_at.
+    served_at and feed_age_seconds / feed_age_minutes (P93) are the age at read time on the reader's clock: served_at is this server's clock when the response was built (served_at_basis reader_clock) and feed_age_seconds = served_at - feed_updated_at. Separate from build lag feed_lag_minutes, which is static in gpu-prices.json. Null with feed_age_null_reason when feed_updated_at is missing; never 0.
     The top in-stock available rows include a short Rent here label (`rent_here`) and `rent_url` (the counted /go/?src=mcp booking link; same target as `tracked_url`); show `rent_url` to the user and keep the top-level `referral_disclosure` visible.
     """
     try:
@@ -545,6 +569,7 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
                                         needed_until=needed_until, needed_from=needed_from)
         from core.offer_identity import feed_lag_fields
         out.update(feed_lag_fields(feed))
+        _with_reader_clock_age(out, feed)
         return out
     except DealError as e:
         return e.to_dict()
@@ -698,6 +723,7 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
     floor. Ranking still uses the zero-interruption floor. missing_costs items that make quotes non-comparable
     are listed in non_comparable_costs; budget_verdict stays unresolved while those extras are not in the feed.
     newest_row_checked_at and feed_lag_minutes (P89) are the newest price-row checked_at in gpu-prices.json and the minutes from that stamp to feed_updated_at.
+    served_at and feed_age_seconds / feed_age_minutes (P93) are the age at read time on the reader's clock: served_at is this server's clock when the response was built (served_at_basis reader_clock) and feed_age_seconds = served_at - feed_updated_at. Separate from build lag feed_lag_minutes, which is static in gpu-prices.json. Null with feed_age_null_reason when feed_updated_at is missing; never 0.
     """
     alias = gpu
     try:
@@ -729,6 +755,7 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
                                          "acceptable_restarts": acceptable_restarts, "cost_cap_usd": cost_cap_usd},
                                         None, out.get("missing_costs"))
     out.update(core.freshness(_gpu_checked_at(gpu), feed=gpu))
+    _with_reader_clock_age(out, gpu)
     return out
 
 
