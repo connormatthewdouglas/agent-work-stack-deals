@@ -21,10 +21,10 @@ def test_scout_import_failure_fails_the_job_and_still_opens_the_issue():
     job = text.split("jobs:", 1)[1].split("import:", 1)[1].split("steps:", 1)[0]
     assert "continue-on-error" not in job
     assert 'pipeline_issue.sh "Scout import"' in text
-    assert "rebase_push_main.sh" in text
+    assert "rebase_push_main.sh" not in text and "contents: write" not in text  # MRML-14: check-only, the box writes main
     for name in ("gpu-refresh.yml", "lium-collect.yml"):
         body = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
-        assert "contents: write" in body and "rebase_push_main.sh" in body
+        assert "contents: read" in body and "contents: write" not in body and "rebase_push_main.sh" not in body
 
 
 def test_hold_names_match_verda_parenthetical():

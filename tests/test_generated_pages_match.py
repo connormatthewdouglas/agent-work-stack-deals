@@ -283,10 +283,11 @@ def test_collector_workflows_refresh_clock_on_retry_and_repin_to_feed_stamp():
         gen_after = text.find("scripts/generate_seo_pages.py", repin_at)
         pytest_at = text.find("pytest", first)
         assert close != -1 and 0 <= gen_after < pytest_at < close, name
-        pin_commit = text.find('git commit -qm "data: pin GPU index to the feed commit"')
-        assert pin_commit != -1, name
-        window = text[max(0, pin_commit - 600):pin_commit]
-        assert feed_expr in window, name
+        # MRML-14: the workflows are check-only; the index pin pass still runs (on the working tree) and still re-pins to the feed stamp.
+        pin_pass = text.find("# Check-only pin pass")
+        assert pin_pass != -1, name
+        window = text[pin_pass:pin_pass + 600]
+        assert feed_expr in window and "scripts/gpu_index.py" in window, name
 
 
 def test_check_latest_scout_import_repins_to_feed_stamp_before_pytest():
@@ -312,15 +313,14 @@ def test_check_latest_scout_import_repins_to_feed_stamp_before_pytest():
     assert 0 <= gen_after < pytest_at
 
 
-def test_lium_collect_pytest_after_pin_commit():
-    """The pin commit is pushed; pytest must run again after it, before rebase_push."""
+def test_lium_collect_pytest_after_pin_pass():
+    """The check-only pin pass is gated like the box commit would be: validate_feed and pytest run again after it."""
     text = (ROOT / ".github" / "workflows" / "lium-collect.yml").read_text(encoding="utf-8")
-    pin = text.find('git commit -qm "data: pin GPU index to the feed commit"')
+    pin = text.find("# Check-only pin pass")
     assert pin != -1
     after = text[pin:]
-    pytest_at = after.find("pytest")
-    push_at = after.find("rebase_push_main.sh")
-    assert 0 <= pytest_at < push_at
+    assert 0 <= after.find("gpu_index.py") < after.find("validate_feed.py") < after.find("pytest")
+    assert "rebase_push_main.sh" not in text and "git commit" not in text
 
 
 def test_generated_snapshot_dir_diff_lines_are_ignored():

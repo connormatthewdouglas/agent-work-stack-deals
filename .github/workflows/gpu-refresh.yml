@@ -2,9 +2,10 @@ name: GPU price refresh
 
 # Daily: re-read each tracked provider's public pricing page/API (robots.txt respected, plain UA naming
 # Lantern Works + repo URL, 3 s between requests). A rate changes only where its price was parsed;
-# unreadable rates keep their value and are auto-held after 7 days unverified. Data changes are
-# committed by github-actions[bot]; the gated deploy (tests incl. test_gpu.py) is then dispatched,
-# since pushes made with GITHUB_TOKEN do not trigger other workflows.
+# unreadable rates keep their value and are auto-held after 7 days unverified.
+# CHECK-ONLY (MRML-14, Bjorn 2026-12-07): the box is the only writer of main. This workflow refreshes, regenerates and runs the
+# gates (check_gpu_changes, full pytest) and raises the pipeline issue on failure, but never commits, pushes or dispatches a deploy.
+# contents: read is the enforcement.
 on:
   # GitHub cron is best-effort: runs can start hours late or be dropped under load. The second slot is a
   # fallback that no-ops when today's (UTC) snapshot already exists; scripts/check_gpu_freshness.py in
@@ -12,8 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
   issues: write
 
 concurrency:
@@ -25,8 +25,7 @@ jobs:
     # a failing gate (pytest, check_gpu_changes) fails the run; the "Pipeline failing: GPU price refresh" issue is still opened/updated
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      actions: write
+      contents: read
       issues: write
     timeout-minutes: 20
     steps:
@@ -52,7 +51,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r mcp_server/requirements.txt pytest pyyaml "jsonschema[format]==4.*"
         if: steps.gate.outputs.skip != '1'
-      - name: Refresh, regenerate, gate, commit, push (rebase-retry)
+      - name: Refresh, regenerate, gate (check-only, no commit, no push, no dispatch)
         if: steps.gate.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,8 +59,6 @@ jobs:
           REBUILD_ONLY: ${{ steps.gate.outputs.rebuild_only }}
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           run_refresh() {
             if [ "${REBUILD_ONLY:-}" = 1 ]; then
               echo "Rebuild only (fallback slot)." > /tmp/refresh.md
@@ -93,24 +90,10 @@ jobs:
           run_refresh
           cat /tmp/refresh.md >> "$GITHUB_STEP_SUMMARY"
           if [ -z "$(git status --porcelain)" ]; then echo "No data changes." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
-          for i in 1 2 3 4; do
-            git add -A
-            git commit -qm "data: $([ "${REBUILD_ONLY:-}" = 1 ] && echo 'fallback rebuild (availability expiry)' || echo 'daily GPU price refresh') $(date -u +%F)"
-            # the index pins the commit that last changed gpu-prices.json, which only exists now: second pass, own commit
-            export LW_AVAIL_NOW="$(python3 -c "import json; print(json.load(open('api/v1/gpu-prices.json'))['feed_updated_at'])")"
-            python3 scripts/gpu_index.py . api/v1 > /dev/null && python3 scripts/generate_seo_pages.py > /dev/null
-            if [ -n "$(git status --porcelain)" ]; then git add -A && git commit -qm "data: pin GPU index to the feed commit"; fi
-            if sh scripts/rebase_push_main.sh; then pushed=1; break; fi
-            echo "push rejected; rebasing failed or was rejected; resetting to origin/main and re-running refresh (attempt $i)"
-            git rebase --abort 2>/dev/null || true
-            git fetch -q origin main && git reset -q --hard origin/main
-            sleep $((i * 15))
-            run_refresh
-            if [ -z "$(git status --porcelain)" ]; then exit 0; fi
-          done
-          [ "${pushed:-0}" = 1 ] || { echo "push failed after retries"; exit 1; }
-          sh scripts/dispatch_deploy_after_push.sh "$(git rev-parse HEAD)"
-          echo "Committed $(git rev-parse --short HEAD); dispatched validate-and-deploy." >> "$GITHUB_STEP_SUMMARY"
+          # Check-only pin pass: the index/page pass the box commit gets, run on the working tree. Nothing is committed.
+          export LW_AVAIL_NOW="$(python3 -c "import json; print(json.load(open('api/v1/gpu-prices.json'))['feed_updated_at'])")"
+          python3 scripts/gpu_index.py . api/v1 > /dev/null && python3 scripts/generate_seo_pages.py > /dev/null
+          echo "Check-only: $(git status --porcelain | wc -l) file(s) would change; nothing committed or pushed (the box is the only writer of main)." >> "$GITHUB_STEP_SUMMARY"
       - name: Open or update the GPU price refresh issue on failure
         if: failure()
         env:

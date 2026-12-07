@@ -191,15 +191,14 @@ def test_stale_run_gives_up_after_bounded_redispatch(tmp_path):
     assert len(_dispatches(log)) == 3
 
 
-def test_collector_workflows_call_the_helper_not_a_bare_dispatch():
-    needle = 'sh scripts/dispatch_deploy_after_push.sh "$(git rev-parse HEAD)"'
-    bare = "gh workflow run validate-and-deploy.yml --ref main"
+def test_collector_workflows_no_longer_push_or_dispatch_a_deploy():
+    """MRML-14: the box is the only writer of main, so these workflows are check-only. With nothing pushed there is
+    nothing to wait for or dispatch; the helper stays for any future non-main use but no workflow calls it."""
     for name in WORKFLOWS:
         text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
-        assert needle in text, name
-        assert bare not in text, name
-        # Still after a successful push, not instead of it.
-        assert text.find("rebase_push_main.sh") < text.find(needle)
+        assert "dispatch_deploy_after_push.sh" not in text, name
+        assert "gh workflow run validate-and-deploy.yml" not in text, name
+        assert "rebase_push_main.sh" not in text, name
 
 
 def test_script_rejects_a_short_sha(tmp_path):
