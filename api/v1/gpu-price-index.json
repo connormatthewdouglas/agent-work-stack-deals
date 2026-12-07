@@ -16335,8 +16335,8 @@
   {
    "date": "2026-12-07",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-12-07.json",
-   "snapshot_sha256": "f8b20d5e3838d70b5cafab001e153628fa7af3314e9bb65b4abfe166717396fb",
-   "feed_commit_for_listing_counts": "2889cafab457c113919187bb25d6aa940f08ab8f",
+   "snapshot_sha256": "303aaef97a5fe3cefbef467a69433d28651332c687770d1ab185f7fa20859240",
+   "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
      "median_usd_per_gpu_hour": 3.645,
@@ -16618,23 +16618,15 @@
      "excluded_because": "held"
     },
     {
-     "key": "Lium|A100 SXM|Marketplace spot node (interruptible)|80|1",
-     "excluded_because": "spot/interruptible"
-    },
-    {
      "key": "Lium|H100 PCIe|Marketplace secure node|80|1",
      "excluded_because": "marketplace, listing count unknown"
-    },
-    {
-     "key": "Lium|H100 PCIe|Marketplace spot node (interruptible)|80|1",
-     "excluded_because": "spot/interruptible"
     },
     {
      "key": "Lium|H100 SXM|Marketplace secure node|80|1",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
-     "key": "Lium|H100 SXM|Marketplace spot node (interruptible)|80|6",
+     "key": "Lium|H100 SXM|Marketplace spot node (interruptible)|80|8",
      "excluded_because": "spot/interruptible"
     },
     {
@@ -16650,7 +16642,7 @@
      "excluded_because": "marketplace, listing count unknown"
     },
     {
-     "key": "Lium|L40S|Marketplace secure node|48|4",
+     "key": "Lium|L40S|Marketplace secure node|48|2",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
@@ -16674,7 +16666,11 @@
      "excluded_because": "marketplace, listing count unknown"
     },
     {
-     "key": "Lium|RTX 5090|Marketplace spot node (interruptible)|32|1",
+     "key": "Lium|RTX 5090|Marketplace spot node (interruptible)|32|8",
+     "excluded_because": "spot/interruptible"
+    },
+    {
+     "key": "Lium|RTX 5090|Marketplace spot node (interruptible; lowest minimum bill)|32|1",
      "excluded_because": "spot/interruptible"
     },
     {
