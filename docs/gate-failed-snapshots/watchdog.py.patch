@@ -1,0 +1,41 @@
+--- watchdog.py	2026-12-05 18:06:06.865733572 -0500
++++ watchdog.py	2026-12-07 09:26:03.777412121 -0500
+@@ -1,5 +1,9 @@
+ #!/usr/bin/env python3
+-"""Box watchdog (replaces freshness-watchdog.yml; no GitHub issues). Writes ops/logs/ALERT-watchdog.txt on any failure."""
++"""Box watchdog (replaces freshness-watchdog.yml; no GitHub issues). Writes ops/logs/ALERT-watchdog.txt on any failure.
++
++Also flags when GitHub main has had no new price-history snapshot commit for 36 hours
++(early warning before the 2-day backup restore-test freshness gate).
++"""
+ import json, os, subprocess, sys, time, urllib.request
+ from datetime import datetime, timezone
+ from pathlib import Path
+@@ -35,6 +39,27 @@
+ for job, hours in (("gpu-refresh", 27), ("lium-collect", 5)):
+     f = OPS / f"logs/{job}.last_ok"
+     if f.exists() and age_h(f.read_text().strip()) > hours: problems.append(f"{job} last OK {f.read_text().strip()} (> {hours} h ago)")
++# 36h GitHub main snapshot-push lag (warns before the 2-day backup restore gate). Prefer the
++# repo/ops script; fall back to a direct API lookup if this box checkout does not have it yet.
++try:
++    for d in (REPO / "scripts", OPS):
++        s = str(d)
++        if s not in sys.path: sys.path.insert(0, s)
++    import check_github_data_push as _gdp
++    problems.extend(_gdp.problems_from_github(now))
++except Exception as e:
++    try:
++        url = "https://api.github.com/repos/connormatthewdouglas/agent-work-stack-deals/commits?path=data/gpu_pricing/snapshots&sha=main&per_page=1"
++        req = urllib.request.Request(url, headers={"User-Agent": "LanternWorksBoxWatchdog/1", "Accept": "application/vnd.github+json"})
++        with urllib.request.urlopen(req, timeout=30) as resp:
++            payload = json.loads(resp.read().decode())
++        stamp = (((payload or [{}])[0].get("commit") or {}).get("committer") or {}).get("date")
++        if not stamp:
++            problems.append("GitHub main: no snapshot commit found under data/gpu_pricing/snapshots")
++        elif age_h(stamp) > 36:
++            problems.append(f"GitHub main: last price-history snapshot commit at {stamp} is {age_h(stamp):.1f}h old (limit 36h; warns before the 2-day backup restore gate)")
++    except Exception as e2:
++        problems.append(f"GitHub data-push check failed: {type(e).__name__}: {e}; fallback: {type(e2).__name__}: {e2}")
+ out = OPS / "logs/ALERT-watchdog.txt"
+ line = f"{now:%FT%TZ} watchdog: " + ("OK" if not problems else f"{len(problems)} problem(s)")
+ with open(OPS / "logs/watchdog.log", "a") as lf: lf.write(line + "\n" + "".join(f"  - {x}\n" for x in problems))
