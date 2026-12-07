@@ -420,6 +420,28 @@ P87 (requester marxsignal, Colony 2e258e4b). When the current stock read is unus
 | `last_known_stock_reason` | string or null | Null when a value is given. Otherwise `current_read_usable`, `no_prior_usable_read_recorded` (attempted, never a usable read on record) or `no_stock_attempt_recorded`. |
 
 Values come only from real prior reads. For the RunPod Community A100 SXM and A100 PCIe rows the last usable reads (in stock, 2026-10-30T13:37:35Z and 2026-10-29T15:19:39Z) predate P64's last-known carry; they were seeded once from this repository's git history of `data/gpu_availability/latest.json` (`scripts/backfill_last_known_stock.py`), and the normal import carries them forward. Rows with no such read (RunPod Community H100 SXM, H100 PCIe, H100 NVL, RTX 4090) stay `last_known_stock: null` with `no_prior_usable_read_recorded`; a type-wide in-stock hint is not a read.
+## Provider-wide outages (additive, P91, Dec 2026)
+
+P91 (requester marxsignal, Colony 3e257156). When every probed row for a provider and exact tier (the existing cloud grouping, for example RunPod `On-demand (Community Cloud)`) is unusable in the same read window with the same failure reason, `/api/v1/gpu-prices.json` carries one top-level `provider_outages[]` record instead of leaving the reader to infer a provider-wide outage from N separate `attempt_failed` rows. Never-attempted rows are not probed and are ignored. Individual rates keep their `attempt_failed` and P87 last-known fields; nothing is hidden or deduped away. Affected rates may carry `provider_outage_ref` (the record's `id`, `{provider}|{tier}`). `compare_gpu_prices` and `find_available_gpus` include the subset of records whose affected rows appear in the result (an empty list when none do).
+
+An outage is published only when all of these hold: at least two probed rows in the group; every probed row is `attempt_failed`; they share one `stock_read_outcome_reason`; and their attempt times fall in the same read window (span at most 8 h, the stock claim lifetime). A mixed-reason group does not qualify (for example probed RunPod Community rows that mix `no_source:api_null_signal` with `type_wide_hint_no_region_confirmed`).
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `provider` | string | Advertiser / vendor name. |
+| `tier` | string | Exact published tier string. |
+| `reason` | string | The shared `stock_read_outcome_reason`. |
+| `affected_keys` | array of strings | Series keys of the probed failed rows. |
+| `affected_count` | integer | Length of `affected_keys`. |
+| `since` | ISO-8601 UTC or null | First failed read in the current run of this outage, taken from recorded availability history when a transition is visible. |
+| `since_null_reason` | string or null | `failure_run_starts_before_recorded_history` when history already begins in this failure; `availability_history_not_available` when no history was loaded. Null when `since` is set. |
+| `last_attempt_at` | ISO-8601 UTC | Newest attempt among the affected rows. |
+| `last_usable_read_at` | ISO-8601 UTC or null | Newest usable read among all rows in the provider+tier group (P87 `last_usable_read_at`), or null. |
+| `last_usable_read_at_null_reason` | string or null | `no_usable_read_recorded` when none exists. |
+| `provider_outage_ref` | string (row) | On an affected rate, the outage `id`. Absent when the row is not part of a published outage. |
+
+`since` is never invented. If the first historical snapshot already shows the same outage, `since` is null with a reason.
+
 ## Lium lowest-minimum-bill rows and min_rentable_gpu_count (additive, P78, Nov 2026)
 
 P78 (Brain #1382). Lium is a node marketplace. The collector keeps the cheapest per-GPU node per model and tier. When a different node that is rentable now (at least `min_rentable_gpu_count` GPUs free) has a lower minimum bill (`price_per_gpu_hour` x `min_rentable_gpu_count`), a second row is published with the tier suffix `(lowest minimum bill)` (spot: `(interruptible; lowest minimum bill)`). Both rows are real nodes from the same public nodes snapshot. If the cheapest per-GPU node is also the lowest minimum bill, there is no extra row. Schema stays `lantern-works-gpu-prices/1`.

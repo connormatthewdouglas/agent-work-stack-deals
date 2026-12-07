@@ -416,6 +416,11 @@ _FEED_LAG = {
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost", "get_price_changes"):
     SPEC[_t] = (SPEC[_t][0], SPEC[_t][1], SPEC[_t][2], list(SPEC[_t][3]) + list(_FEED_LAG), SPEC[_t][4])
     EXTRA_PROPS.setdefault(_t, {}).update(_FEED_LAG)
+# P91 (additive): provider-wide outage records stay in brief next to freshness meta
+_PROVIDER_OUTAGES = {"provider_outages": {"type": "array", "items": {"type": "object"}}}
+for _t in ("compare_gpu_prices", "find_available_gpus"):
+    SPEC[_t] = (SPEC[_t][0], SPEC[_t][1], SPEC[_t][2], list(SPEC[_t][3]) + ["provider_outages"], SPEC[_t][4])
+    EXTRA_PROPS.setdefault(_t, {}).update(_PROVIDER_OUTAGES)
 
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):  # P7: top-N Rent here line stays in brief
     SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + ["rent_url", "rent_here"],)
