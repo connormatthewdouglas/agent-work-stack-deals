@@ -15,7 +15,7 @@
   "cheapest_grouping": "cheapest[bucket] has one row per (vram_gb, form_factor, tier) group, sorted by vram_gb then price; SXM vs PCIe and vendor tiers (e.g. RunPod Community vs Secure) are never mixed. form_factor is 'unknown' when the source does not say.",
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
-  "last_checked": "2026-12-07T12:15:31Z",
+  "last_checked": "2026-12-07T12:30:38Z",
   "row_count": 13,
   "providers": [
     "CoreWeave",
@@ -44,7 +44,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-07T12:12:04Z",
+        "verified_at": "2026-12-07T12:28:08Z",
         "source_url": "https://www.digitalocean.com/pricing/gpu-droplets",
         "quote": "NVIDIA HGX H200 $4.47 /GPU/hour On-Demand Price",
         "availability": {
@@ -79,7 +79,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-07T12:13:47Z",
+        "verified_at": "2026-12-07T12:29:51Z",
         "source_url": "https://www.runpod.io/pricing",
         "quote": "On-demand H200 cloud GPU rental on Runpod. Community Cloud $3.59/hr, Secure Cloud $5.29/hr.",
         "availability": {
@@ -114,7 +114,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-07T12:15:31Z",
+        "verified_at": "2026-12-07T12:30:38Z",
         "source_url": "https://verda.com/pricing",
         "quote": "1x H200 SXM5 141GB 44 170 GB 141 GB $7.402/h",
         "availability": {
@@ -149,7 +149,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-07T12:12:46Z",
+        "verified_at": "2026-12-07T12:28:50Z",
         "source_url": "https://lyceum.technology/resources/pricing/",
         "quote": "NVIDIA H200 141 GB $7.99 $3.99",
         "availability": {
@@ -186,7 +186,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-07T12:13:47Z",
+        "verified_at": "2026-12-07T12:29:51Z",
         "source_url": "https://www.runpod.io/pricing",
         "quote": "On-demand H200 cloud GPU rental on Runpod. Community Cloud $3.59/hr, Secure Cloud $5.29/hr.",
         "availability": {
@@ -221,7 +221,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-07T12:15:31Z",
+        "verified_at": "2026-12-07T12:30:38Z",
         "source_url": "https://verda.com/pricing",
         "quote": "1x H200 SXM5 141GB 44 170 GB 141 GB $7.402/h $3.701/h",
         "availability": {
@@ -256,7 +256,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-07T12:12:46Z",
+        "verified_at": "2026-12-07T12:28:50Z",
         "source_url": "https://lyceum.technology/resources/pricing/",
         "quote": "NVIDIA H200 141 GB $7.99 $3.99",
         "availability": {
@@ -341,7 +341,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-07T12:13:47Z",
+      "verified_at": "2026-12-07T12:29:51Z",
       "source_url": "https://www.runpod.io/pricing",
       "quote": "On-demand H200 cloud GPU rental on Runpod. Community Cloud $3.59/hr, Secure Cloud $5.29/hr.",
       "availability": {
@@ -414,7 +414,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-07T12:15:31Z",
+      "verified_at": "2026-12-07T12:30:38Z",
       "source_url": "https://verda.com/pricing",
       "quote": "1x H200 SXM5 141GB 44 170 GB 141 GB $7.402/h $3.701/h",
       "availability": {
@@ -444,7 +444,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-07T12:12:46Z",
+      "verified_at": "2026-12-07T12:28:50Z",
       "source_url": "https://lyceum.technology/resources/pricing/",
       "quote": "NVIDIA H200 141 GB $7.99 $3.99",
       "availability": {
@@ -516,7 +516,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-07T12:12:04Z",
+      "verified_at": "2026-12-07T12:28:08Z",
       "source_url": "https://www.digitalocean.com/pricing/gpu-droplets",
       "quote": "NVIDIA HGX H200 $4.47 /GPU/hour On-Demand Price",
       "availability": {
@@ -546,7 +546,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-07T12:12:58Z",
+      "verified_at": "2026-12-07T12:29:02Z",
       "source_url": "https://modal.com/pricing",
       "quote": "Nvidia H200 SXM $ 0.001386 / sec",
       "interruption_quote": "Modal Functions are subject to preemption by default; while interruptions are rare, they can happen.",
@@ -577,7 +577,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-07T12:12:22Z",
+      "verified_at": "2026-12-07T12:28:26Z",
       "source_url": "https://www.hyperstack.cloud/gpu-pricing",
       "quote": "NVIDIA H200 SXM 141 22 225 $5.00",
       "availability": {
@@ -607,7 +607,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-07T12:13:47Z",
+      "verified_at": "2026-12-07T12:29:51Z",
       "source_url": "https://www.runpod.io/pricing",
       "quote": "On-demand H200 cloud GPU rental on Runpod. Community Cloud $3.59/hr, Secure Cloud $5.29/hr.",
       "availability": {
@@ -637,7 +637,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-07T12:13:04Z",
+      "verified_at": "2026-12-07T12:29:08Z",
       "source_url": "https://nebius.com/prices",
       "quote": "NVIDIA HGX H200 16 200 from $0.79 $5.40",
       "availability": {
@@ -667,7 +667,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-07T12:15:31Z",
+      "verified_at": "2026-12-07T12:30:38Z",
       "source_url": "https://verda.com/pricing",
       "quote": "1x H200 SXM5 141GB 44 170 GB 141 GB $7.402/h",
       "availability": {
@@ -697,7 +697,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-07T12:12:46Z",
+      "verified_at": "2026-12-07T12:28:50Z",
       "source_url": "https://lyceum.technology/resources/pricing/",
       "quote": "NVIDIA H200 141 GB $7.99 $3.99",
       "availability": {
@@ -728,7 +728,7 @@
       "server_hourly_usd": 65.12,
       "min_gpus": 8,
       "price_status": "listed",
-      "verified_at": "2026-12-07T12:11:58Z",
+      "verified_at": "2026-12-07T12:28:02Z",
       "source_url": "https://www.coreweave.com/pricing",
       "quote": "NVIDIA HGX H200 On-Demand Price: $65.12 / Hour",
       "availability": {
@@ -748,5 +748,5 @@
   "full_feed": "https://thelanternworks.com/api/v1/gpu-prices.json",
   "history": "https://thelanternworks.com/api/v1/gpu-prices/history.json",
   "generation_id": "20261207T065311Z-6a98f71b",
-  "feed_updated_at": "2026-12-07T12:20:44Z"
+  "feed_updated_at": "2026-12-07T12:31:03Z"
 }
