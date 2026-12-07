@@ -299,12 +299,14 @@ def candidate_events(latest_doc: dict, history_doc: dict, today: str) -> list[di
         # price_changes caps at 200; walk the cursor so nothing in the window is dropped
         first = core_deals.price_changes(None, history_doc, since=since, limit=200)
         for c in first["changes"]:
-            evs[c["event_id"]] = c
+            if c.get("direction") in KINDS:  # P92: rekey events are not price-watch alerts (push accepts down/up/new)
+                evs[c["event_id"]] = c
         cur = first.get("next_cursor")
         while cur and first.get("has_more"):
             page = core_deals.price_changes(None, history_doc, cursor=cur, limit=200)
             for c in page["changes"]:
-                evs[c["event_id"]] = c
+                if c.get("direction") in KINDS:
+                    evs[c["event_id"]] = c
             cur, first = page["next_cursor"], page
     if latest_doc:
         for c in core_deals.price_changes(latest_doc, None, limit=200)["changes"]:

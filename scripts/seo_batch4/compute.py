@@ -223,6 +223,8 @@ def week_days() -> list[date]:
 def history_changes(history: dict, gpu_names: set[str]) -> list[dict]:
     out = []
     for c in history["changes"]:
+        if c.get("event_type") == "rekey":  # P92: not a price move
+            continue
         if not (WEEK_START.isoformat() <= c["date"] <= WEEK_END.isoformat()) or c.get("gpu") not in gpu_names:
             continue
         out.append({

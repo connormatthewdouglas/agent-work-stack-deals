@@ -200,7 +200,12 @@ EXTRA_PROPS = {
                                                                "to_checked_at": {"type": ["string", "null"], "format": "date-time"},
                                                                "from_checked_at_basis": {"type": ["string", "null"], "enum": ["checked_at", "verified_at", None]},
                                                                "to_checked_at_basis": {"type": ["string", "null"], "enum": ["checked_at", "verified_at", None]},
-                                                               "same_offer": {"type": ["boolean", "null"]}}}},
+                                                               "same_offer": {"type": ["boolean", "null"]},
+                                                               # P92 (additive): explicit rekey events from history.json changes[]
+                                                               "event_type": {"type": ["string", "null"], "enum": ["rekey", None]},
+                                                               "old_key": _str, "new_key": _str, "at": _str, "reason": _str,
+                                                               "proof": _str, "old_rate_id": _str,
+                                                               "seq_null_reason": {"type": ["string", "null"]}}}},
     },
 }
 # T39: rate_id on every compared rate and optimizer option; quote_id receipt on optimize/estimate responses.

@@ -178,8 +178,11 @@ def test_lium_lowest_minimum_bill_has_distinct_rate_id():
 
 def test_published_history_migrated():
     h = json.loads((ROOT / "api" / "v1" / "gpu-prices" / "history.json").read_text())
-    assert h["schema"].endswith("/2") and h["last_seq"] == len(h["changes"])
-    assert all(c.get("event_id") and c.get("rate_id") and isinstance(c.get("seq"), int) and c.get("snapshot_id") for c in h["changes"])
+    # P92: rekey events (event_type "rekey") sit in changes[] with seq null; last_seq counts sequenced price moves.
+    pm = [c for c in h["changes"] if c.get("event_type") != "rekey"]
+    assert h["schema"].endswith("/2") and h["last_seq"] == len(pm)
+    assert all(c.get("event_id") and c.get("rate_id") and isinstance(c.get("seq"), int) and c.get("snapshot_id") for c in pm)
+    assert all(c.get("seq") is None and c.get("seq_null_reason") for c in h["changes"] if c.get("event_type") == "rekey")
     assert len({s["rate_id"] for s in h["series"]}) == len(h["series"])
     r = price_changes(None, h, since=h["first_snapshot"])
     assert all(c["key"] and c["event_id"] for c in r["changes"])
