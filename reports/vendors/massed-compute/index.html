@@ -180,22 +180,22 @@
     <tr class="no-stock-reading"><td>H100 SXM</td><td>$3.43/hr · On-demand · SXM <span class="stock-status-badge stock-status-badge--never-read" aria-label="Never read: no stock check has been taken for this row">Never read</span> <small class="stock-reading-label">No stock reading</small></td><td>5 of 9</td><td>$2.6 · Lium</td><td><time datetime="2026-12-07T14:51:02Z">read 2m ago</time></td><td><p><code>rate_id=r_28fa314c2dba</code> · source check 2026-12-07 14:51:02 UTC · <a href="https://vm.massedcompute.com/pricing" rel="noopener">https://vm.massedcompute.com/pricing</a></p><blockquote><p>H100 SXM5 (80GB) × 1 $3.43 /hr vCPU 14 RAM 122 GB Storage 350</p></blockquote></td></tr>
     </tbody></table></div>
 <div class="stock-status-legend" id="stock-status-legend-14ea8adf"><p><strong>Stock status on this table.</strong> See <a href="https://thelanternworks.com/methodology/#stock-row-status">methodology: how stock status is shown</a>. States use the feed's availability fields only; sort order is unchanged.</p><ul><li><span class="stock-status-swatch stock-status-swatch--fresh" aria-hidden="true"></span><span><strong>Listed and fresh</strong> — a current in-stock or out-of-stock reading, still inside the freshness window.</span></li><li><span class="stock-status-swatch stock-status-swatch--silent" aria-hidden="true"></span><span><strong>Read, nothing published</strong> — we read the vendor page (see last-read date) and it published no stock signal (hatched row and a “No stock signal” badge with the last-read date). This is not a claim that the read is current.</span></li><li><span class="stock-status-swatch stock-status-swatch--stale" aria-hidden="true"></span><span><strong>Stale</strong> — the last good stock reading is older than the freshness window. Static pages leave out claims within 25 minutes of expiry (Scout cadence plus deploy); that cutoff is only for static output, not a consumer-side grace.</span></li><li><span class="stock-status-swatch stock-status-swatch--never-read" aria-hidden="true"></span><span><strong>Never read</strong> — no stock check has been taken for this row. Rows labelled “No stock reading” are visually separated from stock-checked rows (label plus muted style); sort order is unchanged.</span></li></ul></div>  <h2>Undercut in the last 14 days</h2>
-  <p><strong>History is incomplete for this window.</strong> No daily snapshot was published for 2026-12-06. Undercut counts use only the 13 snapshot days that exist (2026-11-24 … 2026-12-07). No snapshot exists for those days, so undercut counts do not include them and do not assume prices held steady. No figures were invented for those days.</p>
+  <p>All 14 calendar days in the window have a published snapshot.</p>
   <p>An undercut observation is one snapshot day and GPU name where this vendor had a comparable ranked 1-GPU, non-spot, non-reserved rate and at least one other tracked vendor was strictly cheaper the same day. Counts are observations, not distinct hours. Days with no comparable ranked rate for this vendor are not counted as undercuts.</p>
-  <p><strong>70 undercut observations</strong> across 7 snapshot days where this vendor had a comparable ranked rate on A100, A100 SXM, H100, H100 SXM, H200 NVL, L40, L40S, RTX 6000 Ada, RTX A5000, RTX A6000, RTX PRO 4500, RTX PRO 6000.</p>
+  <p><strong>80 undercut observations</strong> across 8 snapshot days where this vendor had a comparable ranked rate on A100, A100 SXM, H100, H100 SXM, H200 NVL, L40, L40S, RTX 6000 Ada, RTX A5000, RTX A6000, RTX PRO 4500, RTX PRO 6000.</p>
   <div class="tscroll"><table>
     <thead><tr><th>Undercut by</th><th>Observations</th><th>GPU names</th></tr></thead>
     <tbody>
-    <tr><td>RunPod</td><td>56</td><td>A100 SXM, H100 SXM, L40, L40S, RTX 6000 Ada, RTX A5000, RTX A6000, RTX PRO 4500</td></tr>
-    <tr><td>Thunder Compute</td><td>28</td><td>A100, H100 SXM, L40, RTX A6000</td></tr>
-    <tr><td>Lium</td><td>19</td><td>H100 SXM, L40, L40S, RTX 6000 Ada, RTX A6000</td></tr>
-    <tr><td>Civo</td><td>14</td><td>A100, H100 SXM</td></tr>
-    <tr><td>Hyperstack</td><td>14</td><td>A100 SXM, H100 SXM</td></tr>
-    <tr><td>Jarvislabs</td><td>7</td><td>A100</td></tr>
-    <tr><td>Vast.ai</td><td>7</td><td>A100 SXM</td></tr>
-    <tr><td>CloudRift</td><td>7</td><td>L40S</td></tr>
-    <tr><td>GPUhub</td><td>6</td><td>RTX PRO 6000</td></tr>
-    <tr><td>Spheron</td><td>3</td><td>L40S</td></tr>
+    <tr><td>RunPod</td><td>64</td><td>A100 SXM, H100 SXM, L40, L40S, RTX 6000 Ada, RTX A5000, RTX A6000, RTX PRO 4500</td></tr>
+    <tr><td>Thunder Compute</td><td>32</td><td>A100, H100 SXM, L40, RTX A6000</td></tr>
+    <tr><td>Lium</td><td>22</td><td>H100 SXM, L40, L40S, RTX 6000 Ada, RTX A6000</td></tr>
+    <tr><td>Civo</td><td>16</td><td>A100, H100 SXM</td></tr>
+    <tr><td>Hyperstack</td><td>16</td><td>A100 SXM, H100 SXM</td></tr>
+    <tr><td>Jarvislabs</td><td>8</td><td>A100</td></tr>
+    <tr><td>Vast.ai</td><td>8</td><td>A100 SXM</td></tr>
+    <tr><td>CloudRift</td><td>8</td><td>L40S</td></tr>
+    <tr><td>GPUhub</td><td>7</td><td>RTX PRO 6000</td></tr>
+    <tr><td>Spheron</td><td>4</td><td>L40S</td></tr>
     <tr><td>99Stack Cloud</td><td>1</td><td>H100</td></tr>
     </tbody></table></div>
   <h2>Chart</h2>
