@@ -1,0 +1,154 @@
+"""P91 follow-up: provider_outage_ref is derived the same way by every path that bakes the P82/P87 row fields.
+
+Main CI (latest-scout-import, run 47854085082) failed test_published_api_matches_records the first time all six
+probed RunPod Community rows shared one failure reason: the publisher (scripts/gpu_calculator.py) stamped
+provider_outage_ref on them, the rebuild the test does (build_rates + overlay + stock_read_state.apply_to_feed)
+did not. The ref is now re-derived (or cleared) inside stock_read_state.apply_to_feed, so both agree.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import subprocess
+from pathlib import Path
+
+from core.provider_outage import FEED_KEY, ROW_REF_KEY, apply_to_feed as apply_outages, detect_outages
+from core.stock_read_state import FEED_KEYS, apply_to_feed as apply_stock
+
+ROOT = Path(__file__).resolve().parents[1]
+FEED = ROOT / "api" / "v1" / "gpu-prices.json"
+TIER = "On-demand (Community Cloud)"
+OID = f"RunPod|{TIER}"
+REASON = "no_source:api_null_signal"
+_DERIVED = tuple(FEED_KEYS) + (ROW_REF_KEY,)
+
+
+def _raw_rates(uniform_reason: bool):
+    """Committed rates with every derived P82/P87/P91 field stripped, so the bake starts from evidence only."""
+    feed = json.loads(FEED.read_text())
+    rates = copy.deepcopy(feed["rates"])
+    tmpl = next(r for r in rates if r["advertiser"] == "RunPod" and r["tier"] == TIER and r["gpu"] == "H100 SXM")
+    for r in rates:
+        if r["advertiser"] == "RunPod" and r["tier"] == TIER and r["gpu"] in {"A100 SXM", "A100 PCIe", "H100 NVL", "H100 PCIe", "RTX 4090"}:
+            if uniform_reason or r["gpu"] != "RTX 4090":
+                r["availability"] = copy.deepcopy(tmpl["availability"])
+                r["availability"]["checked_at"] = tmpl["availability"]["checked_at"]
+    for r in rates:
+        for k in _DERIVED:
+            r.pop(k, None)
+    return feed["feed_updated_at"], rates
+
+
+def _community(rates):
+    return [r for r in rates if r["advertiser"] == "RunPod" and r["tier"] == TIER]
+
+
+def test_rebuild_path_and_publish_path_agree_when_an_outage_qualifies():
+    stamp, rates = _raw_rates(uniform_reason=True)
+    rebuild = {"feed_updated_at": stamp, "rates": copy.deepcopy(rates)}  # what the test does
+    publish = {"feed_updated_at": stamp, "rates": copy.deepcopy(rates)}  # what gpu_calculator does
+    apply_stock(rebuild)
+    apply_stock(publish)
+    apply_outages(publish, history=[])
+    assert publish[FEED_KEY] and publish[FEED_KEY][0]["id"] == OID
+    refs = [r for r in rebuild["rates"] if r.get(ROW_REF_KEY)]
+    assert {r["gpu"] for r in refs} == {r["gpu"] for r in publish["rates"] if r.get(ROW_REF_KEY)}
+    assert len(refs) == publish[FEED_KEY][0]["affected_count"] >= 2
+    assert rebuild["rates"] == publish["rates"]
+
+
+def test_no_ref_when_the_group_does_not_qualify():
+    stamp, rates = _raw_rates(uniform_reason=False)  # RTX 4090 keeps its own type_wide_hint reason
+    payload = {"feed_updated_at": stamp, "rates": rates}
+    apply_stock(payload)
+    assert not any(r.get(ROW_REF_KEY) for r in payload["rates"])
+    assert detect_outages(payload["rates"], history=[]) == []
+
+
+def test_stale_ref_is_cleared_by_the_bake():
+    stamp, rates = _raw_rates(uniform_reason=False)
+    for r in _community(rates):
+        r[ROW_REF_KEY] = OID  # a ref left over from an earlier build or a published file
+    payload = {"feed_updated_at": stamp, "rates": rates}
+    apply_stock(payload)
+    assert not any(r.get(ROW_REF_KEY) for r in payload["rates"])
+
+
+def test_bake_is_idempotent_with_refs():
+    stamp, rates = _raw_rates(uniform_reason=True)
+    once = {"feed_updated_at": stamp, "rates": rates}
+    apply_stock(once)
+    twice = {"feed_updated_at": stamp, "rates": copy.deepcopy(once["rates"])}
+    apply_stock(twice)
+    assert once["rates"] == twice["rates"]
+
+
+def test_published_feed_refs_match_a_fresh_derivation():
+    """The committed feed's refs are exactly what the bake derives from its own rows (nothing stale, nothing missing)."""
+    feed = json.loads(FEED.read_text())
+    again = {"feed_updated_at": feed["feed_updated_at"], "rates": copy.deepcopy(feed["rates"])}
+    apply_stock(again)
+    assert again["rates"] == feed["rates"]
+    ids = {o["id"] for o in feed[FEED_KEY]}
+    assert {r[ROW_REF_KEY] for r in feed["rates"] if r.get(ROW_REF_KEY)} <= ids
+
+
+# --- since: a newer snapshot that does not hold ends the run (it must not be skipped) -------------------------
+
+def _row(gpu, stamp, failed=True, vendor="RunPod"):
+    base = {"vendor": vendor, "tier": TIER, "gpu": gpu, "vram_gb": 80, "gpu_count": 1, "availability_checked_at": stamp}
+    if failed:
+        return {**base, "in_stock": None, "availability_reason": "no_source", "availability_reason_detail": "api_null_signal"}
+    return {**base, "in_stock": True, "availability_reason": "in_stock"}
+
+
+def _current(n=2):
+    gpus = ["H100 SXM", "A100 SXM", "H100 PCIe"][:n]
+    rates = []
+    for g in gpus:
+        rates.append({"advertiser": "RunPod", "gpu": g, "vram_gb": 80, "tier": TIER, "gpu_count": 1,
+                      "stock_read_outcome": "attempt_failed", "stock_read_outcome_reason": REASON,
+                      "last_attempt_at": "2026-12-07T15:10:20Z", "last_usable_read_at": None,
+                      "availability": {"checked_at": "2026-12-07T15:10:20Z"}})
+    return rates
+
+
+def test_since_is_not_taken_from_an_older_run_when_a_newer_snapshot_does_not_hold():
+    holds_old = [_row("H100 SXM", "2026-12-05T15:00:00Z"), _row("A100 SXM", "2026-12-05T15:00:00Z")]
+    mixed_new = [_row("H100 SXM", "2026-12-07T12:00:00Z"), _row("A100 SXM", "2026-12-07T12:00:00Z", failed=False)]
+    out = detect_outages(_current(), history=[("a", holds_old), ("b", mixed_new)])
+    assert out[0]["since"] is None
+    assert out[0]["since_null_reason"] == "failure_not_visible_in_committed_history"
+
+
+def test_snapshot_without_the_group_is_skipped_not_run_ending():
+    ok = [_row("H100 SXM", "2026-12-04T10:00:00Z", failed=False), _row("A100 SXM", "2026-12-04T10:00:00Z", failed=False)]
+    holds = [_row("H100 SXM", "2026-12-05T15:00:00Z"), _row("A100 SXM", "2026-12-05T15:00:00Z")]
+    other_only = [_row("H100 SXM", "2026-12-06T00:00:00Z", vendor="Lambda")]
+    out = detect_outages(_current(), history=[("a", ok), ("b", holds), ("c", other_only)])
+    assert out[0]["since"] == "2026-12-05T15:00:00Z" and out[0]["since_null_reason"] is None
+
+
+def _git(repo, *a):
+    subprocess.check_call(["git", "-C", str(repo), *a], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def test_since_from_git_stops_at_a_newer_snapshot_that_does_not_hold(tmp_path, monkeypatch):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    _git(repo, "init")
+    _git(repo, "config", "user.email", "t@test.invalid")
+    _git(repo, "config", "user.name", "T")
+    dest = repo / "data" / "gpu_availability" / "latest.json"
+    dest.parent.mkdir(parents=True)
+    for label, rows in (
+        ("old-run", [_row("H100 SXM", "2026-12-05T15:00:00Z"), _row("A100 SXM", "2026-12-05T15:00:00Z")]),
+        ("broken", [_row("H100 SXM", "2026-12-07T12:00:00Z"), _row("A100 SXM", "2026-12-07T12:00:00Z", failed=False)]),
+    ):
+        dest.write_text(json.dumps({"rows": rows}) + "\n")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-m", label)
+    monkeypatch.setattr("core.provider_outage._repo_root", lambda: repo)
+    out = detect_outages(_current(), history=None)
+    assert out[0]["since"] is None
+    assert out[0]["since_null_reason"] == "failure_not_visible_in_committed_history"
