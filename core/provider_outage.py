@@ -185,19 +185,25 @@ def _group_stamp(rows: list, provider: str, tier: str) -> str | None:
     return _z(max(stamps)) if stamps else None
 
 
-def _snapshot_holds(rows: list[dict], provider: str, tier: str, reason: str) -> tuple[bool, str | None]:
-    """Whether this snapshot already shows the same provider+tier outage, plus the group's own stamp."""
+def _snapshot_holds(rows: list[dict], provider: str, tier: str, reason: str) -> tuple[bool, str | None, bool]:
+    """(holds, group_stamp, present) for one historical snapshot.
+
+    present is False when the snapshot has no probed row for this provider+tier: it says nothing about the
+    outage, so a walk skips it. A present snapshot that does not hold ends the current run.
+    """
     group = _group_rows(rows, provider, tier)
     probed = [r for r in group if _row_state(r)[0] != "unprobed"]
+    if not probed:
+        return False, None, False
     if len({rate_key(r) for r in probed}) < _MIN_AFFECTED:
-        return False, None
+        return False, None, True
     states = [_row_state(r) for r in probed]
     if any(state != "failed" for state, _w in states):
-        return False, None
+        return False, None, True
     whys = {w for _s, w in states}
     if not (len(whys) == 1 and reason in whys):
-        return False, None
-    return True, _group_stamp(group, provider, tier)
+        return False, None, True
+    return True, _group_stamp(group, provider, tier), True
 
 
 def _historical_reason(row: dict) -> str | None:
@@ -224,16 +230,20 @@ def _since_for_group(provider: str, tier: str, reason: str, history: list | None
         held_from = None
         first_holds = False
         saw = False
-        for i, (_injected, rows) in enumerate(snaps):
+        first_seen = True
+        for _injected, rows in snaps:
+            holds, stamp, present = _snapshot_holds(rows, provider, tier, reason)
+            if not present:
+                continue  # no probed row for this provider+tier: no evidence either way
             saw = True
-            holds, stamp = _snapshot_holds(rows, provider, tier, reason)
             if holds:
                 if held_from is None:
                     held_from = stamp
-                    first_holds = i == 0
+                    first_holds = first_seen
             else:
                 held_from = None
                 first_holds = False
+            first_seen = False
         if not saw:
             return None, _SINCE_NO_HISTORY
         if held_from is None:
@@ -282,19 +292,17 @@ def _since_from_git(provider: str, tier: str, reason: str) -> tuple[str | None, 
         doc, rows = _show_latest(root, c, rel)
         if rows is None:
             continue
-        holds, stamp = _snapshot_holds(rows, provider, tier, reason)
-        if not stamp and not holds:
-            # No group stamp and the group does not hold: keep walking only if we have not entered the run.
-            if held_stamp is None:
-                continue
-            oldest_holds = False
-            break
+        holds, stamp, present = _snapshot_holds(rows, provider, tier, reason)
+        if not present:
+            continue  # snapshot has no probed row for this group: skip, it does not end the run
         saw = True
         last_i = i
         if holds:
             held_stamp = stamp
             oldest_holds = True
         else:
+            # A present snapshot that does not hold ends the walk. If it is the newest one, the failure is
+            # not visible in committed history (held_stamp stays None).
             oldest_holds = False
             break
     if not saw:
@@ -327,27 +335,39 @@ def load_availability_history() -> list[tuple[str, list]]:
     return out
 
 
+def apply_row_refs(rates: list | None, outages: list | None = None) -> list[dict]:
+    """Stamp provider_outage_ref on affected rates and clear it everywhere else. No git, no clock.
+
+    The ref is derived only from the rows' own P82/P87 fields, so every path that re-bakes those fields
+    (the publisher, and any rebuild that compares against the published file) must call this too, or a ref
+    written by one path is missing or stale in the other. core.stock_read_state.apply_to_feed does.
+    Returns the outage records the refs point at.
+    """
+    rates = [r for r in (rates or []) if isinstance(r, dict)]
+    for r in rates:
+        r.pop(ROW_REF_KEY, None)
+    if outages is None:
+        outages = detect_outages(rates, history=[])  # membership only; since is not needed for a ref
+    by_id = {o["id"]: set(o["affected_keys"]) for o in outages}
+    for r in rates:
+        oid = outage_id(_provider(r), _tier(r))
+        if oid in by_id and rate_key(r) in by_id[oid]:
+            r[ROW_REF_KEY] = oid
+    return outages
+
+
 def apply_to_feed(payload: dict, history: list | None = None) -> dict:
     """Write provider_outages and a row-level provider_outage_ref. Mutates payload. Display only."""
     if not isinstance(payload, dict):
         return payload
     rates = payload.get("rates") if isinstance(payload.get("rates"), list) else []
-    for r in rates:
-        if isinstance(r, dict):
-            r.pop(ROW_REF_KEY, None)
     if history is None:
         # Skip the git walk when the current read shows no outage.
         candidates = detect_outages(rates, history=[])
         outages = detect_outages(rates, history=None) if candidates else []
     else:
         outages = detect_outages(rates, history=history)
-    by_id = {o["id"]: o for o in outages}
-    for r in rates:
-        if not isinstance(r, dict):
-            continue
-        oid = outage_id(_provider(r), _tier(r))
-        if oid in by_id and rate_key(r) in set(by_id[oid]["affected_keys"]):
-            r[ROW_REF_KEY] = oid
+    apply_row_refs(rates, outages)
     payload[FEED_KEY] = outages
     return payload
 

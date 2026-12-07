@@ -342,4 +342,8 @@ def apply_to_feed(payload: dict) -> dict:
         for k in FEED_KEYS:
             r.pop(k, None)
         r.update(feed_stock_read_fields(r, stamp))
+    # P91: provider_outage_ref is derived from the fields just baked, so it is re-derived (or cleared) here.
+    # Without this a path that re-bakes P82/P87 fields but not the ref disagrees with the published file.
+    from .provider_outage import apply_row_refs
+    apply_row_refs(payload.get("rates"))
     return payload
