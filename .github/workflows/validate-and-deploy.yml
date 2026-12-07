@@ -171,6 +171,7 @@ jobs:
           pip install dist/*.whl
           python3 -c "import lantern_works_deals_mcp.server"
           python3 scripts/check_benchmark_asset.py --installed   # T43: the built wheel prices H100 SXM resnet50 outside the checkout
+          python3 scripts/check_installed_wheel_tools.py --installed   # every registered MCP tool answers from the built wheel
       - id: lw_ok
         if: always()
         run: echo "ok=${{ job.status == 'success' }}" >> "$GITHUB_OUTPUT"

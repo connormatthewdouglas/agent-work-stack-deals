@@ -94,7 +94,7 @@ def is_non_dedicated(gpu: str) -> bool:
 
 def record_problems(doc: dict) -> list[str]:
     """Schema/consistency checks for one vendor file. Empty list = valid."""
-    from core.source_urls import citation_problems
+    from .source_urls import citation_problems
     out, name = citation_problems(doc), doc.get("vendor") or "?"
     for k in ("vendor", "source_url", "checked_at", "records", "extras"):
         if not doc.get(k):

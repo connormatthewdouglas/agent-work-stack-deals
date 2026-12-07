@@ -35,7 +35,7 @@ def _scout_index() -> dict:
     process (tests, or generate then a later pin) would keep the empty map.
     """
     global _SCOUT, _SCOUT_AT
-    from core.gpu_availability import now_utc
+    from .gpu_availability import now_utc
     clock = now_utc()
     # Tests inject a ready-made index by setting _SCOUT without a clock tag.
     if _SCOUT is not None and _SCOUT_AT is None:
@@ -89,7 +89,7 @@ def _observed_hours(first, last, end) -> float | None:
 
 
 def _age_hours(ts, now=None) -> float | None:
-    from core.gpu_availability import age_hours
+    from .gpu_availability import age_hours
     return age_hours(ts, now)
 
 
@@ -153,7 +153,7 @@ def _describe(known, stocked, unknown, start, end, source, first=None, last=None
         return None
     if not isinstance(unknown, int) or isinstance(unknown, bool) or unknown < 0:
         unknown = None  # old captures did not retain unknown counts; do not invent a zero
-    from core.gpu_availability import now_utc
+    from .gpu_availability import now_utc
     try:
         age = (now_utc() - datetime.fromisoformat((last or end).replace("Z", "+00:00"))).total_seconds() / 3600
         stale = not 0 <= age <= SCOUT_MAX_AGE_H

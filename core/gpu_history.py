@@ -258,7 +258,7 @@ def build_history(snapshots: list[dict]) -> dict:
                 old, new = last["hourly_usd"], row["hourly_usd"]
                 kind = "down" if new < old else "up"
                 # Historical snapshots remain immutable; exported citations use canonical URLs.
-                from core.source_urls import split_source
+                from .source_urls import split_source
                 source, request = split_source(row["source_url"])
                 from .marketplace import composition_fields, is_marketplace_median, stats_from
                 prev_s, cur_s = stats_from(prev_row.get(k)), stats_from(row)

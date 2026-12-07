@@ -24,6 +24,11 @@ try:  # installed wheel: core is vendored as a subpackage
     from lantern_works_deals_mcp.core import agent_stack
     from lantern_works_deals_mcp.core import contract, quote, cost_per_job, gpu_identity, arg_hints
     from lantern_works_deals_mcp.core import reader_clock_age  # P93: reader-clock feed age
+    from lantern_works_deals_mcp.core import gpu_history as H
+    from lantern_works_deals_mcp.core.ids import rate_id as _rid
+    from lantern_works_deals_mcp.core import gpu_digest as D
+    from lantern_works_deals_mcp.core.gpu_digest import DigestError
+    from lantern_works_deals_mcp.core.offer_identity import feed_lag_fields
 except ImportError:  # repo checkout: shared top-level core/
     from core import VERSION, DealError, FeedLoader, GpuChangesLoader, GpuHistoryLoader, GpuPricesLoader, StackPricingLoader  # noqa: E402
     from core import deals as core  # noqa: E402
@@ -31,6 +36,11 @@ except ImportError:  # repo checkout: shared top-level core/
     from core import agent_stack  # noqa: E402
     from core import contract, quote, cost_per_job, gpu_identity, arg_hints  # noqa: E402
     from core import reader_clock_age  # noqa: E402  P93: reader-clock feed age
+    from core import gpu_history as H  # noqa: E402
+    from core.ids import rate_id as _rid  # noqa: E402
+    from core import gpu_digest as D  # noqa: E402
+    from core.gpu_digest import DigestError  # noqa: E402
+    from core.offer_identity import feed_lag_fields  # noqa: E402
 
 INSTRUCTIONS = ("Get started: Lantern Works answers what a job will cost, GPU rental prices, and who has that GPU in stock, among tracked providers. "
                 "Best first call: estimate_job_cost(gpu_family=\"A100\", job_hours=8) for the cost of one job, not per hour. "
@@ -443,8 +453,6 @@ def get_price_trend(rate_id: str, windows: list[int] | None = None) -> dict:
         wins = windows if windows is not None else [7, 30]
         if (not isinstance(wins, list) or not wins or any(not isinstance(w, int) or isinstance(w, bool) or w < 1 or w > 365 for w in wins)):
             raise DealError("invalid_argument", "windows must be a list of integers 1-365 (default [7, 30])")
-        from core import gpu_history as H
-        from core.ids import rate_id as _rid
         hist = history_loader.load()
         feed = gpu_loader.load()
         series = H.series_for_rate(hist, rid)
@@ -491,7 +499,6 @@ def get_price_moves(period: str = "daily", limit: int = 10, gpu: str | None = No
     vendor, and direction (up/down) filters. All timestamps are UTC with a Z.
     """
     try:
-        from core import gpu_digest as D
         hist, ch, rates = None, None, None
         per = (period or "daily").strip().lower() or "daily"
         try:
@@ -515,7 +522,6 @@ def get_price_moves(period: str = "daily", limit: int = 10, gpu: str | None = No
     except DealError as e:
         return e.to_dict()
     except Exception as e:
-        from core.gpu_digest import DigestError
         if isinstance(e, DigestError):
             return DealError(e.code, e.message).to_dict()
         raise
@@ -568,7 +574,6 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
         out = core.find_available_gpus(feed, gpu, gpus=gpus, limit=limit, on_demand_only=on_demand_only,
                                         region=region, vendor=vendor,
                                         needed_until=needed_until, needed_from=needed_from)
-        from core.offer_identity import feed_lag_fields
         out.update(feed_lag_fields(feed))
         _with_reader_clock_age(out, feed)
         return out
