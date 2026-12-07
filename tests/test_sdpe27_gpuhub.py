@@ -63,6 +63,13 @@ def test_page_availability_stamp_is_in_the_transcript_but_not_a_feed_claim():
                 yield from walk(v)
 
     rows = list(walk(feed))
+    if not rows:
+        # Past hold_after (snapshot + 7 days) the manual snapshot expires: the rows leave `rates` and the vendor is
+        # held with its source evidence kept. Expiry is honest, so the contract is "ranked with the stamp, or held".
+        held = [h for h in feed["held_stale"] if h["vendor"] == "GPUhub"]
+        assert held and all(h.get("expired") is not False for h in held), "GPUhub rows vanished without a held_stale entry"
+        assert sum(len(h["records"]) for h in held) == 2
+        return
     assert len(rows) == 2
     for r in rows:
         a = r.get("availability") or {}

@@ -132,12 +132,35 @@ def _clock(feed=FEED):
     return datetime.fromisoformat(feed["feed_updated_at"].replace("Z", "+00:00")) + timedelta(hours=1)
 
 
+def _feed_with_fresh_stock(feed, now, gpu="H100", n=3):
+    """Contract fixture: the committed feed with a fresh in-stock claim written onto a few `gpu` rows.
+
+    Live availability claims last 15 min to 8 h, so the committed feed has none whenever the last Scout
+    import is older than that (every rebuild between imports). This test asserts the shape of what
+    find_available_gpus returns, not whether some vendor happens to be in stock right now.
+    """
+    out = copy.deepcopy(feed)
+    stamp = (now - timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    expires = (now + timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    done = 0
+    for r in out["rates"]:
+        if done == n:
+            break
+        if r.get("gpu", "").startswith(gpu) and isinstance(r.get("hourly_equiv_usd"), (int, float)) and (r.get("min_gpus") or 1) == 1:
+            r["availability"] = {"status": "available when checked", "in_stock": True, "checked_at": stamp, "origin": "scout",
+                                 "availability_expires_at": expires, "source": "contract-fixture"}
+            done += 1
+    assert done, "feed has no priced single-GPU rows for the fixture"
+    return out
+
+
 def test_mcp_compare_find_estimate_always_carry_min_bill_and_identity_in_brief_and_full():
     now = _clock()
-    cmp = deals.compare_gpu_prices(FEED, "H100", limit=10, now=now, on_demand_only=False)
-    av = deals.find_available_gpus(FEED, "H100", gpus=1, limit=10, on_demand_only=False, now=now)
+    feed = _feed_with_fresh_stock(FEED, now)
+    cmp = deals.compare_gpu_prices(feed, "H100", limit=10, now=now, on_demand_only=False)
+    av = deals.find_available_gpus(feed, "H100", gpus=1, limit=10, on_demand_only=False, now=now)
     from core.cost_per_job import estimate_job_cost
-    est = estimate_job_cost(FEED, gpu_family="H100", job_hours=8, now=now, allow_interruptible=True)
+    est = estimate_job_cost(feed, gpu_family="H100", job_hours=8, now=now, allow_interruptible=True)
     for tool, out, key in (("compare_gpu_prices", cmp, "results"),
                            ("find_available_gpus", av, "available"),
                            ("estimate_job_cost", est, "results")):

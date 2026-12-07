@@ -189,6 +189,11 @@ CLAIM_AUDIT_KEYS = ("stock_read_at", "price_read_at", "price_at_claim_usd", "gpu
                     "first_read_at", "second_read_at", "second_read_gap_s", "second_read_basis", "two_read_gap_ok")
 
 
+# Reason fields of an attempted-but-unusable read (read by core.stock_read_state._failed_reason); kept when a
+# claim-less row's window lapses.
+FAILED_READ_KEYS = ("availability_status", "availability_reason", "availability_reason_detail", "failure_reason",
+                    "failure_reason_detail", "probe_error", "probe_attempted_at")
+
 LAST_KNOWN_KEYS = ("last_known_in_stock", "last_known_at")
 # P68 (additive): the last firm claim's own window, kept across failed/no_source reads (never extended).
 LAST_KNOWN_WINDOW_KEYS = ("last_known_expires_at", "last_known_max_age_hours")
@@ -524,6 +529,14 @@ def _stale_guard(a, now: datetime | None = None):
     for k in CLAIM_AUDIT_KEYS:  # Gauge T73 F1-F6 #3: an expired claim keeps its audit fields (additive)
         if k in a:
             out[k] = a[k]
+    if a.get("in_stock") is None:
+        # A read that never produced a stock claim (no_source, check_failed*, probe error) is a recorded failed
+        # attempt, not an expiring claim: its machine reason stays true after the row's window lapses. Dropping
+        # it made stock_read_outcome fall back to last_known (in_stock) or the generic read_no_usable_signal
+        # once availability_expires_at passed (found on the Dec 7 feed rebuild).
+        for k in FAILED_READ_KEYS:
+            if a.get(k) is not None:
+                out[k] = a[k]
     return out
 
 

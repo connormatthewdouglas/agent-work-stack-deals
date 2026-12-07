@@ -2,6 +2,7 @@
 read each (tests/fixtures/). Rows are listed prices re-citable by the daily refresh; no availability or in-stock claims."""
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -46,7 +47,9 @@ def _not_in_the_future(ts: datetime) -> None:
 
 
 def _rec_key(r: dict):
-    return (r.get("gpu"), r.get("tier"), r.get("quote"))
+    # Row identity is (gpu, tier). The quote carries the listed price, which a vendor may change; the daily
+    # refresh then re-cites the same row with a new quote, and its original capture is still the first one.
+    return (r.get("gpu"), r.get("tier"))
 
 
 def _original_capture(slug: str, rec: dict) -> datetime:
@@ -111,9 +114,16 @@ def test_doc_valid_and_cited(slug):
 def test_every_quote_is_verbatim_and_recites_the_same_price(slug):
     _, _, fx = CASES[slug]
     text = (FIX / fx).read_text()
+    fixture_end = _parse_utc(re.search(r"(\d{4}-\d\d-\d\d)\.txt$", fx).group(1) + "T23:59:59+00:00")
     for r in _doc(slug)["records"]:
-        assert r["quote"] in text, r["quote"]
-        price, _quote, msg = R.parse_listed(r, R.page_text(f"<html><body>{text}</body></html>"))
+        page = text
+        if r["quote"] not in text:
+            # The vendor changed this price after the dated fixture read and the daily refresh re-cited it from the
+            # live page (refresh_gpu_prices only writes a quote it found verbatim there). Only a row stamped after
+            # the fixture may differ; its quote must still recite its own price.
+            assert _parse_utc(r["verified_at"]) > fixture_end, ("quote not on the fixture page and not re-cited later", r["quote"])
+            page = r["quote"]
+        price, _quote, msg = R.parse_listed(r, R.page_text(f"<html><body>{page}</body></html>"))
         assert price is not None and float(price) == r["price_usd"], (r["gpu"], r["tier"], msg)
 
 

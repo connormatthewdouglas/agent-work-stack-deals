@@ -470,3 +470,28 @@ def test_feed_held_stale_without_availability_is_never_attempted():
         "h100": len(h100),
         "tool_rows_checked": len(seen),
     }
+
+
+def test_expired_failed_read_keeps_its_reason_and_outcome_after_the_window_lapses():
+    """Regression (Dec 7): once availability_expires_at passed, the stale rewrite dropped availability_reason
+    and a no_source row with a lapsed last_known flipped from attempt_failed to in_stock/last_known_in_stock."""
+    from datetime import datetime, timezone
+    from core import gpu_availability as GA
+    av = {"status": "unknown", "in_stock": None, "checked_at": "2026-12-05T18:44:10Z", "origin": "scout",
+          "source": "https://api.runpod.io/graphql", "availability_status": "unknown", "availability_reason": "no_source",
+          "availability_reason_detail": "api_null_signal", "last_known_in_stock": True,
+          "last_known_at": "2026-10-30T13:37:35Z", "availability_expires_at": "2026-12-06T02:44:10Z"}
+    before = datetime(2026, 12, 5, 20, 0, tzinfo=timezone.utc)
+    after = datetime(2026, 12, 7, 11, 0, tzinfo=timezone.utc)
+    for now in (before, after):
+        guarded = GA._age_last_known(GA._stale_guard(av, now), now)
+        row = {"availability": guarded}
+        out = feed_stock_read_fields(row, now)
+        assert out["stock_read_outcome"] == ATTEMPT_FAILED, (now, out)
+        assert out["stock_read_outcome_reason"] == "no_source:api_null_signal"
+    assert GA._stale_guard(av, after)["availability_stale"] is True
+    # A firm claim that expires still carries no reason field it never had.
+    firm = {"status": "available when checked", "in_stock": True, "checked_at": "2026-12-05T18:44:10Z", "origin": "scout",
+            "availability_expires_at": "2026-12-05T19:44:10Z"}
+    lapsed = GA._stale_guard(firm, after)
+    assert lapsed["in_stock"] is None and "availability_reason" not in lapsed
