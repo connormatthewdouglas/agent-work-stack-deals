@@ -48,7 +48,9 @@ def test_manual_snapshot_fields_in_feed_and_page():
     t59 = [r for r in feed["rates"] if r["advertiser"] == "Cirrascale"]  # T59 manual snapshot
     assert all(r["price_check"] == "manual snapshot" and r["hold_after"] for r in t59)
     gpuhub = [r for r in feed["rates"] if r["advertiser"] == "GPUhub"]  # SDPE-27 manual snapshot
-    assert gpuhub and all(r["price_check"] == "manual snapshot" and r["snapshot_at"] and r["hold_after"] for r in gpuhub)
+    if not gpuhub:  # past hold_after the manual snapshot expires honestly: held, never refreshed with invented values
+        assert "GPUhub" in {h["vendor"] for h in feed["held_stale"]}
+    assert all(r["price_check"] == "manual snapshot" and r["snapshot_at"] and r["hold_after"] for r in gpuhub)
     sph = [r for r in feed["rates"] if r["advertiser"] == "Spheron" and r["gpu"] == "RTX 5090"]
     # T73 (2026-11-02): record-level hold while the quoted span is off the page; the held record keeps its source
     sph = sph or [dict(rec, source_url=h["source_url"]) for h in feed["held_stale"] if h["vendor"] == "Spheron"
