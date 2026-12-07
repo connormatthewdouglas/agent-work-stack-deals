@@ -23,20 +23,38 @@ REASON = "no_source:api_null_signal"
 _DERIVED = tuple(FEED_KEYS) + (ROW_REF_KEY,)
 
 
+_STAMP = "2026-12-07T15:15:08Z"
+_ATTEMPT = "2026-12-07T15:10:20Z"
+_FAILING_GPUS = {"A100 SXM", "A100 PCIe", "H100 NVL", "H100 PCIe", "H100 SXM", "RTX 4090"}
+
+
+def _availability(reason: str) -> dict:
+    """Scout-shaped unusable read. no_source = the API gave no signal; in_stock with in_stock null = type-wide hint."""
+    av = {"status": "unknown", "in_stock": None, "checked_at": _ATTEMPT, "origin": "scout",
+          "availability_status": "unknown", "max_age_hours": 8.0}
+    if reason == "no_source":
+        av.update(availability_reason="no_source", availability_reason_detail="api_null_signal")
+    else:
+        av.update(availability_reason="in_stock")
+    return av
+
+
 def _raw_rates(uniform_reason: bool):
-    """Committed rates with every derived P82/P87/P91 field stripped, so the bake starts from evidence only."""
+    """Committed rates with the six RunPod Community rows given explicit evidence and every derived
+    P82/P87/P91 field stripped, so the result does not depend on whatever the committed feed holds today."""
     feed = json.loads(FEED.read_text())
     rates = copy.deepcopy(feed["rates"])
-    tmpl = next(r for r in rates if r["advertiser"] == "RunPod" and r["tier"] == TIER and r["gpu"] == "H100 SXM")
+    seen = set()
     for r in rates:
-        if r["advertiser"] == "RunPod" and r["tier"] == TIER and r["gpu"] in {"A100 SXM", "A100 PCIe", "H100 NVL", "H100 PCIe", "RTX 4090"}:
-            if uniform_reason or r["gpu"] != "RTX 4090":
-                r["availability"] = copy.deepcopy(tmpl["availability"])
-                r["availability"]["checked_at"] = tmpl["availability"]["checked_at"]
+        if r["advertiser"] == "RunPod" and r["tier"] == TIER and r["gpu"] in _FAILING_GPUS:
+            hint = r["gpu"] == "RTX 4090" and not uniform_reason
+            r["availability"] = _availability("type_wide_hint" if hint else "no_source")
+            seen.add(r["gpu"])
+    assert seen == _FAILING_GPUS
     for r in rates:
         for k in _DERIVED:
             r.pop(k, None)
-    return feed["feed_updated_at"], rates
+    return _STAMP, rates
 
 
 def _community(rates):
