@@ -28,6 +28,8 @@ FEED_KEY = "provider_outages"
 
 _SINCE_BEFORE_HISTORY = "failure_run_starts_before_recorded_history"
 _SINCE_NO_HISTORY = "availability_history_not_available"
+_SINCE_NOT_VISIBLE = "failure_not_visible_in_committed_history"
+_SINCE_AFTER_ATTEMPT = "since_after_last_attempt_at"
 _USABLE_NONE = "no_usable_read_recorded"
 
 
@@ -52,6 +54,11 @@ def _tier(row: dict) -> str:
     return (row.get("tier") or "").strip()
 
 
+def _repo_root() -> Path:
+    """Repo root containing data/gpu_availability/latest.json. Tests may monkeypatch this."""
+    return Path(__file__).resolve().parents[1]
+
+
 def group_key(row: dict) -> tuple[str, str]:
     return (_provider(row), _tier(row))
 
@@ -67,7 +74,8 @@ def rate_key(row: dict) -> str:
 
 def _attempt_ts(row: dict) -> datetime | None:
     av = row.get("availability") if isinstance(row.get("availability"), dict) else {}
-    for raw in (row.get("last_attempt_at"), av.get("checked_at"), row.get("checked_at") if av else None):
+    # Stock-attempt time only: last_attempt_at or availability.checked_at. Price-row checked_at is not a stock read.
+    for raw in (row.get("last_attempt_at"), av.get("checked_at")):
         ts = _parse_ts(raw) if isinstance(raw, str) else None
         if ts:
             return ts
@@ -99,9 +107,10 @@ def detect_outages(rates: list | None, history: list | None = None) -> list[dict
 
 def _outage_for_group(provider: str, tier: str, rows: list[dict], history: list | None) -> dict | None:
     probed = [r for r in rows if _is_probed(r)]
-    if len(probed) < _MIN_AFFECTED:
+    if not probed or not all(_is_failed(r) for r in probed):
         return None
-    if not all(_is_failed(r) for r in probed):
+    keys = sorted({rate_key(r) for r in probed})
+    if len(keys) < _MIN_AFFECTED:
         return None
     reasons = {r["stock_read_outcome_reason"] for r in probed}
     if len(reasons) != 1:
@@ -112,11 +121,15 @@ def _outage_for_group(provider: str, tier: str, rows: list[dict], history: list 
         return None
     if _hours(max(attempts), min(attempts)) > _WINDOW_HOURS:
         return None
-    keys = sorted({rate_key(r) for r in probed})
     usable = [_parse_ts(r["last_usable_read_at"]) for r in rows if isinstance(r.get("last_usable_read_at"), str) and _parse_ts(r.get("last_usable_read_at"))]
     last_usable = _z(max(usable)) if usable else None
     since, since_reason = _since_for_group(provider, tier, reason, history)
     last_attempt = _z(max(attempts))
+    # B1: a since later than this group's last attempt is not a first failed read.
+    if since and last_attempt:
+        st, at = _parse_ts(since), _parse_ts(last_attempt)
+        if st and at and st > at:
+            since, since_reason = None, _SINCE_AFTER_ATTEMPT
     return {
         "id": outage_id(provider, tier),
         "provider": provider,
@@ -154,17 +167,37 @@ def _row_state(row: dict) -> tuple[str, str | None]:
     return "failed", why
 
 
-def _snapshot_condition(rows: list[dict], provider: str, tier: str, reason: str) -> bool:
-    """True when this historical snapshot already shows the same provider+tier outage (same reason)."""
-    group = [r for r in rows if isinstance(r, dict) and (r.get("vendor") or r.get("advertiser")) == provider and (r.get("tier") or "") == tier]
-    probed = [_row_state(r) for r in group]
-    probed = [(s, w) for s, w in probed if s != "unprobed"]
-    if len(probed) < _MIN_AFFECTED:
-        return False
-    if any(state != "failed" for state, _w in probed):
-        return False
-    whys = {w for _s, w in probed}
-    return len(whys) == 1 and reason in whys
+def _group_rows(rows: list, provider: str, tier: str) -> list[dict]:
+    return [r for r in rows if isinstance(r, dict) and _provider(r) == provider and _tier(r) == tier]
+
+
+def _group_stamp(rows: list, provider: str, tier: str) -> str | None:
+    """Newest availability check among probed rows in this provider+tier group only (never other providers)."""
+    stamps = []
+    for r in _group_rows(rows, provider, tier):
+        if _row_state(r)[0] == "unprobed":
+            continue
+        ts = _parse_ts(r.get("availability_checked_at") or r.get("checked_at")
+                       or (r.get("availability") or {}).get("checked_at")
+                       or r.get("last_attempt_at"))
+        if ts:
+            stamps.append(ts)
+    return _z(max(stamps)) if stamps else None
+
+
+def _snapshot_holds(rows: list[dict], provider: str, tier: str, reason: str) -> tuple[bool, str | None]:
+    """Whether this snapshot already shows the same provider+tier outage, plus the group's own stamp."""
+    group = _group_rows(rows, provider, tier)
+    probed = [r for r in group if _row_state(r)[0] != "unprobed"]
+    if len({rate_key(r) for r in probed}) < _MIN_AFFECTED:
+        return False, None
+    states = [_row_state(r) for r in probed]
+    if any(state != "failed" for state, _w in states):
+        return False, None
+    whys = {w for _s, w in states}
+    if not (len(whys) == 1 and reason in whys):
+        return False, None
+    return True, _group_stamp(group, provider, tier)
 
 
 def _historical_reason(row: dict) -> str | None:
@@ -183,75 +216,91 @@ def _historical_reason(row: dict) -> str | None:
 
 def _since_for_group(provider: str, tier: str, reason: str, history: list | None) -> tuple[str | None, str | None]:
     # history is oldest-first when injected. Walk newest-first to find the start of the current run.
+    # The snapshot stamp used for `since` is always the group's own newest check, never other providers.
     if history is not None:
         snaps = list(history)
         if not snaps:
             return None, _SINCE_NO_HISTORY
         held_from = None
         first_holds = False
-        for i, (stamp, rows) in enumerate(snaps):
-            if _snapshot_condition(rows, provider, tier, reason):
+        saw = False
+        for i, (_injected, rows) in enumerate(snaps):
+            saw = True
+            holds, stamp = _snapshot_holds(rows, provider, tier, reason)
+            if holds:
                 if held_from is None:
                     held_from = stamp
                     first_holds = i == 0
             else:
                 held_from = None
                 first_holds = False
-        if held_from is None:
+        if not saw:
             return None, _SINCE_NO_HISTORY
+        if held_from is None:
+            return None, _SINCE_NOT_VISIBLE
         if first_holds:
             return None, _SINCE_BEFORE_HISTORY
         return _z(held_from), None
     return _since_from_git(provider, tier, reason)
 
 
-def _stamp_for_rows(rows: list, doc: dict | None = None) -> str | None:
-    stamps = [_parse_ts(r.get("availability_checked_at") or r.get("checked_at")) for r in rows if isinstance(r, dict)]
-    stamps = [t for t in stamps if t]
-    if stamps:
-        return _z(max(stamps))
-    if isinstance(doc, dict):
-        return _z(doc.get("collected_at") or doc.get("updated_at") or doc.get("checked_at"))
-    return None
+def _iter_latest_commits(root: Path, reverse: bool = False):
+    rel = "data/gpu_availability/latest.json"
+    args = ["git", "log", "--format=%h", "--", rel]
+    if reverse:
+        args = ["git", "log", "--reverse", "--format=%h", "--", rel]
+    try:
+        commits = subprocess.check_output(args, cwd=root, text=True, stderr=subprocess.DEVNULL).split()
+    except (OSError, subprocess.CalledProcessError):
+        return rel, None
+    return rel, commits
+
+
+def _show_latest(root: Path, commit: str, rel: str) -> tuple[dict | None, list | None]:
+    try:
+        raw = subprocess.check_output(["git", "show", f"{commit}:{rel}"], cwd=root, stderr=subprocess.DEVNULL)
+        doc = json.loads(raw)
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        return None, None
+    rows = doc.get("rows") if isinstance(doc, dict) else None
+    return doc, rows if isinstance(rows, list) else None
 
 
 def _since_from_git(provider: str, tier: str, reason: str) -> tuple[str | None, str | None]:
     """Walk committed latest.json newest-first; stop at the first snapshot that does not hold."""
-    root = Path(__file__).resolve().parents[1]
-    rel = "data/gpu_availability/latest.json"
-    try:
-        commits = subprocess.check_output(
-            ["git", "log", "--format=%h", "--", rel],
-            cwd=root, text=True, stderr=subprocess.DEVNULL,
-        ).split()
-    except (OSError, subprocess.CalledProcessError):
+    root = _repo_root()
+    rel, commits = _iter_latest_commits(root)
+    if commits is None:
+        return None, _SINCE_NO_HISTORY
+    if not commits:
         return None, _SINCE_NO_HISTORY
     held_stamp = None
     saw = False
     oldest_holds = False
     last_i = -1
     for i, c in enumerate(commits):
-        try:
-            raw = subprocess.check_output(["git", "show", f"{c}:{rel}"], cwd=root, stderr=subprocess.DEVNULL)
-            doc = json.loads(raw)
-        except (OSError, subprocess.CalledProcessError, ValueError):
+        doc, rows = _show_latest(root, c, rel)
+        if rows is None:
             continue
-        rows = doc.get("rows") if isinstance(doc, dict) else None
-        if not isinstance(rows, list):
-            continue
-        stamp = _stamp_for_rows(rows, doc)
-        if not stamp:
-            continue
+        holds, stamp = _snapshot_holds(rows, provider, tier, reason)
+        if not stamp and not holds:
+            # No group stamp and the group does not hold: keep walking only if we have not entered the run.
+            if held_stamp is None:
+                continue
+            oldest_holds = False
+            break
         saw = True
         last_i = i
-        if _snapshot_condition(rows, provider, tier, reason):
+        if holds:
             held_stamp = stamp
             oldest_holds = True
         else:
             oldest_holds = False
             break
-    if not saw or held_stamp is None:
+    if not saw:
         return None, _SINCE_NO_HISTORY
+    if held_stamp is None:
+        return None, _SINCE_NOT_VISIBLE
     if oldest_holds and last_i == len(commits) - 1:
         return None, _SINCE_BEFORE_HISTORY
     return _z(held_stamp), None
@@ -259,26 +308,19 @@ def _since_from_git(provider: str, tier: str, reason: str) -> tuple[str | None, 
 
 def load_availability_history() -> list[tuple[str, list]]:
     """Committed latest.json snapshots, oldest first. Tests inject history instead of calling this."""
-    root = Path(__file__).resolve().parents[1]
-    rel = "data/gpu_availability/latest.json"
-    try:
-        commits = subprocess.check_output(
-            ["git", "log", "--reverse", "--format=%h", "--", rel],
-            cwd=root, text=True, stderr=subprocess.DEVNULL,
-        ).split()
-    except (OSError, subprocess.CalledProcessError):
+    root = _repo_root()
+    rel, commits = _iter_latest_commits(root, reverse=True)
+    if not commits:
         return []
     out = []
     for c in commits:
-        try:
-            raw = subprocess.check_output(["git", "show", f"{c}:{rel}"], cwd=root, stderr=subprocess.DEVNULL)
-            doc = json.loads(raw)
-        except (OSError, subprocess.CalledProcessError, ValueError):
+        doc, rows = _show_latest(root, c, rel)
+        if rows is None:
             continue
-        rows = doc.get("rows") if isinstance(doc, dict) else None
-        if not isinstance(rows, list):
-            continue
-        stamp = _stamp_for_rows(rows, doc)
+        # Per-snapshot stamp here is unused by since (recomputed per group); keep a group-agnostic value only for listing.
+        stamps = [_parse_ts(r.get("availability_checked_at") or r.get("checked_at")) for r in rows if isinstance(r, dict)]
+        stamps = [x for x in stamps if x]
+        stamp = _z(max(stamps)) if stamps else None
         if not stamp:
             continue
         out.append((stamp, rows))

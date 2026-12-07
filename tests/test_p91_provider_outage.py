@@ -96,9 +96,14 @@ def test_single_failed_row_is_not_an_outage():
 def test_attempts_farther_apart_than_window_do_not_qualify():
     rates = [
         _rate("H100 SXM", when="2026-12-05T18:44:10Z"),
-        _rate("H100 PCIe", when="2026-12-06T06:44:11Z"),  # just over 8h
+        _rate("H100 PCIe", when="2026-12-06T06:44:11Z"),  # 12h+1s
     ]
     assert detect_outages(rates, history=[]) == []
+    # True 8h+1s bound (18:44:10 + 8h = 02:44:10; +1s does not qualify).
+    rates[1]["last_attempt_at"] = "2026-12-06T02:44:11Z"
+    rates[1]["availability"]["checked_at"] = "2026-12-06T02:44:11Z"
+    assert detect_outages(rates, history=[]) == []
+    # Exactly 8h still qualifies (inclusive).
     rates[1]["last_attempt_at"] = "2026-12-06T02:44:10Z"
     rates[1]["availability"]["checked_at"] = "2026-12-06T02:44:10Z"
     assert len(detect_outages(rates, history=[])) == 1
@@ -235,3 +240,171 @@ def test_runpod_community_on_current_feed():
         assert all(r.get("stock_read_outcome") for r in comm)  # rows still present
     else:
         assert published and published[0]["reason"] in reasons
+
+
+def test_duplicate_series_key_is_not_two_affected():
+    """N1: the N>=2 gate and affected_count both use unique series keys."""
+    a = _rate("H100 SXM")
+    b = _rate("H100 SXM")  # same series key
+    assert detect_outages([a, b], history=[]) == []
+    c = _rate("H100 PCIe")
+    out = detect_outages([a, b, c], history=[])
+    assert len(out) == 1 and out[0]["affected_count"] == 2
+    assert len(out[0]["affected_keys"]) == 2
+
+
+def test_price_checked_at_is_not_an_attempt():
+    """N2: a price-row checked_at is not stock-attempt evidence."""
+    a = _rate("H100 SXM")
+    b = _rate("H100 PCIe")
+    for r in (a, b):
+        r["last_attempt_at"] = None
+        r["availability"] = {}  # no availability.checked_at
+        r["checked_at"] = WINDOW
+    assert detect_outages([a, b], history=[]) == []
+    # availability.checked_at still counts as a stock attempt
+    for r in (a, b):
+        r["availability"] = {"checked_at": WINDOW}
+    assert len(detect_outages([a, b], history=[])) == 1
+
+
+def test_since_ignores_other_provider_stamp_in_same_snapshot():
+    """B1: since is the group's own check time, not the newest stamp in the whole snapshot."""
+    failed = [_rate("H100 SXM"), _rate("A100 SXM")]
+    ok_rows = [
+        {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "H100 SXM",
+         "in_stock": True, "availability_checked_at": "2026-12-01T12:00:00Z",
+         "availability_reason": "in_stock"},
+        {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "A100 SXM",
+         "in_stock": True, "availability_checked_at": "2026-12-01T12:00:00Z",
+         "availability_reason": "in_stock"},
+    ]
+    bad_rows = [
+        {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "H100 SXM",
+         "in_stock": None, "availability_checked_at": "2026-12-02T10:00:00Z",
+         "availability_reason": "no_source", "availability_reason_detail": "api_null_signal"},
+        {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "A100 SXM",
+         "in_stock": None, "availability_checked_at": "2026-12-02T10:00:00Z",
+         "availability_reason": "no_source", "availability_reason_detail": "api_null_signal"},
+        {"vendor": "Lambda", "tier": "On-Demand", "gpu": "H100 SXM",
+         "in_stock": True, "availability_checked_at": "2026-12-02T23:59:00Z",
+         "availability_reason": "in_stock"},
+    ]
+    # Injected tuple stamp is deliberately the whole-snapshot max; since must still be 10:00.
+    history = [("2026-12-01T12:00:00Z", ok_rows), ("2026-12-02T23:59:00Z", bad_rows)]
+    out = detect_outages(failed, history=history)
+    assert out[0]["since"] == "2026-12-02T10:00:00Z"
+    assert out[0]["since_null_reason"] is None
+
+
+def test_since_null_when_later_than_last_attempt():
+    failed = [_rate("H100 SXM"), _rate("A100 SXM")]
+    ok_rows = [
+        {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "H100 SXM",
+         "in_stock": True, "availability_checked_at": "2026-12-01T12:00:00Z",
+         "availability_reason": "in_stock"},
+        {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "A100 SXM",
+         "in_stock": True, "availability_checked_at": "2026-12-01T12:00:00Z",
+         "availability_reason": "in_stock"},
+    ]
+    later = [
+        {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "H100 SXM",
+         "in_stock": None, "availability_checked_at": "2026-12-06T20:00:00Z",
+         "availability_reason": "no_source", "availability_reason_detail": "api_null_signal"},
+        {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "A100 SXM",
+         "in_stock": None, "availability_checked_at": "2026-12-06T20:00:00Z",
+         "availability_reason": "no_source", "availability_reason_detail": "api_null_signal"},
+    ]
+    history = [("2026-12-01T12:00:00Z", ok_rows), ("2026-12-06T20:00:00Z", later)]
+    out = detect_outages(failed, history=history)
+    assert out[0]["since"] is None
+    assert out[0]["since_null_reason"] == "since_after_last_attempt_at"
+    assert out[0]["last_attempt_at"] == WINDOW
+
+
+def test_since_not_visible_when_history_exists_but_does_not_show_failure():
+    """N3: history was loaded but does not show this failure run."""
+    failed = [_rate("H100 SXM"), _rate("A100 SXM")]
+    ok_rows = [
+        {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "H100 SXM",
+         "in_stock": True, "availability_checked_at": "2026-12-01T12:00:00Z",
+         "availability_reason": "in_stock"},
+        {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "A100 SXM",
+         "in_stock": True, "availability_checked_at": "2026-12-01T12:00:00Z",
+         "availability_reason": "in_stock"},
+    ]
+    out = detect_outages(failed, history=[("2026-12-01T12:00:00Z", ok_rows)])
+    assert out[0]["since"] is None
+    assert out[0]["since_null_reason"] == "failure_not_visible_in_committed_history"
+    empty = detect_outages(failed, history=[])
+    assert empty[0]["since_null_reason"] == "availability_history_not_available"
+
+
+def _write_latest(repo: Path, rows: list) -> None:
+    dest = repo / "data" / "gpu_availability" / "latest.json"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps({"rows": rows}) + "\n")
+
+
+def _git(repo: Path, *args: str) -> None:
+    import subprocess
+    subprocess.check_call(["git", "-C", str(repo), *args], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def test_since_from_git_uses_group_stamp_not_whole_snapshot(tmp_path, monkeypatch):
+    """B1: the real _since_from_git path stamps since from the matched group only."""
+    import subprocess
+    from core.provider_outage import _since_from_git
+
+    repo = tmp_path / "p91git"
+    repo.mkdir()
+    _git(repo, "init")
+    _git(repo, "config", "user.email", "p91@test.invalid")
+    _git(repo, "config", "user.name", "P91 Test")
+    # First commit: group is in stock.
+    ok = [
+        {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "H100 SXM",
+         "in_stock": True, "availability_checked_at": "2026-12-01T12:00:00Z",
+         "availability_reason": "in_stock"},
+        {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "A100 SXM",
+         "in_stock": True, "availability_checked_at": "2026-12-01T12:00:00Z",
+         "availability_reason": "in_stock"},
+    ]
+    _write_latest(repo, ok)
+    _git(repo, "add", "data/gpu_availability/latest.json")
+    _git(repo, "commit", "-m", "ok")
+    # Failure run starts: group at 10:00, another provider at 23:59 in the same snapshot.
+    def failed_at(stamp, extra=None):
+        rows = [
+            {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "H100 SXM",
+             "in_stock": None, "availability_checked_at": stamp,
+             "availability_reason": "no_source", "availability_reason_detail": "api_null_signal"},
+            {"vendor": "RunPod", "tier": "On-demand (Community Cloud)", "gpu": "A100 SXM",
+             "in_stock": None, "availability_checked_at": stamp,
+             "availability_reason": "no_source", "availability_reason_detail": "api_null_signal"},
+        ]
+        if extra:
+            rows.append(extra)
+        return rows
+    _write_latest(repo, failed_at("2026-12-02T10:00:00Z", {
+        "vendor": "Lambda", "tier": "On-Demand", "gpu": "H100 SXM",
+        "in_stock": True, "availability_checked_at": "2026-12-02T23:59:00Z",
+        "availability_reason": "in_stock",
+    }))
+    _git(repo, "add", "data/gpu_availability/latest.json")
+    _git(repo, "commit", "-m", "fail-12-02")
+    for day, stamp in (("03", "2026-12-03T10:00:00Z"), ("04", "2026-12-04T10:00:00Z")):
+        _write_latest(repo, failed_at(stamp))
+        _git(repo, "add", "data/gpu_availability/latest.json")
+        _git(repo, "commit", "-m", f"fail-12-{day}")
+
+    monkeypatch.setattr("core.provider_outage._repo_root", lambda: repo)
+    since, reason = _since_from_git("RunPod", "On-demand (Community Cloud)", REASON)
+    assert reason is None
+    assert since == "2026-12-02T10:00:00Z"
+
+    # detect_outages with history=None must use the same git path.
+    failed = [_rate("H100 SXM"), _rate("A100 SXM")]
+    out = detect_outages(failed, history=None)
+    assert out[0]["since"] == "2026-12-02T10:00:00Z"
+    assert out[0]["since_null_reason"] is None
