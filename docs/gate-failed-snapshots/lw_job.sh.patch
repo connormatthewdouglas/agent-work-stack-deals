@@ -1,0 +1,35 @@
+--- lw_job.sh	2026-12-07 07:27:27.861249205 -0500
++++ lw_job.sh	2026-12-07 09:26:03.776260932 -0500
+@@ -2,7 +2,9 @@
+ # Lantern Works box job runner (replaces the GitHub Actions data workflows). NO git push, no gh, no GitHub API.
+ # Usage: lw_job.sh <gpu-refresh [primary|fallback] | lium-collect | scout-import | verda-recite | site-stats | backup | watchdog | validate-daily | deploy>
+ # Every run: lock -> regenerate data like the workflow did -> validate + tests -> commit to the LOCAL repo -> deploy-pages.sh.
+-# Failure: working tree is reset to the pre-run commit (data stages) so nothing half-built stays; the last good deploy stays live;
++# Failure: newly collected data/gpu_pricing/snapshots/ files are copied (unpublished) to
++# /workspace/lanternworks/quarantine/snapshots first, then the working tree is reset to the pre-run
++# commit (data stages) so nothing half-built stays; the last good deploy stays live;
+ # ops/logs/ALERT-<job>.txt is written and the log is kept. Success removes the ALERT file.
+ # Vendor isolation (2026-12-02): pytest in tests() is the HARD GATE only (schema/integrity/whole-feed). A vendor-health
+ # failure quarantines that vendor (last-good + stale, ALERT-vendor-health-<job>.txt) and does not reset other vendors.
+@@ -29,7 +31,20 @@
+ 
+ fail() {  # $1 = reason
+   echo "FAILED($JOB, stage=$STAGE): $1"
+-  if [ "$STAGE" = data ]; then git reset -q --hard "$PRE"; git clean -fdq; fi
++  if [ "$STAGE" = data ]; then
++    # Keep newly collected snapshots out of the worktree so reset/clean (and a later
++    # page-build prune of gitignored data/snapshots/) cannot delete them. Unpublished.
++    if [ -f "$OPS/quarantine_gate_failed_snapshots.py" ]; then
++      python3 "$OPS/quarantine_gate_failed_snapshots.py" --root "$REPO" --pre "$PRE" --job "$JOB" --reason "$1" --log "$LOG" \
++        || echo "WARN: snapshot quarantine failed (continuing with reset)"
++    elif [ -f "$REPO/scripts/quarantine_gate_failed_snapshots.py" ]; then
++      python3 "$REPO/scripts/quarantine_gate_failed_snapshots.py" --root "$REPO" --pre "$PRE" --job "$JOB" --reason "$1" --log "$LOG" \
++        || echo "WARN: snapshot quarantine failed (continuing with reset)"
++    else
++      echo "WARN: snapshot quarantine script missing; reset may delete new snapshots"
++    fi
++    git reset -q --hard "$PRE"; git clean -fdq
++  fi
+   git update-ref refs/remotes/origin/main "$(git rev-parse HEAD)"
+   { echo "time=$(date -u +%FT%TZ)"; echo "job=$JOB $ARG"; echo "stage=$STAGE"; echo "reason=$1"; echo "log=$LOG"; echo "last_log_lines:"; tail -n 25 "$LOG"; } > "$OPS/logs/ALERT-$JOB.txt"
+   echo "=== $JOB FAILED $(date -u +%FT%TZ)"; exit 1
