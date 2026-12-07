@@ -69,7 +69,8 @@ SPEC = {
                            "host_cohort_basis", "hosts_shared", "hosts_added", "hosts_removed", "cohort_median_old_usd",
                            "cohort_median_new_usd", "cohort_delta_usd", "cohort_delta_pct", "cohort_unavailable_reason",
                            # P81: node identity on change rows (MCP from_/to_; feed uses old_/new_)
-                           "from_node_id", "to_node_id", "same_node",
+                           "from_node_id", "to_node_id", "from_node_id_null_reason", "to_node_id_null_reason",
+                           "same_node",
                            # P89
                            "from_offer_id", "to_offer_id", "from_offer_id_basis", "to_offer_id_basis",
                            "from_offer_id_null_reason", "to_offer_id_null_reason",
@@ -181,6 +182,12 @@ EXTRA_PROPS = {
                                                                # P81: node identity on each side; same_node is null when either id is unknown
                                                                "from_node_id": {"type": ["string", "null"]},
                                                                "to_node_id": {"type": ["string", "null"]},
+                                                               "from_node_id_null_reason": {"type": ["string", "null"],
+                                                                                             "enum": ["no_previous_side", "no_new_side",
+                                                                                                      "node_id_not_recorded_in_snapshot", None]},
+                                                               "to_node_id_null_reason": {"type": ["string", "null"],
+                                                                                           "enum": ["no_previous_side", "no_new_side",
+                                                                                                    "node_id_not_recorded_in_snapshot", None]},
                                                                "same_node": {"type": ["boolean", "null"]},
                                                                # P89: offer id + checked_at on each side (MCP from_/to_; feed old_/new_)
                                                                "from_offer_id": {"type": ["string", "null"]},

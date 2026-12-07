@@ -71,17 +71,35 @@ def identity_fields(row: dict | None) -> dict:
     }
 
 
-def node_change_fields(old: dict | None, new: dict | None) -> dict:
-    """old_node_id / new_node_id / same_node on a change event. Null when a side is unknown; never inferred.
+_NULL_NO_OLD = "no_previous_side"
+_NULL_NO_NEW = "no_new_side"
+_NULL_NOT_RECORDED = "node_id_not_recorded_in_snapshot"
 
-    same_node is True only when both ids are known and equal, False when both are known and differ,
-    and null when either id is missing. Feed events keep the old_/new_ prefix (P83); MCP remaps to
-    from_node_id / to_node_id.
+
+def _node_id_side(row: dict | None, missing_reason: str) -> tuple[str | None, str | None]:
+    """(node_id, null_reason). Reads only node_id on this snapshot row; never from the other side or a URL."""
+    if row is None:
+        return None, missing_reason
+    nid = normalize_node_id(row.get("node_id"))
+    return (nid, None) if nid else (None, _NULL_NOT_RECORDED)
+
+
+def node_change_fields(old: dict | None, new: dict | None) -> dict:
+    """old_node_id / new_node_id / same_node plus per-side null reasons on a change event.
+
+    node_id is read only from the snapshot row on that side. Null with a reason when the side is
+    missing or the snapshot did not record one; never inferred. same_node is True only when both
+    ids are known and equal, False when both are known and differ, and null when either id is
+    missing. Feed events keep the old_/new_ prefix (P83); MCP remaps to from_node_id / to_node_id
+    and from_node_id_null_reason / to_node_id_null_reason.
     """
-    o = normalize_node_id((old or {}).get("node_id"))
-    n = normalize_node_id((new or {}).get("node_id"))
-    return {"old_node_id": o, "new_node_id": n,
-            "same_node": None if o is None or n is None else o == n}
+    o, oreason = _node_id_side(old, _NULL_NO_OLD)
+    n, nreason = _node_id_side(new, _NULL_NO_NEW)
+    return {
+        "old_node_id": o, "new_node_id": n,
+        "old_node_id_null_reason": oreason, "new_node_id_null_reason": nreason,
+        "same_node": None if o is None or n is None else o == n,
+    }
 
 
 def schema() -> dict:

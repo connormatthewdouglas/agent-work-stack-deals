@@ -246,6 +246,8 @@ _DELTA_MAP = (("per_gpu_delta_usd", "per_gpu_delta_usd"), ("old_min_gpu_count", 
               ("cohort_delta_pct", "cohort_delta_pct"), ("cohort_unavailable_reason", "cohort_unavailable_reason"),
               # P81: feed old_node_id/new_node_id (P83 old_/new_ convention); MCP from_node_id/to_node_id
               ("old_node_id", "from_node_id"), ("new_node_id", "to_node_id"), ("same_node", "same_node"),
+              ("old_node_id_null_reason", "from_node_id_null_reason"),
+              ("new_node_id_null_reason", "to_node_id_null_reason"),
               # P89: offer id + checked_at on each side (feed old_/new_; MCP from_/to_)
               ("old_offer_id", "from_offer_id"), ("new_offer_id", "to_offer_id"),
               ("old_offer_id_basis", "from_offer_id_basis"), ("new_offer_id_basis", "to_offer_id_basis"),
