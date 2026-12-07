@@ -105,6 +105,8 @@ _CONTENT_SKIP = frozenset({
     # P87: last good stock value / attempt time, derived at feed_updated_at (age and stale are time-derived).
     "last_attempt_at", "last_usable_read_at", "last_known_stock", "last_known_stock_read_at",
     "last_known_stock_age_hours", "last_known_stock_stale", "last_known_stock_reason",
+    # P91: row pointer at a provider-wide outage; not content (does not end in _id).
+    "provider_outage_ref",
 })
 
 

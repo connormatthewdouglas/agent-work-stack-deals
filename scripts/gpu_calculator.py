@@ -131,6 +131,8 @@ def build_payload(gen, deals: list[dict], feed_updated: str) -> dict:
     apply_utc_z(payload)
     # P82: bake stock_read_state / outcome at the payload stamp (re-applied after finalize).
     apply_to_feed(payload)
+    from core.provider_outage import apply_to_feed as apply_provider_outages
+    apply_provider_outages(payload)  # P91: after P82/P87 row fields exist
     from core.offer_identity import feed_lag_fields
     payload.update(feed_lag_fields(payload))  # P89: after the finalized stamp
     payload["availability_window_summary"] = window_summary(payload["rates"])
@@ -144,7 +146,7 @@ _STOCK_READ_FEED_KEYS = (
     "stock_read_outcome",
     "stock_read_outcome_reason",
     "stock_read_state_as_of",
-) + tuple(_LAST_KNOWN_KEYS)  # P87
+) + tuple(_LAST_KNOWN_KEYS) + ("provider_outage_ref",)  # P87, P91
 
 
 def _without_stock_read_fields(value):
@@ -222,6 +224,8 @@ def write(gen, deals: list[dict], feed_updated: str) -> str:
             _finalize_feed_updated_at(payload, prev, _build_clock_iso(), rows_at=_rows_at)
             apply_utc_z(payload)
             apply_to_feed(payload)
+            from core.provider_outage import apply_to_feed as apply_provider_outages
+            apply_provider_outages(payload)
             from core.offer_identity import feed_lag_fields
             payload.update(feed_lag_fields(payload))
             from core.ids import content_build_id

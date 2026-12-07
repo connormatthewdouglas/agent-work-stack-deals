@@ -282,6 +282,7 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
     (P87). It is history, not a current claim; null with last_known_stock_reason when no prior usable read was recorded.
     Brief rows add last_attempt_at and last_known_stock_stale only when the newest attempt is later than the last good
     read (last_known_in_stock and last_known_at already show the value and its time); full rows always carry all seven fields.
+    provider_outages (P91) lists provider-wide outages at the top level when an affected row is in this result (empty list otherwise): one record for a provider and exact tier when every probed row in that group is unusable in the same read window with the same failure reason. Never-attempted rows are ignored. Individual rows keep their attempt_failed and last-known fields; nothing is hidden. Each record has provider, tier, reason, affected_keys, affected_count, since (first failed read in the current run of failures, from recorded history, or null with since_null_reason), last_attempt_at, and last_usable_read_at (newest usable read in the group, or null). Affected rows may carry provider_outage_ref.
     A degraded row is shown and flagged but never ranked first while a fresh row exists; if none is fresh,
     stale_fallback=true and the summary says so.
     By default a rate whose price is older than 168 h is never ranked or named cheapest: it is listed in stale_prices
@@ -516,6 +517,7 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
     last_attempt_at, last_usable_read_at and, while the current read is unusable, last_known_stock with
     last_known_stock_read_at, last_known_stock_age_hours and last_known_stock_stale (P87) keep the last good read
     beside the failure; it is history, never a current claim, and null with last_known_stock_reason when none exists.
+    provider_outages (P91) lists provider-wide outages at the top level when an affected row is in this result (empty list otherwise): one record for a provider and exact tier when every probed row in that group is unusable in the same read window with the same failure reason. Never-attempted rows are ignored. Individual rows keep their attempt_failed and last-known fields; nothing is hidden. Each record has provider, tier, reason, affected_keys, affected_count, since (first failed read in the current run of failures, from recorded history, or null with since_null_reason), last_attempt_at, and last_usable_read_at (newest usable read in the group, or null). Affected rows may carry provider_outage_ref.
     availability_expires_claim names which claim availability_expires_at belongs to;
     last_known_expires_at is the older in-stock claim's own expiry when one exists beside a newer read.
     A crashed probe may add probe_error and probe_attempted_at (attempt

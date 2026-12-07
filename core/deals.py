@@ -710,6 +710,24 @@ def _feed_window_fields(data: dict | None) -> dict:
     return {"availability_window_summary": summary, "content_build_id": digest}
 
 
+def _attach_provider_outages(out: dict, data: dict | None, rows: list | None) -> dict:
+    """P91: top-level provider_outages for outages that intersect these result rows; row pointer when cheap."""
+    from .provider_outage import FEED_KEY, ROW_REF_KEY, outage_id, outages_for_rows, rate_key
+    picked = outages_for_rows(data or {}, rows or [])
+    out[FEED_KEY] = picked
+    ids = {o["id"]: o for o in picked if isinstance(o, dict) and o.get("id")}
+    for r in rows or []:
+        if not isinstance(r, dict):
+            continue
+        oid = outage_id((r.get("advertiser") or r.get("vendor") or "").strip(), (r.get("tier") or "").strip())
+        if oid in ids and (r.get(ROW_REF_KEY) == oid or rate_key(r) in set(ids[oid].get("affected_keys") or [])
+                           or (r.get("stock_read_outcome") == "attempt_failed"
+                               and (r.get("advertiser") or r.get("vendor")) == ids[oid].get("provider")
+                               and (r.get("tier") or "") == ids[oid].get("tier"))):
+            r[ROW_REF_KEY] = oid
+    return out
+
+
 def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | None = None,
                        on_demand_only: bool = False, include_reserved: bool = False,
                        max_data_age_hours: float | None = None, now: datetime | None = None, region: str | None = None,
@@ -734,6 +752,7 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
     def _due(out: dict) -> dict:
         out["batch_due_ledger"] = _batch_ledger(data, data_age._clock(now))
         out.update(_feed_window_fields(data))
+        _attach_provider_outages(out, data, out.get("results") or [])
         return out
     assumptions = [] if gpus is not None else [COMPARE_NO_GPU_COUNT]
     n_gpus = gpus or 1
@@ -1073,6 +1092,8 @@ def _live_item(r: dict, av: dict, reason: str | None = None, now=None) -> dict:
         "tier_class": tier_class(r),
         "rate_id": _rate_id(r),
         "hourly_usd": hourly,
+        "vram_gb": r.get("vram_gb"),
+        "gpu_count": r.get("gpu_count") or 1,
         "min_gpus": r.get("min_gpus") or 1,
         "in_stock": av.get("in_stock") if av.get("in_stock") in (True, False) else None,
         "checked_at": to_utc_z(av.get("checked_at") or r.get("checked_at")),
@@ -1304,6 +1325,7 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         "note": note,
     }
     out.update(horizon)
+    _attach_provider_outages(out, data, (out.get("available") or []) + (out.get("sold_out") or []) + (out.get("unknown") or []))
     return out
 
 
