@@ -428,6 +428,19 @@ _FEED_LAG = {
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost", "get_price_changes"):
     SPEC[_t] = (SPEC[_t][0], SPEC[_t][1], SPEC[_t][2], list(SPEC[_t][3]) + list(_FEED_LAG), SPEC[_t][4])
     EXTRA_PROPS.setdefault(_t, {}).update(_FEED_LAG)
+# P93 (additive): age at read time on the reader's clock, next to build lag; kept in brief
+_READER_CLOCK_AGE = {
+    "served_at": {"type": ["string", "null"], "format": "date-time"},
+    "served_at_basis": {"type": ["string", "null"], "enum": ["reader_clock", None]},
+    "feed_age_seconds": {"type": ["integer", "null"]},
+    "feed_age_minutes": {"type": ["number", "null"]},
+    "feed_age_basis": {"type": ["string", "null"], "enum": ["reader_clock", None]},
+    "feed_age_null_reason": {"type": ["string", "null"], "enum": [
+        "no_feed_updated_at", "unparseable_feed_updated_at", "served_at_before_feed_updated_at", None]},
+}
+for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost", "get_price_changes"):
+    SPEC[_t] = (SPEC[_t][0], SPEC[_t][1], SPEC[_t][2], list(SPEC[_t][3]) + list(_READER_CLOCK_AGE), SPEC[_t][4])
+    EXTRA_PROPS.setdefault(_t, {}).update(_READER_CLOCK_AGE)
 # P91 (additive): provider-wide outage records stay in brief next to freshness meta
 _PROVIDER_OUTAGES = {"provider_outages": {"type": "array", "items": {"type": "object"}}}
 for _t in ("compare_gpu_prices", "find_available_gpus"):

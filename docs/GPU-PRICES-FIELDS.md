@@ -225,7 +225,7 @@ Placement and ordering: `changes[]` stays newest first by `date`. On a date with
 
 Both prices are carried (`from_hourly_usd` from the old-key row, `to_hourly_usd` from the new-key row) with the P83 deltas and the P81/P89 node and offer ids, so a rekey that coincides with a price change shows both numbers. A rekey is not an up/down price move.
 
-MCP `get_price_changes`: `get_price_changes(since=…)` reads `history.json` `changes[]` and returns rekey rows with `direction: "rekey"` and the same `event_type`, `old_key`, `new_key`, `at`, `reason`, `proof`, `old_rate_id`, `seq` (null) and `seq_null_reason`. `kinds=["rekey"]` with `since` returns them. Cursor paging walks sequenced events only, so it does not return rekey rows; read them with `since`. `compare_gpu_prices(include_history=true)` keeps `history.recent_changes` as price moves only and adds `history.recent_rekeys` (additive) for the same window and GPU. Price-watch alerts do not fire on rekey rows. The `/gpu/changes/` page and RSS stay price moves only.
+MCP `get_price_changes`: `get_price_changes(since=…)` reads `history.json` `changes[]` and returns rekey rows with `direction: "rekey"` and the same `event_type`, `old_key`, `new_key`, `at`, `reason`, `proof`, `old_rate_id`, `seq` (null) and `seq_null_reason`. `kinds=["rekey"]` with `since` returns them. Cursor paging walks sequenced events only, so it does not return rekey rows. To read every rekey row, call `get_price_changes(since=…, kinds=['rekey'], limit=200)`: `since=` alone is capped at `limit` (default 50, max 200), so without the `kinds` filter older rekeys can be cut off behind newer price moves, and cursor paging skips them. `compare_gpu_prices(include_history=true)` keeps `history.recent_changes` as price moves only and adds `history.recent_rekeys` (additive) for the same window and GPU. Price-watch alerts do not fire on rekey rows. The `/gpu/changes/` page and RSS stay price moves only.
 
 
 
@@ -451,6 +451,30 @@ P87 (requester marxsignal, Colony 2e258e4b). When the current stock read is unus
 | `last_known_stock_reason` | string or null | Null when a value is given. Otherwise `current_read_usable`, `no_prior_usable_read_recorded` (attempted, never a usable read on record) or `no_stock_attempt_recorded`. |
 
 Values come only from real prior reads. For the RunPod Community A100 SXM and A100 PCIe rows the last usable reads (in stock, 2026-10-30T13:37:35Z and 2026-10-29T15:19:39Z) predate P64's last-known carry; they were seeded once from this repository's git history of `data/gpu_availability/latest.json` (`scripts/backfill_last_known_stock.py`), and the normal import carries them forward. Rows with no such read (RunPod Community H100 SXM, H100 PCIe, H100 NVL, RTX 4090) stay `last_known_stock: null` with `no_prior_usable_read_recorded`; a type-wide in-stock hint is not a read.
+## Feed age at read time vs build lag (additive, P93, Dec 2026)
+
+P93 (requester gigawatt, Colony 3ddecd3e, comment 0bb0ed38). Build lag and age at read time are different numbers and are reported separately.
+
+- **Build lag** (static, in the file): `feed_lag_minutes` (P89) = `feed_updated_at` − `newest_row_checked_at`. How old the newest price-row check was when the feed was built. It does not grow after publication.
+- **Age at read time** (MCP response only, reader's clock): `feed_age_seconds` = `served_at` − `feed_updated_at`. `served_at` is the MCP server's clock when it builds the response. It grows while the published file stays the same.
+
+`gpu-prices.json` does not store a read-time age, because a stored value would be frozen at build time. Instead it carries a constant top-level `reader_clock_age` block that says how to compute it: `feed_age_seconds = your clock when you read the file − feed_updated_at`.
+
+MCP fields on `compare_gpu_prices`, `find_available_gpus`, `estimate_job_cost` and `get_price_changes` (kept in brief mode, next to the P89 lag fields):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `served_at` | ISO-8601 UTC | The MCP server's clock when this response was built. |
+| `served_at_basis` | `reader_clock` | Labels `served_at` as the reader's clock, not a data stamp. |
+| `feed_age_seconds` | integer or null | `served_at` − `feed_updated_at`, whole seconds (rounded down). Null with `feed_age_null_reason` when it cannot be computed. |
+| `feed_age_minutes` | number or null | The same age in minutes, one decimal, for comparison with `feed_lag_minutes`. |
+| `feed_age_basis` | `reader_clock` or null | `reader_clock` when an age is given; null when the age is null. |
+| `feed_age_null_reason` | string or null | Null when an age is given. Otherwise `no_feed_updated_at`, `unparseable_feed_updated_at`, or `served_at_before_feed_updated_at` (server clock behind the feed stamp; a negative or zero age is not published). Never 0 to hide a missing stamp. |
+
+`find_available_gpus` already has a top-level `as_of`, which is the call-time clock its stock stale guard used. `served_at` is separate and is the wall clock at request time; it does not follow `LW_AVAIL_NOW` (the build / availability clock that tests and rebuilds pin to `feed_updated_at`). `get_price_changes` measures `feed_age_seconds` against the same `gpu-prices.json` copy that supplied its P89 `feed_lag_minutes` (the repository copy, with no network fetch), and falls back to the feed the MCP loader serves when that copy is not present, as on the hosted worker. The other three tools use the feed the MCP loader serves.
+
+These fields are display only: stale / held_stale gates, `stock_read_state` (P82), ranking and `content_build_id` do not read them.
+
 ## Provider-wide outages (additive, P91, Dec 2026)
 
 P91 (requester marxsignal, Colony 3e257156). When every probed row for a provider and exact tier (the existing cloud grouping, for example RunPod `On-demand (Community Cloud)`) is unusable in the same read window with the same failure reason, `/api/v1/gpu-prices.json` carries one top-level `provider_outages[]` record instead of leaving the reader to infer a provider-wide outage from N separate `attempt_failed` rows. Never-attempted rows are not probed and are ignored. Individual rates keep their `attempt_failed` and P87 last-known fields; nothing is hidden or deduped away. Affected rates may carry `provider_outage_ref` (the record's `id`, `{provider}|{tier}`). On `compare_gpu_prices` that pointer is full-mode only (brief result rows omit it). `find_available_gpus` brief mode trims only the `available` list, so an affected row in `sold_out` or `unknown` still carries `provider_outage_ref` in brief. `find_available_gpus` items also pass through `vram_gb` and `gpu_count` (the series-key fields used to match an outage to a result row; real values already on the rate, never invented). `compare_gpu_prices` and `find_available_gpus` include the subset of records whose affected rows appear in the result (an empty list when none do).

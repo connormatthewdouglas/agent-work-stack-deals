@@ -155,6 +155,9 @@ def test_published_history_has_proven_rekeys_and_unchanged_price_moves():
     assert built["series"] == pub["series"]
     assert built["last_seq"] == len(pm)
     rk = [c for c in pub["changes"] if is_rekey(c)]
+    # Gauge P92 review N1: rekeys rebuilt from the committed snapshots must equal the published rekeys.
+    assert [c for c in built["changes"] if is_rekey(c)] == rk
+    assert built["changes"] == pub["changes"]
     for e in rk:
         assert e["old_key"] and e["new_key"] and e["at"] == e["date"] and e["reason"] and e["proof"]
         assert e["seq"] is None

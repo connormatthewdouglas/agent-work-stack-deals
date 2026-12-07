@@ -135,6 +135,8 @@ def build_payload(gen, deals: list[dict], feed_updated: str) -> dict:
     apply_provider_outages(payload)  # P91: after P82/P87 row fields exist
     from core.offer_identity import feed_lag_fields
     payload.update(feed_lag_fields(payload))  # P89: after the finalized stamp
+    from core.reader_clock_age import STATIC_KEY, static_doc
+    payload[STATIC_KEY] = static_doc()  # P93: constant how-to-compute text; no read-time age in the file
     payload["availability_window_summary"] = window_summary(payload["rates"])
     payload["content_build_id"] = content_build_id(payload["rates"])
     gen.assert_public_clean(payload)
@@ -228,6 +230,8 @@ def write(gen, deals: list[dict], feed_updated: str) -> str:
             apply_provider_outages(payload)
             from core.offer_identity import feed_lag_fields
             payload.update(feed_lag_fields(payload))
+            from core.reader_clock_age import STATIC_KEY, static_doc
+            payload[STATIC_KEY] = static_doc()  # P93
             from core.ids import content_build_id
             payload["content_build_id"] = content_build_id(payload["rates"])
     write_history(gen)
