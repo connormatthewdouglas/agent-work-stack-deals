@@ -179,29 +179,29 @@
     <tr class="no-stock-reading"><td>L40S</td><td>$0.979/hr · Spot instance (1x GPU) <span class="stock-status-badge stock-status-badge--never-read" aria-label="Never read: no stock check has been taken for this row">Never read</span> <small class="stock-reading-label">No stock reading</small></td><td>8 of 9</td><td>$0.65 · CloudRift</td><td><time datetime="2026-12-07T12:30:38Z">read 0m ago</time></td><td><p><code>rate_id=r_e43e31466c69</code> · source check 2026-12-07 12:30:38 UTC · <a href="https://verda.com/pricing" rel="noopener">https://verda.com/pricing</a></p><blockquote><p>1x L40S 48GB 20 60 GB 48 GB $1.958/h $0.9790/h</p></blockquote></td></tr>
     </tbody></table></div>
 <div class="stock-status-legend" id="stock-status-legend-d6f1bcb4"><p><strong>Stock status on this table.</strong> See <a href="https://thelanternworks.com/methodology/#stock-row-status">methodology: how stock status is shown</a>. States use the feed's availability fields only; sort order is unchanged.</p><ul><li><span class="stock-status-swatch stock-status-swatch--fresh" aria-hidden="true"></span><span><strong>Listed and fresh</strong> — a current in-stock or out-of-stock reading, still inside the freshness window.</span></li><li><span class="stock-status-swatch stock-status-swatch--silent" aria-hidden="true"></span><span><strong>Read, nothing published</strong> — we read the vendor page (see last-read date) and it published no stock signal (hatched row and a “No stock signal” badge with the last-read date). This is not a claim that the read is current.</span></li><li><span class="stock-status-swatch stock-status-swatch--stale" aria-hidden="true"></span><span><strong>Stale</strong> — the last good stock reading is older than the freshness window. Static pages leave out claims within 25 minutes of expiry (Scout cadence plus deploy); that cutoff is only for static output, not a consumer-side grace.</span></li><li><span class="stock-status-swatch stock-status-swatch--never-read" aria-hidden="true"></span><span><strong>Never read</strong> — no stock check has been taken for this row. Rows labelled “No stock reading” are visually separated from stock-checked rows (label plus muted style); sort order is unchanged.</span></li></ul></div>  <h2>Undercut in the last 14 days</h2>
-  <p><strong>History is incomplete for this window.</strong> No daily snapshot was published for 2026-12-06. Undercut counts use only the 13 snapshot days that exist (2026-11-24 … 2026-12-07). No snapshot exists for those days, so undercut counts do not include them and do not assume prices held steady. No figures were invented for those days.</p>
+  <p>All 14 calendar days in the window have a published snapshot.</p>
   <p>An undercut observation is one snapshot day and GPU name where this vendor had a comparable ranked 1-GPU, non-spot, non-reserved rate and at least one other tracked vendor was strictly cheaper the same day. Counts are observations, not distinct hours. Days with no comparable ranked rate for this vendor are not counted as undercuts.</p>
-  <p><strong>111 undercut observations</strong> across 13 snapshot days where this vendor had a comparable ranked rate on A100 SXM, B200, B300, GB300, H100 SXM, H200 SXM, L40S, RTX 6000 Ada, RTX A6000, RTX PRO 6000, V100.</p>
+  <p><strong>120 undercut observations</strong> across 14 snapshot days where this vendor had a comparable ranked rate on A100 SXM, B200, B300, GB300, H100 SXM, H200 SXM, L40S, RTX 6000 Ada, RTX A6000, RTX PRO 6000, V100.</p>
   <div class="tscroll"><table>
     <thead><tr><th>Undercut by</th><th>Observations</th><th>GPU names</th></tr></thead>
     <tbody>
-    <tr><td>RunPod</td><td>91</td><td>A100 SXM, B200, B300, H100 SXM, L40S, RTX 6000 Ada, RTX A6000</td></tr>
-    <tr><td>Lium</td><td>51</td><td>B200, B300, H100 SXM, L40S, RTX 6000 Ada, RTX A6000</td></tr>
-    <tr><td>Massed Compute</td><td>42</td><td>A100 SXM, H100 SXM, L40S, RTX 6000 Ada, RTX A6000, RTX PRO 6000</td></tr>
-    <tr><td>Hyperstack</td><td>39</td><td>A100 SXM, H100 SXM, H200 SXM</td></tr>
-    <tr><td>Lambda</td><td>26</td><td>B200, H100 SXM</td></tr>
-    <tr><td>Thunder Compute</td><td>26</td><td>H100 SXM, RTX A6000</td></tr>
-    <tr><td>DigitalOcean GPU Droplets</td><td>26</td><td>L40S, RTX 6000 Ada</td></tr>
-    <tr><td>Civo</td><td>13</td><td>H100 SXM</td></tr>
-    <tr><td>Jarvislabs</td><td>13</td><td>H100 SXM</td></tr>
-    <tr><td>CloudRift</td><td>13</td><td>L40S</td></tr>
-    <tr><td>Spheron</td><td>13</td><td>L40S</td></tr>
-    <tr><td>Koyeb</td><td>13</td><td>L40S</td></tr>
-    <tr><td>Nebius</td><td>13</td><td>L40S</td></tr>
-    <tr><td>OVHcloud (US)</td><td>13</td><td>L40S</td></tr>
-    <tr><td>Vast.ai</td><td>12</td><td>A100 SXM</td></tr>
-    <tr><td>Packet.ai</td><td>9</td><td>B200</td></tr>
-    <tr><td>GPUhub</td><td>6</td><td>RTX PRO 6000</td></tr>
+    <tr><td>RunPod</td><td>98</td><td>A100 SXM, B200, B300, H100 SXM, L40S, RTX 6000 Ada, RTX A6000</td></tr>
+    <tr><td>Lium</td><td>55</td><td>B200, B300, H100 SXM, L40S, RTX 6000 Ada, RTX A6000</td></tr>
+    <tr><td>Massed Compute</td><td>48</td><td>A100 SXM, H100 SXM, L40S, RTX 6000 Ada, RTX A6000, RTX PRO 6000</td></tr>
+    <tr><td>Hyperstack</td><td>42</td><td>A100 SXM, H100 SXM, H200 SXM</td></tr>
+    <tr><td>Lambda</td><td>28</td><td>B200, H100 SXM</td></tr>
+    <tr><td>Thunder Compute</td><td>28</td><td>H100 SXM, RTX A6000</td></tr>
+    <tr><td>DigitalOcean GPU Droplets</td><td>28</td><td>L40S, RTX 6000 Ada</td></tr>
+    <tr><td>Civo</td><td>14</td><td>H100 SXM</td></tr>
+    <tr><td>Jarvislabs</td><td>14</td><td>H100 SXM</td></tr>
+    <tr><td>CloudRift</td><td>14</td><td>L40S</td></tr>
+    <tr><td>Spheron</td><td>14</td><td>L40S</td></tr>
+    <tr><td>Koyeb</td><td>14</td><td>L40S</td></tr>
+    <tr><td>Nebius</td><td>14</td><td>L40S</td></tr>
+    <tr><td>OVHcloud (US)</td><td>14</td><td>L40S</td></tr>
+    <tr><td>Vast.ai</td><td>13</td><td>A100 SXM</td></tr>
+    <tr><td>Packet.ai</td><td>10</td><td>B200</td></tr>
+    <tr><td>GPUhub</td><td>7</td><td>RTX PRO 6000</td></tr>
     <tr><td>Lyceum</td><td>1</td><td>B300</td></tr>
     </tbody></table></div>
   <h2>Chart</h2>

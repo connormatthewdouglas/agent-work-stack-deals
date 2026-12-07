@@ -178,22 +178,22 @@
     <tr class="no-stock-reading"><td>V100</td><td>$0.79/hr · On-demand instance (8x GPU) <span class="stock-status-badge stock-status-badge--never-read" aria-label="Never read: no stock check has been taken for this row">Never read</span> <small class="stock-reading-label">No stock reading</small></td><td>not ranked (sold only as a 8-GPU minimum)</td><td>—</td><td><time datetime="2026-12-07T12:28:44Z">read 2m ago</time></td><td><p><code>rate_id=r_a14b1b310f4f</code> · source check 2026-12-07 12:28:44 UTC · <a href="https://lambda.com/pricing" rel="noopener">https://lambda.com/pricing</a></p><blockquote><p>NVIDIA Tesla V100 16 GB 88 448 GiB 5.8 TiB SSD $0.79</p></blockquote></td></tr>
     </tbody></table></div>
 <div class="stock-status-legend" id="stock-status-legend-f877d21c"><p><strong>Stock status on this table.</strong> See <a href="https://thelanternworks.com/methodology/#stock-row-status">methodology: how stock status is shown</a>. States use the feed's availability fields only; sort order is unchanged.</p><ul><li><span class="stock-status-swatch stock-status-swatch--fresh" aria-hidden="true"></span><span><strong>Listed and fresh</strong> — a current in-stock or out-of-stock reading, still inside the freshness window.</span></li><li><span class="stock-status-swatch stock-status-swatch--silent" aria-hidden="true"></span><span><strong>Read, nothing published</strong> — we read the vendor page (see last-read date) and it published no stock signal (hatched row and a “No stock signal” badge with the last-read date). This is not a claim that the read is current.</span></li><li><span class="stock-status-swatch stock-status-swatch--stale" aria-hidden="true"></span><span><strong>Stale</strong> — the last good stock reading is older than the freshness window. Static pages leave out claims within 25 minutes of expiry (Scout cadence plus deploy); that cutoff is only for static output, not a consumer-side grace.</span></li><li><span class="stock-status-swatch stock-status-swatch--never-read" aria-hidden="true"></span><span><strong>Never read</strong> — no stock check has been taken for this row. Rows labelled “No stock reading” are visually separated from stock-checked rows (label plus muted style); sort order is unchanged.</span></li></ul></div>  <h2>Undercut in the last 14 days</h2>
-  <p><strong>History is incomplete for this window.</strong> No daily snapshot was published for 2026-12-06. Undercut counts use only the 13 snapshot days that exist (2026-11-24 … 2026-12-07). No snapshot exists for those days, so undercut counts do not include them and do not assume prices held steady. No figures were invented for those days.</p>
+  <p>All 14 calendar days in the window have a published snapshot.</p>
   <p>An undercut observation is one snapshot day and GPU name where this vendor had a comparable ranked 1-GPU, non-spot, non-reserved rate and at least one other tracked vendor was strictly cheaper the same day. Counts are observations, not distinct hours. Days with no comparable ranked rate for this vendor are not counted as undercuts.</p>
-  <p><strong>78 undercut observations</strong> across 13 snapshot days where this vendor had a comparable ranked rate on A10, A100 PCIe, A100 SXM, B200, GH200, H100 PCIe, H100 SXM, Quadro RTX 6000, RTX A6000.</p>
+  <p><strong>84 undercut observations</strong> across 14 snapshot days where this vendor had a comparable ranked rate on A10, A100 PCIe, A100 SXM, B200, GH200, H100 PCIe, H100 SXM, Quadro RTX 6000, RTX A6000.</p>
   <div class="tscroll"><table>
     <thead><tr><th>Undercut by</th><th>Observations</th><th>GPU names</th></tr></thead>
     <tbody>
-    <tr><td>RunPod</td><td>78</td><td>A100 PCIe, A100 SXM, B200, H100 PCIe, H100 SXM, RTX A6000</td></tr>
-    <tr><td>Hyperstack</td><td>52</td><td>A100 PCIe, A100 SXM, H100 PCIe, H100 SXM</td></tr>
-    <tr><td>Lium</td><td>35</td><td>B200, H100 PCIe, H100 SXM, RTX A6000</td></tr>
-    <tr><td>Oblivus</td><td>26</td><td>A100 PCIe, H100 PCIe</td></tr>
-    <tr><td>Verda (formerly DataCrunch)</td><td>26</td><td>A100 SXM, RTX A6000</td></tr>
-    <tr><td>Thunder Compute</td><td>26</td><td>H100 SXM, RTX A6000</td></tr>
-    <tr><td>Massed Compute</td><td>21</td><td>A100 SXM, H100 SXM, RTX A6000</td></tr>
-    <tr><td>Civo</td><td>13</td><td>H100 SXM</td></tr>
-    <tr><td>Jarvislabs</td><td>13</td><td>H100 SXM</td></tr>
-    <tr><td>Vast.ai</td><td>12</td><td>A100 SXM</td></tr>
+    <tr><td>RunPod</td><td>84</td><td>A100 PCIe, A100 SXM, B200, H100 PCIe, H100 SXM, RTX A6000</td></tr>
+    <tr><td>Hyperstack</td><td>56</td><td>A100 PCIe, A100 SXM, H100 PCIe, H100 SXM</td></tr>
+    <tr><td>Lium</td><td>38</td><td>B200, H100 PCIe, H100 SXM, RTX A6000</td></tr>
+    <tr><td>Oblivus</td><td>28</td><td>A100 PCIe, H100 PCIe</td></tr>
+    <tr><td>Verda (formerly DataCrunch)</td><td>28</td><td>A100 SXM, RTX A6000</td></tr>
+    <tr><td>Thunder Compute</td><td>28</td><td>H100 SXM, RTX A6000</td></tr>
+    <tr><td>Massed Compute</td><td>24</td><td>A100 SXM, H100 SXM, RTX A6000</td></tr>
+    <tr><td>Civo</td><td>14</td><td>H100 SXM</td></tr>
+    <tr><td>Jarvislabs</td><td>14</td><td>H100 SXM</td></tr>
+    <tr><td>Vast.ai</td><td>13</td><td>A100 SXM</td></tr>
     </tbody></table></div>
   <h2>Chart</h2>
   <p>Current hourly equivalent (amber) next to the cheapest tracked comparable rate (gray), for each GPU this vendor lists that is in the comparable set. The table above is the source; the chart does not add information.</p>
