@@ -669,7 +669,10 @@ def write_pair(gen, a, b, feeds, quals) -> str | None:
 # ---------- changes page + feed ----------
 def write_changes(gen, feeds) -> str:
     esc = gen.esc
-    h = feeds["history"]; chs = sorted(h.get("changes", []), key=lambda c: (c["date"], c["vendor"], c["gpu"]), reverse=True)
+    h = feeds["history"]
+    # P92: rekey events (event_type "rekey") are listed in history.json, not on the price-changes page/RSS.
+    chs = sorted((c for c in h.get("changes", []) if c.get("event_type") != "rekey"),
+                 key=lambda c: (c["date"], c["vendor"], c["gpu"]), reverse=True)
     canon = f"{gen.BASE}/gpu/changes/"
     trs = "".join(f"<tr><td>{esc(c['date'])}</td><td><a href=\"{esc(c['source_url'])}\" rel=\"noopener\">{esc(c['vendor'])}</a></td><td>{esc(c['gpu'])}</td><td>{esc(c['tier'])}</td>"
                   f"<td>{m(c['from_hourly_usd'])} → {m(c['to_hourly_usd'])}</td><td>{c['change_pct']:+g}%</td></tr>" for c in chs)

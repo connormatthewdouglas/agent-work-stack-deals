@@ -161,6 +161,7 @@ def load_snapshots(directory: Path | None = None) -> list[dict]:
     snaps = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(d.glob("????-??-??.json"))]
     for snap in snaps:  # snapshot files are never rewritten; identity corrections (tier, gpu_count, Verda B300 VRAM) are mapped on read
         for row in snap.get("rows", []):
+            row["stored_key"] = row.get("key")  # P92: the key as committed, to prove read-time rekeys
             m = re.search(r"\((\d+)x GPU\)", row.get("tier") or "")
             fix_n = m and int(m.group(1)) > 1 and (row.get("gpu_count") or 1) == 1  # Lambda 8x rows got gpu_count 8 on 2026-10-29
             if fix_n:
@@ -308,6 +309,10 @@ def build_history(snapshots: list[dict]) -> dict:
                                     "status": "removed", "verified_at": p["verified_at"]})
     for s in series.values():
         _span_finish(s)
+    # P92: proven rekeys (stored key changed under an unchanged canonical key, or the same recorded node_id under a
+    # new key) become explicit change rows with seq null; price-move seqs below are computed without them.
+    from .rekey_events import build_rekey_events
+    rekeys = build_rekey_events(snapshots, snap_ids)
     # Two series with one rate_id on the same day would collide; disambiguate deterministically by key.
     by_eid: dict[str, list[dict]] = {}
     for c in changes:
@@ -319,6 +324,9 @@ def build_history(snapshots: list[dict]) -> dict:
     for i, c in enumerate(changes, 1):
         c["seq"] = i
     changes.reverse()  # newest first, as before
+    price_move_count = len(changes)
+    if rekeys:
+        changes = _merge_rekeys(changes, rekeys)
     dates = sorted(s["date"] for s in snapshots)
     return {"schema": HISTORY_SCHEMA,
             "license": DATA_LICENSE,
@@ -326,7 +334,7 @@ def build_history(snapshots: list[dict]) -> dict:
             "first_snapshot": dates[0] if dates else None, "last_snapshot": dates[-1] if dates else None,
             "snapshot_count": len(dates),
             "snapshot_ids": [snap_ids[d] for d in dates],
-            "last_seq": len(changes),
+            "last_seq": price_move_count,  # P92: highest seq; rekey events (seq null) are not counted
             "note": ("points are change points: each point is the first snapshot date at that price/status; "
                      "status 'held' = published but not ranked (stale or too thin a marketplace); 'removed' = no longer tracked. "
                      "each point's span runs from its date to span_end (the last snapshot at that price/status): "
@@ -334,8 +342,24 @@ def build_history(snapshots: list[dict]) -> dict:
                      "verified_reads_in_span the number of distinct such stamps (daily snapshots, so intra-day re-reads "
                      "count once), last_verified_lag_days span_end minus last_verified_at (UTC dates); null with "
                      "last_verified_null_reason when no real stamp exists (removed_not_read or no_verified_at_in_snapshot_rows). "
-                     "changes: event_id = '<date>:<rate_id>:<up|down>', seq increases oldest -> newest (use get_price_changes cursors)."),
+                     "changes: event_id = '<date>:<rate_id>:<up|down>', seq increases oldest -> newest (use get_price_changes cursors). "
+                     "P92: changes[] also carries proven rekey events (event_type 'rekey': old_key, new_key, at, reason, proof); "
+                     "they have seq null (seq_null_reason 'rekey_events_unsequenced') and are not counted in last_seq."),
             "series": sorted(series.values(), key=lambda s: s["key"]), "changes": changes}
+
+
+def _merge_rekeys(changes: list[dict], rekeys: list[dict]) -> list[dict]:
+    """P92: place rekey events (seq null) into the newest-first changes list. A rekey goes after every row of its own
+    date and before the first row of an older date. Existing rows keep their relative order and seq."""
+    out = list(changes)
+    for rk in sorted(rekeys, key=lambda e: (e["date"], e["event_id"])):  # oldest first: later inserts land after
+        idx = len(out)
+        for i, c in enumerate(out):
+            if (c.get("date") or "") < rk["date"]:
+                idx = i
+                break
+        out.insert(idx, rk)
+    return out
 
 
 def recent_changes(history: dict, days: int = 30, today: str | None = None, gpu: str | None = None) -> list[dict]:

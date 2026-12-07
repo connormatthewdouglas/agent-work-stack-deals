@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -178,8 +179,21 @@ def test_lium_lowest_minimum_bill_has_distinct_rate_id():
 
 def test_published_history_migrated():
     h = json.loads((ROOT / "api" / "v1" / "gpu-prices" / "history.json").read_text())
-    assert h["schema"].endswith("/2") and h["last_seq"] == len(h["changes"])
-    assert all(c.get("event_id") and c.get("rate_id") and isinstance(c.get("seq"), int) and c.get("snapshot_id") for c in h["changes"])
+    # P92: rekey events (event_type "rekey") sit in changes[] with seq null; last_seq counts sequenced price moves.
+    pm = [c for c in h["changes"] if c.get("event_type") != "rekey"]
+    assert h["schema"].endswith("/2") and h["last_seq"] == len(pm)
+    assert all(c.get("event_id") and c.get("rate_id") and isinstance(c.get("seq"), int) and c.get("snapshot_id") for c in pm)
+    # Gauge P92 review (d): price-move seqs are contiguous 1..n and last_seq is their max.
+    seqs = sorted(c["seq"] for c in pm)
+    assert seqs == list(range(1, len(pm) + 1))
+    assert h["last_seq"] == (seqs[-1] if seqs else 0)
+    rk = [c for c in h["changes"] if c.get("event_type") == "rekey"]
+    for c in rk:
+        assert c.get("seq") is None and c.get("seq_null_reason") == "rekey_events_unsequenced"
+        assert c.get("old_key") and c.get("new_key") and c.get("old_rate_id")
+        assert isinstance(c.get("at"), str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", c["at"])
+        assert c["at"] == c.get("date")
+        assert c.get("proof") in ("canonical_key_unchanged", "same_node_id", "canonical_key_unchanged+same_node_id")
     assert len({s["rate_id"] for s in h["series"]}) == len(h["series"])
     r = price_changes(None, h, since=h["first_snapshot"])
     assert all(c["key"] and c["event_id"] for c in r["changes"])

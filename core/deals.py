@@ -324,6 +324,10 @@ def _history_row(c: dict) -> dict:
          **_delta_row(c),  # P83 (additive)
          **({k: c[k] for k in ("lowest_offer_usd", "offer_count", "previous_lowest_offer_usd", "previous_offer_count") if k in c})}
     r["direction"] = _direction(r["from_hourly_usd"], r["to_hourly_usd"])
+    if c.get("event_type") == "rekey":  # P92 (additive): explicit rekey event, never an up/down price move
+        r["direction"] = "rekey"
+        r.update({k: c.get(k) for k in ("event_type", "old_key", "new_key", "at", "reason", "proof", "old_rate_id",
+                                        "seq_null_reason")})
     return r
 
 
@@ -687,8 +691,14 @@ def gpu_history_view(history: dict, gpu: str, results: list[dict], days: int = H
                                           "to_hourly_usd", "change_pct", "status", "source_url",
                                           "last_verified_before", "gap_days", "composition_flag")}
                for c in history.get("changes") or [] if isinstance(c, dict) and q <= set(_tokens(c.get("gpu", "")))
-               and (start is None or (c.get("date") or "") > start)]
-    return {"recent_changes": changes, "window_days": days, "first_snapshot": history.get("first_snapshot"),
+               and (start is None or (c.get("date") or "") > start)
+               and c.get("event_type") != "rekey"]  # P92: rekeys are in get_price_changes(since=...), not "recent price changes"
+    rekeys = [{k: c.get(k) for k in ("date", "event_id", "vendor", "gpu", "old_key", "new_key", "at", "reason", "proof",
+                                     "from_hourly_usd", "to_hourly_usd")}
+              for c in history.get("changes") or [] if isinstance(c, dict) and c.get("event_type") == "rekey"
+              and q <= set(_tokens(c.get("gpu", ""))) and (start is None or (c.get("date") or "") > start)]
+    return {"recent_changes": changes, "recent_rekeys": rekeys,  # P92 (additive)
+            "window_days": days, "first_snapshot": history.get("first_snapshot"),
             "last_snapshot": last, "source": GPU_HISTORY_URL,
             "note": "Changes among tracked providers only (daily snapshots; points are change points). "
                     "composition_flag on a marketplace median is from successive median/min/n, not a host intersection; "

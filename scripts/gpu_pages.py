@@ -1492,7 +1492,7 @@ def changes_html(gen, gpu_family: str | None = None, days: int = 30, limit: int 
     h = _history()
     if not h.get("series"):
         return ""
-    ch = gpu_history.recent_changes(h, days=days)
+    ch = [c for c in gpu_history.recent_changes(h, days=days) if c.get("event_type") != "rekey"]  # P92: price moves only
     if gpu_family:
         ch = [c for c in ch if family_of(c["gpu"]) == gpu_family]
     api = f"{gen.BASE}/api/v1/gpu-prices/history.json"
