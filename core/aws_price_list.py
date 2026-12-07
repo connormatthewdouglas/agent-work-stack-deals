@@ -139,7 +139,7 @@ def parse_record(record: dict, body: str) -> tuple[str | None, str | None, str, 
     if val <= 0:
         return None, None, f"non-positive PricePerUnit {price!r}", None
     quote = format_quote(meta, row, inst)
-    from core.gpu import MAX_QUOTE
+    from .gpu import MAX_QUOTE
     if len(quote) > MAX_QUOTE:
         return None, None, f"evidence quote longer than {MAX_QUOTE} chars", None
     info = {

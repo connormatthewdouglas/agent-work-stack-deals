@@ -13,18 +13,7 @@ import pytest
 
 MCP_DIR = Path(__file__).resolve().parents[1] / "mcp_server"
 
-# Pre-existing lazy bare imports on main b7d260b8f (before this fix). They are NOT wheel-safe: in the installed
-# wheel get_price_trend, get_price_moves and find_available_gpus return internal_error ModuleNotFoundError, and
-# did so before P93 too. They predate P93/P92 and are left for a separate fix; do not add to this list.
-# (file, module imported from, name imported)
-KNOWN_PREEXISTING = {
-    ("server.py", "core", "gpu_history"),
-    ("server.py", "core.ids", "rate_id"),
-    ("server.py", "core", "gpu_digest"),
-    ("server.py", "core.gpu_digest", "DigestError"),
-    ("server.py", "core.offer_identity", "feed_lag_fields"),
-}
-
+# No exceptions: every bare `from core...` / `import core...` outside the fallback fails this test.
 
 def _is_core(name: str | None) -> bool:
     return name == "core" or bool(name and name.startswith("core."))
@@ -70,6 +59,8 @@ def bare_core_imports(path: Path) -> list[tuple[str, str, str | None, int]]:
             for a in n.names:
                 if _is_core(a.name):
                     found.append((path.name, a.name, a.name, n.lineno))
+    for label, lineno in _dynamic_core_imports(tree):
+        found.append((path.name, label, label, lineno))
     return found
 
 
@@ -85,18 +76,11 @@ def _bare():
 
 
 def test_no_new_bare_core_imports_in_mcp_server():
-    offenders = [f"{f}:{lineno} imports {n} from {m}" for f, m, n, lineno in _bare()
-                 if (f, m, n) not in KNOWN_PREEXISTING]
+    offenders = [f"{f}:{lineno} imports {n} from {m}" for f, m, n, lineno in _bare()]
     assert not offenders, (
         "bare core imports in mcp_server/ break the installed wheel (core is lantern_works_deals_mcp.core there); "
         "use the module-level try/except fallback:\n" + "\n".join(offenders)
     )
-
-
-def test_known_preexisting_list_has_no_stale_entries():
-    present = {(f, m, n) for f, m, n, _ in _bare()}
-    stale = [k for k in KNOWN_PREEXISTING if k not in present]
-    assert not stale, f"remove fixed entries from KNOWN_PREEXISTING: {stale}"
 
 
 def test_reader_clock_age_is_imported_via_fallback():
@@ -133,3 +117,60 @@ def test_detector_accepts_fallback_pattern(tmp_path, src):
     f = tmp_path / "server.py"
     f.write_text(src)
     assert bare_core_imports(f) == []
+
+
+def _dynamic_core_imports(tree: ast.AST) -> list[tuple[str, int]]:
+    """importlib.import_module('core...'), __import__('core...') and builtins.__import__('core...')."""
+    out = []
+    for n in ast.walk(tree):
+        if not isinstance(n, ast.Call) or not n.args:
+            continue
+        f = n.func
+        fname = f.attr if isinstance(f, ast.Attribute) else (f.id if isinstance(f, ast.Name) else None)
+        if fname not in ("import_module", "__import__"):
+            continue
+        a = n.args[0]
+        if isinstance(a, ast.Constant) and isinstance(a.value, str) and _is_core(a.value):
+            out.append((f"{fname}({a.value!r})", n.lineno))
+    return out
+
+
+def _absolute_core_imports(path: Path) -> list[tuple[str, int]]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    out = []
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom) and n.level == 0 and _is_core(n.module):
+            out.append((n.module, n.lineno))
+        elif isinstance(n, ast.Import):
+            out.extend((a.name, n.lineno) for a in n.names if _is_core(a.name))
+    out.extend(_dynamic_core_imports(tree))
+    return out
+
+
+def test_core_package_uses_relative_imports():
+    """Modules inside core/ must import siblings relatively (`from .x import ...`). In the wheel the package is
+    lantern_works_deals_mcp.core, so `from core.x import ...` raises ModuleNotFoundError there (gpu_changes.py broke
+    get_price_moves this way)."""
+    core_dir = MCP_DIR.parent / "core"
+    offenders = [f"core/{p.relative_to(core_dir)}:{lineno} imports {m}"
+                 for p in sorted(core_dir.rglob("*.py")) if "__pycache__" not in p.parts
+                 for m, lineno in _absolute_core_imports(p)]
+    assert not offenders, "absolute core imports inside core/ break the installed wheel:\n" + "\n".join(offenders)
+
+
+@pytest.mark.parametrize("src", [
+    "import importlib\nm = importlib.import_module('core.gpu_changes')\n",
+    "m = __import__('core.ids')\n",
+    "import builtins\nm = builtins.__import__('core')\n",
+])
+def test_detector_flags_dynamic_core_imports(tmp_path, src):
+    f = tmp_path / "m.py"
+    f.write_text(src)
+    assert _absolute_core_imports(f), src
+    assert bare_core_imports(f), src
+
+
+def test_detector_allows_relative_and_other_dynamic_imports(tmp_path):
+    f = tmp_path / "m.py"
+    f.write_text("from . import gpu_history\nfrom .ids import rate_id\nimport importlib\nm = importlib.import_module('.x', package=__package__)\nn = __import__('datetime')\n")
+    assert _absolute_core_imports(f) == []

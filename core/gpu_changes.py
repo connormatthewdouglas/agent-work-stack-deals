@@ -5,9 +5,9 @@ regenerating the site never changes it unless a snapshot changes.
 """
 from __future__ import annotations
 
-from core import gpu_history
-from core import data_license as _dl
-from core.data_license import DATA_LICENSE
+from . import gpu_history
+from . import data_license as _dl
+from .data_license import DATA_LICENSE
 
 
 def _ranked(snap: dict) -> dict[str, dict]:
@@ -19,7 +19,7 @@ def family_key(row: dict) -> tuple:
     """Provider + GPU + tier + VRAM (+ region when a row records one), excluding node size. A 1:1 resize or re-key in
     this family is one modified row. region is None on both sides today (snapshots do not carry it yet), so this does not
     change pairing now; it stops two regions from ever being paired once a snapshot records them."""
-    from core.gpu_history import TIER_ALIASES
+    from .gpu_history import TIER_ALIASES
     tier = TIER_ALIASES.get(row.get("tier"), row.get("tier"))
     return (row.get("vendor"), row.get("gpu"), tier, row.get("vram_gb"), row.get("region"))
 
@@ -157,8 +157,8 @@ def _deltas(o, n):
     P81: old_node_id / new_node_id / same_node (null when a side is unknown; never inferred).
     P89: old_offer_id / new_offer_id / same_offer plus old_checked_at / new_checked_at (null with a reason
     when an id is missing; never inferred)."""
-    from core.node_identity import node_change_fields
-    from core.offer_identity import offer_change_fields
+    from .node_identity import node_change_fields
+    from .offer_identity import offer_change_fields
     return {**gpu_history.delta_fields(o, n), **gpu_history.aggregate_change_fields(o, n),
             **node_change_fields(o, n), **offer_change_fields(o, n)}
 
@@ -169,7 +169,7 @@ def _base(k, r):
 
 
 def _price_event(k, o, n, change_kind):
-    from core.marketplace import composition_fields, is_marketplace_median, stats_from
+    from .marketplace import composition_fields, is_marketplace_median, stats_from
     old_p, new_p = round(o["hourly_usd"], 4), round(n["hourly_usd"], 4)
     kind = "down" if new_p < old_p else "up"
     prev_s, cur_s = stats_from(o), stats_from(n)
