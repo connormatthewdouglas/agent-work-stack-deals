@@ -376,6 +376,9 @@ def get_price_changes(since: str | None = None, gpu: str | None = None, limit: i
     events). error cursor_expired means re-sync with since and dedupe by event_id.
     kinds: optional subset of down, up, new, removed, same, resize, rekey. gpu: optional model filter (substring, e.g. 'H100').
     limit 1-200. Includes data_checked_at and next_refresh_utc (prices refresh daily at about 10:23 UTC).
+    Each change also has from_node_id / to_node_id (feed: old_node_id / new_node_id) with from_node_id_null_reason /
+    to_node_id_null_reason (P81): the snapshot row's own node_id on each side, or null with no_previous_side,
+    no_new_side, or node_id_not_recorded_in_snapshot; never invented.
     Each change also has from_offer_id / to_offer_id (feed: old_offer_id / new_offer_id) with from_checked_at /
     to_checked_at (and from_checked_at_basis / to_checked_at_basis: checked_at or verified_at) and same_offer
     (P89): a real vendor offer, listing, node or machine id on each side, so a marketplace reprice can be told
