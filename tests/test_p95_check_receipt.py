@@ -41,9 +41,12 @@ def test_no_record_id_is_null_with_receipt_not_recorded():
     assert r["stock_check_request_id_null_reason"] == "receipt_not_recorded"
 
 
-def test_recorded_id_is_published_as_written_and_trimmed():
-    r = check_receipt_fields(_av(check_request_id="  lium-20261208T1400Z-ab12  "), NOW)
-    assert r["stock_check_request_id"] == "lium-20261208T1400Z-ab12"
+def test_recorded_id_is_published_as_written():
+    r = check_receipt_fields(_av(check_request_id="lium-20261208T140000Z-ab12cd34"), NOW)
+    assert r["stock_check_request_id"] == "lium-20261208T140000Z-ab12cd34"
+    # P95 F5: surrounding whitespace is outside the documented pattern, so it is not published.
+    padded = check_receipt_fields(_av(check_request_id="  lium-20261208T140000Z-ab12cd34  "), NOW)
+    assert padded["stock_check_request_id"] is None and padded["stock_check_request_id_null_reason"] == "receipt_malformed"
     assert r["stock_check_request_id_null_reason"] is None
 
 
@@ -75,7 +78,8 @@ def test_never_checked_is_distinct_from_failed():
                                                     "checked_at": OLD}}, NOW)
     assert failed["stock_check_outcome"] == "failed"
     assert failed["stock_check_outcome_reason"] == "check_failed_http"
-    assert failed["stock_check_at"] == OLD and failed["stock_check_at_basis"] == "stock_checked_at"
+    # a failed row takes its time only from the collector's check_attempted_at; the row's checked_at is not borrowed
+    assert failed["stock_check_at"] is None and failed["stock_check_at_null_reason"] == "no_attempt_time_recorded"
 
 
 def test_fresh_read_is_ok_with_its_check_time():
@@ -84,13 +88,37 @@ def test_fresh_read_is_ok_with_its_check_time():
     assert (r["stock_check_at"], r["stock_check_at_basis"]) == (OLD, "stock_checked_at")
 
 
-def test_kept_last_good_row_is_failed_with_the_cycle_time_not_the_old_read():
-    row = _av(feed_status="held_probe_error", collected_at=CYCLE, check_request_id="rq-1")
+def test_kept_last_good_row_ignores_its_original_collected_at_and_checked_at():
+    """Scout keeps a held_probe_error row's ORIGINAL collected_at and checked_at (the old successful read). Neither may
+    be reported as the failure time."""
+    row = _av(feed_status="held_probe_error", collected_at=OLD, check_request_id="lium-20261208T100000Z-00000001")
     r = check_receipt_fields(row, NOW)
     assert r["stock_check_outcome"] == "failed" and r["stock_check_outcome_reason"] == "held_probe_error"
-    assert r["stock_check_at"] == CYCLE and r["stock_check_at_basis"] == "cycle_collected_at"
-    assert r["stock_check_at"] != OLD
-    assert r["stock_check_request_id"] == "rq-1"
+    assert r["stock_check_at"] is None and r["stock_check_at_basis"] is None
+    assert r["stock_check_at_null_reason"] == "no_attempt_time_recorded"
+    assert r["stock_check_request_id"] == "lium-20261208T100000Z-00000001"
+
+
+def test_kept_row_uses_the_collectors_attempt_time_when_recorded():
+    row = _av(feed_status="held_probe_error", collected_at=OLD, check_attempted_at=CYCLE)
+    r = check_receipt_fields(row, NOW)
+    assert r["stock_check_outcome"] == "failed"
+    assert (r["stock_check_at"], r["stock_check_at_basis"]) == (CYCLE, "collector_attempted_at")
+
+
+def test_failed_row_that_is_not_held_also_does_not_borrow_checked_at():
+    row = {"availability": {"in_stock": None, "availability_reason": "check_failed_http", "checked_at": OLD,
+                            "collected_at": OLD}}
+    r = check_receipt_fields(row, NOW)
+    assert r["stock_check_outcome"] == "failed"
+    assert r["stock_check_at"] is None and r["stock_check_at_null_reason"] == "no_attempt_time_recorded"
+    with_attempt = {"availability": {**row["availability"], "check_attempted_at": CYCLE}}
+    assert check_receipt_fields(with_attempt, NOW)["stock_check_at"] == CYCLE
+
+
+def test_fresh_ok_row_keeps_its_own_check_time():
+    r = check_receipt_fields(_av(collected_at=CYCLE), NOW)
+    assert (r["stock_check_outcome"], r["stock_check_at"], r["stock_check_at_basis"]) == ("ok", OLD, "stock_checked_at")
 
 
 def test_kept_row_without_any_attempt_time_is_null_not_the_original_read():
@@ -100,15 +128,80 @@ def test_kept_row_without_any_attempt_time_is_null_not_the_original_read():
     assert r["stock_check_at_null_reason"] == "no_attempt_time_recorded"
 
 
-def test_time_precedence_collector_then_probe_then_cycle():
+def test_time_precedence_collector_first_and_no_cycle_fallback():
     held = {"feed_status": "held_probe_error", "collected_at": CYCLE}
     a = check_receipt_fields(_av(**held, probe_attempted_at="2026-12-08T14:01:00Z"), NOW)
-    assert (a["stock_check_at"], a["stock_check_at_basis"]) == ("2026-12-08T14:01:00Z", "probe_attempted_at")
+    assert a["stock_check_at"] is None and a["stock_check_at_null_reason"] == "no_attempt_time_recorded"
     b = check_receipt_fields(_av(**held, probe_attempted_at="2026-12-08T14:01:00Z",
                                  check_attempted_at="2026-12-08T14:02:03+00:00"), NOW)
     assert (b["stock_check_at"], b["stock_check_at_basis"]) == ("2026-12-08T14:02:03Z", "collector_attempted_at")
     c = check_receipt_fields(_av(check_attempted_at="not a time"), NOW)  # unparseable: ignored, never guessed
     assert c["stock_check_at_basis"] == "stock_checked_at"
+
+
+# ---- collector check_attempt_outcome -------------------------------------------------------------------------------
+
+def test_collector_attempt_outcome_failed_on_a_kept_refresh_multi_row():
+    """refresh_multi rows kept after a vendor failure are NOT marked held_probe_error; without the collector's outcome
+    they would read as a stale ok."""
+    kept = _av(check_attempt_outcome="failed", check_request_id="verda-20261208T140000Z-1a2b3c4d", check_attempted_at=CYCLE)
+    r = check_receipt_fields(kept, NOW)
+    assert (r["stock_check_outcome"], r["stock_check_outcome_reason"]) == ("failed", "check_attempt_outcome_failed")
+    assert (r["stock_check_at"], r["stock_check_at_basis"]) == (CYCLE, "collector_attempted_at")
+    assert r["stock_check_request_id"] == "verda-20261208T140000Z-1a2b3c4d"
+    without = _av()
+    assert check_receipt_fields(without, NOW)["stock_check_outcome"] == "ok"  # same row, no collector outcome: stale ok
+
+
+def test_collector_attempt_outcome_failed_without_attempt_time_is_null():
+    r = check_receipt_fields(_av(check_attempt_outcome="failed", collected_at=OLD), NOW)
+    assert r["stock_check_outcome"] == "failed"
+    assert r["stock_check_at"] is None and r["stock_check_at_null_reason"] == "no_attempt_time_recorded"
+
+
+def test_collector_attempt_outcome_precedence_over_held_and_existing_logic():
+    # Gauge steering 4:58 PM: a held row never publishes ok, even when the collector receipt says ok.
+    ok_on_held = _av(feed_status="held_probe_error", check_attempt_outcome="ok")
+    r = check_receipt_fields(ok_on_held, NOW)
+    assert (r["stock_check_outcome"], r["stock_check_outcome_reason"]) == ("failed", "held_row_outcome_ok_ignored")
+    failed_over_ok = _av(check_attempt_outcome="failed")
+    assert check_receipt_fields(failed_over_ok, NOW)["stock_check_outcome"] == "failed"
+    # held_probe_error still wins over the existing P82 logic when no collector outcome is present
+    assert check_receipt_fields(_av(feed_status="held_probe_error"), NOW)["stock_check_outcome"] == "failed"
+
+
+@pytest.mark.parametrize("bad", ["maybe", "OK", "Failed ", "", 0, 1, True, ["ok"], {"o": "ok"}])
+def test_other_collector_attempt_outcome_values_are_malformed_unknown(bad):
+    if isinstance(bad, str) and bad.strip() in ("ok", "failed"):
+        pytest.skip("valid value")
+    r = check_receipt_fields(_av(check_attempt_outcome=bad), NOW)
+    if bad == "":
+        # an empty string is present-but-not-ok/failed: malformed
+        pass
+    assert r["stock_check_outcome"] == "unknown"
+    assert r["stock_check_outcome_reason"] == "attempt_outcome_malformed"
+
+
+@pytest.mark.parametrize("form", ["earlier_receipt", "cleared"])
+def test_backoff_skip_is_not_an_attempt(form):
+    """A backoff skip mints no id. The kept row may still carry the receipt of its earlier successful attempt, or none
+    (Scout has been asked to clear it). A present request id alone is not proof of a fresh attempt: the time is the
+    receipt's own check_attempted_at, never 'now' and never feed freshness."""
+    if form == "earlier_receipt":
+        row = _av(check_request_id="cloudrift-20261208T100000Z-aaaaaaaa", check_attempted_at=OLD, check_attempt_outcome="ok")
+    else:
+        row = _av()
+    r = check_receipt_fields(row, NOW)  # NOW is later than the earlier attempt
+    if form == "earlier_receipt":
+        assert r["stock_check_request_id"] == "cloudrift-20261208T100000Z-aaaaaaaa"
+        assert r["stock_check_at"] == OLD and r["stock_check_at"] != NOW
+        assert r["stock_check_outcome"] == "ok"
+    else:
+        assert r["stock_check_request_id"] is None
+        assert r["stock_check_request_id_null_reason"] == "receipt_not_recorded"
+        assert r["stock_check_at"] == OLD  # the row's own stock read time, not the call clock
+        assert r["stock_check_at"] != NOW
+
 
 
 def test_recorded_failure_beats_a_last_known_value_that_has_not_aged_out():
@@ -119,22 +212,23 @@ def test_recorded_failure_beats_a_last_known_value_that_has_not_aged_out():
     assert r["stock_check_outcome"] == "failed" and r["stock_check_outcome_reason"] == "check_failed_timeout"
 
 
-def test_expired_claim_is_ok_and_vendor_without_signal_is_ok():
+def test_expired_claim_is_stale_and_vendor_without_signal_is_unknown():
+    # P95 F4 (Gauge): an expired claim or a vendor with no stock signal is never "ok".
     stale = _av(availability_stale=True, in_stock=None, last_known_in_stock=True, last_known_at=OLD)
     r = check_receipt_fields(stale, NOW)
-    assert (r["stock_check_outcome"], r["stock_check_outcome_reason"]) == ("ok", "claim_expired")
+    assert (r["stock_check_outcome"], r["stock_check_outcome_reason"]) == ("stale", "claim_expired")
     nosig = {"availability": {"in_stock": None, "checked_at": OLD, "source": "https://v.example/p",
                               "note": "Vendor publishes no stock signal; unknown, not sold out."}}
     assert feed_stock_read_fields(nosig, NOW)["stock_read_outcome_reason"] == "vendor_publishes_no_stock_signal"
     r2 = check_receipt_fields(nosig, NOW)
-    assert (r2["stock_check_outcome"], r2["stock_check_outcome_reason"]) == ("ok", "vendor_publishes_no_stock_signal")
+    assert (r2["stock_check_outcome"], r2["stock_check_outcome_reason"]) == ("unknown", "no_stock_signal")
 
 
 def test_receipt_without_stock_evidence_is_unknown_not_never_checked():
-    r = check_receipt_fields({"availability": {"in_stock": None, "check_request_id": "rq-9"}}, NOW)
+    r = check_receipt_fields({"availability": {"in_stock": None, "check_request_id": "lium-20261208T100000Z-00000009"}}, NOW)
     assert r["stock_check_outcome"] == "unknown"
     assert r["stock_check_outcome_reason"] == "receipt_recorded_without_stock_evidence"
-    assert r["stock_check_request_id"] == "rq-9"
+    assert r["stock_check_request_id"] == "lium-20261208T100000Z-00000009"
 
 
 def test_outcome_enum_and_keys_are_stable():
@@ -149,14 +243,14 @@ def test_outcome_enum_and_keys_are_stable():
 def test_collector_fields_reach_availability_and_survive_a_lapsed_claim():
     row = {"vendor": "Vast.ai", "gpu": "H100", "vram_gb": 80, "tier": "Marketplace", "in_stock": True, "offer_count": 5,
            "availability_checked_at": "2026-12-01T10:00:00Z", "availability_expires_at": "2026-12-01T18:00:00Z",
-           "feed_status": "held_probe_error", "check_request_id": "rq-77", "check_attempted_at": CYCLE,
+           "feed_status": "held_probe_error", "check_request_id": "lium-20261208T100000Z-00000077", "check_attempted_at": CYCLE,
            "collected_at": CYCLE}
     av = _scout("Vast.ai", row)
-    assert av["check_request_id"] == "rq-77" and av["check_attempted_at"] == CYCLE and av["feed_status"] == "held_probe_error"
+    assert av["check_request_id"] == "lium-20261208T100000Z-00000077" and av["check_attempted_at"] == CYCLE and av["feed_status"] == "held_probe_error"
     lapsed = stale_guard(av, datetime(2026, 12, 8, 20, 30, 57, tzinfo=timezone.utc))
     assert lapsed.get("availability_stale") is True
-    assert lapsed["check_request_id"] == "rq-77" and lapsed["feed_status"] == "held_probe_error"
-    assert check_receipt_fields({"availability": lapsed}, NOW)["stock_check_request_id"] == "rq-77"
+    assert lapsed["check_request_id"] == "lium-20261208T100000Z-00000077" and lapsed["feed_status"] == "held_probe_error"
+    assert check_receipt_fields({"availability": lapsed}, NOW)["stock_check_request_id"] == "lium-20261208T100000Z-00000077"
 
 
 def test_rows_without_collector_receipt_get_no_new_keys_on_availability():
@@ -166,9 +260,22 @@ def test_rows_without_collector_receipt_get_no_new_keys_on_availability():
 
 
 def test_importer_copies_the_collector_fields():
-    src = (ROOT / "scripts" / "import_scout_availability.py").read_text(encoding="utf-8")
-    for k in cr.INPUT_KEYS:
-        assert f'"{k}"' in src
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("imp_p95", ROOT / "scripts" / "import_scout_availability.py")
+    imp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(imp)
+    for k in ("check_request_id", "check_attempted_at", "check_attempt_outcome"):
+        assert k in imp.KEEP, k
+    assert set(cr.INPUT_KEYS) <= set(imp.KEEP)
+    src = {"vendor": "Vast.ai", "gpu": "H100 SXM", "vram_gb": 80, "tier": "Marketplace", "region": "all", "in_stock": True,
+           "check_request_id": "vast-ai-20261208T200003Z-9f3a1c2e", "check_attempted_at": "2026-12-08T20:00:03Z",
+           "check_attempt_outcome": "failed"}
+    row = {k: src.get(k) for k in imp.KEEP}  # the copy the importer makes for each enriched row
+    assert row["check_request_id"] == "vast-ai-20261208T200003Z-9f3a1c2e"
+    assert row["check_attempted_at"] == "2026-12-08T20:00:03Z"
+    assert row["check_attempt_outcome"] == "failed"
+    missing = {k: {"vendor": "Civo", "gpu": "H100", "tier": "On-demand"}.get(k) for k in imp.KEEP}
+    assert all(missing[k] is None for k in ("check_request_id", "check_attempted_at", "check_attempt_outcome"))
 
 
 # ---- tool rows ---------------------------------------------------------------------------------------------------
@@ -198,27 +305,27 @@ def test_outage_record_carries_the_receipt_with_null_reason_until_recorded():
     rows = [_outage_row("H100 SXM"), _outage_row("H100 PCIe")]
     (o,) = detect_outages(rows, history=[])
     assert o["stock_check_outcome"] == "failed"
-    assert o["stock_check_at"] == "2026-12-08T18:50:14Z" and o["stock_check_at_basis"] == "stock_checked_at"
+    assert o["stock_check_at"] is None and o["stock_check_at_null_reason"] == "no_attempt_time_recorded"
     assert o["stock_check_request_id"] is None and o["stock_check_request_id_null_reason"] == "receipt_not_recorded"
     assert o["last_attempt_at"] == "2026-12-08T18:50:14Z"  # P91 fields unchanged
 
 
 def test_outage_id_given_only_when_the_newest_rows_agree():
-    same = detect_outages([_outage_row("H100 SXM", "rq-A"), _outage_row("H100 PCIe", "rq-A")], history=[])[0]
-    assert same["stock_check_request_id"] == "rq-A" and same["stock_check_request_id_null_reason"] is None
-    diff = detect_outages([_outage_row("H100 SXM", "rq-A"), _outage_row("H100 PCIe", "rq-B")], history=[])[0]
+    same = detect_outages([_outage_row("H100 SXM", "runpod-20261208T185014Z-0000000a"), _outage_row("H100 PCIe", "runpod-20261208T185014Z-0000000a")], history=[])[0]
+    assert same["stock_check_request_id"] == "runpod-20261208T185014Z-0000000a" and same["stock_check_request_id_null_reason"] is None
+    diff = detect_outages([_outage_row("H100 SXM", "runpod-20261208T185014Z-0000000a"), _outage_row("H100 PCIe", "runpod-20261208T185014Z-0000000b")], history=[])[0]
     assert diff["stock_check_request_id"] is None and diff["stock_check_request_id_null_reason"] == "receipt_ids_differ"
-    part = detect_outages([_outage_row("H100 SXM", "rq-A"), _outage_row("H100 PCIe")], history=[])[0]
+    part = detect_outages([_outage_row("H100 SXM", "runpod-20261208T185014Z-0000000a"), _outage_row("H100 PCIe")], history=[])[0]
     assert part["stock_check_request_id"] is None and part["stock_check_request_id_null_reason"] == "receipt_ids_differ"
 
 
 def test_outage_takes_the_newest_attempt_and_labels_mixed_bases():
-    rows = [_outage_row("H100 SXM", "rq-old", at="2026-12-08T18:00:00Z"),
-            _outage_row("H100 PCIe", "rq-new", at="2026-12-08T18:50:14Z"),
-            _outage_row("A100 SXM", "rq-new", at="2026-12-08T18:50:14Z", check_attempted_at="2026-12-08T18:50:14Z")]
+    rows = [_outage_row("H100 SXM", "runpod-20261208T180000Z-00000001", at="2026-12-08T18:00:00Z", check_attempted_at="2026-12-08T18:00:00Z"),
+            _outage_row("H100 PCIe", "runpod-20261208T185014Z-00000002", at="2026-12-08T18:50:14Z"),  # no attempt stamp: its checked_at is not borrowed
+            _outage_row("A100 SXM", "runpod-20261208T185014Z-00000002", at="2026-12-08T18:50:14Z", check_attempted_at="2026-12-08T18:50:14Z")]
     o = outage_receipt_fields(rows)
-    assert o["stock_check_at"] == "2026-12-08T18:50:14Z" and o["stock_check_at_basis"] == "mixed"
-    assert o["stock_check_request_id"] == "rq-new"
+    assert o["stock_check_at"] == "2026-12-08T18:50:14Z" and o["stock_check_at_basis"] == "collector_attempted_at"
+    assert o["stock_check_request_id"] == "runpod-20261208T185014Z-00000002"
 
 
 # ---- price check -------------------------------------------------------------------------------------------------
@@ -240,8 +347,8 @@ def test_price_check_failed_only_when_the_failed_attempt_is_newer():
 
 def test_price_check_id_is_read_from_the_record_only():
     assert price_check_fields({"checked_at": OLD})["price_check_request_id_null_reason"] == "receipt_not_recorded"
-    got = price_check_fields({"checked_at": OLD, "check_request_id": "refresh-1"})
-    assert got["price_check_request_id"] == "refresh-1" and got["price_check_request_id_null_reason"] is None
+    got = price_check_fields({"checked_at": OLD, "check_request_id": "refresh-20261208T144707Z-00000001"})
+    assert got["price_check_request_id"] == "refresh-20261208T144707Z-00000001" and got["price_check_request_id_null_reason"] is None
     bad = price_check_fields({"checked_at": OLD, "check_request_id": 0})
     assert bad["price_check_request_id"] is None and bad["price_check_request_id_null_reason"] == "receipt_malformed"
 
@@ -272,8 +379,8 @@ def test_every_published_rate_carries_both_receipts_and_no_invented_ids():
 
 def test_published_stock_receipt_agrees_with_p82():
     mapping = {"never_attempted": {"never_checked"}, "attempt_failed": {"failed"},
-               "in_stock": {"ok", "unknown", "failed"}, "out_of_stock": {"ok", "unknown", "failed"},
-               "unknown": {"ok", "unknown"}}
+               "in_stock": {"ok", "unknown", "failed", "stale"}, "out_of_stock": {"ok", "unknown", "failed", "stale"},
+               "unknown": {"unknown"}}
     for r in _feed()["rates"]:
         assert r["stock_check_outcome"] in mapping[r["stock_read_outcome"]], (r["advertiser"], r["gpu"], r["stock_read_outcome"], r["stock_check_outcome"])
         if r["stock_check_outcome"] == "never_checked":
@@ -315,7 +422,7 @@ def test_receipts_do_not_move_content_build_id():
     before = content_build_id(rates)
     for r in rates:
         r.update(stock_check_outcome="failed", stock_check_outcome_reason="x", stock_check_at="2030-01-01T00:00:00Z",
-                 stock_check_at_basis="cycle_collected_at", stock_check_request_id="rq", price_check_outcome="failed",
+                 stock_check_at_basis="collector_attempted_at", stock_check_request_id="rq", price_check_outcome="failed",
                  price_check_at="2030-01-01T00:00:00Z", price_check_at_basis="last_failed_check_at",
                  price_check_request_id="p", stock_check_request_id_null_reason=None, price_check_request_id_null_reason=None,
                  stock_check_at_null_reason=None, price_check_at_null_reason=None)
@@ -402,3 +509,208 @@ def test_tool_receipt_works_on_a_feed_that_predates_p95():
     for r in cmp["results"]:
         assert set(FEED_KEYS) <= set(r)
         assert not (set(PRICE_FEED_KEYS) & set(r))
+
+
+# ---- Gauge partial review F1/F2/F4/F5 --------------------------------------------------------------------------
+
+HELD_OR_EXPIRED_REASONS = {"claim_expired", "held_probe_error"}
+
+
+def test_no_held_or_expired_published_row_shows_ok():
+    rates = _feed()["rates"]
+    stale = [r for r in rates if r.get("stock_check_outcome") == "stale"]
+    assert stale, "feed has expired claims; they must read stale"
+    for r in rates:
+        if r.get("stock_check_outcome_reason") in HELD_OR_EXPIRED_REASONS or r.get("stock_read_state") == "read_expired":
+            assert r["stock_check_outcome"] != "ok", (r["advertiser"], r["gpu"], r["stock_check_outcome"])
+        if (r.get("availability") or {}).get("feed_status") == "held_probe_error":
+            assert r["stock_check_outcome"] == "failed"
+    for r in stale:
+        assert r["stock_check_outcome_reason"] == "claim_expired"
+        if r["stock_check_at"] is not None:
+            assert r["stock_check_at_basis"]  # the real read time, with its basis
+
+
+def test_stale_in_documented_enum():
+    enum = contract.RECEIPT_SCHEMA["stock_check_outcome"]["enum"] if hasattr(contract, "RECEIPT_SCHEMA") else None
+    if enum is None:
+        import core.contract as c
+        found = []
+        def walk(o):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    if k == "stock_check_outcome" and isinstance(v, dict) and "enum" in v:
+                        found.append(v["enum"])
+                    walk(v)
+        walk(vars(c))
+        assert found and all("stale" in e for e in found)
+    else:
+        assert "stale" in enum
+    doc = (ROOT / "docs" / "GPU-PRICES-FIELDS.md").read_text(encoding="utf-8")
+    assert "`stale`" in doc and "`claim_expired`" in doc and "`no_stock_signal`" in doc
+
+
+def test_collector_failed_beats_expired_claim_and_no_signal():
+    stale = _av(availability_stale=True, in_stock=None, last_known_in_stock=True, last_known_at=OLD,
+                check_attempt_outcome="failed", check_request_id="thunder-compute-20261208T200003Z-12904032",
+                check_attempted_at="2026-12-08T20:00:03Z")
+    r = check_receipt_fields(stale, NOW)
+    assert r["stock_check_outcome"] == "failed" and r["stock_check_outcome_reason"] == "check_attempt_outcome_failed"
+    assert r["stock_check_at"] == "2026-12-08T20:00:03Z" and r["stock_check_at_basis"] == "collector_attempted_at"
+    held = _av(feed_status="held_probe_error")
+    assert check_receipt_fields(held, NOW)["stock_check_outcome"] == "failed"
+
+
+@pytest.mark.parametrize("bad", [
+    "https://vendor.example/api?token=abc", "runpod-20261208T200003Z-94F49280", "runpod 20261208T200003Z-94f49280",
+    "runpod-2026120T200003Z-94f49280", "runpod--20261208T200003Z-94f49280", "Bearer abc", "runpod-20261208T200003Z-94f49280\n",
+    "user:pass@host-20261208T200003Z-94f49280", "runpod-20261208T200003Z-94f492801",
+])
+def test_request_id_outside_documented_pattern_is_null_malformed(bad):
+    rid, reason = request_id_fields({"check_request_id": bad})
+    assert rid is None and reason == "receipt_malformed"
+
+
+@pytest.mark.parametrize("good", [
+    "thunder-compute-20261208T200003Z-12904032", "runpod-20261208T200003Z-94f49280", "vast-ai-20261208T200003Z-9f3a1c2e",
+])
+def test_request_id_matching_pattern_is_published(good):
+    assert request_id_fields({"check_request_id": good}) == (good, None)
+
+
+def _collect_receipt_paths(o, path, acc):
+    if isinstance(o, dict):
+        if any(k.startswith(("stock_check_", "price_check_")) for k in o):
+            acc.append(path)
+        for k, v in o.items():
+            _collect_receipt_paths(v, f"{path}.{k}", acc)
+    elif isinstance(o, list):
+        for v in o:
+            _collect_receipt_paths(v, path + "[]", acc)
+
+
+def _tool_out(tool, args):
+    import asyncio
+    import os
+    from mcp_server import server
+    # The loader reads LANTERN_GPU_PRICES_FILE once at import and caches the feed; an earlier test may have imported
+    # the server without it (live feed). Point it at the env file and drop the cache so the test is order-independent.
+    f = os.environ.get("LANTERN_GPU_PRICES_FILE")
+    if f and getattr(server.gpu_loader, "file", None) != f:
+        server.gpu_loader.file = f
+        server.gpu_loader._cache = None
+    r = asyncio.run(server.mcp.call_tool(tool, args))
+    out = r[1] if isinstance(r, tuple) else r
+    if not isinstance(out, dict):
+        out = json.loads(r[0][0].text)
+    return out
+
+
+@pytest.mark.parametrize("tool", ["compare_gpu_prices", "find_available_gpus"])
+@pytest.mark.parametrize("gpu", ["H100", "A100"])
+def test_brief_mode_never_carries_receipts_and_full_does(tool, gpu, monkeypatch):
+    monkeypatch.setenv("LANTERN_GPU_PRICES_FILE", str(FEED))
+    brief = _tool_out(tool, {"gpu": gpu, "mode": "brief", "on_demand_only": False})
+    acc = []
+    _collect_receipt_paths(brief, "", acc)
+    assert acc == [], acc
+    full = _tool_out(tool, {"gpu": gpu, "mode": "full", "on_demand_only": False})
+    acc = []
+    _collect_receipt_paths(full, "", acc)
+    assert acc, "full mode carries receipts"
+
+
+@pytest.mark.parametrize("gpu,expected", [("H100", 7), ("A100", 11)])
+def test_find_available_rows_not_in_rates_carry_null_price_receipt(gpu, expected, monkeypatch):
+    monkeypatch.setenv("LANTERN_GPU_PRICES_FILE", str(FEED))
+    out = _tool_out("find_available_gpus", {"gpu": gpu, "mode": "full", "on_demand_only": False, "limit": 25})
+    rows = [x for b in ("available", "sold_out", "unknown") for x in out.get(b, [])]
+    not_in = [x for x in rows if x.get("price_check_at_null_reason") == "row_not_in_rates"]
+    assert len(not_in) == expected
+    for x in not_in:
+        for k in PRICE_FEED_KEYS:
+            if k not in ("price_check_at_null_reason", "price_check_request_id_null_reason"):
+                assert x[k] is None, k
+        assert x["price_check_request_id_null_reason"] == "row_not_in_rates"
+    missing = [(x.get("vendor"), x.get("gpu"), x.get("tier")) for x in rows if "price_check_outcome" not in x]
+    assert not missing, missing  # every full row states its price receipt, value or null with a reason
+
+
+# ---- Gauge steering 4:58 PM: defense in depth, snapshot held state ---------------------------------------------
+
+THUNDER_SNAP_TWIN = {"vendor": "Thunder Compute", "gpu_model": "A100", "vram_gb": 80, "tier": "On-demand", "region": "all",
+                     "feed_status": "held_probe_error",
+                     "probe_error": {"type": "RuntimeError", "message": "backoff: skipped (0 more runs after this)"},
+                     "checked_at": "2026-12-08T03:08:48Z", "collected_at": "2026-12-08T03:08:48Z"}
+THUNDER_ENRICHED = {"vendor": "Thunder Compute", "gpu": "A100", "vram_gb": 80, "tier": "On-demand", "region": "all",
+                    "in_stock": True, "availability_reason": "stale", "availability_checked_at": "2026-12-08T03:08:48Z",
+                    "availability_expires_at": "2026-12-08T07:08:48Z"}
+
+
+def _imp():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("imp_p95b", ROOT / "scripts" / "import_scout_availability.py")
+    imp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(imp)
+    return imp
+
+
+def test_importer_keeps_collected_at_and_carries_outcome():
+    imp = _imp()
+    for k in ("collected_at", "check_request_id", "check_attempted_at", "check_attempt_outcome"):
+        assert k in imp.KEEP, k
+
+
+def test_importer_carries_held_state_from_snapshot_twin():
+    imp = _imp()
+    row = {k: THUNDER_ENRICHED.get(k) for k in imp.KEEP}
+    assert row.get("feed_status") is None  # enriched rows never carry feed_status
+    ov, _ = imp._raw_for(row, [dict(THUNDER_SNAP_TWIN)])
+    imp._carry_held_state(row, ov)
+    assert row["feed_status"] == "held_probe_error"
+    assert row["probe_error"]["message"].startswith("backoff: skipped")
+
+
+def test_importer_does_not_overwrite_enriched_held_state():
+    imp = _imp()
+    row = {k: THUNDER_ENRICHED.get(k) for k in imp.KEEP}
+    row["feed_status"] = "held_price_on_request"
+    imp._carry_held_state(row, dict(THUNDER_SNAP_TWIN))
+    assert row["feed_status"] == "held_price_on_request"
+
+
+@pytest.mark.parametrize("outcome", [None, "ok", "failed"])
+def test_live_like_thunder_held_row_is_never_ok(outcome):
+    imp = _imp()
+    src = dict(THUNDER_ENRICHED)
+    if outcome:
+        src["check_attempt_outcome"] = outcome
+    row = {k: src.get(k) for k in imp.KEEP}
+    ov, _ = imp._raw_for(row, [dict(THUNDER_SNAP_TWIN)])
+    imp._carry_held_state(row, ov)
+    av = _scout("Thunder Compute", row)
+    r = check_receipt_fields({"availability": av}, NOW)
+    assert r["stock_check_outcome"] == "failed", r
+    if outcome == "ok":
+        assert r["stock_check_outcome_reason"] == "held_row_outcome_ok_ignored"
+
+
+def _expired(**kw):
+    return _av(availability_stale=True, in_stock=None, last_known_in_stock=True, last_known_at=OLD, **kw)
+
+
+@pytest.mark.parametrize("row,expected", [
+    (_av(feed_status="held_probe_error", check_attempt_outcome="ok"), ("failed", "held_row_outcome_ok_ignored")),
+    (_av(feed_status="held_probe_error", check_attempt_outcome="failed"), ("failed", "check_attempt_outcome_failed")),
+    (_av(feed_status="held_probe_error", check_attempt_outcome="weird"), ("failed", "held_probe_error")),
+    (_av(feed_status="held_probe_error"), ("failed", "held_probe_error")),
+    (_expired(check_attempt_outcome="ok"), ("stale", "claim_expired")),
+    (_expired(check_attempt_outcome="failed"), ("failed", "check_attempt_outcome_failed")),
+    (_expired(feed_status="held_probe_error", check_attempt_outcome="ok"), ("failed", "held_row_outcome_ok_ignored")),
+    (_expired(), ("stale", "claim_expired")),
+    (_av(check_attempt_outcome="ok"), ("ok", None)),
+    (_av(check_attempt_outcome="failed"), ("failed", "check_attempt_outcome_failed")),
+])
+def test_precedence_held_and_expired_never_publish_ok(row, expected):
+    r = check_receipt_fields(row, NOW)
+    assert (r["stock_check_outcome"], r["stock_check_outcome_reason"]) == expected

@@ -29,6 +29,7 @@ reason beats a last-known value that has not yet aged out. Display only. Ranking
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 
 
@@ -36,7 +37,8 @@ OK = "ok"
 FAILED = "failed"
 NEVER_CHECKED = "never_checked"
 UNKNOWN = "unknown"
-OUTCOMES = (OK, FAILED, NEVER_CHECKED, UNKNOWN)
+STALE = "stale"
+OUTCOMES = (OK, FAILED, STALE, NEVER_CHECKED, UNKNOWN)
 
 FEED_KEYS = (
     "stock_check_outcome",
@@ -51,13 +53,12 @@ FEED_KEYS = (
 # Collector record fields the engine reads (on a data/gpu_availability/latest.json row and on availability).
 ID_KEY = "check_request_id"
 ATTEMPT_KEY = "check_attempted_at"
-CYCLE_KEY = "collected_at"
+OUTCOME_KEY = "check_attempt_outcome"
 HELD_PROBE_ERROR = "held_probe_error"
 # Carried from the collector row onto availability and kept when a stock claim lapses (core.gpu_availability).
-INPUT_KEYS = (ID_KEY, ATTEMPT_KEY, CYCLE_KEY)
+INPUT_KEYS = (ID_KEY, ATTEMPT_KEY, OUTCOME_KEY)
 
 BASIS_COLLECTOR = "collector_attempted_at"
-BASIS_CYCLE = "cycle_collected_at"
 BASIS_PROBE = "probe_attempted_at"
 BASIS_STOCK_CHECKED = "stock_checked_at"
 
@@ -66,13 +67,18 @@ NULL_MALFORMED = "receipt_malformed"
 NULL_NEVER = "never_checked"
 NULL_NO_TIME = "no_attempt_time_recorded"
 NULL_INCONSISTENT = "receipt_ids_differ"
+ROW_NOT_IN_RATES = "row_not_in_rates"
 BASIS_MIXED = "mixed"
 
 REASON_HELD = HELD_PROBE_ERROR
+REASON_HELD_OK_IGNORED = "held_row_outcome_ok_ignored"
 REASON_CLAIM_EXPIRED = "claim_expired"
 REASON_LAST_KNOWN_KEPT = "current_read_unusable_last_known_kept"
 REASON_NO_ATTEMPT = "no_stock_attempt_recorded"
 REASON_RECEIPT_ONLY = "receipt_recorded_without_stock_evidence"
+REASON_COLLECTOR_FAILED = "check_attempt_outcome_failed"
+REASON_ATTEMPT_OUTCOME_MALFORMED = "attempt_outcome_malformed"
+REASON_NO_STOCK_SIGNAL = "no_stock_signal"
 
 
 def _z(raw) -> str | None:
@@ -98,15 +104,30 @@ def _record_value(src: dict | None, key: str):
     return src.get(key)
 
 
+# Scout's id format (collect_v2.new_check_request_id): <vendor-slug>-<YYYYMMDDTHHMMSSZ>-<8 lowercase hex>. The slug is
+# lowercase letters, digits and hyphens, so an id can never carry a URL, a query string, a credential or whitespace.
+REQUEST_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$")
+
+
 def request_id_fields(src: dict | None) -> tuple[str | None, str | None]:
     """(id, null_reason). A non-blank string is published as the collector wrote it. Anything else is null: a missing
     value is receipt_not_recorded; a wrong type, a blank string, or a bool/number (including 0) is receipt_malformed."""
     raw = _record_value(src, ID_KEY)
     if raw is None:
         return None, NULL_NOT_RECORDED
-    if isinstance(raw, str) and raw.strip():
-        return raw.strip(), None
+    if isinstance(raw, str) and REQUEST_ID_RE.fullmatch(raw):
+        return raw, None
     return None, NULL_MALFORMED
+
+
+def _collector_attempt_outcome(src: dict | None):
+    """(value, present, malformed) for the collector's check_attempt_outcome on a row that carries a receipt."""
+    raw = _record_value(src, OUTCOME_KEY)
+    if raw is None:
+        return None, False, False
+    if isinstance(raw, str) and raw.strip() in (OK, FAILED):
+        return raw.strip(), True, False
+    return None, True, True
 
 
 def _outcome(src: dict | None, now) -> tuple[str, str | None]:
@@ -114,48 +135,78 @@ def _outcome(src: dict | None, now) -> tuple[str, str | None]:
                                    stock_read_outcome_fields)
     from .stock_read_state import _availability
     av = _availability(src)
+    # Precedence (P95 Gauge steering 4:58 PM, defense in depth):
+    #   1. collector check_attempt_outcome == "failed"            -> failed
+    #   2. feed_status == held_probe_error                          -> failed (a collector "ok" on a held row is ignored:
+    #                                                                  reason held_row_outcome_ok_ignored)
+    #   3. expired claim (last successful read past its TTL)        -> stale
+    #   4. otherwise the collector check_attempt_outcome, then the existing P82-based logic.
+    # Scout's exception path can leave a stale "ok" receipt on a held row, so a held row or an expired claim never reads ok.
+    stated, present, malformed = _collector_attempt_outcome(src)
+    if present and not malformed and stated == FAILED:
+        return FAILED, REASON_COLLECTOR_FAILED
     if _record_value(src, "feed_status") == HELD_PROBE_ERROR:
         # Scout keeps the last good row with its original checked_at. The row is a kept value, not a fresh read.
+        if present and not malformed and stated == OK:
+            return FAILED, REASON_HELD_OK_IGNORED
         return FAILED, REASON_HELD
     out = stock_read_outcome_fields(src, now)
     kind, reason = out["stock_read_outcome"], out["stock_read_outcome_reason"]
     if kind == ATTEMPT_FAILED:
         return FAILED, reason
+    expired = False
+    if kind in (IN_STOCK, OUT_OF_STOCK):
+        failed = _failed_reason(src)
+        expired = reason is not None and not (failed and not failed.startswith("type_wide_hint")) \
+            and isinstance(av, dict) and bool(av.get("availability_stale"))
+    if expired:
+        # P95 F4: the last successful read is past its TTL. Not a fresh usable read, so not ok.
+        return STALE, REASON_CLAIM_EXPIRED
+    if present:
+        if malformed:
+            return UNKNOWN, REASON_ATTEMPT_OUTCOME_MALFORMED
+        return OK, None
     if kind in (IN_STOCK, OUT_OF_STOCK):
         if reason is None:
             return OK, None
         # P82 keeps a last-known value as the outcome while it is inside its max age. A recorded failure is still a
-        # failed check; without one, an expired claim means the last read was fine and has since lapsed.
+        # failed check.
         failed = _failed_reason(src)
         if failed and not failed.startswith("type_wide_hint"):
             return FAILED, failed
-        if isinstance(av, dict) and av.get("availability_stale"):
-            return OK, REASON_CLAIM_EXPIRED
         return UNKNOWN, REASON_LAST_KNOWN_KEPT
     if kind == NEVER_ATTEMPTED:
         return NEVER_CHECKED, reason or REASON_NO_ATTEMPT
     if reason == "vendor_publishes_no_stock_signal":
-        return OK, reason  # the page was read; the vendor publishes no stock signal
+        # P95 F4: the page was read but the vendor publishes no stock signal, so there is no usable stock read.
+        return UNKNOWN, REASON_NO_STOCK_SIGNAL
     return UNKNOWN, reason
 
 
 def _stamp(src: dict | None, outcome: str) -> tuple[str | None, str | None]:
+    """(time, basis) of the newest attempt on the row.
+
+    Only the collector's own attempt stamp, check_attempted_at, is trusted for a failed attempt. A row's collected_at
+    and checked_at are NOT used for a failed outcome:
+      * a kept last-good row (feed_status held_probe_error, or check_attempt_outcome "failed") keeps its ORIGINAL
+        collected_at and checked_at, the time of the old successful read (Scout's kept-row rule), so either one would
+        report the old read as the failure time;
+      * a row kept after a failed refresh_multi run keeps its earlier stamps the same way;
+      * an enriched row has no collected_at at all.
+    A failed row with no check_attempted_at therefore gets null with no_attempt_time_recorded. For ok / unknown rows the
+    row's own stock checked_at is the time of that read and is used (probe_attempted_at first when it is recorded)."""
     from .stock_read_state import _availability, _get
     av = _availability(src)
     rec = _z(_record_value(src, ATTEMPT_KEY))
     if rec:
         return rec, BASIS_COLLECTOR
-    probe = _z(_get(src, "probe_attempted_at"))
-    held = _record_value(src, "feed_status") == HELD_PROBE_ERROR
     if outcome == FAILED:
-        if probe:
-            return probe, BASIS_PROBE
-        if held:
-            # checked_at on a kept row is the original successful read and is never the failed attempt's time.
-            cycle = _z(_record_value(src, CYCLE_KEY))
-            return (cycle, BASIS_CYCLE) if cycle else (None, None)
+        return None, None
+    probe = _z(_get(src, "probe_attempted_at"))
+    if probe:
+        return probe, BASIS_PROBE
     checked = _z(av.get("checked_at")) if isinstance(av, dict) else None
-    if checked and outcome in (FAILED, OK, UNKNOWN):
+    if checked and outcome in (OK, UNKNOWN, STALE):
         return checked, BASIS_STOCK_CHECKED
     return None, None
 

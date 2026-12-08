@@ -340,11 +340,11 @@ _LAST_KNOWN_STOCK = {
 # P95 (additive, tianxin-assistant): check receipt beside the stock read state. Request id and attempt time come only
 # from the collector record; null with a reason when it has none (never invented, never 0).
 _CHECK_RECEIPT = {
-    "stock_check_outcome": {"type": ["string", "null"], "enum": ["ok", "failed", "never_checked", "unknown", None]},
+    "stock_check_outcome": {"type": ["string", "null"], "enum": ["ok", "failed", "stale", "never_checked", "unknown", None]},
     "stock_check_outcome_reason": {"type": ["string", "null"]},
     "stock_check_at": {"type": ["string", "null"], "format": "date-time"},
     "stock_check_at_basis": {"type": ["string", "null"], "enum": [
-        "collector_attempted_at", "cycle_collected_at", "probe_attempted_at", "stock_checked_at", None]},
+        "collector_attempted_at", "probe_attempted_at", "stock_checked_at", None]},
     "stock_check_at_null_reason": {"type": ["string", "null"], "enum": ["never_checked", "no_attempt_time_recorded", None]},
     "stock_check_request_id": {"type": ["string", "null"]},
     "stock_check_request_id_null_reason": {"type": ["string", "null"], "enum": [
@@ -353,10 +353,10 @@ _CHECK_RECEIPT = {
     "price_check_outcome": {"type": ["string", "null"], "enum": ["ok", "failed", "never_checked", None]},
     "price_check_at": {"type": ["string", "null"], "format": "date-time"},
     "price_check_at_basis": {"type": ["string", "null"], "enum": ["checked_at", "last_failed_check_at", None]},
-    "price_check_at_null_reason": {"type": ["string", "null"], "enum": ["never_checked", None]},
+    "price_check_at_null_reason": {"type": ["string", "null"], "enum": ["never_checked", "row_not_in_rates", None]},
     "price_check_request_id": {"type": ["string", "null"]},
     "price_check_request_id_null_reason": {"type": ["string", "null"], "enum": [
-        "receipt_not_recorded", "receipt_malformed", "never_checked", None]},
+        "receipt_not_recorded", "receipt_malformed", "never_checked", "row_not_in_rates", None]},
 }
 _LIVE_ITEM = {"type": "object", "properties": {
     "advertiser": _str, "vendor": _str, "gpu": _str, "tier": _str, "tier_class": _str, "rate_id": _str,
@@ -804,6 +804,23 @@ def _brief_marketplace(row: dict) -> dict:
     return out
 
 
+def _strip_brief_receipts(b: dict) -> None:
+    """P95 F1: remove stock_check_* / price_check_* from every list in a brief response (results, available, sold_out,
+    unknown, provider_outages). Full mode is untouched. Mutates b."""
+    def strip(o):
+        if isinstance(o, dict):
+            for k in [k for k in o if k.startswith(("stock_check_", "price_check_"))]:
+                del o[k]
+            for v in o.values():
+                strip(v)
+        elif isinstance(o, list):
+            for v in o:
+                strip(v)
+    for k, v in b.items():
+        if isinstance(v, (list, dict)):
+            strip(v)
+
+
 def finalize(tool: str, out, mode: str = "full") -> dict:
     """Wrap a raw tool result in the contract envelope."""
     if not isinstance(out, dict):
@@ -820,6 +837,8 @@ def finalize(tool: str, out, mode: str = "full") -> dict:
     if mode == "full":
         return {"ok": True, "mode": "full", **out}
     b = {k: copy.deepcopy(out[k]) for k in brief_keys if k in out}
+    if tool in ("compare_gpu_prices", "find_available_gpus"):
+        _strip_brief_receipts(b)  # P95 F1: brief mode never carries check receipts
     if tool == "compare_gpu_prices" and isinstance(out.get("constraints"), dict) and "applied" in out["constraints"]:
         b["constraints"] = {"applied": copy.deepcopy(out["constraints"]["applied"])}  # T115: applied constraints stay in brief
     if tool == "get_deal" and "price_usd" in b:
