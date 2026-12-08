@@ -1,4 +1,4 @@
-# Lantern Works GPU prices — MCP server (v0.6.7, read-only, stdio)
+# Lantern Works GPU prices — MCP server (v0.6.8, read-only, stdio)
 
 mcp-name: io.github.connormatthewdouglas/lantern-works-deals
 
@@ -149,7 +149,7 @@ python3 scripts/test_pypi_install.py --uvx   # clean venv + uvx install from PyP
 
 ## Package
 
-`pyproject.toml` at the repo root builds `lantern-works-deals-mcp` (MIT) with a `lantern-works-deals-mcp` console command. Published on [PyPI](https://pypi.org/project/lantern-works-deals-mcp/) and in the MCP Registry as `io.github.connormatthewdouglas/lantern-works-deals`.
+`pyproject.toml` at the repo root builds `lantern-works-deals-mcp` (MIT) with a `lantern-works-deals-mcp` console command. Published on [PyPI](https://pypi.org/project/lantern-works-deals-mcp/).
 
 ## License
 
