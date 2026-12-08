@@ -295,9 +295,9 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
     Each result includes a small trend object (7d/30d % change and direction from daily snapshots, or null with
     trend_reason). include_history=true also adds each result's price_history (change points) and history.recent_changes
     (price changes for this model among tracked providers, last 30 days) from /api/v1/gpu-prices/history.json.
-    price_history points carry node_id / node_id_null_reason and each result has node_id_series (P94): node_id_start is
-    the first snapshot whose row recorded a node_id, and history before it is unlabeled (null with
-    before_node_id_series_start), never stitched by price or GPU count.
+    Each result also has node_id_series (P94): node_id_start is the first snapshot whose row recorded a node_id, and
+    history before it is unlabeled (points with node_id null and before_node_id_series_start), never stitched by price
+    or GPU count.
     Each result has data_age_hours (hours since its price was last verified), degraded (> 48 h) and stale (> 7 days).
     Each result also has stock_age_hours (hours since the stock claim was read: reader clock minus stock_read_at or the
     stock checked_at), stock_age_basis, and stock_read_state (never_read, read, or read_expired). Computed at call time;

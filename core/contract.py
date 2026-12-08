@@ -315,6 +315,14 @@ _TREND = {"type": ["object", "null"],
                          "first_snapshot": _str, "last_snapshot": _str}}
 EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"]["trend"] = _TREND
 EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"]["trend_reason"] = _str
+# P94 (additive; include_history=true): node_id_series with a label per history point
+EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"]["node_id_series"] = {
+    "type": ["object", "null"],
+    "properties": {**_NODE_SERIES["properties"],
+                   "points": {"type": "array", "items": {"type": "object", "properties": {
+                       "date": _str, "node_id": _str,
+                       "node_id_null_reason": {"type": ["string", "null"], "enum": [
+                           "before_node_id_series_start", "node_id_not_recorded_in_snapshot", "removed_no_snapshot_row", None]}}}}}}
 EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"]["rent_url"] = _str
 EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"]["rent_here"] = _str
 EXTRA_PROPS["get_price_moves"] = {

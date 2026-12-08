@@ -550,7 +550,7 @@ A published series is keyed `vendor|GPU|tier|VRAM|gpu_count`. Until a snapshot r
 
 A start at a snapshot with no price change has no point on that date (points are change points), so `node_id_start` on the series is authoritative; a point older than it is unlabeled.
 
-MCP: `get_price_trend` returns `node_id_series` (the four series fields above) and each window has `node_id_unlabeled_in_window` (true when the window includes history before the series' start, or the series never recorded an id). `compare_gpu_prices(include_history=true)` adds `node_id` / `node_id_null_reason` to each `price_history` point and a `node_id_series` block to each result. Lium has recorded `node_id` since 2026-12-04; every other provider is unlabeled throughout until its collector records ids.
+MCP: `get_price_trend` returns `node_id_series` (the four series fields above) and each window has `node_id_unlabeled_in_window` (true when the window includes history before the series' start, or the series never recorded an id). `compare_gpu_prices(include_history=true)` adds a `node_id_series` block to each result (the four series fields plus `points`: `date`, `node_id`, `node_id_null_reason` for each history point); `price_history` itself is unchanged. Lium has recorded `node_id` since 2026-12-04; every other provider is unlabeled throughout until its collector records ids.
 
 ### 2. Cause of a missing old-side node id
 

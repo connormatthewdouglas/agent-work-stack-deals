@@ -365,6 +365,10 @@ def test_compare_history_view_points_and_series_block():
     gpu_history_view(hist, lium["gpu"], res)
     r = res[0]
     assert r["node_id_series"]["node_id_unlabeled_before"] == lium["node_id_unlabeled_before"]
-    assert [(p["date"], p["node_id"], p["node_id_null_reason"]) for p in r["price_history"]] == \
+    assert [(p["date"], p["node_id"], p["node_id_null_reason"]) for p in r["node_id_series"]["points"]] == \
         [(p["date"], p["node_id"], p["node_id_null_reason"]) for p in lium["points"]]
-    assert any(p["node_id_null_reason"] == "before_node_id_series_start" for p in r["price_history"])
+    assert any(p["node_id_null_reason"] == "before_node_id_series_start" for p in r["node_id_series"]["points"])
+    jsonschema.validate(json.loads(json.dumps(r["node_id_series"])),
+                        contract.EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"]["node_id_series"])
+    # the existing price_history shape is unchanged (no node fields)
+    assert all(set(p) <= {"date", "hourly_usd", "status", "lowest_offer_usd", "offer_count"} for p in r["price_history"])

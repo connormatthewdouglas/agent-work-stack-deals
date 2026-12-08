@@ -677,12 +677,13 @@ def gpu_history_view(history: dict, gpu: str, results: list[dict], days: int = H
     series = {s.get("key"): s for s in history.get("series") or [] if isinstance(s, dict)}
     for r in results:
         s = series.get(_hist_key(r))
-        r["price_history"] = [{k: p[k] for k in ("date", "hourly_usd", "status", "lowest_offer_usd", "offer_count",
-                                                  "node_id", "node_id_null_reason") if k in p}  # P94: node label per point
+        r["price_history"] = [{k: p[k] for k in ("date", "hourly_usd", "status", "lowest_offer_usd", "offer_count") if k in p}
                               for p in (s or {}).get("points") or []]
-        if s is not None:  # P94: explicit node-id series start; history before it is unlabeled (never stitched)
+        if s is not None:  # P94 (additive): explicit node-id series start; history before it is unlabeled (never stitched)
             from .node_series import series_node_block
-            r["node_id_series"] = series_node_block(s)
+            r["node_id_series"] = {**series_node_block(s),
+                                   "points": [{k: p.get(k) for k in ("date", "node_id", "node_id_null_reason")}
+                                              for p in s.get("points") or []]}
     last = history.get("last_snapshot")
     start = None
     if last:
