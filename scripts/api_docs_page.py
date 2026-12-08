@@ -304,6 +304,8 @@ def write(g) -> str:
   <h2 id="auth">Authentication</h2>
   <p>No API key is required for the JSON feeds or the hosted MCP server. A GET of <code>/api/v1/gpu-prices.json</code> and an MCP <code>initialize</code> with no Authorization header both returned HTTP 200.</p>
 
+  <p>If you fetch our feeds or API with plain Python <code>urllib</code>, set a <code>User-Agent</code> header. Cloudflare blocks the default <code>Python-urllib</code> User-Agent, and the request comes back as HTTP 403 with <code>error code: 1010</code>. Example: <code>urllib.request.Request(url, headers={{&quot;User-Agent&quot;: &quot;my-agent/1.0&quot;}})</code>.</p>
+
   <h2 id="cors">CORS</h2>
   <p>JSON feeds (checked on <code>/api/v1/gpu-prices.json</code>): GET and HEAD responses include <code>Access-Control-Allow-Origin: *</code> and no other <code>Access-Control-*</code> headers. An OPTIONS preflight with an <code>Origin</code> header returned 405 and sent no <code>Access-Control-*</code> headers.</p>
   <p>Hosted MCP: OPTIONS (204), GET and POST responses include <code>Access-Control-Allow-Origin: *</code>, <code>Access-Control-Allow-Headers: content-type, authorization, mcp-protocol-version, mcp-session-id</code>, and <code>Access-Control-Allow-Methods: GET, POST, OPTIONS</code>.</p>
