@@ -147,6 +147,12 @@ def build_changes(snapshots: list[dict] | None = None) -> dict:
         out.append(_stock_event(k, o, None, "removed"))
     order = {"down": 0, "up": 1, "resize": 2, "rekey": 3, "new": 4, "removed": 5}
     out.sort(key=lambda c: (order[c["change"]], c["pct"] if c["pct"] is not None else 0, c["gpu"], c["vendor"], c["key"]))
+    # P94 (additive): why an old-side node_id is missing (structural / collector_gap / null), from the committed snapshots.
+    from . import node_series
+    profiles = node_series.provider_profiles(snaps)
+    for ev in out:
+        old = a.get(ev.get("previous_key") or ev["key"]) if ev["change"] != "new" else None
+        ev.update(node_series.old_side_cause_fields(old, prev["date"], profiles))
     doc["changes"] = out
     doc["counts"] = count_changes(out)
     return doc

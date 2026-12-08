@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .ids import event_id, rate_id, snapshot_id
 from .data_license import DATA_LICENSE
-from .node_identity import node_change_fields
+from .node_identity import node_change_fields, normalize_node_id
 from .offer_identity import offer_change_fields
 
 SNAPSHOT_SCHEMA = "lantern-works-gpu-snapshot/1"
@@ -242,6 +242,10 @@ def build_history(snapshots: list[dict]) -> dict:
     changes: list[dict] = []
     snap_ids: dict[str, str] = {}
     prev_row: dict[str, dict] = {}  # P46: the last snapshot row seen per series (last observation at its price)
+    prev_day: dict[str, str] = {}  # P94: the snapshot date of prev_row[k], to class a missing old-side node id
+    from . import node_series  # P94
+    profiles = node_series.provider_profiles(snapshots)
+    observed: dict[str, dict[str, str | None]] = {}  # P94: series key -> day -> node_id the row recorded (or None)
     for snap in sorted(snapshots, key=lambda s: s["date"]):
         day = snap["date"]
         snap_ids[day] = sid = snapshot_id(snap)
@@ -274,6 +278,7 @@ def build_history(snapshots: list[dict]) -> dict:
                                 **delta_fields(prev_row.get(k), row),  # P83 (additive): per-GPU and minimum-bill deltas
                                 **aggregate_change_fields(prev_row.get(k), row),  # P83 (additive): aggregate composition_changed
                                 **node_change_fields(prev_row.get(k), row),  # P81: old_node_id / new_node_id / same_node
+                                **node_series.old_side_cause_fields(prev_row.get(k), prev_day.get(k), profiles),  # P94
                                 **offer_change_fields(prev_row.get(k), row),  # P89: old_/new_ offer id + checked_at
                                 "status": row["status"], "source_url": source,
                                 **({"evidence": request} if request else {}),
@@ -301,6 +306,8 @@ def build_history(snapshots: list[dict]) -> dict:
                           and s["points"][-1].get("status") != "removed")
             s["last_seen"] = day
             prev_row[k] = row
+            prev_day[k] = day
+            observed.setdefault(k, {})[day] = normalize_node_id(row.get("node_id"))
         for k, s in series.items():
             if k not in seen and s["points"] and s["points"][-1]["status"] != "removed":
                 _span_close(s)
@@ -309,10 +316,11 @@ def build_history(snapshots: list[dict]) -> dict:
                                     "status": "removed", "verified_at": p["verified_at"]})
     for s in series.values():
         _span_finish(s)
+    node_series.apply_series_labels(series, observed, snap_ids)  # P94: explicit node-id series start; earlier history unlabeled
     # P92: proven rekeys (stored key changed under an unchanged canonical key, or the same recorded node_id under a
     # new key) become explicit change rows with seq null; price-move seqs below are computed without them.
     from .rekey_events import build_rekey_events
-    rekeys = build_rekey_events(snapshots, snap_ids)
+    rekeys = build_rekey_events(snapshots, snap_ids, profiles)
     # Two series with one rate_id on the same day would collide; disambiguate deterministically by key.
     by_eid: dict[str, list[dict]] = {}
     for c in changes:
@@ -532,8 +540,10 @@ def price_trend(series: dict | None, *, history: dict | None = None, live: dict 
         pts = (series or {}).get("points") or []
         end_pt = _point_on(sorted(pts, key=lambda p: p.get("date") or ""), last)
         as_of = _z((end_pt or {}).get("verified_at") or last)
+    from .node_series import series_node_block
     base = {"windows": [], "as_of": as_of, "first_snapshot": first, "last_snapshot": last,
-            "trend": None, "trend_reason": None}
+            "trend": None, "trend_reason": None,
+            "node_id_series": series_node_block(series)}  # P94 (additive): explicit node-id start; earlier history unlabeled
     reason = live_trend_block(live, held=held, now=now)
     if reason:
         return {**base, "trend_reason": reason}
@@ -544,6 +554,10 @@ def price_trend(series: dict | None, *, history: dict | None = None, live: dict 
     wins = list(windows) if windows is not None else list(DEFAULT_WINDOWS)
     points = sorted((series.get("points") or []), key=lambda p: p.get("date") or "")
     out_w = [_one_window(points, dates, first, last, int(d)) for d in wins]
+    nstart = ((series.get("node_id_start") or {}).get("date")) if isinstance(series, dict) else None
+    for w in out_w:  # P94 (additive): does this window include history before the series' first recorded node id?
+        if w.get("start_at"):
+            w["node_id_unlabeled_in_window"] = nstart is None or w["start_at"][:10] < nstart
     usable = [w for w in out_w if "reason" not in w]
     if not usable:
         # If every window failed, still return the window reasons; trend stays a container (not a whole-row block).

@@ -47,3 +47,7 @@ Canonical feed: `https://thelanternworks.com/api/v1/deals.json`
 | `price_join_failed` | The claim's price no longer matches the row, so the claim is not shown as live |
 
 Brief rows also carry `gpu_count` (GPUs per server; per-GPU price is `price_usd`).
+
+## Fetching with plain Python urllib
+
+Plain Python `urllib` must set a `User-Agent` header when it fetches our feeds or API. Cloudflare blocks the default `Python-urllib` User-Agent, and the request comes back as HTTP 403 with `error code: 1010`. Example: `urllib.request.Request(url, headers={"User-Agent": "my-agent/1.0"})`.

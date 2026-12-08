@@ -99,6 +99,26 @@
         }
       }
     },
+    "/api/v1/gpu-price-changes-node-ids.json": {
+      "get": {
+        "summary": "Why an old-side node_id is missing on a change: structural versus collector_gap counts and per-row cause (P94).",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Why an old-side node_id is missing on a change: structural versus collector_gap counts and per-row cause (P94).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Why an old-side node_id is missing on a change: structural versus collector_gap counts and per-row cause (P94).",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/gpu-price-digest.json": {
       "get": {
         "summary": "Digest of the biggest daily and 7-day tracked price moves.",

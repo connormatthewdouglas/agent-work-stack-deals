@@ -34,6 +34,8 @@ SITE_FEEDS: list[tuple[str, str, str]] = [
      "Rates that went down, up, newly tracked or dropped between the last two daily snapshots."),
     ("/api/v1/gpu-price-changes.xml", "application/xml",
      "RSS of /api/v1/gpu-price-changes.json."),
+    ("/api/v1/gpu-price-changes-node-ids.json", "application/json",
+     "Why an old-side node_id is missing on a change: structural versus collector_gap counts and per-row cause (P94)."),
     ("/api/v1/gpu-price-digest.json", "application/json",
      "Digest of the biggest daily and 7-day tracked price moves."),
     ("/api/v1/gpu-price-digest.xml", "application/xml",
