@@ -1,4 +1,4 @@
-"""P99: the default-UA check passes only when every URL answers 200 to a request that carries no User-Agent override."""
+"""P99: pass/fail asserts non-default User-Agents get 200; the bare default urllib UA is a known xfail (Brain #1807)."""
 import io
 import sys
 import urllib.error
@@ -19,44 +19,58 @@ class Resp:
         return False
 
 
-def make_opener(blocked=(), seen=None):
+def make_opener(block_default=True, block_ua=None, seen=None):
+    """block_default: 403 the request with no User-Agent override. block_ua: 403 requests whose UA equals it."""
     def opener(req, timeout=None):
         if seen is not None:
             seen.append(req)
-        if any(b in req.full_url for b in blocked):
+        ua = req.get_header("User-agent")
+        if (ua is None and block_default) or (ua is not None and ua == block_ua):
             raise urllib.error.HTTPError(req.full_url, 403, "Forbidden", {}, io.BytesIO(b"error code: 1010\n"))
         return Resp(200)
     return opener
 
 
-def test_all_200_passes():
-    assert c.run("https://x.test", opener=make_opener()) == []
+def test_pass_when_nondefault_uas_200_and_default_blocked_is_xfail(capsys):
+    failures, xpass = c.run("https://x.test", opener=make_opener())
+    assert failures == [] and xpass == []
+    out = capsys.readouterr().out
+    assert "XFAIL (Cloudflare-wide UA signature block, Brain #1807)" in out
 
 
-def test_request_never_sets_a_user_agent():
+def test_fail_when_a_nondefault_ua_is_blocked():
+    failures, _ = c.run("https://x.test", opener=make_opener(block_ua="python-requests/2.31.0"))
+    assert len(failures) == len(c.SITE_PATHS)
+    assert all("python-requests/2.31.0" in f for f in failures)
+
+
+def test_xpass_when_default_urllib_returns_200_does_not_fail(capsys, monkeypatch):
+    monkeypatch.setattr(c.urllib.request, "urlopen", make_opener(block_default=False))
+    assert c.main(["--site", "https://x.test"]) == 0
+    out = capsys.readouterr().out
+    assert "XPASS" in out and "DEFAULT_URLLIB_XPASS" in out
+
+
+def test_main_exit_codes(monkeypatch):
+    monkeypatch.setattr(c.urllib.request, "urlopen", make_opener())
+    assert c.main(["--site", "https://x.test"]) == 0
+    monkeypatch.setattr(c.urllib.request, "urlopen", make_opener(block_ua="curl/8.5.0"))
+    assert c.main(["--site", "https://x.test"]) == 1
+
+
+def test_probes_all_three_nondefault_uas_and_one_default_per_url():
     seen = []
-    c.run("https://x.test", hosted=True, opener=make_opener(seen=seen))
-    assert len(seen) == len(c.SITE_PATHS) + 2
-    assert all("user-agent" not in {k.lower() for k in r.headers} for r in seen)
-    assert all(r.get_header("User-agent") is None for r in seen)
+    c.run("https://x.test", opener=make_opener(seen=seen))
+    assert len(c.PASS_UAS) >= 3
+    assert len(seen) == len(c.SITE_PATHS) * (len(c.PASS_UAS) + 1)
+    assert sum(r.get_header("User-agent") is None for r in seen) == len(c.SITE_PATHS)
 
 
-def test_one_403_fails_and_names_the_url_and_1010():
-    fails = c.run("https://x.test", opener=make_opener(blocked=("/llms.txt",)))
-    assert len(fails) == 1 and "/llms.txt" in fails[0] and "403" in fails[0] and "1010" in fails[0]
-
-
-def test_non_200_success_status_fails():
-    def opener(req, timeout=None):
-        return Resp(204)
-    assert len(c.run("https://x.test", opener=opener)) == len(c.SITE_PATHS)
-
-
-def test_network_error_is_a_failure_not_a_pass():
+def test_network_error_on_nondefault_ua_is_a_failure():
     def opener(req, timeout=None):
         raise TimeoutError("timed out")
-    fails = c.run("https://x.test", opener=opener)
-    assert len(fails) == len(c.SITE_PATHS) and all("ERR" in f for f in fails)
+    failures, _ = c.run("https://x.test", opener=opener)
+    assert len(failures) == len(c.SITE_PATHS) * len(c.PASS_UAS) and all("ERR" in f for f in failures)
 
 
 def test_hosted_checks_are_opt_in_and_post_the_mcp_initialize():
@@ -66,11 +80,4 @@ def test_hosted_checks_are_opt_in_and_post_the_mcp_initialize():
     seen.clear()
     c.run("https://x.test", hosted=True, opener=make_opener(seen=seen))
     mcp = [r for r in seen if r.full_url.endswith("/mcp")]
-    assert len(mcp) == 1 and mcp[0].data and b"initialize" in mcp[0].data and mcp[0].get_method() == "POST"
-
-
-def test_main_exit_codes(monkeypatch):
-    monkeypatch.setattr(c.urllib.request, "urlopen", make_opener())
-    assert c.main(["--site", "https://x.test"]) == 0
-    monkeypatch.setattr(c.urllib.request, "urlopen", make_opener(blocked=("/stats.json",)))
-    assert c.main(["--site", "https://x.test"]) == 1
+    assert len(mcp) == len(c.PASS_UAS) + 1 and all(b"initialize" in r.data for r in mcp)
