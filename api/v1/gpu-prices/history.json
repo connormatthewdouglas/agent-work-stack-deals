@@ -52,7 +52,7 @@
     "2026-12-05.d5fae9d2",
     "2026-12-06.d9b5cf6c",
     "2026-12-07.56b099c5",
-    "2026-12-08.29edab34"
+    "2026-12-08.35ee3c99"
   ],
   "last_seq": 767,
   "note": "points are change points: each point is the first snapshot date at that price/status; status 'held' = published but not ranked (stale or too thin a marketplace); 'removed' = no longer tracked. each point's span runs from its date to span_end (the last snapshot at that price/status): last_verified_at is the newest verified_at seen on that series' snapshot rows in the span, verified_reads_in_span the number of distinct such stamps (daily snapshots, so intra-day re-reads count once), last_verified_lag_days span_end minus last_verified_at (UTC dates); null with last_verified_null_reason when no real stamp exists (removed_not_read or no_verified_at_in_snapshot_rows). changes: event_id = '<date>:<rate_id>:<up|down>', seq increases oldest -> newest (use get_price_changes cursors). P92: changes[] also carries proven rekey events (event_type 'rekey': old_key, new_key, at, reason, proof); they have seq null (seq_null_reason 'rekey_events_unsequenced') and are not counted in last_seq.",
@@ -3579,8 +3579,8 @@
           "price_usd": 0.999,
           "hourly_usd": 0.999,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -3592,7 +3592,7 @@
       "last_seen": "2026-12-08",
       "node_id_start": {
         "date": "2026-12-08",
-        "snapshot_id": "2026-12-08.29edab34",
+        "snapshot_id": "2026-12-08.35ee3c99",
         "node_id": "f3df0ca8-fe3d-4f94-8782-9703943edeab"
       },
       "node_id_start_null_reason": null,
@@ -3788,7 +3788,7 @@
           "hourly_usd": 0.87,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 2,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -4205,8 +4205,8 @@
           "price_usd": 6.1,
           "hourly_usd": 6.1,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -4540,20 +4540,20 @@
         },
         {
           "date": "2026-12-08",
-          "price_usd": 5.95,
-          "hourly_usd": 5.95,
-          "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
-          "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
-          "last_verified_null_reason": null,
+          "price_usd": 5.45,
+          "hourly_usd": 5.45,
+          "status": "removed",
+          "verified_at": "2026-12-07T22:39:35+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
           "span_end": "2026-12-08",
-          "node_id": "af955344-af2e-4141-a4f7-d76953ded666",
-          "node_id_null_reason": null
+          "node_id": null,
+          "node_id_null_reason": "removed_no_snapshot_row"
         }
       ],
-      "last_seen": "2026-12-08",
+      "last_seen": "2026-12-07",
       "node_id_start": {
         "date": "2026-12-04",
         "snapshot_id": "2026-12-04.0453112c",
@@ -4586,7 +4586,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-10",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-11-11",
@@ -4600,7 +4600,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-11",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-11-12",
@@ -4614,7 +4614,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-13",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-11-14",
@@ -4628,7 +4628,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-14",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-11-15",
@@ -4642,7 +4642,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-16",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-11-17",
@@ -4656,7 +4656,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-18",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-11-19",
@@ -4684,7 +4684,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-21",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-11-22",
@@ -4698,7 +4698,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-22",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-11-23",
@@ -4712,7 +4712,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-23",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-11-24",
@@ -4726,7 +4726,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-24",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-11-25",
@@ -4754,7 +4754,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-30",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-12-01",
@@ -4768,7 +4768,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-12-01",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-12-02",
@@ -4783,12 +4783,30 @@
           "span_end": "2026-12-02",
           "node_id": null,
           "node_id_null_reason": "removed_no_snapshot_row"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 36.0,
+          "hourly_usd": 4.5,
+          "status": "ranked",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08",
+          "node_id": "20a33eb3-9bf3-432f-bcc1-40614ce14ffa",
+          "node_id_null_reason": null
         }
       ],
-      "last_seen": "2026-12-01",
-      "node_id_start": null,
-      "node_id_start_null_reason": "node_id_never_recorded_for_series",
-      "node_id_unlabeled_before": null,
+      "last_seen": "2026-12-08",
+      "node_id_start": {
+        "date": "2026-12-08",
+        "snapshot_id": "2026-12-08.35ee3c99",
+        "node_id": "20a33eb3-9bf3-432f-bcc1-40614ce14ffa"
+      },
+      "node_id_start_null_reason": null,
+      "node_id_unlabeled_before": "2026-12-08",
       "node_id_unlabeled_snapshots": 15
     },
     {
@@ -4814,7 +4832,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-30",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-12-01",
@@ -4829,12 +4847,30 @@
           "span_end": "2026-12-01",
           "node_id": null,
           "node_id_null_reason": "removed_no_snapshot_row"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 5.7,
+          "hourly_usd": 5.7,
+          "status": "ranked",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08",
+          "node_id": "af955344-af2e-4141-a4f7-d76953ded666",
+          "node_id_null_reason": null
         }
       ],
-      "last_seen": "2026-11-30",
-      "node_id_start": null,
-      "node_id_start_null_reason": "node_id_never_recorded_for_series",
-      "node_id_unlabeled_before": null,
+      "last_seen": "2026-12-08",
+      "node_id_start": {
+        "date": "2026-12-08",
+        "snapshot_id": "2026-12-08.35ee3c99",
+        "node_id": "af955344-af2e-4141-a4f7-d76953ded666"
+      },
+      "node_id_start_null_reason": null,
+      "node_id_unlabeled_before": "2026-12-08",
       "node_id_unlabeled_snapshots": 1
     },
     {
@@ -5633,13 +5669,13 @@
           "price_usd": 32.0,
           "hourly_usd": 4.0,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08",
-          "node_id": "b2fba917-fa5a-4169-884b-cc71e912f7d1",
+          "node_id": "77accc2e-4682-4e59-8142-666dad85e2e2",
           "node_id_null_reason": null
         }
       ],
@@ -5980,7 +6016,7 @@
           "hourly_usd": 2.14,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 2,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -6206,16 +6242,30 @@
           "hourly_usd": 2.0,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
-          "verified_reads_in_span": 2,
+          "last_verified_at": "2026-12-07T22:39:35Z",
+          "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-08",
+          "span_end": "2026-12-07",
           "node_id": "04717522-82c6-4a74-b083-24c2aa40135c",
           "node_id_null_reason": null
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 2.0,
+          "hourly_usd": 2.0,
+          "status": "removed",
+          "verified_at": "2026-12-07T22:39:35+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08",
+          "node_id": null,
+          "node_id_null_reason": "removed_no_snapshot_row"
         }
       ],
-      "last_seen": "2026-12-08",
+      "last_seen": "2026-12-07",
       "node_id_start": {
         "date": "2026-12-07",
         "snapshot_id": "2026-12-07.56b099c5",
@@ -6480,7 +6530,7 @@
           "hourly_usd": 2.6,
           "status": "ranked",
           "verified_at": "2026-12-06T06:34:32+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 3,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -6855,13 +6905,13 @@
           "price_usd": 2.0,
           "hourly_usd": 2.0,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08",
-          "node_id": "0ed1ef5f-5826-4452-9f7e-d7f5e3887513",
+          "node_id": "30e08df5-d29d-48f0-880a-d444064b7925",
           "node_id_null_reason": null
         }
       ],
@@ -7782,26 +7832,12 @@
           "hourly_usd": 3.99,
           "status": "ranked",
           "verified_at": "2026-12-05T20:33:43+00:00",
-          "last_verified_at": "2026-12-07T22:39:35Z",
-          "verified_reads_in_span": 3,
-          "last_verified_lag_days": 0,
-          "last_verified_null_reason": null,
-          "span_end": "2026-12-07",
-          "node_id": "4df79595-7d45-41f4-bc23-ce85fcfe0170",
-          "node_id_null_reason": null
-        },
-        {
-          "date": "2026-12-08",
-          "price_usd": 3.5,
-          "hourly_usd": 3.5,
-          "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
-          "verified_reads_in_span": 1,
+          "last_verified_at": "2026-12-08T22:39:32Z",
+          "verified_reads_in_span": 4,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08",
-          "node_id": "fb423d3e-6c1e-460e-8a7e-6a80fb3a2898",
+          "node_id": "4df79595-7d45-41f4-bc23-ce85fcfe0170",
           "node_id_null_reason": null
         }
       ],
@@ -7920,7 +7956,7 @@
           "hourly_usd": 3.9,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 2,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -8393,8 +8429,8 @@
           "price_usd": 28.8,
           "hourly_usd": 3.6,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -8812,24 +8848,24 @@
         },
         {
           "date": "2026-12-08",
-          "price_usd": 0.4,
-          "hourly_usd": 0.4,
+          "price_usd": 0.38,
+          "hourly_usd": 0.38,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08",
-          "node_id": "d7751b2d-8c47-427d-9aba-ef0b71091108",
+          "node_id": "accff5f6-0f42-4dfb-9320-4bb8742bb82d",
           "node_id_null_reason": null
         }
       ],
       "last_seen": "2026-12-08",
       "node_id_start": {
         "date": "2026-12-08",
-        "snapshot_id": "2026-12-08.29edab34",
-        "node_id": "d7751b2d-8c47-427d-9aba-ef0b71091108"
+        "snapshot_id": "2026-12-08.35ee3c99",
+        "node_id": "accff5f6-0f42-4dfb-9320-4bb8742bb82d"
       },
       "node_id_start_null_reason": null,
       "node_id_unlabeled_before": "2026-12-08",
@@ -9427,8 +9463,8 @@
           "price_usd": 3.04,
           "hourly_usd": 0.38,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -9670,6 +9706,42 @@
       "node_id_unlabeled_snapshots": 1
     },
     {
+      "key": "Lium|L40|Marketplace secure node (lowest minimum bill)|48|2",
+      "rate_id": "r_3863191e6e9e",
+      "vendor": "Lium",
+      "gpu": "L40",
+      "tier": "Marketplace secure node (lowest minimum bill)",
+      "vram_gb": 48,
+      "gpu_count": 2,
+      "billing_unit": "hourly",
+      "first_seen": "2026-12-08",
+      "points": [
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.66,
+          "hourly_usd": 0.33,
+          "status": "ranked",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08",
+          "node_id": "1cad0c8e-207a-4467-ae62-51f0ca204dfa",
+          "node_id_null_reason": null
+        }
+      ],
+      "last_seen": "2026-12-08",
+      "node_id_start": {
+        "date": "2026-12-08",
+        "snapshot_id": "2026-12-08.35ee3c99",
+        "node_id": "1cad0c8e-207a-4467-ae62-51f0ca204dfa"
+      },
+      "node_id_start_null_reason": null,
+      "node_id_unlabeled_before": null,
+      "node_id_unlabeled_snapshots": 0
+    },
+    {
       "key": "Lium|L40|Marketplace secure node|48|1",
       "rate_id": "r_9c489c1ebd78",
       "vendor": "Lium",
@@ -9837,23 +9909,9 @@
           "span_end": "2026-12-07",
           "node_id": null,
           "node_id_null_reason": "removed_no_snapshot_row"
-        },
-        {
-          "date": "2026-12-08",
-          "price_usd": 0.66,
-          "hourly_usd": 0.33,
-          "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
-          "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
-          "last_verified_null_reason": null,
-          "span_end": "2026-12-08",
-          "node_id": "1890ae9b-23e0-4ca6-b979-870b6294b959",
-          "node_id_null_reason": null
         }
       ],
-      "last_seen": "2026-12-08",
+      "last_seen": "2026-12-06",
       "node_id_start": {
         "date": "2026-12-04",
         "snapshot_id": "2026-12-04.0453112c",
@@ -9886,7 +9944,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-04",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-11-05",
@@ -9914,7 +9972,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-12-03",
           "node_id": null,
-          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
+          "node_id_null_reason": "before_node_id_series_start"
         },
         {
           "date": "2026-12-04",
@@ -9929,12 +9987,30 @@
           "span_end": "2026-12-04",
           "node_id": null,
           "node_id_null_reason": "removed_no_snapshot_row"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 1.32,
+          "hourly_usd": 0.33,
+          "status": "ranked",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08",
+          "node_id": "840ca476-2fa9-4e57-ad62-5b54e17f2bd7",
+          "node_id_null_reason": null
         }
       ],
-      "last_seen": "2026-12-03",
-      "node_id_start": null,
-      "node_id_start_null_reason": "node_id_never_recorded_for_series",
-      "node_id_unlabeled_before": null,
+      "last_seen": "2026-12-08",
+      "node_id_start": {
+        "date": "2026-12-08",
+        "snapshot_id": "2026-12-08.35ee3c99",
+        "node_id": "840ca476-2fa9-4e57-ad62-5b54e17f2bd7"
+      },
+      "node_id_start_null_reason": null,
+      "node_id_unlabeled_before": "2026-12-08",
       "node_id_unlabeled_snapshots": 2
     },
     {
@@ -10167,8 +10243,8 @@
           "price_usd": 0.16,
           "hourly_usd": 0.16,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -10575,13 +10651,13 @@
           "price_usd": 1.28,
           "hourly_usd": 0.16,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08",
-          "node_id": "adb5b8fc-7067-4a9a-96da-779a6aafd1c9",
+          "node_id": "5d65da5f-341c-4435-ba0c-0353e42013a0",
           "node_id_null_reason": null
         }
       ],
@@ -10815,36 +10891,14 @@
           "span_end": "2026-12-07",
           "node_id": null,
           "node_id_null_reason": "removed_no_snapshot_row"
-        }
-      ],
-      "last_seen": "2026-12-06",
-      "node_id_start": {
-        "date": "2026-12-04",
-        "snapshot_id": "2026-12-04.0453112c",
-        "node_id": "d12bbb47-d6a6-48be-8fcb-04f982bf498c"
-      },
-      "node_id_start_null_reason": null,
-      "node_id_unlabeled_before": "2026-12-04",
-      "node_id_unlabeled_snapshots": 28
-    },
-    {
-      "key": "Lium|RTX 3090|Marketplace spot node (interruptible)|24|3",
-      "rate_id": "r_2c1aa723ab34",
-      "vendor": "Lium",
-      "gpu": "RTX 3090",
-      "tier": "Marketplace spot node (interruptible)",
-      "vram_gb": 24,
-      "gpu_count": 3,
-      "billing_unit": "hourly",
-      "first_seen": "2026-12-08",
-      "points": [
+        },
         {
           "date": "2026-12-08",
-          "price_usd": 0.6,
-          "hourly_usd": 0.2,
+          "price_usd": 0.16,
+          "hourly_usd": 0.16,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -10855,13 +10909,13 @@
       ],
       "last_seen": "2026-12-08",
       "node_id_start": {
-        "date": "2026-12-08",
-        "snapshot_id": "2026-12-08.29edab34",
-        "node_id": "e24f2dd7-0472-4274-bfb0-03150a04bb0d"
+        "date": "2026-12-04",
+        "snapshot_id": "2026-12-04.0453112c",
+        "node_id": "d12bbb47-d6a6-48be-8fcb-04f982bf498c"
       },
       "node_id_start_null_reason": null,
-      "node_id_unlabeled_before": null,
-      "node_id_unlabeled_snapshots": 0
+      "node_id_unlabeled_before": "2026-12-04",
+      "node_id_unlabeled_snapshots": 28
     },
     {
       "key": "Lium|RTX 4090|Marketplace secure node (lowest minimum bill)|24|1",
@@ -10932,16 +10986,16 @@
         },
         {
           "date": "2026-12-08",
-          "price_usd": 0.3,
-          "hourly_usd": 0.3,
+          "price_usd": 0.35,
+          "hourly_usd": 0.35,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08",
-          "node_id": "b88df068-84c1-4fac-b744-bc03e3d8f402",
+          "node_id": "619bc3dc-49b6-4a1b-a262-d37d286b199c",
           "node_id_null_reason": null
         }
       ],
@@ -11396,7 +11450,7 @@
           "hourly_usd": 0.3,
           "status": "ranked",
           "verified_at": "2026-12-06T06:34:32+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 3,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -11747,9 +11801,23 @@
           "span_end": "2026-12-07",
           "node_id": null,
           "node_id_null_reason": "removed_no_snapshot_row"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.26,
+          "hourly_usd": 0.26,
+          "status": "ranked",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08",
+          "node_id": "b76fbf9d-d729-4b0f-8e51-6f09b33414d6",
+          "node_id_null_reason": null
         }
       ],
-      "last_seen": "2026-12-06",
+      "last_seen": "2026-12-08",
       "node_id_start": {
         "date": "2026-12-04",
         "snapshot_id": "2026-12-04.0453112c",
@@ -11850,16 +11918,30 @@
           "hourly_usd": 0.33,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
-          "verified_reads_in_span": 2,
+          "last_verified_at": "2026-12-07T22:39:35Z",
+          "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-08",
+          "span_end": "2026-12-07",
           "node_id": "5eb773a1-410b-4293-9758-f5bc1cf6f589",
           "node_id_null_reason": null
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 2.64,
+          "hourly_usd": 0.33,
+          "status": "removed",
+          "verified_at": "2026-12-07T22:39:35+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08",
+          "node_id": null,
+          "node_id_null_reason": "removed_no_snapshot_row"
         }
       ],
-      "last_seen": "2026-12-08",
+      "last_seen": "2026-12-07",
       "node_id_start": {
         "date": "2026-12-07",
         "snapshot_id": "2026-12-07.56b099c5",
@@ -11886,16 +11968,30 @@
           "hourly_usd": 0.35,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
-          "verified_reads_in_span": 2,
+          "last_verified_at": "2026-12-07T22:39:35Z",
+          "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-08",
+          "span_end": "2026-12-07",
           "node_id": "36cf4f99-f464-4a4a-a330-9a896e8df946",
           "node_id_null_reason": null
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.35,
+          "hourly_usd": 0.35,
+          "status": "removed",
+          "verified_at": "2026-12-07T22:39:35+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08",
+          "node_id": null,
+          "node_id_null_reason": "removed_no_snapshot_row"
         }
       ],
-      "last_seen": "2026-12-08",
+      "last_seen": "2026-12-07",
       "node_id_start": {
         "date": "2026-12-07",
         "snapshot_id": "2026-12-07.56b099c5",
@@ -12016,16 +12112,16 @@
         },
         {
           "date": "2026-12-08",
-          "price_usd": 0.53,
-          "hourly_usd": 0.53,
+          "price_usd": 0.61,
+          "hourly_usd": 0.61,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08",
-          "node_id": "726abb7e-5bef-4a26-9678-cfd33fac22dc",
+          "node_id": "506bfe12-cf5f-48d8-8733-e5e71a27131e",
           "node_id_null_reason": null
         }
       ],
@@ -12585,8 +12681,8 @@
           "price_usd": 4.0,
           "hourly_usd": 0.5,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -12789,8 +12885,8 @@
           "price_usd": 0.51,
           "hourly_usd": 0.51,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -13381,8 +13477,8 @@
           "price_usd": 0.68,
           "hourly_usd": 0.68,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -13576,7 +13672,7 @@
           "hourly_usd": 1.04,
           "status": "ranked",
           "verified_at": "2026-11-10T20:59:22+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 28,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -13913,8 +14009,8 @@
           "price_usd": 0.42,
           "hourly_usd": 0.42,
           "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -14470,7 +14566,7 @@
           "hourly_usd": 0.42,
           "status": "ranked",
           "verified_at": "2026-11-29T22:18:13+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
+          "last_verified_at": "2026-12-08T22:39:32Z",
           "verified_reads_in_span": 10,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
@@ -14614,20 +14710,20 @@
         },
         {
           "date": "2026-12-08",
-          "price_usd": 1.65,
-          "hourly_usd": 1.65,
-          "status": "removed",
-          "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": null,
-          "verified_reads_in_span": 0,
-          "last_verified_lag_days": null,
-          "last_verified_null_reason": "removed_not_read",
+          "price_usd": 1.6,
+          "hourly_usd": 1.6,
+          "status": "ranked",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
           "span_end": "2026-12-08",
-          "node_id": null,
-          "node_id_null_reason": "removed_no_snapshot_row"
+          "node_id": "53d30c39-f4c8-4fef-92b6-f503112686d1",
+          "node_id_null_reason": null
         }
       ],
-      "last_seen": "2026-12-07",
+      "last_seen": "2026-12-08",
       "node_id_start": {
         "date": "2026-12-04",
         "snapshot_id": "2026-12-04.0453112c",
@@ -14660,7 +14756,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-04",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-05",
@@ -14674,7 +14770,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-09",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-10",
@@ -14688,7 +14784,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-10",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-11",
@@ -14702,7 +14798,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-13",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-14",
@@ -14730,7 +14826,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-16",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-17",
@@ -14744,7 +14840,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-17",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-18",
@@ -14758,7 +14854,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-18",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-19",
@@ -14772,7 +14868,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-20",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-21",
@@ -14786,7 +14882,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-21",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-22",
@@ -14800,7 +14896,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-22",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-23",
@@ -14814,7 +14910,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-25",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-26",
@@ -14828,7 +14924,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-26",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-27",
@@ -14842,7 +14938,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-27",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-28",
@@ -14856,7 +14952,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-11-28",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-11-29",
@@ -14884,7 +14980,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-12-02",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-12-03",
@@ -14898,7 +14994,7 @@
           "last_verified_null_reason": null,
           "span_end": "2026-12-03",
           "node_id": null,
-          "node_id_null_reason": "before_node_id_series_start"
+          "node_id_null_reason": "node_id_not_recorded_in_snapshot"
         },
         {
           "date": "2026-12-04",
@@ -14913,30 +15009,12 @@
           "span_end": "2026-12-04",
           "node_id": null,
           "node_id_null_reason": "removed_no_snapshot_row"
-        },
-        {
-          "date": "2026-12-08",
-          "price_usd": 1.19,
-          "hourly_usd": 1.19,
-          "status": "ranked",
-          "verified_at": "2026-12-08T20:40:16+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
-          "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
-          "last_verified_null_reason": null,
-          "span_end": "2026-12-08",
-          "node_id": "4adfdf22-91e9-4927-b7ab-577c16f33663",
-          "node_id_null_reason": null
         }
       ],
-      "last_seen": "2026-12-08",
-      "node_id_start": {
-        "date": "2026-12-08",
-        "snapshot_id": "2026-12-08.29edab34",
-        "node_id": "4adfdf22-91e9-4927-b7ab-577c16f33663"
-      },
-      "node_id_start_null_reason": null,
-      "node_id_unlabeled_before": "2026-12-08",
+      "last_seen": "2026-12-03",
+      "node_id_start": null,
+      "node_id_start_null_reason": "node_id_never_recorded_for_series",
+      "node_id_unlabeled_before": null,
       "node_id_unlabeled_snapshots": 24
     },
     {
@@ -15036,20 +15114,20 @@
         },
         {
           "date": "2026-12-08",
-          "price_usd": 11.12,
-          "hourly_usd": 1.39,
-          "status": "removed",
-          "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": null,
-          "verified_reads_in_span": 0,
-          "last_verified_lag_days": null,
-          "last_verified_null_reason": "removed_not_read",
+          "price_usd": 11.92,
+          "hourly_usd": 1.49,
+          "status": "ranked",
+          "verified_at": "2026-12-08T22:39:32+00:00",
+          "last_verified_at": "2026-12-08T22:39:32Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
           "span_end": "2026-12-08",
-          "node_id": null,
-          "node_id_null_reason": "removed_no_snapshot_row"
+          "node_id": "d07fc5b1-1752-498d-8ff6-cc2b27e4e236",
+          "node_id_null_reason": null
         }
       ],
-      "last_seen": "2026-12-07",
+      "last_seen": "2026-12-08",
       "node_id_start": {
         "date": "2026-12-04",
         "snapshot_id": "2026-12-04.0453112c",
@@ -15424,16 +15502,30 @@
           "hourly_usd": 1.7,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
-          "verified_reads_in_span": 2,
+          "last_verified_at": "2026-12-07T22:39:35Z",
+          "verified_reads_in_span": 1,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-08",
+          "span_end": "2026-12-07",
           "node_id": "7cb86385-1e3f-4183-a118-c6650ed1460e",
           "node_id_null_reason": null
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 6.8,
+          "hourly_usd": 1.7,
+          "status": "removed",
+          "verified_at": "2026-12-07T22:39:35+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08",
+          "node_id": null,
+          "node_id_null_reason": "removed_no_snapshot_row"
         }
       ],
-      "last_seen": "2026-12-08",
+      "last_seen": "2026-12-07",
       "node_id_start": {
         "date": "2026-12-07",
         "snapshot_id": "2026-12-07.56b099c5",
@@ -15604,16 +15696,30 @@
           "hourly_usd": 1.7,
           "status": "ranked",
           "verified_at": "2026-12-05T20:33:43+00:00",
-          "last_verified_at": "2026-12-08T20:40:16Z",
-          "verified_reads_in_span": 4,
+          "last_verified_at": "2026-12-07T22:39:35Z",
+          "verified_reads_in_span": 3,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-08",
+          "span_end": "2026-12-07",
           "node_id": "c95c1848-93d3-4f82-864d-746319eee65f",
           "node_id_null_reason": null
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 1.7,
+          "hourly_usd": 1.7,
+          "status": "removed",
+          "verified_at": "2026-12-05T20:33:43+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08",
+          "node_id": null,
+          "node_id_null_reason": "removed_no_snapshot_row"
         }
       ],
-      "last_seen": "2026-12-08",
+      "last_seen": "2026-12-07",
       "node_id_start": {
         "date": "2026-12-05",
         "snapshot_id": "2026-12-05.d5fae9d2",
@@ -27965,22 +28071,22 @@
       "date": "2026-12-08",
       "key": "Lium|RTX 4090|Marketplace secure node (lowest minimum bill)|24|1",
       "rate_id": "r_ec31839d7271",
-      "event_id": "2026-12-08:r_ec31839d7271:down",
-      "snapshot_id": "2026-12-08.29edab34",
+      "event_id": "2026-12-08:r_ec31839d7271:up",
+      "snapshot_id": "2026-12-08.35ee3c99",
       "vendor": "Lium",
       "gpu": "RTX 4090",
       "tier": "Marketplace secure node (lowest minimum bill)",
       "vram_gb": 24,
       "from_hourly_usd": 0.32,
-      "to_hourly_usd": 0.3,
-      "change_pct": -6.3,
-      "per_gpu_delta_usd": -0.02,
+      "to_hourly_usd": 0.35,
+      "change_pct": 9.4,
+      "per_gpu_delta_usd": 0.03,
       "old_min_gpu_count": 1,
       "new_min_gpu_count": 1,
       "old_min_bill_usd_per_hour": 0.32,
-      "new_min_bill_usd_per_hour": 0.3,
-      "min_bill_delta_usd": -0.02,
-      "min_bill_delta_pct": -6.3,
+      "new_min_bill_usd_per_hour": 0.35,
+      "min_bill_delta_usd": 0.03,
+      "min_bill_delta_pct": 9.4,
       "aggregate": false,
       "composition_changed": null,
       "offer_count_before": null,
@@ -27996,36 +28102,95 @@
       "cohort_delta_pct": null,
       "cohort_unavailable_reason": null,
       "old_node_id": "c9c55d35-f944-410c-be7c-b0d0d6d6ce7a",
-      "new_node_id": "b88df068-84c1-4fac-b744-bc03e3d8f402",
+      "new_node_id": "619bc3dc-49b6-4a1b-a262-d37d286b199c",
       "old_node_id_null_reason": null,
       "new_node_id_null_reason": null,
       "same_node": false,
       "old_node_id_null_cause": null,
       "old_node_id_null_cause_basis": null,
       "old_offer_id": "c9c55d35-f944-410c-be7c-b0d0d6d6ce7a",
-      "new_offer_id": "b88df068-84c1-4fac-b744-bc03e3d8f402",
+      "new_offer_id": "619bc3dc-49b6-4a1b-a262-d37d286b199c",
       "old_offer_id_basis": "node_id",
       "new_offer_id_basis": "node_id",
       "old_offer_id_null_reason": null,
       "new_offer_id_null_reason": null,
       "old_checked_at": "2026-12-07T22:39:35Z",
-      "new_checked_at": "2026-12-08T20:40:16Z",
+      "new_checked_at": "2026-12-08T22:39:32Z",
       "old_checked_at_basis": "checked_at",
       "new_checked_at_basis": "checked_at",
       "same_offer": false,
       "status": "ranked",
       "source_url": "https://lium.io/api/public/v1/nodes",
       "last_verified_before": "2026-12-07T22:39:35+00:00",
-      "gap_days": 0.92,
+      "gap_days": 1.0,
       "composition_flag": null,
       "seq": 767
+    },
+    {
+      "date": "2026-12-08",
+      "key": "Lium|RTX PRO 6000 Server|Marketplace secure node|96|8",
+      "rate_id": "r_e7ee3f441bf0",
+      "event_id": "2026-12-08:r_e7ee3f441bf0:up",
+      "snapshot_id": "2026-12-08.35ee3c99",
+      "vendor": "Lium",
+      "gpu": "RTX PRO 6000 Server",
+      "tier": "Marketplace secure node",
+      "vram_gb": 96,
+      "from_hourly_usd": 1.39,
+      "to_hourly_usd": 1.49,
+      "change_pct": 7.2,
+      "per_gpu_delta_usd": 0.1,
+      "old_min_gpu_count": 8,
+      "new_min_gpu_count": 8,
+      "old_min_bill_usd_per_hour": 11.12,
+      "new_min_bill_usd_per_hour": 11.92,
+      "min_bill_delta_usd": 0.8,
+      "min_bill_delta_pct": 7.2,
+      "aggregate": false,
+      "composition_changed": null,
+      "offer_count_before": null,
+      "offer_count_after": null,
+      "offer_count_delta": null,
+      "host_cohort_basis": null,
+      "hosts_shared": null,
+      "hosts_added": null,
+      "hosts_removed": null,
+      "cohort_median_old_usd": null,
+      "cohort_median_new_usd": null,
+      "cohort_delta_usd": null,
+      "cohort_delta_pct": null,
+      "cohort_unavailable_reason": null,
+      "old_node_id": "8128bca5-29cc-4da8-9434-435c06645ee8",
+      "new_node_id": "d07fc5b1-1752-498d-8ff6-cc2b27e4e236",
+      "old_node_id_null_reason": null,
+      "new_node_id_null_reason": null,
+      "same_node": false,
+      "old_node_id_null_cause": null,
+      "old_node_id_null_cause_basis": null,
+      "old_offer_id": "8128bca5-29cc-4da8-9434-435c06645ee8",
+      "new_offer_id": "d07fc5b1-1752-498d-8ff6-cc2b27e4e236",
+      "old_offer_id_basis": "node_id",
+      "new_offer_id_basis": "node_id",
+      "old_offer_id_null_reason": null,
+      "new_offer_id_null_reason": null,
+      "old_checked_at": "2026-12-07T22:39:35Z",
+      "new_checked_at": "2026-12-08T22:39:32Z",
+      "old_checked_at_basis": "checked_at",
+      "new_checked_at_basis": "checked_at",
+      "same_offer": false,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-07T22:39:35+00:00",
+      "gap_days": 1.0,
+      "composition_flag": null,
+      "seq": 766
     },
     {
       "date": "2026-12-08",
       "key": "Vast.ai|A100 SXM|Marketplace on-demand (verified; median per GPU)|80|1",
       "rate_id": "r_d92acb858f8f",
       "event_id": "2026-12-08:r_d92acb858f8f:up",
-      "snapshot_id": "2026-12-08.29edab34",
+      "snapshot_id": "2026-12-08.35ee3c99",
       "vendor": "Vast.ai",
       "gpu": "A100 SXM",
       "tier": "Marketplace on-demand (verified; median per GPU)",
@@ -28081,14 +28246,14 @@
       "offer_count": 17,
       "previous_lowest_offer_usd": 0.9343,
       "previous_offer_count": 26,
-      "seq": 766
+      "seq": 765
     },
     {
       "date": "2026-12-08",
       "key": "Lium|H200|Marketplace secure node|141|8",
       "rate_id": "r_a13ff20f80e0",
       "event_id": "2026-12-08:r_a13ff20f80e0:down",
-      "snapshot_id": "2026-12-08.29edab34",
+      "snapshot_id": "2026-12-08.35ee3c99",
       "vendor": "Lium",
       "gpu": "H200",
       "tier": "Marketplace secure node",
@@ -28131,23 +28296,23 @@
       "old_offer_id_null_reason": null,
       "new_offer_id_null_reason": null,
       "old_checked_at": "2026-12-07T22:39:35Z",
-      "new_checked_at": "2026-12-08T20:40:16Z",
+      "new_checked_at": "2026-12-08T22:39:32Z",
       "old_checked_at_basis": "checked_at",
       "new_checked_at_basis": "checked_at",
       "same_offer": false,
       "status": "ranked",
       "source_url": "https://lium.io/api/public/v1/nodes",
       "last_verified_before": "2026-12-07T22:39:35+00:00",
-      "gap_days": 0.92,
+      "gap_days": 1.0,
       "composition_flag": null,
-      "seq": 765
+      "seq": 764
     },
     {
       "date": "2026-12-08",
       "key": "Vast.ai|RTX 4090|Marketplace on-demand (verified; median per GPU)|24|1",
       "rate_id": "r_67f379013921",
       "event_id": "2026-12-08:r_67f379013921:up",
-      "snapshot_id": "2026-12-08.29edab34",
+      "snapshot_id": "2026-12-08.35ee3c99",
       "vendor": "Vast.ai",
       "gpu": "RTX 4090",
       "tier": "Marketplace on-demand (verified; median per GPU)",
@@ -28203,65 +28368,6 @@
       "offer_count": 41,
       "previous_lowest_offer_usd": 0.3489,
       "previous_offer_count": 44,
-      "seq": 764
-    },
-    {
-      "date": "2026-12-08",
-      "key": "Lium|B200|Marketplace spot node (interruptible)|180|1",
-      "rate_id": "r_3d419e9c51f8",
-      "event_id": "2026-12-08:r_3d419e9c51f8:up",
-      "snapshot_id": "2026-12-08.29edab34",
-      "vendor": "Lium",
-      "gpu": "B200",
-      "tier": "Marketplace spot node (interruptible)",
-      "vram_gb": 180,
-      "from_hourly_usd": 5.45,
-      "to_hourly_usd": 5.95,
-      "change_pct": 9.2,
-      "per_gpu_delta_usd": 0.5,
-      "old_min_gpu_count": 1,
-      "new_min_gpu_count": 1,
-      "old_min_bill_usd_per_hour": 5.45,
-      "new_min_bill_usd_per_hour": 5.95,
-      "min_bill_delta_usd": 0.5,
-      "min_bill_delta_pct": 9.2,
-      "aggregate": false,
-      "composition_changed": null,
-      "offer_count_before": null,
-      "offer_count_after": null,
-      "offer_count_delta": null,
-      "host_cohort_basis": null,
-      "hosts_shared": null,
-      "hosts_added": null,
-      "hosts_removed": null,
-      "cohort_median_old_usd": null,
-      "cohort_median_new_usd": null,
-      "cohort_delta_usd": null,
-      "cohort_delta_pct": null,
-      "cohort_unavailable_reason": null,
-      "old_node_id": "534016ec-08da-42ec-bfe5-31971ff654e3",
-      "new_node_id": "af955344-af2e-4141-a4f7-d76953ded666",
-      "old_node_id_null_reason": null,
-      "new_node_id_null_reason": null,
-      "same_node": false,
-      "old_node_id_null_cause": null,
-      "old_node_id_null_cause_basis": null,
-      "old_offer_id": "534016ec-08da-42ec-bfe5-31971ff654e3",
-      "new_offer_id": "af955344-af2e-4141-a4f7-d76953ded666",
-      "old_offer_id_basis": "node_id",
-      "new_offer_id_basis": "node_id",
-      "old_offer_id_null_reason": null,
-      "new_offer_id_null_reason": null,
-      "old_checked_at": "2026-12-07T22:39:35Z",
-      "new_checked_at": "2026-12-08T20:40:16Z",
-      "old_checked_at_basis": "checked_at",
-      "new_checked_at_basis": "checked_at",
-      "same_offer": false,
-      "status": "ranked",
-      "source_url": "https://lium.io/api/public/v1/nodes",
-      "last_verified_before": "2026-12-07T22:39:35+00:00",
-      "gap_days": 0.92,
-      "composition_flag": null,
       "seq": 763
     },
     {
@@ -28269,7 +28375,7 @@
       "key": "Lium|RTX 6000 Ada|Marketplace secure node|48|1",
       "rate_id": "r_19538ed15621",
       "event_id": "2026-12-08:r_19538ed15621:down",
-      "snapshot_id": "2026-12-08.29edab34",
+      "snapshot_id": "2026-12-08.35ee3c99",
       "vendor": "Lium",
       "gpu": "RTX 6000 Ada",
       "tier": "Marketplace secure node",
@@ -28312,23 +28418,82 @@
       "old_offer_id_null_reason": null,
       "new_offer_id_null_reason": null,
       "old_checked_at": "2026-12-07T22:39:35Z",
-      "new_checked_at": "2026-12-08T20:40:16Z",
+      "new_checked_at": "2026-12-08T22:39:32Z",
       "old_checked_at_basis": "checked_at",
       "new_checked_at_basis": "checked_at",
       "same_offer": false,
       "status": "ranked",
       "source_url": "https://lium.io/api/public/v1/nodes",
       "last_verified_before": "2026-12-07T22:39:35+00:00",
-      "gap_days": 0.92,
+      "gap_days": 1.0,
       "composition_flag": null,
       "seq": 762
+    },
+    {
+      "date": "2026-12-08",
+      "key": "Lium|RTX PRO 6000 Server|Marketplace secure node (lowest minimum bill)|96|1",
+      "rate_id": "r_12fc3f199e4b",
+      "event_id": "2026-12-08:r_12fc3f199e4b:down",
+      "snapshot_id": "2026-12-08.35ee3c99",
+      "vendor": "Lium",
+      "gpu": "RTX PRO 6000 Server",
+      "tier": "Marketplace secure node (lowest minimum bill)",
+      "vram_gb": 96,
+      "from_hourly_usd": 1.65,
+      "to_hourly_usd": 1.6,
+      "change_pct": -3.0,
+      "per_gpu_delta_usd": -0.05,
+      "old_min_gpu_count": 1,
+      "new_min_gpu_count": 1,
+      "old_min_bill_usd_per_hour": 1.65,
+      "new_min_bill_usd_per_hour": 1.6,
+      "min_bill_delta_usd": -0.05,
+      "min_bill_delta_pct": -3.0,
+      "aggregate": false,
+      "composition_changed": null,
+      "offer_count_before": null,
+      "offer_count_after": null,
+      "offer_count_delta": null,
+      "host_cohort_basis": null,
+      "hosts_shared": null,
+      "hosts_added": null,
+      "hosts_removed": null,
+      "cohort_median_old_usd": null,
+      "cohort_median_new_usd": null,
+      "cohort_delta_usd": null,
+      "cohort_delta_pct": null,
+      "cohort_unavailable_reason": null,
+      "old_node_id": "78d7ed87-fe74-4a9c-bb45-9d79cc3e3c3f",
+      "new_node_id": "53d30c39-f4c8-4fef-92b6-f503112686d1",
+      "old_node_id_null_reason": null,
+      "new_node_id_null_reason": null,
+      "same_node": false,
+      "old_node_id_null_cause": null,
+      "old_node_id_null_cause_basis": null,
+      "old_offer_id": "78d7ed87-fe74-4a9c-bb45-9d79cc3e3c3f",
+      "new_offer_id": "53d30c39-f4c8-4fef-92b6-f503112686d1",
+      "old_offer_id_basis": "node_id",
+      "new_offer_id_basis": "node_id",
+      "old_offer_id_null_reason": null,
+      "new_offer_id_null_reason": null,
+      "old_checked_at": "2026-12-07T22:39:35Z",
+      "new_checked_at": "2026-12-08T22:39:32Z",
+      "old_checked_at_basis": "checked_at",
+      "new_checked_at_basis": "checked_at",
+      "same_offer": false,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-07T22:39:35+00:00",
+      "gap_days": 1.0,
+      "composition_flag": null,
+      "seq": 761
     },
     {
       "date": "2026-12-08",
       "key": "Lium|B200|Marketplace secure node|180|1",
       "rate_id": "r_07275a123c62",
       "event_id": "2026-12-08:r_07275a123c62:up",
-      "snapshot_id": "2026-12-08.29edab34",
+      "snapshot_id": "2026-12-08.35ee3c99",
       "vendor": "Lium",
       "gpu": "B200",
       "tier": "Marketplace secure node",
@@ -28371,73 +28536,14 @@
       "old_offer_id_null_reason": null,
       "new_offer_id_null_reason": null,
       "old_checked_at": "2026-12-07T22:39:35Z",
-      "new_checked_at": "2026-12-08T20:40:16Z",
+      "new_checked_at": "2026-12-08T22:39:32Z",
       "old_checked_at_basis": "checked_at",
       "new_checked_at_basis": "checked_at",
       "same_offer": false,
       "status": "ranked",
       "source_url": "https://lium.io/api/public/v1/nodes",
       "last_verified_before": "2026-12-07T22:39:35+00:00",
-      "gap_days": 0.92,
-      "composition_flag": null,
-      "seq": 761
-    },
-    {
-      "date": "2026-12-08",
-      "key": "Lium|H200 NVL|Marketplace secure node|141|1",
-      "rate_id": "r_039b97f0dccf",
-      "event_id": "2026-12-08:r_039b97f0dccf:down",
-      "snapshot_id": "2026-12-08.29edab34",
-      "vendor": "Lium",
-      "gpu": "H200 NVL",
-      "tier": "Marketplace secure node",
-      "vram_gb": 141,
-      "from_hourly_usd": 3.99,
-      "to_hourly_usd": 3.5,
-      "change_pct": -12.3,
-      "per_gpu_delta_usd": -0.49,
-      "old_min_gpu_count": 1,
-      "new_min_gpu_count": 1,
-      "old_min_bill_usd_per_hour": 3.99,
-      "new_min_bill_usd_per_hour": 3.5,
-      "min_bill_delta_usd": -0.49,
-      "min_bill_delta_pct": -12.3,
-      "aggregate": false,
-      "composition_changed": null,
-      "offer_count_before": null,
-      "offer_count_after": null,
-      "offer_count_delta": null,
-      "host_cohort_basis": null,
-      "hosts_shared": null,
-      "hosts_added": null,
-      "hosts_removed": null,
-      "cohort_median_old_usd": null,
-      "cohort_median_new_usd": null,
-      "cohort_delta_usd": null,
-      "cohort_delta_pct": null,
-      "cohort_unavailable_reason": null,
-      "old_node_id": "4df79595-7d45-41f4-bc23-ce85fcfe0170",
-      "new_node_id": "fb423d3e-6c1e-460e-8a7e-6a80fb3a2898",
-      "old_node_id_null_reason": null,
-      "new_node_id_null_reason": null,
-      "same_node": false,
-      "old_node_id_null_cause": null,
-      "old_node_id_null_cause_basis": null,
-      "old_offer_id": "4df79595-7d45-41f4-bc23-ce85fcfe0170",
-      "new_offer_id": "fb423d3e-6c1e-460e-8a7e-6a80fb3a2898",
-      "old_offer_id_basis": "node_id",
-      "new_offer_id_basis": "node_id",
-      "old_offer_id_null_reason": null,
-      "new_offer_id_null_reason": null,
-      "old_checked_at": "2026-12-07T22:39:35Z",
-      "new_checked_at": "2026-12-08T20:40:16Z",
-      "old_checked_at_basis": "checked_at",
-      "new_checked_at_basis": "checked_at",
-      "same_offer": false,
-      "status": "ranked",
-      "source_url": "https://lium.io/api/public/v1/nodes",
-      "last_verified_before": "2026-12-07T22:39:35+00:00",
-      "gap_days": 0.92,
+      "gap_days": 1.0,
       "composition_flag": null,
       "seq": 760
     },
@@ -28446,7 +28552,7 @@
       "key": "Lium|RTX A6000|Marketplace secure node|48|1",
       "rate_id": "r_d2eecc5bf8f1",
       "event_id": "2026-12-08:r_d2eecc5bf8f1:rekey",
-      "snapshot_id": "2026-12-08.29edab34",
+      "snapshot_id": "2026-12-08.35ee3c99",
       "vendor": "Lium",
       "gpu": "RTX A6000",
       "tier": "Marketplace secure node",
@@ -28489,14 +28595,14 @@
       "old_offer_id_null_reason": null,
       "new_offer_id_null_reason": null,
       "old_checked_at": "2026-12-07T22:39:35Z",
-      "new_checked_at": "2026-12-08T20:40:16Z",
+      "new_checked_at": "2026-12-08T22:39:32Z",
       "old_checked_at_basis": "checked_at",
       "new_checked_at_basis": "checked_at",
       "same_offer": true,
       "status": "ranked",
       "source_url": "https://lium.io/api/public/v1/nodes",
       "last_verified_before": "2026-12-07T22:39:35+00:00",
-      "gap_days": 0.92,
+      "gap_days": 1.0,
       "composition_flag": null,
       "event_type": "rekey",
       "old_key": "Lium|RTX A6000|Marketplace secure node (lowest minimum bill)|48|1",
