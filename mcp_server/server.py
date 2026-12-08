@@ -295,6 +295,9 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
     Each result includes a small trend object (7d/30d % change and direction from daily snapshots, or null with
     trend_reason). include_history=true also adds each result's price_history (change points) and history.recent_changes
     (price changes for this model among tracked providers, last 30 days) from /api/v1/gpu-prices/history.json.
+    Each result also has node_id_series (P94): node_id_start is the first snapshot whose row recorded a node_id, and
+    history before it is unlabeled (points with node_id null and before_node_id_series_start), never stitched by price
+    or GPU count.
     Each result has data_age_hours (hours since its price was last verified), degraded (> 48 h) and stale (> 7 days).
     Each result also has stock_age_hours (hours since the stock claim was read: reader clock minus stock_read_at or the
     stock checked_at), stock_age_basis, and stock_read_state (never_read, read, or read_expired). Computed at call time;
@@ -410,6 +413,11 @@ def get_price_changes(since: str | None = None, gpu: str | None = None, limit: i
     Each change also has from_node_id / to_node_id (feed: old_node_id / new_node_id) with from_node_id_null_reason /
     to_node_id_null_reason (P81): the snapshot row's own node_id on each side, or null with no_previous_side,
     no_new_side, or node_id_not_recorded_in_snapshot; never invented.
+    from_node_id_null_cause / from_node_id_null_cause_basis (P94): when the old-side id is missing because the old
+    snapshot recorded none (node_id_not_recorded_in_snapshot), cause is structural (the old snapshot never recorded ids
+    for that offer or provider) or collector_gap (the provider records ids but that snapshot missed them) and the basis
+    names the rule; null cause with a basis means committed history cannot tell; both null when not applicable. Counts by
+    cause: /api/v1/gpu-price-changes-node-ids.json.
     Each change also has from_offer_id / to_offer_id (feed: old_offer_id / new_offer_id) with from_checked_at /
     to_checked_at (and from_checked_at_basis / to_checked_at_basis: checked_at or verified_at) and same_offer
     (P89): a real vendor offer, listing, node or machine id on each side, so a marketplace reprice can be told
@@ -445,6 +453,10 @@ def get_price_trend(rate_id: str, windows: list[int] | None = None) -> dict:
     A window with too few ranked days is returned with reason insufficient_points; a window longer than the
     archive is window_exceeds_history. Missing snapshot days are not invented. All timestamps are UTC with a Z.
     windows defaults to [7, 30].
+    node_id_series (P94) gives the series' node_id_start (first snapshot whose row recorded a node_id: date,
+    snapshot_id, node_id) or null with node_id_start_null_reason; history before it is unlabeled
+    (node_id_unlabeled_before, node_id_unlabeled_snapshots), so do not stitch a node-level series across it by price
+    or GPU count. Each window has node_id_unlabeled_in_window.
     """
     try:
         rid = str(rate_id or "").strip()

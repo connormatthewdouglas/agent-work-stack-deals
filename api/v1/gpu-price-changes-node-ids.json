@@ -1,0 +1,1017 @@
+{
+  "schema": "lantern-works-gpu-price-changes-node-ids/1",
+  "license": {
+    "data": "CC-BY-4.0",
+    "data_license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Lantern Works (https://thelanternworks.com)",
+    "code": "MIT",
+    "details": "https://thelanternworks.com/methodology/#license"
+  },
+  "description": "Why the old-side node_id is missing on changes. For every change in gpu-price-changes.json (the two latest daily snapshots) and in history.json changes[] whose old row exists but recorded no node_id (old_node_id_null_reason node_id_not_recorded_in_snapshot), the cause is structural, collector_gap, or null when committed history cannot tell. Computed by the engine from the committed daily snapshots only; never estimated.",
+  "date": "2026-12-08",
+  "previous_date": "2026-12-07",
+  "definitions": {
+    "structural": "The old snapshot never recorded node ids for that offer or provider: the old row is a marketplace aggregate with no single node, or no snapshot in the committed history has a node_id on any row of this provider, or the old snapshot is dated before the first snapshot in which this provider recorded any node_id.",
+    "collector_gap": "The provider records node ids, but the old snapshot missed them on this row: the same snapshot recorded a node_id on another row of this provider, or the provider has ids in an earlier and in a later snapshot with none in the old snapshot.",
+    "unknowable": "Cause is null: the provider recorded ids earlier but not in the old snapshot or any later snapshot, so committed history cannot tell a stopped collector from a one-off miss. Never guessed.",
+    "bases": {
+      "aggregate_row_no_single_node": "structural: the old row is a marketplace aggregate (price_status marketplace or an integer offer_count); no single node.",
+      "provider_never_recorded_node_id": "structural: no snapshot in the committed history has a node_id on any row of this provider.",
+      "before_provider_node_id_start": "structural: the old snapshot is dated before the provider's first snapshot with a recorded node_id.",
+      "snapshot_has_ids_on_other_rows": "collector_gap: the old snapshot recorded a node_id on another row of this provider.",
+      "provider_recorded_ids_before_and_after": "collector_gap: no row of this provider has an id in the old snapshot, but an earlier and a later snapshot do.",
+      "provider_recorded_ids_earlier_not_later": "cause null: the provider recorded ids earlier, none in the old snapshot or later; a stop and a miss cannot be told apart."
+    }
+  },
+  "latest": {
+    "events_total": 27,
+    "old_node_id_missing_total": 2,
+    "old_node_id_missing_by_cause": {
+      "structural": 2,
+      "collector_gap": 0,
+      "unknowable": 0
+    },
+    "old_node_id_missing_by_basis": {
+      "aggregate_row_no_single_node": 2
+    },
+    "old_node_id_missing_by_vendor": {
+      "Vast.ai": {
+        "structural": 2,
+        "collector_gap": 0,
+        "unknowable": 0
+      }
+    },
+    "old_node_id_recorded": 18,
+    "no_previous_side": 7,
+    "rows": [
+      {
+        "key": "Vast.ai|RTX 4090|Marketplace on-demand (verified; median per GPU)|24|1",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "RTX 4090",
+        "tier": "Marketplace on-demand (verified; median per GPU)",
+        "old_snapshot_date": "2026-12-07",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
+      },
+      {
+        "key": "Vast.ai|A100 SXM|Marketplace on-demand (verified; median per GPU)|80|1",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "A100 SXM",
+        "tier": "Marketplace on-demand (verified; median per GPU)",
+        "old_snapshot_date": "2026-12-07",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
+      }
+    ]
+  },
+  "change_file_by_day": {
+    "2026-10-28": {
+      "previous_date": "2026-10-27",
+      "events_total": 26,
+      "old_node_id_missing_total": 2,
+      "old_node_id_missing_by_cause": {
+        "structural": 2,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 2
+      }
+    },
+    "2026-10-29": {
+      "previous_date": "2026-10-28",
+      "events_total": 39,
+      "old_node_id_missing_total": 13,
+      "old_node_id_missing_by_cause": {
+        "structural": 13,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 13
+      }
+    },
+    "2026-10-30": {
+      "previous_date": "2026-10-29",
+      "events_total": 27,
+      "old_node_id_missing_total": 14,
+      "old_node_id_missing_by_cause": {
+        "structural": 14,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 14
+      }
+    },
+    "2026-10-31": {
+      "previous_date": "2026-10-30",
+      "events_total": 36,
+      "old_node_id_missing_total": 2,
+      "old_node_id_missing_by_cause": {
+        "structural": 2,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 2
+      }
+    },
+    "2026-11-01": {
+      "previous_date": "2026-10-31",
+      "events_total": 7,
+      "old_node_id_missing_total": 4,
+      "old_node_id_missing_by_cause": {
+        "structural": 4,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 4
+      }
+    },
+    "2026-11-02": {
+      "previous_date": "2026-11-01",
+      "events_total": 33,
+      "old_node_id_missing_total": 31,
+      "old_node_id_missing_by_cause": {
+        "structural": 31,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 31
+      }
+    },
+    "2026-11-03": {
+      "previous_date": "2026-11-02",
+      "events_total": 15,
+      "old_node_id_missing_total": 7,
+      "old_node_id_missing_by_cause": {
+        "structural": 7,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 7
+      }
+    },
+    "2026-11-04": {
+      "previous_date": "2026-11-03",
+      "events_total": 60,
+      "old_node_id_missing_total": 32,
+      "old_node_id_missing_by_cause": {
+        "structural": 32,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 32
+      }
+    },
+    "2026-11-05": {
+      "previous_date": "2026-11-04",
+      "events_total": 20,
+      "old_node_id_missing_total": 17,
+      "old_node_id_missing_by_cause": {
+        "structural": 17,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 17
+      }
+    },
+    "2026-11-06": {
+      "previous_date": "2026-11-05",
+      "events_total": 16,
+      "old_node_id_missing_total": 16,
+      "old_node_id_missing_by_cause": {
+        "structural": 16,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 16
+      }
+    },
+    "2026-11-09": {
+      "previous_date": "2026-11-06",
+      "events_total": 9,
+      "old_node_id_missing_total": 8,
+      "old_node_id_missing_by_cause": {
+        "structural": 8,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 8
+      }
+    },
+    "2026-11-10": {
+      "previous_date": "2026-11-09",
+      "events_total": 50,
+      "old_node_id_missing_total": 45,
+      "old_node_id_missing_by_cause": {
+        "structural": 45,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 45
+      }
+    },
+    "2026-11-11": {
+      "previous_date": "2026-11-10",
+      "events_total": 51,
+      "old_node_id_missing_total": 40,
+      "old_node_id_missing_by_cause": {
+        "structural": 40,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 40
+      }
+    },
+    "2026-11-12": {
+      "previous_date": "2026-11-11",
+      "events_total": 29,
+      "old_node_id_missing_total": 27,
+      "old_node_id_missing_by_cause": {
+        "structural": 27,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 27
+      }
+    },
+    "2026-11-13": {
+      "previous_date": "2026-11-12",
+      "events_total": 27,
+      "old_node_id_missing_total": 27,
+      "old_node_id_missing_by_cause": {
+        "structural": 27,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 25
+      }
+    },
+    "2026-11-14": {
+      "previous_date": "2026-11-13",
+      "events_total": 17,
+      "old_node_id_missing_total": 14,
+      "old_node_id_missing_by_cause": {
+        "structural": 14,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 14
+      }
+    },
+    "2026-11-15": {
+      "previous_date": "2026-11-14",
+      "events_total": 43,
+      "old_node_id_missing_total": 42,
+      "old_node_id_missing_by_cause": {
+        "structural": 42,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 40
+      }
+    },
+    "2026-11-16": {
+      "previous_date": "2026-11-15",
+      "events_total": 30,
+      "old_node_id_missing_total": 29,
+      "old_node_id_missing_by_cause": {
+        "structural": 29,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 4,
+        "provider_never_recorded_node_id": 25
+      }
+    },
+    "2026-11-17": {
+      "previous_date": "2026-11-16",
+      "events_total": 41,
+      "old_node_id_missing_total": 37,
+      "old_node_id_missing_by_cause": {
+        "structural": 37,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 37
+      }
+    },
+    "2026-11-18": {
+      "previous_date": "2026-11-17",
+      "events_total": 42,
+      "old_node_id_missing_total": 40,
+      "old_node_id_missing_by_cause": {
+        "structural": 40,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 38
+      }
+    },
+    "2026-11-19": {
+      "previous_date": "2026-11-18",
+      "events_total": 39,
+      "old_node_id_missing_total": 34,
+      "old_node_id_missing_by_cause": {
+        "structural": 34,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 32
+      }
+    },
+    "2026-11-20": {
+      "previous_date": "2026-11-19",
+      "events_total": 34,
+      "old_node_id_missing_total": 32,
+      "old_node_id_missing_by_cause": {
+        "structural": 32,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 30
+      }
+    },
+    "2026-11-21": {
+      "previous_date": "2026-11-20",
+      "events_total": 21,
+      "old_node_id_missing_total": 16,
+      "old_node_id_missing_by_cause": {
+        "structural": 16,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 14
+      }
+    },
+    "2026-11-22": {
+      "previous_date": "2026-11-21",
+      "events_total": 28,
+      "old_node_id_missing_total": 24,
+      "old_node_id_missing_by_cause": {
+        "structural": 24,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 22
+      }
+    },
+    "2026-11-23": {
+      "previous_date": "2026-11-22",
+      "events_total": 35,
+      "old_node_id_missing_total": 30,
+      "old_node_id_missing_by_cause": {
+        "structural": 30,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 28
+      }
+    },
+    "2026-11-24": {
+      "previous_date": "2026-11-23",
+      "events_total": 35,
+      "old_node_id_missing_total": 32,
+      "old_node_id_missing_by_cause": {
+        "structural": 32,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 30
+      }
+    },
+    "2026-11-25": {
+      "previous_date": "2026-11-24",
+      "events_total": 22,
+      "old_node_id_missing_total": 21,
+      "old_node_id_missing_by_cause": {
+        "structural": 21,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 21
+      }
+    },
+    "2026-11-26": {
+      "previous_date": "2026-11-25",
+      "events_total": 42,
+      "old_node_id_missing_total": 40,
+      "old_node_id_missing_by_cause": {
+        "structural": 40,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 38
+      }
+    },
+    "2026-11-27": {
+      "previous_date": "2026-11-26",
+      "events_total": 21,
+      "old_node_id_missing_total": 18,
+      "old_node_id_missing_by_cause": {
+        "structural": 18,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 1,
+        "provider_never_recorded_node_id": 17
+      }
+    },
+    "2026-11-28": {
+      "previous_date": "2026-11-27",
+      "events_total": 36,
+      "old_node_id_missing_total": 20,
+      "old_node_id_missing_by_cause": {
+        "structural": 20,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 18
+      }
+    },
+    "2026-11-29": {
+      "previous_date": "2026-11-28",
+      "events_total": 26,
+      "old_node_id_missing_total": 12,
+      "old_node_id_missing_by_cause": {
+        "structural": 12,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 12
+      }
+    },
+    "2026-11-30": {
+      "previous_date": "2026-11-29",
+      "events_total": 66,
+      "old_node_id_missing_total": 46,
+      "old_node_id_missing_by_cause": {
+        "structural": 46,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 46
+      }
+    },
+    "2026-12-01": {
+      "previous_date": "2026-11-30",
+      "events_total": 63,
+      "old_node_id_missing_total": 59,
+      "old_node_id_missing_by_cause": {
+        "structural": 59,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 1,
+        "provider_never_recorded_node_id": 58
+      }
+    },
+    "2026-12-02": {
+      "previous_date": "2026-12-01",
+      "events_total": 33,
+      "old_node_id_missing_total": 27,
+      "old_node_id_missing_by_cause": {
+        "structural": 27,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 27
+      }
+    },
+    "2026-12-03": {
+      "previous_date": "2026-12-02",
+      "events_total": 50,
+      "old_node_id_missing_total": 45,
+      "old_node_id_missing_by_cause": {
+        "structural": 45,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 43
+      }
+    },
+    "2026-12-04": {
+      "previous_date": "2026-12-03",
+      "events_total": 56,
+      "old_node_id_missing_total": 51,
+      "old_node_id_missing_by_cause": {
+        "structural": 51,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "before_provider_node_id_start": 30,
+        "provider_never_recorded_node_id": 19
+      }
+    },
+    "2026-12-05": {
+      "previous_date": "2026-12-04",
+      "events_total": 37,
+      "old_node_id_missing_total": 16,
+      "old_node_id_missing_by_cause": {
+        "structural": 16,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "provider_never_recorded_node_id": 16
+      }
+    },
+    "2026-12-06": {
+      "previous_date": "2026-12-05",
+      "events_total": 14,
+      "old_node_id_missing_total": 0,
+      "old_node_id_missing_by_cause": {
+        "structural": 0,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {}
+    },
+    "2026-12-07": {
+      "previous_date": "2026-12-06",
+      "events_total": 49,
+      "old_node_id_missing_total": 22,
+      "old_node_id_missing_by_cause": {
+        "structural": 22,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 20
+      }
+    },
+    "2026-12-08": {
+      "previous_date": "2026-12-07",
+      "events_total": 27,
+      "old_node_id_missing_total": 2,
+      "old_node_id_missing_by_cause": {
+        "structural": 2,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 2
+      }
+    }
+  },
+  "history": {
+    "scope": "history.json changes[]: price moves and rekey events",
+    "first_snapshot": "2026-10-27",
+    "last_snapshot": "2026-12-08",
+    "events_total": 811,
+    "old_node_id_missing_total": 774,
+    "old_node_id_missing_by_cause": {
+      "structural": 774,
+      "collector_gap": 0,
+      "unknowable": 0
+    },
+    "old_node_id_missing_by_basis": {
+      "aggregate_row_no_single_node": 34,
+      "before_provider_node_id_start": 177,
+      "provider_never_recorded_node_id": 563
+    },
+    "old_node_id_missing_by_vendor": {
+      "99Stack Cloud": {
+        "structural": 1,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "Clore.ai": {
+        "structural": 6,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "CloudRift": {
+        "structural": 18,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "CoreWeave": {
+        "structural": 3,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "Hyperstack": {
+        "structural": 7,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "Lambda": {
+        "structural": 8,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "Lium": {
+        "structural": 177,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "Lyceum": {
+        "structural": 1,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "Modal": {
+        "structural": 8,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "RunPod": {
+        "structural": 34,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "Spheron": {
+        "structural": 13,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "Thunder Compute": {
+        "structural": 4,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "Ucartz": {
+        "structural": 5,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "Vast.ai": {
+        "structural": 63,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "Verda (formerly DataCrunch)": {
+        "structural": 426,
+        "collector_gap": 0,
+        "unknowable": 0
+      }
+    },
+    "old_node_id_recorded": 37,
+    "no_previous_side": 0,
+    "old_node_id_missing_by_event_type": {
+      "price_move": 733,
+      "rekey": 41
+    },
+    "source": "https://thelanternworks.com/api/v1/gpu-prices/history.json"
+  },
+  "providers": [
+    {
+      "vendor": "99Stack Cloud",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 41
+    },
+    {
+      "vendor": "Amazon Web Services",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 33
+    },
+    {
+      "vendor": "Beam",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 38
+    },
+    {
+      "vendor": "Cirrascale",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 33
+    },
+    {
+      "vendor": "Civo",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 38
+    },
+    {
+      "vendor": "Clore.ai",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 39
+    },
+    {
+      "vendor": "CloudRift",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 39
+    },
+    {
+      "vendor": "CoreWeave",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 40
+    },
+    {
+      "vendor": "DigitalOcean GPU Droplets",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 40
+    },
+    {
+      "vendor": "E2E Networks",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 38
+    },
+    {
+      "vendor": "GPUhub",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 9
+    },
+    {
+      "vendor": "Hot Aisle",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 34
+    },
+    {
+      "vendor": "Hyperstack",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 39
+    },
+    {
+      "vendor": "Jarvislabs",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 38
+    },
+    {
+      "vendor": "Koyeb",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 39
+    },
+    {
+      "vendor": "Lambda",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 41
+    },
+    {
+      "vendor": "Lium",
+      "first_recorded_date": "2026-12-04",
+      "last_recorded_date": "2026-12-08",
+      "first_recorded_null_reason": null,
+      "snapshots_with_node_ids": 5,
+      "snapshots_total": 33
+    },
+    {
+      "vendor": "Lyceum",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 11
+    },
+    {
+      "vendor": "Massed Compute",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 9
+    },
+    {
+      "vendor": "Microsoft Azure",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 34
+    },
+    {
+      "vendor": "Modal",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 41
+    },
+    {
+      "vendor": "Nebius",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 40
+    },
+    {
+      "vendor": "Nova Cloud",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 38
+    },
+    {
+      "vendor": "Novita AI",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 39
+    },
+    {
+      "vendor": "OVHcloud (US)",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 39
+    },
+    {
+      "vendor": "Oblivus",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 38
+    },
+    {
+      "vendor": "Packet.ai",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 11
+    },
+    {
+      "vendor": "RunC.AI",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 38
+    },
+    {
+      "vendor": "RunPod",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 41
+    },
+    {
+      "vendor": "Runcrate",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 38
+    },
+    {
+      "vendor": "SaladCloud",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 39
+    },
+    {
+      "vendor": "SimplePod",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 38
+    },
+    {
+      "vendor": "Spheron",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 39
+    },
+    {
+      "vendor": "TensorDock",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 41
+    },
+    {
+      "vendor": "Thunder Compute",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 41
+    },
+    {
+      "vendor": "Ucartz",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 41
+    },
+    {
+      "vendor": "Vast.ai",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 41
+    },
+    {
+      "vendor": "Verda (formerly DataCrunch)",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 40
+    }
+  ],
+  "source": "https://thelanternworks.com/api/v1/gpu-price-changes.json"
+}

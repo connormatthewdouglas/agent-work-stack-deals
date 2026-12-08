@@ -136,8 +136,12 @@ def _identity_row(row: dict, key: str) -> dict:
     return out
 
 
-def build_rekey_events(snapshots: list[dict], snap_ids: dict[str, str]) -> list[dict]:
+def build_rekey_events(snapshots: list[dict], snap_ids: dict[str, str], profiles: dict | None = None) -> list[dict]:
     from . import gpu_history as h
+    from . import node_series  # P94: cause of a missing old-side node id, on the rekey row too
+    profiles = profiles if profiles is not None else node_series.provider_profiles(snapshots)
+    days = sorted(s["date"] for s in snapshots)
+    prev_of = dict(zip(days[1:], days))
     from .source_urls import split_source
     out = []
     for day, o, n, ok, nk, pf in find_rekeys(snapshots):
@@ -159,6 +163,7 @@ def build_rekey_events(snapshots: list[dict], snap_ids: dict[str, str]) -> list[
             **h.delta_fields(o, n),
             **h.aggregate_change_fields(o, n),
             **node_change_fields(o, n),
+            **node_series.old_side_cause_fields(o, prev_of.get(day), profiles),  # P94
             **offer_change_fields(o, n),
             "status": n.get("status"), "source_url": source,
             **({"evidence": request} if request else {}),
