@@ -966,7 +966,9 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
         from .stock_age import attach_stock_age
         from .stock_read_state import attach_stock_read_outcome
         out = attach_stock_age(out, now)
-        out = attach_stock_read_outcome(out, now)
+        from .check_receipt import tool_stock_receipt
+        out = attach_stock_read_outcome(out, now)  # P82/P87 fields; its receipt is replaced next
+        out.update(tool_stock_receipt(out, r, out, now))  # P95 B1: receipt with the feed rate's collector inputs
         from .report_issue import report_issue_url
         out["report_issue_url"] = report_issue_url(out)  # T40: give this to the user if the row looks wrong
         results.append(out)
@@ -1162,7 +1164,8 @@ def _live_item(r: dict, av: dict, reason: str | None = None, now=None, from_rate
     from .last_known_stock import last_known_stock_fields
     item.update(last_known_stock_fields({"availability": av}, now))
     from .check_receipt import PRICE_FEED_KEYS, ROW_NOT_IN_RATES, check_receipt_fields
-    item.update(check_receipt_fields({"availability": av}, now))  # P95: stock check receipt at the tool clock
+    from .check_receipt import tool_stock_receipt
+    item.update(tool_stock_receipt(item, r, {"availability": av}, now, from_rates=from_rates))  # P95: at the tool clock
     if any(k in r for k in PRICE_FEED_KEYS):
         item.update({k: r[k] for k in PRICE_FEED_KEYS if k in r})  # P95: price receipt as published on the feed rate
     elif not from_rates:

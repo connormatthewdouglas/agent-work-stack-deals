@@ -79,6 +79,7 @@ REASON_RECEIPT_ONLY = "receipt_recorded_without_stock_evidence"
 REASON_COLLECTOR_FAILED = "check_attempt_outcome_failed"
 REASON_ATTEMPT_OUTCOME_MALFORMED = "attempt_outcome_malformed"
 REASON_NO_STOCK_SIGNAL = "no_stock_signal"
+REASON_ATTEMPT_OK_NO_SIGNAL = "attempt_ok_no_stock_signal"
 
 
 def _z(raw) -> str | None:
@@ -93,15 +94,42 @@ def _z(raw) -> str | None:
     return ts.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+# P95 B1 (Gauge NO-GO #1826): the raw collector receipt fields are receipt INPUTS only. They are never published.
+# build_rates() attaches the collector inputs of the joined Scout row here, under a private key that the publish steps
+# remove (strip_raw_collector_fields) once every receipt (rates and provider_outages) is computed.
+RAW_INPUTS_KEY = "_p95_collector_inputs"
+
+
+def _raw_inputs(src: dict) -> dict:
+    ri = src.get(RAW_INPUTS_KEY)
+    return ri if isinstance(ri, dict) else {}
+
+
 def _record_value(src: dict | None, key: str):
-    """The collector value from availability, else from the row itself. Does not touch price-row stamps."""
+    """The collector value from availability, else from the row itself, else from the private collector inputs that
+    build_rates() attached (after the raw keys were stripped from availability). Does not touch price-row stamps."""
     from .stock_read_state import _availability
     if not isinstance(src, dict):
         return None
     av = _availability(src)
     if av.get(key) is not None:
         return av[key]
-    return src.get(key)
+    if src.get(key) is not None:
+        return src[key]
+    return _raw_inputs(src).get(key)
+
+
+def strip_raw_collector_fields(obj) -> None:
+    """Remove the raw collector receipt fields (check_request_id, check_attempted_at, check_attempt_outcome) and the
+    private inputs key from every dict in obj, recursively. Mutates obj. Call only after receipts are computed."""
+    if isinstance(obj, dict):
+        for k in (*INPUT_KEYS, RAW_INPUTS_KEY, BAKED_RECEIPT_KEY):
+            obj.pop(k, None)
+        for v in obj.values():
+            strip_raw_collector_fields(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            strip_raw_collector_fields(v)
 
 
 # Scout's id format (collect_v2.new_check_request_id): <vendor-slug>-<YYYYMMDDTHHMMSSZ>-<8 lowercase hex>. The slug is
@@ -114,10 +142,41 @@ def request_id_fields(src: dict | None) -> tuple[str | None, str | None]:
     value is receipt_not_recorded; a wrong type, a blank string, or a bool/number (including 0) is receipt_malformed."""
     raw = _record_value(src, ID_KEY)
     if raw is None:
+        # P95 B1: raw inputs are stripped from published rows; the baked receipt keeps the validated id (or its
+        # receipt_malformed reason) for tool rows and outages built from the published feed.
+        baked = _baked_receipt(src)
+        if baked is not None:
+            bid = baked.get("stock_check_request_id")
+            if isinstance(bid, str) and REQUEST_ID_RE.fullmatch(bid):
+                return bid, None
+            if baked.get("stock_check_request_id_null_reason") == NULL_MALFORMED:
+                return None, NULL_MALFORMED
         return None, NULL_NOT_RECORDED
     if isinstance(raw, str) and REQUEST_ID_RE.fullmatch(raw):
         return raw, None
     return None, NULL_MALFORMED
+
+
+# P95 B1: a tool row built from a published feed rate keeps that rate's baked receipt under this private key, so the
+# receipt can be recomputed at the tool clock with the collector inputs the published row no longer carries. The key
+# is removed before the response is published (strip_raw_collector_fields).
+BAKED_RECEIPT_KEY = "_p95_baked_receipt"
+
+
+def attach_baked_receipt(item: dict, source: dict | None) -> dict:
+    """Remember the baked stock receipt of the feed rate a tool row was built from (private; stripped on publish)."""
+    if isinstance(item, dict) and isinstance(source, dict) and "stock_check_outcome" in source:
+        item[BAKED_RECEIPT_KEY] = {k: source.get(k) for k in FEED_KEYS}
+    return item
+
+
+def _baked_receipt(src) -> dict | None:
+    """The receipt already baked on a published rate, when the raw collector inputs are not visible on src."""
+    if isinstance(src, dict) and isinstance(src.get(BAKED_RECEIPT_KEY), dict):
+        return src[BAKED_RECEIPT_KEY]  # the feed rate's receipt, remembered privately for a tool row
+    if isinstance(src, dict) and "stock_check_outcome" in src:
+        return src
+    return None
 
 
 def _collector_attempt_outcome(src: dict | None):
@@ -130,7 +189,11 @@ def _collector_attempt_outcome(src: dict | None):
     return None, True, True
 
 
-def _outcome(src: dict | None, now) -> tuple[str, str | None]:
+_COLLECTOR_ABSENT = (None, False, False)
+
+
+def _row_outcome(src: dict | None, now, collector=None) -> tuple[str, str | None]:
+    """The row's own outcome (precedence below), with the collector outcome supplied explicitly when known."""
     from .stock_read_state import (ATTEMPT_FAILED, IN_STOCK, NEVER_ATTEMPTED, OUT_OF_STOCK, _failed_reason,
                                    stock_read_outcome_fields)
     from .stock_read_state import _availability
@@ -142,7 +205,7 @@ def _outcome(src: dict | None, now) -> tuple[str, str | None]:
     #   3. expired claim (last successful read past its TTL)        -> stale
     #   4. otherwise the collector check_attempt_outcome, then the existing P82-based logic.
     # Scout's exception path can leave a stale "ok" receipt on a held row, so a held row or an expired claim never reads ok.
-    stated, present, malformed = _collector_attempt_outcome(src)
+    stated, present, malformed = _collector_attempt_outcome(src) if collector is None else collector
     if present and not malformed and stated == FAILED:
         return FAILED, REASON_COLLECTOR_FAILED
     if _record_value(src, "feed_status") == HELD_PROBE_ERROR:
@@ -165,6 +228,9 @@ def _outcome(src: dict | None, now) -> tuple[str, str | None]:
     if present:
         if malformed:
             return UNKNOWN, REASON_ATTEMPT_OUTCOME_MALFORMED
+        if kind == UNKNOWN and reason == "vendor_publishes_no_stock_signal":
+            # P95 N1: the attempt succeeded, but the vendor publishes no stock signal. ok, labelled so it is distinct.
+            return OK, REASON_ATTEMPT_OK_NO_SIGNAL
         return OK, None
     if kind in (IN_STOCK, OUT_OF_STOCK):
         if reason is None:
@@ -183,6 +249,38 @@ def _outcome(src: dict | None, now) -> tuple[str, str | None]:
     return UNKNOWN, reason
 
 
+def _as_collector(outcome_tuple) -> tuple:
+    o, why = outcome_tuple
+    if o == FAILED and why == REASON_COLLECTOR_FAILED:
+        return FAILED, True, False
+    if o == FAILED and why == REASON_HELD_OK_IGNORED:
+        return OK, True, False
+    if o == OK and why == REASON_ATTEMPT_OK_NO_SIGNAL:
+        return OK, True, False
+    if o == UNKNOWN and why == REASON_ATTEMPT_OUTCOME_MALFORMED:
+        return None, True, True
+    return _COLLECTOR_ABSENT
+
+
+def _outcome(src: dict | None, now) -> tuple[str, str | None]:
+    """Receipt outcome. P95 B1: the published stock_check_* receipt is the engine's record of the collector inputs.
+    Where those inputs are no longer visible (a tool row built from the published feed, provider_outages[] built from
+    baked rows), the collector outcome is recovered from the row's baked receipt and re-applied with the same
+    precedence, so a held row whose collector said ok still reads held_row_outcome_ok_ignored, and a request-time
+    expiry of an ok receipt still turns it stale."""
+    base = _row_outcome(src, now)
+    baked_receipt = _baked_receipt(src)
+    if _collector_attempt_outcome(src)[1] or baked_receipt is None:
+        return base
+    baked = (baked_receipt.get("stock_check_outcome"), baked_receipt.get("stock_check_outcome_reason"))
+    col = _as_collector(baked)
+    if col[1]:
+        return _row_outcome(src, now, col)
+    if baked[0] == OK and base[0] in (UNKNOWN, NEVER_CHECKED):
+        return OK, baked[1]
+    return base
+
+
 def _stamp(src: dict | None, outcome: str) -> tuple[str | None, str | None]:
     """(time, basis) of the newest attempt on the row.
 
@@ -198,6 +296,10 @@ def _stamp(src: dict | None, outcome: str) -> tuple[str | None, str | None]:
     from .stock_read_state import _availability, _get
     av = _availability(src)
     rec = _z(_record_value(src, ATTEMPT_KEY))
+    if not rec and _record_value(src, ATTEMPT_KEY) is None:
+        baked = _baked_receipt(src)
+        if baked is not None and baked.get("stock_check_at_basis") == BASIS_COLLECTOR:
+            rec = _z(baked.get("stock_check_at"))  # P95 B1: collector attempt time kept by the baked receipt
     if rec:
         return rec, BASIS_COLLECTOR
     if outcome == FAILED:
@@ -209,6 +311,19 @@ def _stamp(src: dict | None, outcome: str) -> tuple[str | None, str | None]:
     if checked and outcome in (OK, UNKNOWN, STALE):
         return checked, BASIS_STOCK_CHECKED
     return None, None
+
+
+def tool_stock_receipt(item: dict, source: dict | None, src: dict | None, now=None, from_rates: bool = True) -> dict:
+    """P95 B1: stock receipt for a tool row. The published feed rate (source) keeps the collector inputs only as its
+    baked stock_check_* receipt; remember it privately while computing, then drop the private key and any raw collector
+    field, so the tool row publishes only stock_check_*."""
+    receipt_src = dict(src) if isinstance(src, dict) else {}
+    if from_rates:
+        attach_baked_receipt(receipt_src, source)
+    out = check_receipt_fields(receipt_src, now)
+    for k in (*INPUT_KEYS, RAW_INPUTS_KEY, BAKED_RECEIPT_KEY):
+        item.pop(k, None)
+    return out
 
 
 def check_receipt_fields(src: dict | None, now: datetime | str | None = None) -> dict:

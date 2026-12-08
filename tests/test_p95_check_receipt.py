@@ -6,6 +6,7 @@ import copy
 import inspect
 import json
 import re
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -240,17 +241,24 @@ def test_outcome_enum_and_keys_are_stable():
 
 # ---- carried from the collector row through availability -----------------------------------------------------
 
-def test_collector_fields_reach_availability_and_survive_a_lapsed_claim():
+def test_collector_fields_are_receipt_inputs_only_and_survive_a_lapsed_claim():
+    # P95 B1 (Gauge NO-GO #1826): the raw collector fields never land on published availability; they reach the receipt
+    # through the private inputs key that build_rates() attaches, and that key is stripped before publishing.
     row = {"vendor": "Vast.ai", "gpu": "H100", "vram_gb": 80, "tier": "Marketplace", "in_stock": True, "offer_count": 5,
            "availability_checked_at": "2026-12-01T10:00:00Z", "availability_expires_at": "2026-12-01T18:00:00Z",
            "feed_status": "held_probe_error", "check_request_id": "lium-20261208T100000Z-00000077", "check_attempted_at": CYCLE,
            "collected_at": CYCLE}
     av = _scout("Vast.ai", row)
-    assert av["check_request_id"] == "lium-20261208T100000Z-00000077" and av["check_attempted_at"] == CYCLE and av["feed_status"] == "held_probe_error"
+    assert not set(cr.INPUT_KEYS) & set(av) and av["feed_status"] == "held_probe_error"
     lapsed = stale_guard(av, datetime(2026, 12, 8, 20, 30, 57, tzinfo=timezone.utc))
     assert lapsed.get("availability_stale") is True
-    assert lapsed["check_request_id"] == "lium-20261208T100000Z-00000077" and lapsed["feed_status"] == "held_probe_error"
-    assert check_receipt_fields({"availability": lapsed}, NOW)["stock_check_request_id"] == "lium-20261208T100000Z-00000077"
+    assert not set(cr.INPUT_KEYS) & set(lapsed) and lapsed["feed_status"] == "held_probe_error"
+    private = {k: row[k] for k in cr.INPUT_KEYS if row.get(k) is not None}
+    rate = {"availability": lapsed, cr.RAW_INPUTS_KEY: private}
+    assert check_receipt_fields(rate, NOW)["stock_check_request_id"] == "lium-20261208T100000Z-00000077"
+    published = copy.deepcopy(rate)
+    cr.strip_raw_collector_fields(published)
+    assert cr.RAW_INPUTS_KEY not in published and not set(cr.INPUT_KEYS) & set(published["availability"])
 
 
 def test_rows_without_collector_receipt_get_no_new_keys_on_availability():
@@ -689,7 +697,9 @@ def test_live_like_thunder_held_row_is_never_ok(outcome):
     ov, _ = imp._raw_for(row, [dict(THUNDER_SNAP_TWIN)])
     imp._carry_held_state(row, ov)
     av = _scout("Thunder Compute", row)
-    r = check_receipt_fields({"availability": av}, NOW)
+    assert not set(cr.INPUT_KEYS) & set(av)  # P95 B1: raw collector fields are not on published availability
+    private = {k: row[k] for k in cr.INPUT_KEYS if row.get(k) is not None}
+    r = check_receipt_fields({"availability": av, **({cr.RAW_INPUTS_KEY: private} if private else {})}, NOW)
     assert r["stock_check_outcome"] == "failed", r
     if outcome == "ok":
         assert r["stock_check_outcome_reason"] == "held_row_outcome_ok_ignored"
@@ -714,3 +724,214 @@ def _expired(**kw):
 def test_precedence_held_and_expired_never_publish_ok(row, expected):
     r = check_receipt_fields(row, NOW)
     assert (r["stock_check_outcome"], r["stock_check_outcome_reason"]) == expected
+
+
+# ---- P95 B1 (Gauge NO-GO #1826): raw collector receipt fields are inputs only, never published ----------------
+
+B1_FIXTURES = ROOT / "tests" / "fixtures" / "p95_b1"
+RAW_KEYS = ("check_request_id", "check_attempted_at", "check_attempt_outcome", cr.RAW_INPUTS_KEY,
+            cr.BAKED_RECEIPT_KEY)
+GAUGE_URL_ID = "https://x.example/?token=FAKE-NOT-A-SECRET"
+GAUGE_THUNDER_ID = "thunder-compute-20261208T200003Z-12904032"
+
+
+def _raw_key_hits(o, path=""):
+    hits = []
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in RAW_KEYS:
+                hits.append(f"{path}.{k}")
+            hits += _raw_key_hits(v, f"{path}.{k}")
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            hits += _raw_key_hits(v, f"{path}[{i}]")
+    return hits
+
+
+def _url_id_hits(o, path=""):
+    hits = []
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if isinstance(k, str) and k.endswith("_id") and isinstance(v, str) and ("http" in v or "://" in v):
+                hits.append(f"{path}.{k}={v}")
+            hits += _url_id_hits(v, f"{path}.{k}")
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            hits += _url_id_hits(v, f"{path}[{i}]")
+    return hits
+
+
+@pytest.fixture(scope="module")
+def gauge_b1_repro(tmp_path_factory):
+    """Gauge's two repro cases (review-p95-1208 RESULTS.md B1), run through the real importer and the feed bake:
+    (a) Thunder Compute A100 / H100 SXM enriched rows carry check_attempt_outcome ok plus an id and attempt time, and
+        the snapshot marks them held_probe_error; (b) Civo on-demand rows carry a URL-shaped check_request_id."""
+    import importlib.util
+    import shutil
+    tmp = tmp_path_factory.mktemp("p95_b1")
+    latest = tmp / "latest.json"
+    shutil.copy(ROOT / "data" / "gpu_availability" / "latest.json", latest)
+    spec = importlib.util.spec_from_file_location("imp_p95_b1", ROOT / "scripts" / "import_scout_availability.py")
+    imp = importlib.util.module_from_spec(spec)
+    saved_argv = list(sys.argv)
+    mp = pytest.MonkeyPatch()
+    try:
+        sys.argv = ["import_scout_availability.py", str(B1_FIXTURES / "feed_enriched_v2_latest.json")]
+        spec.loader.exec_module(imp)
+        mp.setenv("LW_SCOUT_MANIFESTS", str(B1_FIXTURES / "latest_manifest.json"))
+        mp.delenv("LW_SCOUT_AVAIL", raising=False)
+        imp.OUT = latest
+        imp.main()
+    finally:
+        sys.argv = saved_argv
+    imported = json.loads(latest.read_text(encoding="utf-8"))
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import generate_seo_pages as gen  # noqa: E402
+    import gpu_calculator as gc  # noqa: E402
+    from core import gpu_availability as ga
+    from core.deals import apply_utc_z
+    from core.provider_outage import apply_to_feed as apply_outages
+    from core.stock_read_state import apply_to_feed
+    mp.setattr(ga, "PATH", latest)
+    mp.setattr(ga, "_CACHE", None)
+    deals = json.loads((ROOT / "deals.json").read_text(encoding="utf-8"))["deals"]
+    prev = json.loads(gc.API_PATH.read_text(encoding="utf-8"))
+    payload = gc.build_payload(gen, deals, prev["feed_updated_at"])
+    before_strip = json.dumps(payload)
+    gc._finalize_feed_updated_at(payload, prev, gc._build_clock_iso(),
+                                 rows_at=lambda s: gc.build_payload(gen, deals, prev["feed_updated_at"]))
+    apply_utc_z(payload)
+    apply_to_feed(payload)
+    apply_outages(payload)
+    cr.strip_raw_collector_fields(payload)  # the publish step of gpu_calculator.write()
+    mp.undo()
+    ga._CACHE = None
+    return {"imported": imported, "payload": payload, "private_inputs_before_strip": "_p95_collector_inputs" in before_strip}
+
+
+def _rates(payload, vendor, gpu=None, tier="On-demand"):
+    return [r for r in payload["rates"] if r["advertiser"] == vendor and r["tier"] == tier and (gpu is None or r["gpu"] == gpu)]
+
+
+def test_b1_importer_keeps_raw_collector_fields_in_its_input_file(gauge_b1_repro):
+    rows = gauge_b1_repro["imported"]["rows"]
+    thunder = [r for r in rows if r.get("vendor") == "Thunder Compute" and r.get("gpu") in ("A100", "H100 SXM")
+               and r.get("region") == "all"]
+    assert len(thunder) == 2
+    for r in thunder:  # the engine input file keeps the raw values; it is not served on the site
+        assert r["feed_status"] == "held_probe_error" and r["check_attempt_outcome"] == "ok"
+        assert r["check_request_id"] == GAUGE_THUNDER_ID
+    assert any(r.get("check_request_id") == GAUGE_URL_ID for r in rows if r.get("vendor") == "Civo")
+    assert gauge_b1_repro["private_inputs_before_strip"]  # build_rates carried them privately into the bake
+
+
+def test_b1_repro_a_held_thunder_row_with_collector_ok_publishes_failed_and_no_raw_ok(gauge_b1_repro):
+    payload = gauge_b1_repro["payload"]
+    rows = _rates(payload, "Thunder Compute", "A100") + _rates(payload, "Thunder Compute", "H100 SXM")
+    assert len(rows) == 2
+    for r in rows:
+        assert (r["stock_check_outcome"], r["stock_check_outcome_reason"]) == ("failed", "held_row_outcome_ok_ignored")
+        assert r["stock_check_request_id"] == GAUGE_THUNDER_ID
+        assert (r["stock_check_at"], r["stock_check_at_basis"]) == ("2026-12-08T20:00:03Z", "collector_attempted_at")
+        assert _raw_key_hits(r) == []
+
+
+def test_b1_repro_b_url_shaped_id_is_null_malformed_and_never_published(gauge_b1_repro):
+    payload = gauge_b1_repro["payload"]
+    rows = _rates(payload, "Civo")
+    assert rows
+    for r in rows:
+        assert r["stock_check_request_id"] is None
+        assert r["stock_check_request_id_null_reason"] == "receipt_malformed"
+    assert GAUGE_URL_ID not in json.dumps(payload)
+    assert "FAKE-NOT-A-SECRET" not in json.dumps(payload)
+
+
+def test_b1_published_feed_and_outages_carry_no_raw_collector_keys(gauge_b1_repro):
+    payload = gauge_b1_repro["payload"]
+    assert _raw_key_hits(payload) == []
+    assert _url_id_hits(payload) == []
+
+
+@pytest.mark.parametrize("tool", ["compare_gpu_prices", "find_available_gpus"])
+@pytest.mark.parametrize("mode", ["full", "brief"])
+@pytest.mark.parametrize("gpu", ["A100", "H100"])
+def test_b1_tool_rows_match_feed_receipt_and_carry_no_raw_keys(gauge_b1_repro, tool, mode, gpu, monkeypatch):
+    from core import deals
+    payload = gauge_b1_repro["payload"]
+    now = datetime.fromisoformat(payload["feed_updated_at"].replace("Z", "+00:00"))
+    if tool == "compare_gpu_prices":
+        res = deals.compare_gpu_prices(payload, gpu, limit=25, now=now, on_demand_only=False, include_reserved=True)
+    else:
+        res = deals.find_available_gpus(payload, gpu, gpus=1, limit=25, on_demand_only=False, now=now)
+    out = contract.finalize(tool, res, mode)
+    assert _raw_key_hits(out) == []
+    assert _url_id_hits(out) == []
+    assert GAUGE_URL_ID not in json.dumps(out)
+    if mode == "brief":
+        return
+    feed = {(r["advertiser"], r["gpu"], r["tier"], r["vram_gb"]): r for r in payload["rates"]}
+    seen = 0
+    lists = [out.get("results") or []] + [out.get(b) or [] for b in ("available", "sold_out", "unknown")]
+    for rows in lists:
+        for x in rows:
+            key = (x.get("advertiser") or x.get("vendor"), x.get("gpu"), x.get("tier"), x.get("vram_gb"))
+            m = feed.get(key)
+            if m is None or not (("Thunder" in key[0]) or key[0] == "Civo"):
+                continue
+            seen += 1
+            for k in FEED_KEYS:
+                assert x.get(k) == m.get(k), (key, k, x.get(k), m.get(k))
+    assert seen
+
+
+def _published_files():
+    skip = {".git", "__pycache__", ".pytest_cache", "build", "dist", "tests", "core", "scripts", "docs", "node_modules"}
+    exts = {".json", ".html", ".js", ".xml", ".txt", ".csv", ".svg"}
+    for p in ROOT.rglob("*"):
+        rel = p.relative_to(ROOT)
+        if not p.is_file() or p.suffix not in exts or set(rel.parts) & skip:
+            continue
+        if rel.parts[:2] == ("data", "gpu_availability"):
+            continue  # the engine's input file, removed from the site at deploy
+        yield p
+
+
+def test_b1_every_published_output_in_the_tree_has_no_raw_collector_keys_or_url_ids():
+    raw_pat = re.compile(r'(?<![a-z_])(check_request_id|check_attempted_at|check_attempt_outcome|_p95_collector_inputs|_p95_baked_receipt)\b')
+    raw, urls, n = [], [], 0
+    for p in _published_files():
+        n += 1
+        text = p.read_text(encoding="utf-8", errors="replace")
+        if p.suffix == ".json":
+            try:
+                d = json.loads(text)
+            except ValueError:
+                d = None
+            if d is not None:
+                raw += [f"{p.relative_to(ROOT)}{h}" for h in _raw_key_hits(d)]
+                urls += [f"{p.relative_to(ROOT)}{h}" for h in _url_id_hits(d)]
+                continue
+        # Text/HTML: a raw key counts only where it is used as data (a JSON key or an attribute), not where the
+        # changelog or the API docs describe the collector's input fields in prose or <code>.
+        for m in raw_pat.finditer(text):
+            after = text[m.end():m.end() + 3]
+            if re.match(r'"?\s*[:=]', after):
+                raw.append(f"{p.relative_to(ROOT)}: {m.group(1)}")
+    assert n > 100
+    assert raw == [], raw
+    assert urls == [], urls
+
+
+# ---- P95 N1: collector ok on a vendor with no stock signal -----------------------------------------------------
+
+def test_n1_collector_ok_on_no_stock_signal_vendor_is_ok_with_distinct_reason():
+    nosig = {"in_stock": None, "checked_at": OLD, "source": "https://v.example/p",
+             "note": "Vendor publishes no stock signal; unknown, not sold out."}
+    without = check_receipt_fields({"availability": dict(nosig)}, NOW)
+    assert (without["stock_check_outcome"], without["stock_check_outcome_reason"]) == ("unknown", "no_stock_signal")
+    with_ok = check_receipt_fields({"availability": {**nosig, "check_attempt_outcome": "ok"}}, NOW)
+    assert (with_ok["stock_check_outcome"], with_ok["stock_check_outcome_reason"]) == ("ok", "attempt_ok_no_stock_signal")
+    with_failed = check_receipt_fields({"availability": {**nosig, "check_attempt_outcome": "failed"}}, NOW)
+    assert (with_failed["stock_check_outcome"], with_failed["stock_check_outcome_reason"]) == ("failed", "check_attempt_outcome_failed")

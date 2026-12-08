@@ -13,6 +13,7 @@ from . import arg_hints
 from . import golinks
 from . import node_identity
 from . import node_series as _node_series
+from .check_receipt import strip_raw_collector_fields  # P95 B1
 
 ERROR_CODES = ("invalid_argument", "invalid_cursor", "cursor_expired", "not_found", "feed_unavailable", "feed_invalid",
                "upstream_unavailable", "internal_error")
@@ -859,7 +860,9 @@ def finalize(tool: str, out, mode: str = "full") -> dict:
     _fill_last_known(out)  # P36: every availability in a result says its last firm stock answer (null when never firm)
     _fill_failure_reason(out)  # P41: keep a failed/no probe's fixed reason (null when the source does not say)
     if mode == "full":
-        return {"ok": True, "mode": "full", **out}
+        full = {"ok": True, "mode": "full", **out}
+        strip_raw_collector_fields(full)  # P95 B1: raw collector receipt fields are inputs only, never published
+        return full
     b = {k: copy.deepcopy(out[k]) for k in brief_keys if k in out}
     if tool in ("compare_gpu_prices", "find_available_gpus"):
         _strip_brief_receipts(b)  # P95 F1: brief mode never carries check receipts
@@ -869,4 +872,6 @@ def finalize(tool: str, out, mode: str = "full") -> dict:
         b.setdefault("list_price_usd", None)
     if list_key and isinstance(b.get(list_key), list):
         b[list_key] = [_brief_row(tool, r, brief_row) if isinstance(r, dict) else r for r in b[list_key]]
-    return {"ok": True, "mode": "brief", **b}
+    brief = {"ok": True, "mode": "brief", **b}
+    strip_raw_collector_fields(brief)  # P95 B1
+    return brief
