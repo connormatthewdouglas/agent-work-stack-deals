@@ -3,7 +3,7 @@ title: "Does DigitalOcean charge for egress? (read Nov 29, 2026)"
 meta_description: "DigitalOcean GPU Droplets include a transfer allowance (15,000 GiB on the H100 plan). Extra outbound transfer is $0.01/GiB. Read 2026-11-29."
 slug: /hidden-costs/does-digitalocean-charge-egress/
 h1: "Does DigitalOcean charge for egress?"
-feed_updated_at: 2026-12-08T06:41:00Z
+feed_updated_at: 2026-12-08T06:50:56Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -32,7 +32,7 @@ A 2026-11-28 research read had the same $0.01/GiB overage and the 15,000 GiB all
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 8, 2026, 1:41 AM ET (2026-12-08 06:41 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 8, 2026, 1:50 AM ET (2026-12-08 06:50 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### On-demand
 
