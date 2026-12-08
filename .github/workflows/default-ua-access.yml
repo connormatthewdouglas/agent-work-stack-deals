@@ -1,0 +1,29 @@
+name: Default-UA access check
+
+# P99: plain scripts and agents (urllib with its default User-Agent) must be able to read the machine-readable URLs.
+# Cloudflare answered that client with HTTP 403 "error code: 1010" while curl got 200. Other live checks send a custom UA,
+# so they cannot see it. A red run here means default-UA clients are blocked again.
+# Standalone (not inside live-checks) so it does not raise a pipeline-failure issue on every deploy while the edge rule
+# is being fixed; fold it into live-checks once it is green. --hosted also checks the workers.dev MCP.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "47 11 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: default-ua-access
+  cancel-in-progress: false
+
+jobs:
+  default-ua:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - run: python3 scripts/check_default_ua_access.py --hosted
