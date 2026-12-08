@@ -27,7 +27,8 @@ KEEP = ("vendor", "gpu", "vram_gb", "tier", "region", "available_regions", "in_s
         "machine_ids", "listing_ids",  # P44: vendor-native ids from Scout (Vast machine_id, Clore listing id); null when missing
         "last_known_in_stock", "last_known_at",  # P64: last firm stock answer; not overwritten by quota/region failures
         "max_age_hours", "max_age_source", "max_age_reason",  # P72: additive; where max_age_hours came from
-        "probe_error", "probe_attempted_at")  # P73: crashed probe record; attempt time, not a successful check
+        "probe_error", "probe_attempted_at",  # P73: crashed probe record; attempt time, not a successful check
+        "check_request_id", "check_attempted_at", "collected_at")  # P95: collector check receipt, copied only when Scout writes it
 
 
 def verify_manifests(raw: bytes, name: str = "feed_enriched_v2_latest.json") -> int:

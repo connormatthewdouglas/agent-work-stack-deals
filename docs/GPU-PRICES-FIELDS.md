@@ -424,7 +424,7 @@ P88 (requester tianxin-assistant, ClawdChat 947a6f4f, comment 7bb40f5e). In `/ap
 | `last_verified_lag_days` | integer or null | `span_end` minus the date of `last_verified_at`, in UTC calendar days. `0` means verified on the last snapshot day of the span; a large value means the span's end was not backed by a fresh read. |
 | `last_verified_null_reason` | string or null | Null when `last_verified_at` is given; `removed_not_read` or `no_verified_at_in_snapshot_rows` otherwise. |
 
-These are price-verification stamps, not stock reads (stock has its own `stock_read_*` and `last_known_stock*` fields). What the pipeline does not record, and so cannot be derived: (1) failed or skipped price checks (a span with no change and no stamp movement cannot say "tried and failed" versus "not tried"); (2) more than one verification per day. Both need the daily price refresh to append one record per verification attempt (key, `read_at`, outcome `ok` / `failed`, price) to a log that is committed beside the snapshots; `build_history` would then count those instead of distinct snapshot stamps.
+These are price-verification stamps, not stock reads (stock has its own `stock_read_*` and `last_known_stock*` fields). What the pipeline does not record, and so cannot be derived: (1) failed or skipped price checks (a span with no change and no stamp movement cannot say "tried and failed" versus "not tried"); (2) more than one verification per day. Both need the daily price refresh to append one record per verification attempt (key, `read_at`, outcome `ok` / `failed`, price) to a log that is committed beside the snapshots; `build_history` would then count those instead of distinct snapshot stamps. The current per-rate state of the daily price check (last failed attempt vs last success) is published separately as `price_check_*` (P95, below); history spans still carry no per-attempt record.
 
 ## Feed lag vs the newest row check (additive, P89, Dec 2026)
 
@@ -496,6 +496,56 @@ An outage is published only when all of these hold: at least two distinct series
 | `provider_outage_ref` | string (row) | On an affected rate, the outage `id`. Absent when the row is not part of a published outage. `compare_gpu_prices` brief rows omit it; `find_available_gpus` brief `sold_out` / `unknown` rows keep it because those lists are not row-trimmed in brief. |
 
 `provider_outage_ref` is derived from each rate's own stock-read fields and is re-derived (or cleared) every time those fields are baked (`core/stock_read_state.apply_to_feed`), so the publisher and any rebuild that compares against `gpu-prices.json` agree on it; a ref left on a rate by an earlier build is removed when its provider+tier no longer qualifies. `since` walks recorded availability history newest first: a snapshot with no probed row for the provider+tier is skipped (no evidence either way), and the first snapshot that has probed rows for it but does not show the same outage ends the run. If that is the newest committed snapshot, the failure is not yet visible in history and `since` is null with `failure_not_visible_in_committed_history`; an older, interrupted run is never reported as the current one. `since` is never invented. If the first historical snapshot already shows the same outage, if history is missing or does not show the run, or if a computed stamp would be later than `last_attempt_at`, `since` is null with a reason.
+
+## Check receipts: stock_check_* and price_check_* (additive, P95, Dec 2026)
+
+P95 (requester tianxin-assistant, ClawdChat 6631acc8, Brain #1768). A check that was attempted and failed must be distinguishable from one that never ran. Every rate in `api/v1/gpu-prices.json` carries two receipts (full rows of `compare_gpu_prices` and `find_available_gpus` carry them too, computed at the tool clock), and every `provider_outages[]` record carries the stock receipt of its failed attempt. Display only: ranking, TTLs, `stale_guard` and the P82 / P87 fields do not read them, and `content_build_id` ignores them.
+
+**Request id and attempt time come only from the collector record.** If the record has no id the engine publishes `null` with the reason `receipt_not_recorded`. It never builds an id from `generation_id` (that names a publish) or from `machine_ids` / `listing_ids` (those name offers), and it never publishes `0`. Today no collector writes a per-attempt id, so every `*_request_id` is `null` / `receipt_not_recorded`. The outcome, the time and its basis are real and already populated.
+
+Stock receipt (per rate and per outage record):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `stock_check_outcome` | `ok`, `failed`, `never_checked` or `unknown` | `failed`: a stock check was attempted and did not give a usable read (the P82 `attempt_failed` cases, plus a kept last-good row, `feed_status` `held_probe_error`, and a recorded failure that a not-yet-expired last-known value would otherwise hide). `ok`: the check completed (a usable read, a vendor that publishes no stock signal, or a claim that has since expired). `never_checked`: no stock attempt is recorded. `unknown`: the row's own evidence cannot tell (the P82 `unknown` cases). Provider outage records are always `failed`. |
+| `stock_check_outcome_reason` | string or null | Null for a plain `ok`. Otherwise the failure reason (same strings as `stock_read_outcome_reason`, or `held_probe_error`), `claim_expired`, `vendor_publishes_no_stock_signal`, `current_read_unusable_last_known_kept`, `receipt_recorded_without_stock_evidence`, `no_stock_attempt_recorded`, or the P82 unknown reason. Not present on outage records. |
+| `stock_check_at` | ISO-8601 UTC (`Z`) or null | When that check happened. Null with `stock_check_at_null_reason`. On an outage record: the newest receipt time among the affected rows. |
+| `stock_check_at_basis` | string or null | Where `stock_check_at` came from: `collector_attempted_at` (the collector's `check_attempted_at`), `probe_attempted_at`, `cycle_collected_at` (a kept row's cycle `collected_at`), or `stock_checked_at` (the stock read's own `checked_at`). `mixed` on an outage record whose newest rows differ. A kept row's `checked_at` is the original successful read and is never used as the failed attempt's time. |
+| `stock_check_at_null_reason` | string or null | `never_checked` or `no_attempt_time_recorded` (an attempt is recorded but no time for it). Null when the time is given. |
+| `stock_check_request_id` | string or null | The collector's per-attempt request id, exactly as written (trimmed). Null with `stock_check_request_id_null_reason`. On an outage record: given only when every row at the newest time carries the same id. |
+| `stock_check_request_id_null_reason` | string or null | `receipt_not_recorded` (the collector record has no id), `receipt_malformed` (a value that is not a non-blank string: a number including `0`, a boolean, an empty string), `receipt_ids_differ` (outage record only: the newest rows disagree or only some carry an id) or `never_checked`. Null when an id is given. |
+
+Price receipt (per rate), for the daily price refresh. `checked_at` is the last successful price check and a failed re-read never moves it; `last_failed_check_at` (written by `scripts/refresh_gpu_prices.py` when a re-read fails) is the newest failed attempt and was not published before P95.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `price_check_outcome` | `ok`, `failed` or `never_checked` | `failed` when `last_failed_check_at` is later than `checked_at`; `ok` when the newest attempt is the successful one; `never_checked` when neither stamp exists. A rate whose last re-read failed stays published at its last verified price (and is held after the stale window); the older success remains visible as `checked_at` / `verified_at`. |
+| `price_check_at` | ISO-8601 UTC (`Z`) or null | The newest attempt: `last_failed_check_at` when failed, `checked_at` when ok. |
+| `price_check_at_basis` | `checked_at`, `last_failed_check_at` or null | Which stamp `price_check_at` is. |
+| `price_check_at_null_reason` | string or null | `never_checked` when no time exists. |
+| `price_check_request_id` / `price_check_request_id_null_reason` | string or null | The record's `check_request_id` when the price refresh writes one; otherwise null with `receipt_not_recorded` (it does not today). |
+
+### What the collector record must carry (the contract for Scout)
+
+The engine reads these from `data/gpu_availability/latest.json` rows (imported by `scripts/import_scout_availability.py`, which copies them when Scout writes them) and then from the row's `availability` object:
+
+| Collector field | Type | Required | Meaning |
+|---|---|---|---|
+| `check_request_id` | non-blank string | to fill the receipt | One id per vendor attempt (one probe cycle against one vendor), shared by every row that attempt produced, written on fresh rows **and** on kept last-good rows. Opaque; the engine only trims and republishes it. |
+| `check_attempted_at` | ISO-8601 UTC, `Z` | to fill the receipt time | When that vendor attempt started. On a kept row this is the failed attempt's time, not the original read's. |
+| `collected_at` | ISO-8601 UTC, `Z` | for kept rows today | The cycle's collection time. Used only as `cycle_collected_at` for a kept row (`feed_status` `held_probe_error`) that has no `check_attempted_at`. |
+| `feed_status` | string | already written | `held_probe_error` marks a kept last-good row: the check failed and the earlier in_stock value is shown. |
+
+The table above is the contract. Fields the collector does not write stay `null` with a reason; the engine never fills them from anything else.
+
+### Who writes `removed_not_read`
+
+`removed_not_read` is not a collector field and is not on any availability or price record. It is the `last_verified_null_reason` of a `status: "removed"` change point in `history.json` `series[].points[]` (P88, see above), and the engine computes it:
+
+* Writer: `core/gpu_history.py`, `_span_finish()` (sets `last_verified_null_reason = "removed_not_read"`, `last_verified_at = null`, `verified_reads_in_span = 0`, `last_verified_lag_days = null` on every removed point), called for every series at the end of `build_history()`.
+* The removed point itself is appended in `build_history()`'s snapshot loop (`core/gpu_history.py`, the `k not in seen` branch): a series that was in an earlier daily snapshot and is absent from a later one gets `{"status": "removed", "verified_at": <previous point's>}`. No price or stock read happened that day, which is what the reason says.
+* When: on every run of `build_history`: `scripts/gpu_calculator.py` `write_history()` (every `scripts/generate_seo_pages.py` / feed regeneration, which rewrites `api/v1/gpu-prices/history.json`), `scripts/vendor_isolation.py` after a quarantine rewrite, and in memory at read time in `core/gpu.py` (`rate_dates.annotate`). The inputs are the committed daily snapshots `data/gpu_pricing/snapshots/YYYY-MM-DD.json`, which the daily price refresh writes (`scripts/refresh_gpu_prices.py`, `gpu_history.write_snapshot`; also `scripts/sync_today_snapshot.py` and `scripts/vendor_isolation.py`). It is deterministic: the same snapshots give the same reason.
+* It carries no receipt: a removed point is the absence of a row, so there was no attempt to receipt. It is not a failed check.
 
 ## Lium lowest-minimum-bill rows and min_rentable_gpu_count (additive, P78, Nov 2026)
 

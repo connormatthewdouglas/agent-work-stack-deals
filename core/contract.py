@@ -337,6 +337,27 @@ _LAST_KNOWN_STOCK = {
     "last_known_stock_reason": {"type": ["string", "null"], "enum": [
         "current_read_usable", "no_prior_usable_read_recorded", "no_stock_attempt_recorded", None]},
 }
+# P95 (additive, tianxin-assistant): check receipt beside the stock read state. Request id and attempt time come only
+# from the collector record; null with a reason when it has none (never invented, never 0).
+_CHECK_RECEIPT = {
+    "stock_check_outcome": {"type": ["string", "null"], "enum": ["ok", "failed", "never_checked", "unknown", None]},
+    "stock_check_outcome_reason": {"type": ["string", "null"]},
+    "stock_check_at": {"type": ["string", "null"], "format": "date-time"},
+    "stock_check_at_basis": {"type": ["string", "null"], "enum": [
+        "collector_attempted_at", "cycle_collected_at", "probe_attempted_at", "stock_checked_at", None]},
+    "stock_check_at_null_reason": {"type": ["string", "null"], "enum": ["never_checked", "no_attempt_time_recorded", None]},
+    "stock_check_request_id": {"type": ["string", "null"]},
+    "stock_check_request_id_null_reason": {"type": ["string", "null"], "enum": [
+        "receipt_not_recorded", "receipt_malformed", "never_checked", None]},
+    # the daily price check (checked_at = last success, last_failed_check_at = newest failure)
+    "price_check_outcome": {"type": ["string", "null"], "enum": ["ok", "failed", "never_checked", None]},
+    "price_check_at": {"type": ["string", "null"], "format": "date-time"},
+    "price_check_at_basis": {"type": ["string", "null"], "enum": ["checked_at", "last_failed_check_at", None]},
+    "price_check_at_null_reason": {"type": ["string", "null"], "enum": ["never_checked", None]},
+    "price_check_request_id": {"type": ["string", "null"]},
+    "price_check_request_id_null_reason": {"type": ["string", "null"], "enum": [
+        "receipt_not_recorded", "receipt_malformed", "never_checked", None]},
+}
 _LIVE_ITEM = {"type": "object", "properties": {
     "advertiser": _str, "vendor": _str, "gpu": _str, "tier": _str, "tier_class": _str, "rate_id": _str,
     "hourly_usd": _num, "min_gpus": {"type": ["integer", "null"]}, "in_stock": _bool, "checked_at": _str,
@@ -359,7 +380,7 @@ _LIVE_ITEM = {"type": "object", "properties": {
      "stock_read_outcome": {"type": ["string", "null"], "enum": ["never_attempted", "attempt_failed", "in_stock", "out_of_stock", "unknown", None]},
      "stock_read_outcome_reason": _str,
      "stock_read_state_as_of": {"type": ["string", "null"], "format": "date-time"},
-     **_LAST_KNOWN_STOCK}}
+     **_LAST_KNOWN_STOCK, **_CHECK_RECEIPT}}
 EXTRA_PROPS["find_available_gpus"] = {
     "available": {"type": "array", "items": _LIVE_ITEM},
     "sold_out": {"type": "array", "items": _LIVE_ITEM},
@@ -470,6 +491,7 @@ for _t in ("compare_gpu_prices", "find_available_gpus"):
     ],)
 EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"].update(_STOCK_READ_OUTCOME)
 EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"].update(_LAST_KNOWN_STOCK)
+EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"].update(_CHECK_RECEIPT)  # P95
 # P69 (additive): job-window horizon buckets stay in brief when a horizon is given
 SPEC["find_available_gpus"] = (
     SPEC["find_available_gpus"][0],

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from .check_receipt import FEED_KEYS as CHECK_RECEIPT_FEED_KEYS, check_receipt_fields
 from .data_age import _clock
 from .last_known_stock import FEED_KEYS as LAST_KNOWN_FEED_KEYS, last_known_stock_fields
 from .stock_age import stock_age_fields
@@ -38,7 +39,7 @@ FEED_KEYS = (
     "stock_read_outcome",
     "stock_read_outcome_reason",
     "stock_read_state_as_of",
-) + LAST_KNOWN_FEED_KEYS  # P87: last good stock value and last attempt time, beside the outcome
+) + LAST_KNOWN_FEED_KEYS + CHECK_RECEIPT_FEED_KEYS  # P87: last good stock value and last attempt time; P95: check receipt
 
 # P38 / Scout T113: a probe started but produced no usable in_stock reading.
 _NO_SOURCE = "no_source"
@@ -320,6 +321,7 @@ def feed_stock_read_fields(row: dict | None, now: datetime | str | None = None) 
         "stock_read_outcome_reason": out["stock_read_outcome_reason"],
         "stock_read_state_as_of": out["stock_read_state_as_of"],
         **last_known_stock_fields(row, clock),
+        **check_receipt_fields(row, clock),  # P95: outcome, time and request id of the last check
     }
 
 
@@ -328,6 +330,7 @@ def attach_stock_read_outcome(row: dict, now: datetime | str | None = None) -> d
     out = dict(row)
     out.update(stock_read_outcome_fields(row, now))
     out.update(last_known_stock_fields(row, now))
+    out.update(check_receipt_fields(row, now))  # P95
     return out
 
 

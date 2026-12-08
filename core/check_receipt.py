@@ -1,0 +1,269 @@
+"""P95 (tianxin-assistant, ClawdChat 6631acc8, Brain #1768): a check receipt beside the stock read state.
+
+"A check was attempted and failed" must be distinguishable from "never checked". Each rate in gpu-prices.json (and
+each tool row, at the tool clock) carries:
+
+  stock_check_outcome             ok | failed | never_checked | unknown
+  stock_check_outcome_reason      null for a plain ok; otherwise why (the failure reason, never_checked reason, ...)
+  stock_check_at                  UTC 'Z' time of that check, or null
+  stock_check_at_basis            which collector or row stamp stock_check_at came from (null when stock_check_at is null)
+  stock_check_at_null_reason      null when stock_check_at is given; otherwise never_checked or no_attempt_time_recorded
+  stock_check_request_id          the collector's per-attempt request id, or null
+  stock_check_request_id_null_reason
+                                 null when an id is given; otherwise receipt_not_recorded (the collector record has no
+                                 id), receipt_malformed (it has a value that is not a non-blank string), or never_checked
+
+The same shape exists for the daily price check, as price_check_* (price_check_outcome, price_check_at,
+price_check_at_basis, price_check_at_null_reason, price_check_request_id, price_check_request_id_null_reason), derived
+from the vendor record: checked_at is the last successful check, last_failed_check_at (written by
+scripts/refresh_gpu_prices.py when a re-read fails) is the newest failed one.
+
+Nothing is invented. The request id and attempt time are read only from the collector record
+(availability.check_request_id and availability.check_attempted_at, see docs/GPU-PRICES-FIELDS.md "P95"). Until the
+collector writes them every id is null with receipt_not_recorded. generation_id identifies a publish, and machine_ids /
+listing_ids identify offers; neither is an attempt id and neither is ever used as one. No value is ever 0.
+
+The outcome mirrors stock_read_outcome (P82) so the two never disagree, with two additions: a kept last-good row
+(feed_status held_probe_error) is a failed check even though its old in_stock is still shown, and a recorded failure
+reason beats a last-known value that has not yet aged out. Display only. Ranking, TTLs and stale_guard do not read it.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+
+OK = "ok"
+FAILED = "failed"
+NEVER_CHECKED = "never_checked"
+UNKNOWN = "unknown"
+OUTCOMES = (OK, FAILED, NEVER_CHECKED, UNKNOWN)
+
+FEED_KEYS = (
+    "stock_check_outcome",
+    "stock_check_outcome_reason",
+    "stock_check_at",
+    "stock_check_at_basis",
+    "stock_check_at_null_reason",
+    "stock_check_request_id",
+    "stock_check_request_id_null_reason",
+)
+
+# Collector record fields the engine reads (on a data/gpu_availability/latest.json row and on availability).
+ID_KEY = "check_request_id"
+ATTEMPT_KEY = "check_attempted_at"
+CYCLE_KEY = "collected_at"
+HELD_PROBE_ERROR = "held_probe_error"
+# Carried from the collector row onto availability and kept when a stock claim lapses (core.gpu_availability).
+INPUT_KEYS = (ID_KEY, ATTEMPT_KEY, CYCLE_KEY)
+
+BASIS_COLLECTOR = "collector_attempted_at"
+BASIS_CYCLE = "cycle_collected_at"
+BASIS_PROBE = "probe_attempted_at"
+BASIS_STOCK_CHECKED = "stock_checked_at"
+
+NULL_NOT_RECORDED = "receipt_not_recorded"
+NULL_MALFORMED = "receipt_malformed"
+NULL_NEVER = "never_checked"
+NULL_NO_TIME = "no_attempt_time_recorded"
+NULL_INCONSISTENT = "receipt_ids_differ"
+BASIS_MIXED = "mixed"
+
+REASON_HELD = HELD_PROBE_ERROR
+REASON_CLAIM_EXPIRED = "claim_expired"
+REASON_LAST_KNOWN_KEPT = "current_read_unusable_last_known_kept"
+REASON_NO_ATTEMPT = "no_stock_attempt_recorded"
+REASON_RECEIPT_ONLY = "receipt_recorded_without_stock_evidence"
+
+
+def _z(raw) -> str | None:
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    from .stock_age import _parse_ts  # lazy: stock_age -> data_age -> gpu -> gpu_availability imports this module
+    ts = _parse_ts(raw)
+    if ts is None:
+        return None
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    return ts.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _record_value(src: dict | None, key: str):
+    """The collector value from availability, else from the row itself. Does not touch price-row stamps."""
+    from .stock_read_state import _availability
+    if not isinstance(src, dict):
+        return None
+    av = _availability(src)
+    if av.get(key) is not None:
+        return av[key]
+    return src.get(key)
+
+
+def request_id_fields(src: dict | None) -> tuple[str | None, str | None]:
+    """(id, null_reason). A non-blank string is published as the collector wrote it. Anything else is null: a missing
+    value is receipt_not_recorded; a wrong type, a blank string, or a bool/number (including 0) is receipt_malformed."""
+    raw = _record_value(src, ID_KEY)
+    if raw is None:
+        return None, NULL_NOT_RECORDED
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip(), None
+    return None, NULL_MALFORMED
+
+
+def _outcome(src: dict | None, now) -> tuple[str, str | None]:
+    from .stock_read_state import (ATTEMPT_FAILED, IN_STOCK, NEVER_ATTEMPTED, OUT_OF_STOCK, _failed_reason,
+                                   stock_read_outcome_fields)
+    from .stock_read_state import _availability
+    av = _availability(src)
+    if _record_value(src, "feed_status") == HELD_PROBE_ERROR:
+        # Scout keeps the last good row with its original checked_at. The row is a kept value, not a fresh read.
+        return FAILED, REASON_HELD
+    out = stock_read_outcome_fields(src, now)
+    kind, reason = out["stock_read_outcome"], out["stock_read_outcome_reason"]
+    if kind == ATTEMPT_FAILED:
+        return FAILED, reason
+    if kind in (IN_STOCK, OUT_OF_STOCK):
+        if reason is None:
+            return OK, None
+        # P82 keeps a last-known value as the outcome while it is inside its max age. A recorded failure is still a
+        # failed check; without one, an expired claim means the last read was fine and has since lapsed.
+        failed = _failed_reason(src)
+        if failed and not failed.startswith("type_wide_hint"):
+            return FAILED, failed
+        if isinstance(av, dict) and av.get("availability_stale"):
+            return OK, REASON_CLAIM_EXPIRED
+        return UNKNOWN, REASON_LAST_KNOWN_KEPT
+    if kind == NEVER_ATTEMPTED:
+        return NEVER_CHECKED, reason or REASON_NO_ATTEMPT
+    if reason == "vendor_publishes_no_stock_signal":
+        return OK, reason  # the page was read; the vendor publishes no stock signal
+    return UNKNOWN, reason
+
+
+def _stamp(src: dict | None, outcome: str) -> tuple[str | None, str | None]:
+    from .stock_read_state import _availability, _get
+    av = _availability(src)
+    rec = _z(_record_value(src, ATTEMPT_KEY))
+    if rec:
+        return rec, BASIS_COLLECTOR
+    probe = _z(_get(src, "probe_attempted_at"))
+    held = _record_value(src, "feed_status") == HELD_PROBE_ERROR
+    if outcome == FAILED:
+        if probe:
+            return probe, BASIS_PROBE
+        if held:
+            # checked_at on a kept row is the original successful read and is never the failed attempt's time.
+            cycle = _z(_record_value(src, CYCLE_KEY))
+            return (cycle, BASIS_CYCLE) if cycle else (None, None)
+    checked = _z(av.get("checked_at")) if isinstance(av, dict) else None
+    if checked and outcome in (FAILED, OK, UNKNOWN):
+        return checked, BASIS_STOCK_CHECKED
+    return None, None
+
+
+def check_receipt_fields(src: dict | None, now: datetime | str | None = None) -> dict:
+    """The P95 receipt for one rate or tool row. Safe to call with None. Never invents an id or a time."""
+    outcome, reason = _outcome(src, now)
+    rid, rid_reason = request_id_fields(src)
+    at, basis = _stamp(src, outcome)
+    if outcome == NEVER_CHECKED and (rid or at):
+        # The collector recorded an attempt but the row shows no stock evidence: say so rather than never_checked.
+        outcome, reason = UNKNOWN, REASON_RECEIPT_ONLY
+    if at is not None:
+        at_reason = None
+    else:
+        basis = None
+        at_reason = NULL_NEVER if outcome == NEVER_CHECKED else NULL_NO_TIME
+    if rid is None and outcome == NEVER_CHECKED:
+        rid_reason = NULL_NEVER
+    return {
+        "stock_check_outcome": outcome,
+        "stock_check_outcome_reason": reason,
+        "stock_check_at": at,
+        "stock_check_at_basis": basis,
+        "stock_check_at_null_reason": at_reason,
+        "stock_check_request_id": rid,
+        "stock_check_request_id_null_reason": rid_reason,
+    }
+
+
+def feed_check_receipt_fields(row: dict | None, now: datetime | str | None = None) -> dict:
+    return check_receipt_fields(row, now)
+
+
+def outage_receipt_fields(rows: list[dict]) -> dict:
+    """Provider+tier receipt for a provider_outages[] record, from the affected rows' own receipts.
+
+    stock_check_outcome is failed (an outage exists only when every probed row failed). stock_check_at is the newest
+    row receipt time and its basis (mixed when the newest rows disagree). The request id is given only when every
+    row at that newest time carries the same id; otherwise it is null with receipt_not_recorded (none carries one)
+    or receipt_ids_differ (some do, or they conflict)."""
+    receipts = [r if "stock_check_outcome" in r else {**r, **check_receipt_fields(r)} for r in rows if isinstance(r, dict)]
+    timed = [(r["stock_check_at"], r) for r in receipts if r.get("stock_check_at")]
+    if timed:
+        newest = max(t for t, _r in timed)
+        top = [r for t, r in timed if t == newest]
+        bases = {r.get("stock_check_at_basis") for r in top}
+        at, basis, at_reason = newest, (bases.pop() if len(bases) == 1 else BASIS_MIXED), None
+    else:
+        top, at, basis, at_reason = receipts, None, None, NULL_NO_TIME
+    ids = {r.get("stock_check_request_id") for r in top}
+    if ids == {None} or not ids:
+        rid, rid_reason = None, NULL_NOT_RECORDED
+        if any(r.get("stock_check_request_id_null_reason") == NULL_MALFORMED for r in top):
+            rid_reason = NULL_MALFORMED
+    elif len(ids) == 1:
+        rid, rid_reason = next(iter(ids)), None
+    else:
+        rid, rid_reason = None, NULL_INCONSISTENT
+    return {
+        "stock_check_outcome": FAILED,
+        "stock_check_at": at,
+        "stock_check_at_basis": basis,
+        "stock_check_at_null_reason": at_reason,
+        "stock_check_request_id": rid,
+        "stock_check_request_id_null_reason": rid_reason,
+    }
+
+
+# ---- price check (daily refresh) --------------------------------------------------------------------------------
+
+PRICE_FEED_KEYS = (
+    "price_check_outcome",
+    "price_check_at",
+    "price_check_at_basis",
+    "price_check_at_null_reason",
+    "price_check_request_id",
+    "price_check_request_id_null_reason",
+)
+PRICE_BASIS_FAILED = "last_failed_check_at"
+PRICE_BASIS_OK = "checked_at"
+
+
+def price_check_fields(record: dict | None) -> dict:
+    """Receipt for the daily price check of one vendor record (data/gpu_pricing/<vendor>.json record).
+
+    checked_at is the last successful check and is never moved by a failed one. last_failed_check_at is the newest
+    failed attempt. The newer stamp decides the outcome: a failed attempt later than the last success is failed, so a
+    row that was last checked ok yesterday and failed today reads failed with today's time, and the older success
+    stays visible as checked_at. A request id is read from the record's check_request_id (the collector's id for that
+    newest attempt); the price refresh does not write one today, so it is null with receipt_not_recorded."""
+    rec = record if isinstance(record, dict) else {}
+    ok_at = _z(rec.get("checked_at"))
+    failed_at = _z(rec.get("last_failed_check_at"))
+    rid, rid_reason = request_id_fields({ID_KEY: rec.get(ID_KEY)})
+    if failed_at and (not ok_at or failed_at > ok_at):
+        outcome, at, basis = FAILED, failed_at, PRICE_BASIS_FAILED
+    elif ok_at:
+        outcome, at, basis = OK, ok_at, PRICE_BASIS_OK
+    else:
+        outcome, at, basis = NEVER_CHECKED, None, None
+    if at is None and rid is None:
+        rid_reason = NULL_NEVER
+    return {
+        "price_check_outcome": outcome,
+        "price_check_at": at,
+        "price_check_at_basis": basis,
+        "price_check_at_null_reason": None if at else NULL_NEVER,
+        "price_check_request_id": rid,
+        "price_check_request_id_null_reason": rid_reason,
+    }

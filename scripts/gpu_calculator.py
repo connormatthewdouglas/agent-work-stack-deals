@@ -41,6 +41,7 @@ def write_history(gen) -> dict:
 
 from core.deals import apply_utc_z, deal_catalog_updated_at, latest_checked_at  # noqa: E402
 from core.last_known_stock import FEED_KEYS as _LAST_KNOWN_KEYS  # noqa: E402
+from core.check_receipt import FEED_KEYS as _CHECK_RECEIPT_KEYS, PRICE_FEED_KEYS as _PRICE_CHECK_KEYS  # noqa: E402
 from core.stock_read_state import apply_to_feed  # noqa: E402
 from core.gpu_availability import now_utc  # noqa: E402
 
@@ -148,7 +149,7 @@ _STOCK_READ_FEED_KEYS = (
     "stock_read_outcome",
     "stock_read_outcome_reason",
     "stock_read_state_as_of",
-) + tuple(_LAST_KNOWN_KEYS) + ("provider_outage_ref",)  # P87, P91
+) + tuple(_LAST_KNOWN_KEYS) + tuple(_CHECK_RECEIPT_KEYS) + tuple(_PRICE_CHECK_KEYS) + ("provider_outage_ref",)  # P87, P95, P91
 
 
 def _without_stock_read_fields(value):

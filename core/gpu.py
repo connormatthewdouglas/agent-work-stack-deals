@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from .referrals import referral_fields_for
 from . import availability_rate
+from .check_receipt import price_check_fields
 import json
 import math
 import re
@@ -655,6 +656,7 @@ def build_rates(deals: list[dict], vendor_docs: list[dict] | None = None, now: d
                                            "price_status": r.get("price_status", "listed")}) if not r.get("tier_class") else r["tier_class"],
                 "offer_type": d.get("offer_type"), "affiliate": bool(d.get("affiliate")),
                 "verified_at": r.get("verified_at") or r["checked_at"], "checked_at": r["checked_at"], "source_url": r["source_url"],
+                **price_check_fields(r),  # P95: ok / failed / never_checked for the daily price check; request id null until recorded
                 # Brain #247 (additive): every tracked vendor quotes in USD, so no FX conversion is applied (fx_date null);
                 # last_verified = when the price itself was last confirmed on the vendor page (same as verified_at).
                 "quote_currency": "USD", "fx_date": None, "last_verified": r.get("verified_at") or r["checked_at"],
