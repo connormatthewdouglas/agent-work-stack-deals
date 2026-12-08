@@ -9,8 +9,8 @@
   },
   "scope": "tracked providers only (not the whole market); prices per GPU",
   "first_snapshot": "2026-10-27",
-  "last_snapshot": "2026-12-07",
-  "snapshot_count": 40,
+  "last_snapshot": "2026-12-08",
+  "snapshot_count": 41,
   "snapshot_ids": [
     "2026-10-27.af2d83b4",
     "2026-10-28.8b0da4e4",
@@ -51,9 +51,10 @@
     "2026-12-04.0453112c",
     "2026-12-05.d5fae9d2",
     "2026-12-06.d9b5cf6c",
-    "2026-12-07.56b099c5"
+    "2026-12-07.56b099c5",
+    "2026-12-08.9c9fbbba"
   ],
-  "last_seq": 759,
+  "last_seq": 767,
   "note": "points are change points: each point is the first snapshot date at that price/status; status 'held' = published but not ranked (stale or too thin a marketplace); 'removed' = no longer tracked. each point's span runs from its date to span_end (the last snapshot at that price/status): last_verified_at is the newest verified_at seen on that series' snapshot rows in the span, verified_reads_in_span the number of distinct such stamps (daily snapshots, so intra-day re-reads count once), last_verified_lag_days span_end minus last_verified_at (UTC dates); null with last_verified_null_reason when no real stamp exists (removed_not_read or no_verified_at_in_snapshot_rows). changes: event_id = '<date>:<rate_id>:<up|down>', seq increases oldest -> newest (use get_price_changes cursors). P92: changes[] also carries proven rekey events (event_type 'rekey': old_key, new_key, at, reason, proof); they have seq null (seq_null_reason 'rekey_events_unsequenced') and are not counted in last_seq.",
   "series": [
     {
@@ -111,12 +112,12 @@
           "verified_at": "2026-11-28T17:58:58+00:00",
           "last_verified_at": "2026-11-28T17:58:58Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 9,
+          "last_verified_lag_days": 10,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Amazon Web Services|A10G|On-demand EC2 instance g5.xlarge (1x A10G, 4 vCPU, 16 GiB, 250 GB NVMe; whole-instance price), US East (N. Virginia)|24|1",
@@ -137,12 +138,12 @@
           "verified_at": "2026-11-04T16:11:55+00:00",
           "last_verified_at": "2026-12-07T14:49:42Z",
           "verified_reads_in_span": 19,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Beam|RTX 4090|Machine (from)|24|1",
@@ -163,12 +164,12 @@
           "verified_at": "2026-10-29T23:14:39+00:00",
           "last_verified_at": "2026-10-29T23:14:39Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 39,
+          "last_verified_lag_days": 40,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Cirrascale|MI250|Reserved monthly term, dedicated 4x MI250 server (minimum 4 GPUs, 1 month)|128|4",
@@ -225,12 +226,12 @@
           "verified_at": "2026-11-29T21:57:49+00:00",
           "last_verified_at": "2026-11-29T21:57:49Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 8,
+          "last_verified_lag_days": 9,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Civo|A100|12-month commitment|40|1",
@@ -251,12 +252,12 @@
           "verified_at": "2026-11-11T21:51:08+00:00",
           "last_verified_at": "2026-12-07T14:49:52Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Civo|A100|12-month commitment|80|1",
@@ -277,12 +278,12 @@
           "verified_at": "2026-11-11T21:51:08+00:00",
           "last_verified_at": "2026-12-07T14:49:52Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Civo|A100|24-month commitment|40|1",
@@ -303,12 +304,12 @@
           "verified_at": "2026-11-11T21:51:08+00:00",
           "last_verified_at": "2026-12-07T14:49:52Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Civo|A100|24-month commitment|80|1",
@@ -329,12 +330,12 @@
           "verified_at": "2026-11-11T21:51:08+00:00",
           "last_verified_at": "2026-12-07T14:49:52Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Civo|A100|6-month commitment|40|1",
@@ -355,12 +356,12 @@
           "verified_at": "2026-11-11T21:51:08+00:00",
           "last_verified_at": "2026-12-07T14:49:52Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Civo|A100|6-month commitment|80|1",
@@ -381,12 +382,12 @@
           "verified_at": "2026-11-11T21:51:08+00:00",
           "last_verified_at": "2026-12-07T14:49:52Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Civo|A100|On-demand|40|1",
@@ -407,12 +408,12 @@
           "verified_at": "2026-10-30T17:34:26+00:00",
           "last_verified_at": "2026-12-07T14:49:52Z",
           "verified_reads_in_span": 27,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Civo|A100|On-demand|80|1",
@@ -433,12 +434,12 @@
           "verified_at": "2026-10-30T17:34:26+00:00",
           "last_verified_at": "2026-12-07T14:49:52Z",
           "verified_reads_in_span": 27,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Civo|H100 SXM|12-month commitment|80|1",
@@ -459,12 +460,12 @@
           "verified_at": "2026-11-11T21:51:06+00:00",
           "last_verified_at": "2026-12-07T14:49:52Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Civo|H100 SXM|24-month commitment|80|1",
@@ -485,12 +486,12 @@
           "verified_at": "2026-11-11T21:51:06+00:00",
           "last_verified_at": "2026-12-07T14:49:52Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Civo|H100 SXM|6-month commitment|80|1",
@@ -511,12 +512,12 @@
           "verified_at": "2026-11-11T21:51:06+00:00",
           "last_verified_at": "2026-12-07T14:49:52Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Civo|H100 SXM|On-demand|80|1",
@@ -537,12 +538,12 @@
           "verified_at": "2026-10-30T17:34:26+00:00",
           "last_verified_at": "2026-12-07T14:49:52Z",
           "verified_reads_in_span": 27,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Clore.ai|A100 SXM|Marketplace on-demand (host USD listings; median per GPU)|40|1",
@@ -729,12 +730,12 @@
           "offer_count": 96,
           "last_verified_at": "2026-11-09T03:51:49Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 28,
+          "last_verified_lag_days": 29,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Clore.ai|RTX 5090|Marketplace on-demand (host USD listings; median per GPU)|32|1",
@@ -831,12 +832,12 @@
           "offer_count": 108,
           "last_verified_at": "2026-11-09T03:51:49Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 28,
+          "last_verified_lag_days": 29,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CloudRift|A100 SXM|1-month commitment|80|1",
@@ -857,12 +858,12 @@
           "verified_at": "2026-10-30T17:34:32+00:00",
           "last_verified_at": "2026-10-30T17:34:32Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 38,
+          "last_verified_lag_days": 39,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CloudRift|A100 SXM|3-month commitment|80|1",
@@ -883,12 +884,12 @@
           "verified_at": "2026-10-30T17:34:32+00:00",
           "last_verified_at": "2026-10-30T17:34:32Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 38,
+          "last_verified_lag_days": 39,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CloudRift|A100 SXM|On-demand|80|1",
@@ -933,12 +934,12 @@
           "verified_at": "2026-11-04T18:04:39+00:00",
           "last_verified_at": "2026-11-04T18:04:39Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 33,
+          "last_verified_lag_days": 34,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CloudRift|L40S|1 Month (reserved, \"1 mo\")|48|1",
@@ -983,12 +984,12 @@
           "verified_at": "2026-12-01T20:22:49+00:00",
           "last_verified_at": "2026-12-07T14:49:56Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CloudRift|L40S|3 Month (reserved, \"3 mo\")|48|1",
@@ -1033,12 +1034,12 @@
           "verified_at": "2026-12-01T20:22:49+00:00",
           "last_verified_at": "2026-12-07T14:49:56Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CloudRift|L40S|On-demand|48|1",
@@ -1083,12 +1084,12 @@
           "verified_at": "2026-12-01T20:22:49+00:00",
           "last_verified_at": "2026-12-07T14:49:56Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CloudRift|RTX 5090|1 Month (reserved, \"1 mo\")|32|1",
@@ -1157,12 +1158,12 @@
           "verified_at": "2026-12-03T14:48:04+00:00",
           "last_verified_at": "2026-12-07T14:50:01Z",
           "verified_reads_in_span": 3,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CloudRift|RTX 5090|3 Month (reserved, \"3 mo\")|32|1",
@@ -1231,12 +1232,12 @@
           "verified_at": "2026-12-03T14:48:04+00:00",
           "last_verified_at": "2026-12-07T14:50:01Z",
           "verified_reads_in_span": 3,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CloudRift|RTX 5090|On-demand|32|1",
@@ -1305,12 +1306,12 @@
           "verified_at": "2026-12-03T14:48:04+00:00",
           "last_verified_at": "2026-12-07T14:50:01Z",
           "verified_reads_in_span": 3,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CoreWeave|A100|On-demand, 8-GPU instance|80|8",
@@ -1343,12 +1344,12 @@
           "verified_at": "2026-11-28T17:59:27+00:00",
           "last_verified_at": "2026-11-28T17:59:27Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 9,
+          "last_verified_lag_days": 10,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CoreWeave|GH200|On-demand|96|1",
@@ -1369,12 +1370,12 @@
           "verified_at": "2026-10-28T16:43:09+00:00",
           "last_verified_at": "2026-12-07T14:50:07Z",
           "verified_reads_in_span": 29,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CoreWeave|H100|On-demand, 8-GPU instance|80|8",
@@ -1407,12 +1408,12 @@
           "verified_at": "2026-12-01T20:23:01+00:00",
           "last_verified_at": "2026-12-07T14:50:07Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CoreWeave|H200|On-demand, 8-GPU instance|141|8",
@@ -1445,12 +1446,12 @@
           "verified_at": "2026-12-01T20:23:01+00:00",
           "last_verified_at": "2026-12-07T14:50:07Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "CoreWeave|L40S|On-demand, 8-GPU instance|48|8",
@@ -1483,12 +1484,12 @@
           "verified_at": "2026-12-01T20:23:01+00:00",
           "last_verified_at": "2026-12-07T14:50:07Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "DigitalOcean GPU Droplets|H100|On-demand|80|1",
@@ -1509,12 +1510,12 @@
           "verified_at": "2026-10-28T16:43:09+00:00",
           "last_verified_at": "2026-12-07T14:50:13Z",
           "verified_reads_in_span": 29,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "DigitalOcean GPU Droplets|H200|On-demand|141|1",
@@ -1535,12 +1536,12 @@
           "verified_at": "2026-10-28T16:43:09+00:00",
           "last_verified_at": "2026-12-07T14:50:13Z",
           "verified_reads_in_span": 29,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "DigitalOcean GPU Droplets|L40S|On-demand|48|1",
@@ -1561,12 +1562,12 @@
           "verified_at": "2026-10-28T16:43:09+00:00",
           "last_verified_at": "2026-12-07T14:50:13Z",
           "verified_reads_in_span": 29,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "DigitalOcean GPU Droplets|MI300X|On-demand|192|1",
@@ -1587,12 +1588,12 @@
           "verified_at": "2026-11-03T17:43:00+00:00",
           "last_verified_at": "2026-12-07T14:50:13Z",
           "verified_reads_in_span": 23,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "DigitalOcean GPU Droplets|MI325X|On-demand|256|1",
@@ -1613,12 +1614,12 @@
           "verified_at": "2026-11-04T18:04:48+00:00",
           "last_verified_at": "2026-12-07T14:50:13Z",
           "verified_reads_in_span": 22,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "DigitalOcean GPU Droplets|MI355X|Spot (interruptible)|288|1",
@@ -1639,12 +1640,12 @@
           "verified_at": "2026-11-04T18:04:48+00:00",
           "last_verified_at": "2026-12-07T14:50:13Z",
           "verified_reads_in_span": 22,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "DigitalOcean GPU Droplets|RTX 6000 Ada|On-demand|48|1",
@@ -1665,12 +1666,12 @@
           "verified_at": "2026-10-28T16:43:09+00:00",
           "last_verified_at": "2026-12-07T14:50:13Z",
           "verified_reads_in_span": 29,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "E2E Networks|A100|On-demand|40|1",
@@ -1691,12 +1692,12 @@
           "verified_at": "2026-10-30T17:34:49+00:00",
           "last_verified_at": "2026-12-07T14:50:19Z",
           "verified_reads_in_span": 26,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "E2E Networks|A100|On-demand|80|1",
@@ -1717,12 +1718,12 @@
           "verified_at": "2026-10-30T17:34:49+00:00",
           "last_verified_at": "2026-12-07T14:50:19Z",
           "verified_reads_in_span": 26,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "E2E Networks|H100|On-demand|80|1",
@@ -1743,12 +1744,12 @@
           "verified_at": "2026-10-30T00:07:06+00:00",
           "last_verified_at": "2026-12-07T14:50:19Z",
           "verified_reads_in_span": 25,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "E2E Networks|T4|On-demand|16|1",
@@ -1769,12 +1770,12 @@
           "verified_at": "2026-11-01T22:39:34+00:00",
           "last_verified_at": "2026-12-07T14:50:19Z",
           "verified_reads_in_span": 24,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "GPUhub|RTX 5090|On-demand GPU (per GPU hour)|32|1",
@@ -1807,12 +1808,12 @@
           "verified_at": "2026-11-28T22:10:24+00:00",
           "last_verified_at": "2026-11-28T22:10:24Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 9,
+          "last_verified_lag_days": 10,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "GPUhub|RTX PRO 6000|On-demand GPU (per GPU hour)|96|1",
@@ -1845,12 +1846,12 @@
           "verified_at": "2026-11-28T22:10:24+00:00",
           "last_verified_at": "2026-11-28T22:10:24Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 9,
+          "last_verified_lag_days": 10,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hot Aisle|MI300X|On-demand VM (1, 2 or 4 GPU)|192|1",
@@ -1871,12 +1872,12 @@
           "verified_at": "2026-11-03T17:43:14+00:00",
           "last_verified_at": "2026-12-07T14:50:28Z",
           "verified_reads_in_span": 23,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hyperstack|A100 NVLink|On-demand|80|1",
@@ -1909,12 +1910,12 @@
           "verified_at": "2026-12-01T20:23:24+00:00",
           "last_verified_at": "2026-12-07T14:50:31Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hyperstack|A100 PCIe|On-demand|80|1",
@@ -1947,12 +1948,12 @@
           "verified_at": "2026-12-01T20:23:24+00:00",
           "last_verified_at": "2026-12-07T14:50:31Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hyperstack|A100 PCIe|Spot VM|80|1",
@@ -1973,12 +1974,12 @@
           "verified_at": "2026-10-29T19:06:59+00:00",
           "last_verified_at": "2026-12-01T20:23:24Z",
           "verified_reads_in_span": 24,
-          "last_verified_lag_days": 6,
+          "last_verified_lag_days": 7,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hyperstack|A100 SXM|On-demand|80|1",
@@ -2011,12 +2012,12 @@
           "verified_at": "2026-12-01T20:23:24+00:00",
           "last_verified_at": "2026-12-07T14:50:31Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hyperstack|A100 SXM|Reservation (starting from)|80|1",
@@ -2037,12 +2038,12 @@
           "verified_at": "2026-10-29T19:06:59+00:00",
           "last_verified_at": "2026-12-01T20:23:24Z",
           "verified_reads_in_span": 24,
-          "last_verified_lag_days": 6,
+          "last_verified_lag_days": 7,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hyperstack|H100 NVLink|On-demand|80|1",
@@ -2075,12 +2076,12 @@
           "verified_at": "2026-12-01T20:23:24+00:00",
           "last_verified_at": "2026-12-07T14:50:31Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hyperstack|H100 PCIe|On-demand|80|1",
@@ -2113,12 +2114,12 @@
           "verified_at": "2026-12-01T20:23:24+00:00",
           "last_verified_at": "2026-12-07T14:50:31Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hyperstack|H100 PCIe|Spot VM|80|1",
@@ -2139,12 +2140,12 @@
           "verified_at": "2026-10-29T19:06:59+00:00",
           "last_verified_at": "2026-12-01T20:23:24Z",
           "verified_reads_in_span": 24,
-          "last_verified_lag_days": 6,
+          "last_verified_lag_days": 7,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hyperstack|H100 SXM|On-demand|80|1",
@@ -2177,12 +2178,12 @@
           "verified_at": "2026-12-01T20:23:24+00:00",
           "last_verified_at": "2026-12-07T14:50:31Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hyperstack|H100 SXM|Reservation (starting from)|80|1",
@@ -2203,12 +2204,12 @@
           "verified_at": "2026-10-29T19:06:59+00:00",
           "last_verified_at": "2026-12-01T20:23:24Z",
           "verified_reads_in_span": 24,
-          "last_verified_lag_days": 6,
+          "last_verified_lag_days": 7,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hyperstack|H200 SXM|On-demand|141|1",
@@ -2241,12 +2242,12 @@
           "verified_at": "2026-12-01T20:23:24+00:00",
           "last_verified_at": "2026-12-07T14:50:31Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hyperstack|H200 SXM|Reservation (starting from)|141|1",
@@ -2267,12 +2268,12 @@
           "verified_at": "2026-10-29T19:06:59+00:00",
           "last_verified_at": "2026-12-01T20:23:24Z",
           "verified_reads_in_span": 24,
-          "last_verified_lag_days": 6,
+          "last_verified_lag_days": 7,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Hyperstack|RTX A4000|On-demand|16|1",
@@ -2293,12 +2294,12 @@
           "verified_at": "2026-11-03T17:43:18+00:00",
           "last_verified_at": "2026-12-07T14:50:31Z",
           "verified_reads_in_span": 22,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Jarvislabs|A100|On-demand|40|1",
@@ -2319,12 +2320,12 @@
           "verified_at": "2026-10-30T17:35:02+00:00",
           "last_verified_at": "2026-12-07T14:50:38Z",
           "verified_reads_in_span": 27,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Jarvislabs|A100|On-demand|80|1",
@@ -2345,12 +2346,12 @@
           "verified_at": "2026-10-30T17:35:02+00:00",
           "last_verified_at": "2026-12-07T14:50:38Z",
           "verified_reads_in_span": 27,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Jarvislabs|H100 SXM|On-demand|80|1",
@@ -2371,12 +2372,12 @@
           "verified_at": "2026-10-30T17:35:02+00:00",
           "last_verified_at": "2026-12-07T14:50:38Z",
           "verified_reads_in_span": 27,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Jarvislabs|L4|On-demand|24|1",
@@ -2397,12 +2398,12 @@
           "verified_at": "2026-11-03T17:43:24+00:00",
           "last_verified_at": "2026-12-07T14:50:38Z",
           "verified_reads_in_span": 23,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Koyeb|L40S|Serverless GPU instance (per-second billing)|48|1",
@@ -2423,12 +2424,12 @@
           "verified_at": "2026-10-29T19:07:06+00:00",
           "last_verified_at": "2026-12-07T14:50:44Z",
           "verified_reads_in_span": 28,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lambda|A100 PCIe|On-demand instance (1x GPU)|40|1",
@@ -2449,12 +2450,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:50:49Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lambda|A100 SXM|On-demand instance (1x GPU)|40|1",
@@ -2475,12 +2476,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:50:49Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lambda|A100 SXM|On-demand instance (8x GPU)|80|8",
@@ -2525,12 +2526,12 @@
           "verified_at": "2026-11-05T01:34:50+00:00",
           "last_verified_at": "2026-11-05T01:34:50Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 32,
+          "last_verified_lag_days": 33,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lambda|A10|On-demand instance (1x GPU)|24|1",
@@ -2551,12 +2552,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:50:49Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lambda|B200|On-demand instance (1x GPU)|180|1",
@@ -2589,12 +2590,12 @@
           "verified_at": "2026-11-06T06:50:11+00:00",
           "last_verified_at": "2026-12-07T14:50:49Z",
           "verified_reads_in_span": 21,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lambda|B200|On-demand instance (8x GPU)|180|8",
@@ -2639,12 +2640,12 @@
           "verified_at": "2026-11-05T01:34:50+00:00",
           "last_verified_at": "2026-11-05T01:34:50Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 32,
+          "last_verified_lag_days": 33,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lambda|GH200|On-demand instance (1x GPU)|96|1",
@@ -2677,12 +2678,12 @@
           "verified_at": "2026-11-06T06:50:11+00:00",
           "last_verified_at": "2026-12-07T14:50:49Z",
           "verified_reads_in_span": 21,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lambda|H100 PCIe|On-demand instance (1x GPU)|80|1",
@@ -2715,12 +2716,12 @@
           "verified_at": "2026-11-06T06:50:11+00:00",
           "last_verified_at": "2026-12-07T14:50:49Z",
           "verified_reads_in_span": 21,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lambda|H100 SXM|On-demand instance (1x GPU)|80|1",
@@ -2753,12 +2754,12 @@
           "verified_at": "2026-11-06T06:50:11+00:00",
           "last_verified_at": "2026-12-07T14:50:49Z",
           "verified_reads_in_span": 21,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lambda|H100 SXM|On-demand instance (8x GPU)|80|8",
@@ -2803,12 +2804,12 @@
           "verified_at": "2026-11-05T01:34:50+00:00",
           "last_verified_at": "2026-11-05T01:34:50Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 32,
+          "last_verified_lag_days": 33,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lambda|Quadro RTX 6000|On-demand instance (1x GPU)|24|1",
@@ -2829,12 +2830,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:50:49Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lambda|RTX A6000|On-demand instance (1x GPU)|48|1",
@@ -2855,12 +2856,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:50:49Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lambda|V100|On-demand instance (8x GPU)|16|8",
@@ -2893,12 +2894,12 @@
           "verified_at": "2026-10-29T19:07:11+00:00",
           "last_verified_at": "2026-12-07T14:50:49Z",
           "verified_reads_in_span": 28,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|A100 SXM|Marketplace secure node|80|1",
@@ -3125,14 +3126,14 @@
           "hourly_usd": 0.87,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-07T22:39:35Z",
-          "verified_reads_in_span": 1,
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 2,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|B200|Marketplace secure node (lowest minimum bill)|180|1",
@@ -3470,9 +3471,21 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 6.0,
+          "hourly_usd": 6.0,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|B200|Marketplace secure node|180|8",
@@ -3738,6 +3751,18 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 5.45,
+          "hourly_usd": 5.45,
+          "status": "removed",
+          "verified_at": "2026-12-07T22:39:35+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08"
         }
       ],
       "last_seen": "2026-12-07"
@@ -3932,9 +3957,21 @@
           "last_verified_lag_days": null,
           "last_verified_null_reason": "removed_not_read",
           "span_end": "2026-12-02"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 36.0,
+          "hourly_usd": 4.5,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-01"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|B200|Marketplace spot node (interruptible; lowest minimum bill)|180|1",
@@ -3970,9 +4007,21 @@
           "last_verified_lag_days": null,
           "last_verified_null_reason": "removed_not_read",
           "span_end": "2026-12-01"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 5.45,
+          "hourly_usd": 5.45,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-11-30"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|B300|Marketplace secure node (lowest minimum bill)|288|1",
@@ -4336,9 +4385,21 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 66.8,
+          "hourly_usd": 8.35,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|B300|Marketplace spot node (interruptible)|288|7",
@@ -4628,9 +4689,21 @@
           "last_verified_lag_days": null,
           "last_verified_null_reason": "removed_not_read",
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 42.0,
+          "hourly_usd": 5.25,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|B300|Marketplace spot node (interruptible; lowest minimum bill)|288|1",
@@ -4910,9 +4983,21 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 1.9,
+          "hourly_usd": 1.9,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|H100 PCIe|Marketplace secure node|80|4",
@@ -5089,14 +5174,14 @@
           "hourly_usd": 2.0,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-07T22:39:35Z",
-          "verified_reads_in_span": 1,
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 2,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|H100 SXM|Marketplace secure node|80|1",
@@ -5324,9 +5409,21 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 2.88,
+          "hourly_usd": 2.88,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|H100 SXM|Marketplace secure node|80|8",
@@ -6032,9 +6129,21 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 14.32,
+          "hourly_usd": 1.79,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|H100 SXM|Marketplace spot node (interruptible; lowest minimum bill)|80|1",
@@ -6113,14 +6222,14 @@
           "hourly_usd": 2.0,
           "status": "ranked",
           "verified_at": "2026-12-06T06:34:32+00:00",
-          "last_verified_at": "2026-12-07T22:39:35Z",
-          "verified_reads_in_span": 2,
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 3,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|H100 SXM|Marketplace spot node (interruptible; lowest minimum bill)|80|2",
@@ -6369,14 +6478,14 @@
           "hourly_usd": 3.99,
           "status": "ranked",
           "verified_at": "2026-12-05T20:33:43+00:00",
-          "last_verified_at": "2026-12-07T22:39:35Z",
-          "verified_reads_in_span": 3,
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 4,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|H200 NVL|Marketplace spot node (interruptible)|141|1",
@@ -6412,9 +6521,21 @@
           "last_verified_lag_days": null,
           "last_verified_null_reason": "removed_not_read",
           "span_end": "2026-11-11"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 3.25,
+          "hourly_usd": 3.25,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-11-10"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|H200|Marketplace secure node (lowest minimum bill)|141|1",
@@ -6469,14 +6590,14 @@
           "hourly_usd": 3.9,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-07T22:39:35Z",
-          "verified_reads_in_span": 1,
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 2,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|H200|Marketplace secure node|141|1",
@@ -6862,9 +6983,21 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 29.2,
+          "hourly_usd": 3.65,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|H200|Marketplace spot node (interruptible)|141|1",
@@ -7242,9 +7375,21 @@
           "last_verified_lag_days": null,
           "last_verified_null_reason": "removed_not_read",
           "span_end": "2026-11-15"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.38,
+          "hourly_usd": 0.38,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-11-14"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|L40S|Marketplace secure node|48|2",
@@ -7498,6 +7643,18 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 1.52,
+          "hourly_usd": 0.38,
+          "status": "removed",
+          "verified_at": "2026-12-06T06:34:32+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08"
         }
       ],
       "last_seen": "2026-12-07"
@@ -8284,9 +8441,21 @@
           "last_verified_lag_days": null,
           "last_verified_null_reason": "removed_not_read",
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.18,
+          "hourly_usd": 0.18,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX 3090|Marketplace secure node|24|1",
@@ -8490,6 +8659,18 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.15,
+          "hourly_usd": 0.15,
+          "status": "removed",
+          "verified_at": "2026-12-07T22:39:35+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08"
         }
       ],
       "last_seen": "2026-12-07"
@@ -8600,9 +8781,21 @@
           "last_verified_lag_days": null,
           "last_verified_null_reason": "removed_not_read",
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 1.28,
+          "hourly_usd": 0.16,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX 3090|Marketplace spot node (interruptible)|24|1",
@@ -8794,9 +8987,21 @@
           "last_verified_lag_days": null,
           "last_verified_null_reason": "removed_not_read",
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.22,
+          "hourly_usd": 0.22,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX 4090|Marketplace secure node (lowest minimum bill)|24|1",
@@ -8856,6 +9061,18 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.32,
+          "hourly_usd": 0.32,
+          "status": "removed",
+          "verified_at": "2026-12-07T22:39:35+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08"
         }
       ],
       "last_seen": "2026-12-07"
@@ -9110,9 +9327,21 @@
           "last_verified_lag_days": null,
           "last_verified_null_reason": "removed_not_read",
           "span_end": "2026-12-04"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.3,
+          "hourly_usd": 0.3,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-03"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX 4090|Marketplace secure node|24|8",
@@ -9244,6 +9473,18 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 2.4,
+          "hourly_usd": 0.3,
+          "status": "removed",
+          "verified_at": "2026-12-06T06:34:32+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08"
         }
       ],
       "last_seen": "2026-12-07"
@@ -9617,14 +9858,14 @@
           "hourly_usd": 0.33,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-07T22:39:35Z",
-          "verified_reads_in_span": 1,
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 2,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX 4090|Marketplace spot node (interruptible; lowest minimum bill)|24|1",
@@ -9643,14 +9884,14 @@
           "hourly_usd": 0.35,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-07T22:39:35Z",
-          "verified_reads_in_span": 1,
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 2,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX 5090|Marketplace secure node (lowest minimum bill)|32|1",
@@ -9746,9 +9987,21 @@
           "last_verified_lag_days": null,
           "last_verified_null_reason": "removed_not_read",
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.85,
+          "hourly_usd": 0.85,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX 5090|Marketplace secure node|32|1",
@@ -9868,6 +10121,18 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.52,
+          "hourly_usd": 0.52,
+          "status": "removed",
+          "verified_at": "2026-12-07T22:39:35+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08"
         }
       ],
       "last_seen": "2026-12-07"
@@ -10196,9 +10461,21 @@
           "last_verified_lag_days": null,
           "last_verified_null_reason": "removed_not_read",
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 4.0,
+          "hourly_usd": 0.5,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX 5090|Marketplace spot node (interruptible)|32|1",
@@ -10354,9 +10631,21 @@
           "last_verified_lag_days": null,
           "last_verified_null_reason": "removed_not_read",
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.51,
+          "hourly_usd": 0.51,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX 5090|Marketplace spot node (interruptible)|32|7",
@@ -10514,6 +10803,18 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 3.04,
+          "hourly_usd": 0.38,
+          "status": "removed",
+          "verified_at": "2026-12-07T22:39:35+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08"
         }
       ],
       "last_seen": "2026-12-07"
@@ -10540,6 +10841,18 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.55,
+          "hourly_usd": 0.55,
+          "status": "removed",
+          "verified_at": "2026-12-07T22:39:35+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08"
         }
       ],
       "last_seen": "2026-12-07"
@@ -10808,9 +11121,21 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.68,
+          "hourly_usd": 0.68,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX 6000 Ada|Marketplace secure node|48|8",
@@ -10968,6 +11293,18 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 1.04,
+          "hourly_usd": 1.04,
+          "status": "removed",
+          "verified_at": "2026-11-10T20:59:22+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08"
         }
       ],
       "last_seen": "2026-12-07"
@@ -11037,14 +11374,14 @@
           "hourly_usd": 0.42,
           "status": "ranked",
           "verified_at": "2026-12-05T20:33:43+00:00",
-          "last_verified_at": "2026-12-07T22:39:35Z",
-          "verified_reads_in_span": 3,
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 4,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX A6000|Marketplace secure node|48|1",
@@ -11511,14 +11848,14 @@
           "hourly_usd": 0.4,
           "status": "ranked",
           "verified_at": "2026-12-05T20:33:43+00:00",
-          "last_verified_at": "2026-12-07T22:39:35Z",
-          "verified_reads_in_span": 3,
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 4,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX A6000|Marketplace secure node|48|8",
@@ -11676,6 +12013,18 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.42,
+          "hourly_usd": 0.42,
+          "status": "removed",
+          "verified_at": "2026-11-29T22:18:13+00:00",
+          "last_verified_at": null,
+          "verified_reads_in_span": 0,
+          "last_verified_lag_days": null,
+          "last_verified_null_reason": "removed_not_read",
+          "span_end": "2026-12-08"
         }
       ],
       "last_seen": "2026-12-07"
@@ -11781,14 +12130,14 @@
           "hourly_usd": 1.65,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-07T22:39:35Z",
-          "verified_reads_in_span": 1,
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 2,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX PRO 6000 Server|Marketplace secure node|96|1",
@@ -12114,9 +12463,21 @@
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 12.8,
+          "hourly_usd": 1.6,
+          "status": "ranked",
+          "verified_at": "2026-12-08T02:04:30+00:00",
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX PRO 6000 Server|Marketplace spot node (interruptible)|96|1",
@@ -12427,14 +12788,14 @@
           "hourly_usd": 1.7,
           "status": "ranked",
           "verified_at": "2026-12-07T22:39:35+00:00",
-          "last_verified_at": "2026-12-07T22:39:35Z",
-          "verified_reads_in_span": 1,
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 2,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lium|RTX PRO 6000 Server|Marketplace spot node (interruptible)|96|8",
@@ -12575,14 +12936,14 @@
           "hourly_usd": 1.7,
           "status": "ranked",
           "verified_at": "2026-12-05T20:33:43+00:00",
-          "last_verified_at": "2026-12-07T22:39:35Z",
-          "verified_reads_in_span": 3,
+          "last_verified_at": "2026-12-08T02:04:30Z",
+          "verified_reads_in_span": 4,
           "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lyceum|A100|On-demand GPU (per GPU hour)|80|1",
@@ -12603,12 +12964,12 @@
           "verified_at": "2026-11-28T18:51:02+00:00",
           "last_verified_at": "2026-12-07T14:50:55Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lyceum|A100|Spot GPU (per GPU hour)|80|1",
@@ -12629,12 +12990,12 @@
           "verified_at": "2026-11-28T18:51:02+00:00",
           "last_verified_at": "2026-12-07T14:50:55Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lyceum|B200|On-demand GPU (per GPU hour)|180|1",
@@ -12655,12 +13016,12 @@
           "verified_at": "2026-11-28T18:51:02+00:00",
           "last_verified_at": "2026-12-07T14:50:55Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lyceum|B200|Spot GPU (per GPU hour)|180|1",
@@ -12681,12 +13042,12 @@
           "verified_at": "2026-11-28T18:51:02+00:00",
           "last_verified_at": "2026-12-07T14:50:55Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lyceum|B300|On-demand GPU (per GPU hour)|288|1",
@@ -12719,12 +13080,12 @@
           "verified_at": "2026-12-07T14:50:55+00:00",
           "last_verified_at": "2026-12-07T14:50:55Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lyceum|B300|Spot GPU (per GPU hour)|288|1",
@@ -12745,12 +13106,12 @@
           "verified_at": "2026-11-28T18:51:02+00:00",
           "last_verified_at": "2026-12-07T14:50:55Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lyceum|H100|On-demand GPU (per GPU hour)|80|1",
@@ -12771,12 +13132,12 @@
           "verified_at": "2026-11-28T18:51:02+00:00",
           "last_verified_at": "2026-12-07T14:50:55Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lyceum|H100|Spot GPU (per GPU hour)|80|1",
@@ -12797,12 +13158,12 @@
           "verified_at": "2026-11-28T18:51:02+00:00",
           "last_verified_at": "2026-12-07T14:50:55Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lyceum|H200|On-demand GPU (per GPU hour)|141|1",
@@ -12823,12 +13184,12 @@
           "verified_at": "2026-11-28T18:51:02+00:00",
           "last_verified_at": "2026-12-07T14:50:55Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lyceum|H200|Spot GPU (per GPU hour)|141|1",
@@ -12849,12 +13210,12 @@
           "verified_at": "2026-11-28T18:51:02+00:00",
           "last_verified_at": "2026-12-07T14:50:55Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lyceum|L40S|On-demand GPU (per GPU hour)|48|1",
@@ -12875,12 +13236,12 @@
           "verified_at": "2026-11-28T18:51:02+00:00",
           "last_verified_at": "2026-12-07T14:50:55Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Lyceum|L40S|Spot GPU (per GPU hour)|48|1",
@@ -12901,12 +13262,12 @@
           "verified_at": "2026-11-28T18:51:02+00:00",
           "last_verified_at": "2026-12-07T14:50:55Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Massed Compute|A100 SXM|On-demand|80|1",
@@ -12927,12 +13288,12 @@
           "verified_at": "2026-11-29T22:06:56+00:00",
           "last_verified_at": "2026-12-07T14:51:02Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Massed Compute|A100|On-demand|80|1",
@@ -12953,12 +13314,12 @@
           "verified_at": "2026-11-29T22:06:56+00:00",
           "last_verified_at": "2026-12-07T14:51:02Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Massed Compute|H100 SXM|On-demand|80|1",
@@ -12979,12 +13340,12 @@
           "verified_at": "2026-11-29T22:06:56+00:00",
           "last_verified_at": "2026-12-07T14:51:02Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Massed Compute|H100|On-demand|80|1",
@@ -13005,12 +13366,12 @@
           "verified_at": "2026-11-29T22:06:56+00:00",
           "last_verified_at": "2026-12-07T14:51:02Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Massed Compute|H200 NVL|On-demand|141|1",
@@ -13031,12 +13392,12 @@
           "verified_at": "2026-11-29T22:06:56+00:00",
           "last_verified_at": "2026-12-07T14:51:02Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Massed Compute|L40S|On-demand|48|1",
@@ -13057,12 +13418,12 @@
           "verified_at": "2026-11-29T22:06:56+00:00",
           "last_verified_at": "2026-12-07T14:51:02Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Massed Compute|L40|On-demand|48|1",
@@ -13083,12 +13444,12 @@
           "verified_at": "2026-11-29T22:06:56+00:00",
           "last_verified_at": "2026-12-07T14:51:02Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Massed Compute|RTX 6000 Ada|On-demand|48|1",
@@ -13109,12 +13470,12 @@
           "verified_at": "2026-11-29T22:06:56+00:00",
           "last_verified_at": "2026-12-07T14:51:02Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Massed Compute|RTX A5000|On-demand|24|1",
@@ -13135,12 +13496,12 @@
           "verified_at": "2026-11-29T22:06:56+00:00",
           "last_verified_at": "2026-12-07T14:51:02Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Massed Compute|RTX A6000|On-demand|48|1",
@@ -13161,12 +13522,12 @@
           "verified_at": "2026-11-29T22:06:56+00:00",
           "last_verified_at": "2026-12-07T14:51:02Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Massed Compute|RTX PRO 4500|On-demand|32|1",
@@ -13187,12 +13548,12 @@
           "verified_at": "2026-11-29T22:06:56+00:00",
           "last_verified_at": "2026-12-07T14:51:02Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Massed Compute|RTX PRO 6000|On-demand|96|1",
@@ -13213,12 +13574,12 @@
           "verified_at": "2026-11-29T22:06:56+00:00",
           "last_verified_at": "2026-12-07T14:51:02Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Microsoft Azure|H100 NVL|On-demand (pay-as-you-go) VM NC40ads_H100_v5, 1-GPU|94|1",
@@ -13251,12 +13612,12 @@
           "verified_at": "2026-11-03T05:40:03+00:00",
           "last_verified_at": "2026-11-03T05:40:03Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 34,
+          "last_verified_lag_days": 35,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Microsoft Azure|MI300X|On-demand (pay-as-you-go) VM ND96isr_MI300X_v5, 8-GPU; from (East US 2, other regions cost more)|192|8",
@@ -13289,12 +13650,12 @@
           "verified_at": "2026-11-03T05:40:03+00:00",
           "last_verified_at": "2026-11-03T05:40:03Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 34,
+          "last_verified_lag_days": 35,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Modal|A100|Serverless, preemptible (per second)|80|1",
@@ -13327,12 +13688,12 @@
           "verified_at": "2026-12-01T20:24:01+00:00",
           "last_verified_at": "2026-12-07T14:51:07Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Modal|H100 SXM|Serverless, preemptible (per second)|80|1",
@@ -13365,12 +13726,12 @@
           "verified_at": "2026-12-01T20:24:01+00:00",
           "last_verified_at": "2026-12-07T14:51:07Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Modal|H200 SXM|Serverless, preemptible (per second)|141|1",
@@ -13403,12 +13764,12 @@
           "verified_at": "2026-12-01T20:24:01+00:00",
           "last_verified_at": "2026-12-07T14:51:07Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Modal|L40S|Serverless, preemptible (per second)|48|1",
@@ -13441,12 +13802,12 @@
           "verified_at": "2026-12-01T20:24:01+00:00",
           "last_verified_at": "2026-12-07T14:51:07Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Nebius|H100|On-demand|80|1",
@@ -13467,12 +13828,12 @@
           "verified_at": "2026-10-28T16:43:09+00:00",
           "last_verified_at": "2026-12-07T14:51:13Z",
           "verified_reads_in_span": 29,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Nebius|H200|On-demand|141|1",
@@ -13493,12 +13854,12 @@
           "verified_at": "2026-10-28T16:43:09+00:00",
           "last_verified_at": "2026-12-07T14:51:13Z",
           "verified_reads_in_span": 29,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Nebius|L40S|On-demand (from, Intel CPU)|48|1",
@@ -13519,12 +13880,12 @@
           "verified_at": "2026-10-28T16:43:09+00:00",
           "last_verified_at": "2026-12-07T14:51:13Z",
           "verified_reads_in_span": 29,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Nova Cloud|RTX 4090|On-demand|24|1",
@@ -13545,12 +13906,12 @@
           "verified_at": "2026-10-30T17:35:33+00:00",
           "last_verified_at": "2026-12-07T14:51:19Z",
           "verified_reads_in_span": 27,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Novita AI|RTX 4090|On-demand|24|1",
@@ -13583,12 +13944,12 @@
           "verified_at": "2026-11-24T20:43:50+00:00",
           "last_verified_at": "2026-11-24T20:43:50Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 13,
+          "last_verified_lag_days": 14,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "OVHcloud (US)|L40S|Public Cloud GPU instance, hourly (\"Price ( excl. taxes / hour)\")|48|1",
@@ -13609,12 +13970,12 @@
           "verified_at": "2026-10-29T19:07:42+00:00",
           "last_verified_at": "2026-12-07T14:51:38Z",
           "verified_reads_in_span": 27,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Oblivus|A100 PCIe|On-demand|80|1",
@@ -13635,12 +13996,12 @@
           "verified_at": "2026-10-30T00:20:12+00:00",
           "last_verified_at": "2026-12-07T14:51:32Z",
           "verified_reads_in_span": 26,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Oblivus|H100 PCIe|On-demand|80|1",
@@ -13661,12 +14022,12 @@
           "verified_at": "2026-10-30T00:20:12+00:00",
           "last_verified_at": "2026-12-07T14:51:32Z",
           "verified_reads_in_span": 26,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Oblivus|RTX 4090|On-demand|24|1",
@@ -13687,12 +14048,12 @@
           "verified_at": "2026-11-09T20:51:44+00:00",
           "last_verified_at": "2026-12-07T18:57:27Z",
           "verified_reads_in_span": 27,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Packet.ai|A100|Dedicated GPU (whole card, on-demand)|80|1",
@@ -13713,12 +14074,12 @@
           "verified_at": "2026-11-28T18:51:06+00:00",
           "last_verified_at": "2026-12-07T14:51:43Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Packet.ai|B200|Dedicated GPU (whole card, on-demand)|180|1",
@@ -13739,12 +14100,12 @@
           "verified_at": "2026-11-28T18:51:06+00:00",
           "last_verified_at": "2026-12-07T14:51:43Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Packet.ai|RTX 4090|Dedicated GPU (whole card, on-demand)|24|1",
@@ -13765,12 +14126,12 @@
           "verified_at": "2026-11-28T18:51:06+00:00",
           "last_verified_at": "2026-12-07T14:51:43Z",
           "verified_reads_in_span": 5,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunC.AI|RTX 4090|On-demand|24|1",
@@ -13791,12 +14152,12 @@
           "verified_at": "2026-10-30T17:35:56+00:00",
           "last_verified_at": "2026-12-07T14:51:49Z",
           "verified_reads_in_span": 27,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|A100 PCIe|On-demand (Community Cloud)|80|1",
@@ -13817,12 +14178,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|A100 PCIe|On-demand (Secure Cloud)|80|1",
@@ -13855,12 +14216,12 @@
           "verified_at": "2026-11-13T21:18:53+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|A100 SXM|On-demand (Community Cloud)|80|1",
@@ -13881,12 +14242,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|A100 SXM|On-demand (Secure Cloud)|80|1",
@@ -13919,12 +14280,12 @@
           "verified_at": "2026-11-13T21:18:53+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|A40|On-demand (Secure Cloud)|48|1",
@@ -13945,12 +14306,12 @@
           "verified_at": "2026-10-31T13:56:21Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 31,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|B200|On-demand (Community Cloud)|180|1",
@@ -13971,12 +14332,12 @@
           "verified_at": "2026-10-31T13:56:21Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 31,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|B200|On-demand (Secure Cloud)|180|1",
@@ -14009,12 +14370,12 @@
           "verified_at": "2026-11-25T18:51:02Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 12,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|B300|On-demand (Community Cloud)|288|1",
@@ -14035,12 +14396,12 @@
           "verified_at": "2026-10-31T13:56:21Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 31,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|B300|On-demand (Secure Cloud)|288|1",
@@ -14085,12 +14446,12 @@
           "verified_at": "2026-12-03T18:50:42Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|H100 NVL|On-demand (Community Cloud)|94|1",
@@ -14111,12 +14472,12 @@
           "verified_at": "2026-11-01T22:10:47+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 25,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|H100 NVL|On-demand (Secure Cloud)|94|1",
@@ -14137,12 +14498,12 @@
           "verified_at": "2026-11-01T22:10:47+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 25,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|H100 PCIe|On-demand (Community Cloud)|80|1",
@@ -14163,12 +14524,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|H100 PCIe|On-demand (Secure Cloud)|80|1",
@@ -14189,12 +14550,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|H100 SXM|On-demand (Community Cloud)|80|1",
@@ -14215,12 +14576,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|H100 SXM|On-demand (Secure Cloud)|80|1",
@@ -14253,12 +14614,12 @@
           "verified_at": "2026-11-13T21:18:53+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|H200|On-demand (Community Cloud)|141|1",
@@ -14279,12 +14640,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|H200|On-demand (Secure Cloud)|141|1",
@@ -14305,12 +14666,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|L40S|On-demand (Community Cloud)|48|1",
@@ -14331,12 +14692,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|L40S|On-demand (Secure Cloud)|48|1",
@@ -14357,12 +14718,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|L40|On-demand (Secure Cloud)|48|1",
@@ -14383,12 +14744,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|L4|On-demand (Secure Cloud)|24|1",
@@ -14421,12 +14782,12 @@
           "verified_at": "2026-11-12T22:57:33Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 24,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|MI300X|On-demand (Secure Cloud)|192|1",
@@ -14447,12 +14808,12 @@
           "verified_at": "2026-10-31T13:56:21Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 31,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX 3090|On-demand (Community Cloud)|24|1",
@@ -14473,12 +14834,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX 3090|On-demand (Secure Cloud)|24|1",
@@ -14499,12 +14860,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX 4090|On-demand (Community Cloud)|24|1",
@@ -14525,12 +14886,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX 4090|On-demand (Secure Cloud)|24|1",
@@ -14551,12 +14912,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX 5090|On-demand (Community Cloud)|32|1",
@@ -14577,12 +14938,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX 5090|On-demand (Secure Cloud)|32|1",
@@ -14615,12 +14976,12 @@
           "verified_at": "2026-11-13T21:18:53+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX 6000 Ada|On-demand (Community Cloud)|48|1",
@@ -14641,12 +15002,12 @@
           "verified_at": "2026-10-31T13:56:21Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 31,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX 6000 Ada|On-demand (Secure Cloud)|48|1",
@@ -14679,12 +15040,12 @@
           "verified_at": "2026-11-12T22:57:33Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 24,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX A4000|On-demand (Community Cloud)|16|1",
@@ -14705,12 +15066,12 @@
           "verified_at": "2026-10-31T13:56:21Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 31,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX A4000|On-demand (Secure Cloud)|16|1",
@@ -14731,12 +15092,12 @@
           "verified_at": "2026-10-31T13:56:21Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 31,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX A5000|On-demand (Secure Cloud)|24|1",
@@ -14757,12 +15118,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX A6000|On-demand (Community Cloud)|48|1",
@@ -14783,12 +15144,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX A6000|On-demand (Secure Cloud)|48|1",
@@ -14821,12 +15182,12 @@
           "verified_at": "2026-11-13T21:18:53+00:00",
           "last_verified_at": "2026-12-07T14:51:57Z",
           "verified_reads_in_span": 17,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX PRO 4000|On-demand (Secure Cloud)|24|1",
@@ -14847,12 +15208,12 @@
           "verified_at": "2026-11-04T15:34:53Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 28,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX PRO 4500 Server|On-demand (Secure Cloud)|32|1",
@@ -14873,12 +15234,12 @@
           "verified_at": "2026-11-04T15:34:53Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 28,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX PRO 4500|On-demand (Secure Cloud)|32|1",
@@ -14899,12 +15260,12 @@
           "verified_at": "2026-11-04T15:34:53Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 28,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX PRO 5000|On-demand (Community Cloud)|48|1",
@@ -14925,12 +15286,12 @@
           "verified_at": "2026-11-04T15:34:53Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 28,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX PRO 5000|On-demand (Secure Cloud)|48|1",
@@ -14951,12 +15312,12 @@
           "verified_at": "2026-11-04T15:34:53Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 28,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX PRO 6000 Max-Q|On-demand (Community Cloud)|96|1",
@@ -14977,12 +15338,12 @@
           "verified_at": "2026-10-31T13:56:21Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 31,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX PRO 6000 Server|On-demand (Community Cloud)|96|1",
@@ -15003,12 +15364,12 @@
           "verified_at": "2026-10-31T13:56:21Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 31,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX PRO 6000 Server|On-demand (Secure Cloud)|96|1",
@@ -15041,12 +15402,12 @@
           "verified_at": "2026-11-12T22:57:33Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 24,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX PRO 6000 Workstation|On-demand (Community Cloud)|96|1",
@@ -15067,12 +15428,12 @@
           "verified_at": "2026-10-31T13:56:21Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 31,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|RTX PRO 6000 Workstation|On-demand (Secure Cloud)|96|1",
@@ -15105,12 +15466,12 @@
           "verified_at": "2026-11-12T22:57:33Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 24,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "RunPod|V100 PCIe|On-demand (Community Cloud)|16|1",
@@ -15169,12 +15530,12 @@
           "verified_at": "2026-10-31T13:56:21Z",
           "last_verified_at": "2026-12-07T18:57:23Z",
           "verified_reads_in_span": 31,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Runcrate|RTX 4090|Aggregated lowest live rate (from)|24|1",
@@ -15195,12 +15556,12 @@
           "verified_at": "2026-10-29T23:14:39+00:00",
           "last_verified_at": "2026-10-29T23:14:39Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 39,
+          "last_verified_lag_days": 40,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "SaladCloud|RTX 4090|Lowest (Batch) priority, interruptible|24|1",
@@ -15221,12 +15582,12 @@
           "verified_at": "2026-10-29T19:07:54+00:00",
           "last_verified_at": "2026-12-07T14:52:07Z",
           "verified_reads_in_span": 28,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "SimplePod|RTX 4090|Docker GPU (from)|24|1",
@@ -15247,12 +15608,12 @@
           "verified_at": "2026-10-29T23:14:39+00:00",
           "last_verified_at": "2026-10-29T23:14:39Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 39,
+          "last_verified_lag_days": 40,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Spheron|L40S|Marketplace/aggregator listing (page: \"Live rates across 5+ providers\"; on-demand)|48|1",
@@ -15333,12 +15694,12 @@
           "verified_at": "2026-12-07T14:52:19+00:00",
           "last_verified_at": "2026-12-07T14:52:19Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Spheron|RTX 5090|Marketplace/aggregator listing (page: \"Live rates across 5+ providers\"; on-demand)|32|1",
@@ -15527,12 +15888,12 @@
           "verified_at": "2026-12-07T12:30:08+00:00",
           "last_verified_at": "2026-12-07T12:30:08Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "TensorDock|A100 PCIe|Marketplace (typical price, varies by host)|80|1",
@@ -15553,12 +15914,12 @@
           "verified_at": "2026-10-27T09:05:01-04:00",
           "last_verified_at": "2026-10-27T13:05:01Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 41,
+          "last_verified_lag_days": 42,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "TensorDock|A100 SXM|Marketplace (typical price, varies by host)|80|1",
@@ -15579,12 +15940,12 @@
           "verified_at": "2026-10-27T09:05:01-04:00",
           "last_verified_at": "2026-10-27T13:05:01Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 41,
+          "last_verified_lag_days": 42,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "TensorDock|H100 SXM|Marketplace (typical price, varies by host)|80|1",
@@ -15605,12 +15966,12 @@
           "verified_at": "2026-10-27T09:05:01-04:00",
           "last_verified_at": "2026-10-27T13:05:01Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 41,
+          "last_verified_lag_days": 42,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "TensorDock|L40|Marketplace (typical price, varies by host)|48|1",
@@ -15631,12 +15992,12 @@
           "verified_at": "2026-10-27T09:05:01-04:00",
           "last_verified_at": "2026-10-27T13:05:01Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 41,
+          "last_verified_lag_days": 42,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "TensorDock|RTX 3090|Marketplace (typical price, varies by host)|24|1",
@@ -15657,12 +16018,12 @@
           "verified_at": "2026-10-27T09:05:01-04:00",
           "last_verified_at": "2026-10-27T13:05:01Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 41,
+          "last_verified_lag_days": 42,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "TensorDock|RTX 4090|Marketplace (typical price, varies by host)|24|1",
@@ -15683,12 +16044,12 @@
           "verified_at": "2026-10-27T09:05:01-04:00",
           "last_verified_at": "2026-10-27T13:05:01Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 41,
+          "last_verified_lag_days": 42,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "TensorDock|RTX 6000 Ada|Marketplace (typical price, varies by host)|48|1",
@@ -15709,12 +16070,12 @@
           "verified_at": "2026-10-27T09:05:01-04:00",
           "last_verified_at": "2026-10-27T13:05:01Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 41,
+          "last_verified_lag_days": 42,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "TensorDock|RTX A4000|Marketplace (typical price, varies by host)|16|1",
@@ -15735,12 +16096,12 @@
           "verified_at": "2026-10-27T09:05:01-04:00",
           "last_verified_at": "2026-10-27T13:05:01Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 41,
+          "last_verified_lag_days": 42,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "TensorDock|RTX A6000|Marketplace (typical price, varies by host)|48|1",
@@ -15761,12 +16122,12 @@
           "verified_at": "2026-10-27T09:05:01-04:00",
           "last_verified_at": "2026-10-27T13:05:01Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 41,
+          "last_verified_lag_days": 42,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "TensorDock|V100|Marketplace (typical price, varies by host)|16|1",
@@ -15787,12 +16148,12 @@
           "verified_at": "2026-10-27T09:05:01-04:00",
           "last_verified_at": "2026-10-27T13:05:01Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 41,
+          "last_verified_lag_days": 42,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Thunder Compute|A100|On-demand|80|1",
@@ -15813,12 +16174,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:52:22Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Thunder Compute|H100 SXM|On-demand|80|1",
@@ -15839,12 +16200,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:52:22Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Thunder Compute|L40|On-demand|48|1",
@@ -15865,12 +16226,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:52:22Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Thunder Compute|RTX A6000|On-demand|48|1",
@@ -15891,12 +16252,12 @@
           "verified_at": "2026-10-27T23:35:20+00:00",
           "last_verified_at": "2026-12-07T14:52:22Z",
           "verified_reads_in_span": 30,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Ucartz|A100|Dedicated server (monthly)|80|2",
@@ -15929,12 +16290,12 @@
           "verified_at": "2026-11-05T01:37:17+00:00",
           "last_verified_at": "2026-11-05T01:37:17Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 32,
+          "last_verified_lag_days": 33,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Ucartz|RTX 4090|Dedicated server (monthly)|24|1",
@@ -15967,12 +16328,12 @@
           "verified_at": "2026-11-05T01:37:17+00:00",
           "last_verified_at": "2026-11-05T01:37:17Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 32,
+          "last_verified_lag_days": 33,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Ucartz|RTX 5090|Dedicated server (monthly)|32|1",
@@ -16005,12 +16366,12 @@
           "verified_at": "2026-11-09T20:53:31+00:00",
           "last_verified_at": "2026-12-07T14:52:28Z",
           "verified_reads_in_span": 20,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Ucartz|RTX A5000|Dedicated server (monthly)|24|1",
@@ -16043,12 +16404,12 @@
           "verified_at": "2026-11-05T01:37:17+00:00",
           "last_verified_at": "2026-11-05T01:37:17Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 32,
+          "last_verified_lag_days": 33,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Ucartz|Radeon 780M|Dedicated server (monthly)|None|1",
@@ -16491,12 +16852,12 @@
           "offer_count": 26,
           "last_verified_at": "2026-12-07T14:52:35Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Vast.ai|A40|Marketplace on-demand (verified)|48|1",
@@ -16951,12 +17312,12 @@
           "offer_count": 44,
           "last_verified_at": "2026-12-07T14:52:40Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Vast.ai|RTX A4000|Marketplace on-demand (verified)|16|1",
@@ -17395,12 +17756,12 @@
           "verified_at": "2026-12-07T14:52:43+00:00",
           "last_verified_at": "2026-12-07T14:52:43Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|A100 SXM|On-demand instance (1x GPU)|80|1",
@@ -17661,12 +18022,12 @@
           "verified_at": "2026-12-05T13:35:15+00:00",
           "last_verified_at": "2026-12-07T14:52:43Z",
           "verified_reads_in_span": 2,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|A100 SXM|Spot instance (1x GPU)|40|1",
@@ -17843,12 +18204,12 @@
           "verified_at": "2026-12-07T14:52:43+00:00",
           "last_verified_at": "2026-12-07T14:52:43Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|A100 SXM|Spot instance (1x GPU)|80|1",
@@ -18109,12 +18470,12 @@
           "verified_at": "2026-12-05T13:35:15+00:00",
           "last_verified_at": "2026-12-07T14:52:43Z",
           "verified_reads_in_span": 2,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|B200|On-demand instance (1x GPU)|180|1",
@@ -18363,12 +18724,12 @@
           "verified_at": "2026-12-05T18:50:56Z",
           "last_verified_at": "2026-12-07T18:57:29Z",
           "verified_reads_in_span": 2,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|B200|Spot instance (1x GPU)|180|1",
@@ -18617,12 +18978,12 @@
           "verified_at": "2026-12-05T18:50:56Z",
           "last_verified_at": "2026-12-07T18:57:29Z",
           "verified_reads_in_span": 2,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|B300|On-demand instance (1x GPU)|268|1",
@@ -18895,12 +19256,12 @@
           "verified_at": "2026-12-07T18:57:29Z",
           "last_verified_at": "2026-12-07T18:57:29Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|B300|Spot instance (1x GPU)|268|1",
@@ -19173,12 +19534,12 @@
           "verified_at": "2026-12-07T18:57:29Z",
           "last_verified_at": "2026-12-07T18:57:29Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|GB300|On-demand instance (1x GPU)|288|1",
@@ -19451,12 +19812,12 @@
           "verified_at": "2026-12-07T18:57:29Z",
           "last_verified_at": "2026-12-07T18:57:29Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|GB300|Spot instance (1x GPU)|288|1",
@@ -19729,12 +20090,12 @@
           "verified_at": "2026-12-07T18:57:29Z",
           "last_verified_at": "2026-12-07T18:57:29Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|H100 SXM|On-demand instance (1x GPU)|80|1",
@@ -19983,12 +20344,12 @@
           "verified_at": "2026-12-07T14:52:43+00:00",
           "last_verified_at": "2026-12-07T14:52:43Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|H100 SXM|Spot instance (1x GPU)|80|1",
@@ -20237,12 +20598,12 @@
           "verified_at": "2026-12-07T14:52:43+00:00",
           "last_verified_at": "2026-12-07T14:52:43Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|H200 SXM|On-demand instance (1x GPU)|141|1",
@@ -20515,12 +20876,12 @@
           "verified_at": "2026-12-05T13:35:15+00:00",
           "last_verified_at": "2026-12-07T14:52:43Z",
           "verified_reads_in_span": 2,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|H200 SXM|Spot instance (1x GPU)|141|1",
@@ -20793,12 +21154,12 @@
           "verified_at": "2026-12-05T13:35:15+00:00",
           "last_verified_at": "2026-12-07T14:52:43Z",
           "verified_reads_in_span": 2,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|L40S|On-demand instance (1x GPU)|48|1",
@@ -20975,12 +21336,12 @@
           "verified_at": "2026-12-07T14:52:43+00:00",
           "last_verified_at": "2026-12-07T14:52:43Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|L40S|Spot instance (1x GPU)|48|1",
@@ -21157,12 +21518,12 @@
           "verified_at": "2026-12-07T14:52:43+00:00",
           "last_verified_at": "2026-12-07T14:52:43Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|RTX 6000 Ada|On-demand instance (1x GPU)|48|1",
@@ -21375,12 +21736,12 @@
           "verified_at": "2026-12-03T18:50:52Z",
           "last_verified_at": "2026-12-07T18:57:29Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|RTX 6000 Ada|Spot instance (1x GPU)|48|1",
@@ -21593,12 +21954,12 @@
           "verified_at": "2026-12-03T18:50:52Z",
           "last_verified_at": "2026-12-07T18:57:29Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|RTX A6000|On-demand instance (1x GPU)|48|1",
@@ -21835,12 +22196,12 @@
           "verified_at": "2026-12-07T14:52:43+00:00",
           "last_verified_at": "2026-12-07T14:52:43Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|RTX A6000|Spot instance (1x GPU)|48|1",
@@ -22077,12 +22438,12 @@
           "verified_at": "2026-12-07T14:52:43+00:00",
           "last_verified_at": "2026-12-07T14:52:43Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|RTX PRO 6000|On-demand instance (1x GPU)|96|1",
@@ -22355,12 +22716,12 @@
           "verified_at": "2026-12-07T18:57:29Z",
           "last_verified_at": "2026-12-07T18:57:29Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|RTX PRO 6000|Spot instance (1x GPU)|96|1",
@@ -22633,12 +22994,12 @@
           "verified_at": "2026-12-07T18:57:29Z",
           "last_verified_at": "2026-12-07T18:57:29Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|V100|On-demand instance (1x GPU)|16|1",
@@ -22779,12 +23140,12 @@
           "verified_at": "2026-12-03T18:50:52Z",
           "last_verified_at": "2026-12-07T18:57:29Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     },
     {
       "key": "Verda (formerly DataCrunch)|V100|Spot instance (1x GPU)|16|1",
@@ -22925,15 +23286,536 @@
           "verified_at": "2026-12-03T18:50:52Z",
           "last_verified_at": "2026-12-07T18:57:29Z",
           "verified_reads_in_span": 4,
-          "last_verified_lag_days": 0,
+          "last_verified_lag_days": 1,
           "last_verified_null_reason": null,
-          "span_end": "2026-12-07"
+          "span_end": "2026-12-08"
         }
       ],
-      "last_seen": "2026-12-07"
+      "last_seen": "2026-12-08"
     }
   ],
   "changes": [
+    {
+      "date": "2026-12-08",
+      "key": "Lium|H100 SXM|Marketplace spot node (interruptible)|80|8",
+      "rate_id": "r_f031642278d7",
+      "event_id": "2026-12-08:r_f031642278d7:down",
+      "snapshot_id": "2026-12-08.9c9fbbba",
+      "vendor": "Lium",
+      "gpu": "H100 SXM",
+      "tier": "Marketplace spot node (interruptible)",
+      "vram_gb": 80,
+      "from_hourly_usd": 1.95,
+      "to_hourly_usd": 1.79,
+      "change_pct": -8.2,
+      "per_gpu_delta_usd": -0.16,
+      "old_min_gpu_count": 8,
+      "new_min_gpu_count": 8,
+      "old_min_bill_usd_per_hour": 15.6,
+      "new_min_bill_usd_per_hour": 14.32,
+      "min_bill_delta_usd": -1.28,
+      "min_bill_delta_pct": -8.2,
+      "aggregate": false,
+      "composition_changed": null,
+      "offer_count_before": null,
+      "offer_count_after": null,
+      "offer_count_delta": null,
+      "host_cohort_basis": null,
+      "hosts_shared": null,
+      "hosts_added": null,
+      "hosts_removed": null,
+      "cohort_median_old_usd": null,
+      "cohort_median_new_usd": null,
+      "cohort_delta_usd": null,
+      "cohort_delta_pct": null,
+      "cohort_unavailable_reason": null,
+      "old_node_id": "c8b86525-e748-41e7-9d0d-ead73aed7293",
+      "new_node_id": "838ed2b6-8f4f-45ca-a0ed-093f36124d0b",
+      "old_node_id_null_reason": null,
+      "new_node_id_null_reason": null,
+      "same_node": false,
+      "old_offer_id": "c8b86525-e748-41e7-9d0d-ead73aed7293",
+      "new_offer_id": "838ed2b6-8f4f-45ca-a0ed-093f36124d0b",
+      "old_offer_id_basis": "node_id",
+      "new_offer_id_basis": "node_id",
+      "old_offer_id_null_reason": null,
+      "new_offer_id_null_reason": null,
+      "old_checked_at": "2026-12-07T22:39:35Z",
+      "new_checked_at": "2026-12-08T02:04:30Z",
+      "old_checked_at_basis": "checked_at",
+      "new_checked_at_basis": "checked_at",
+      "same_offer": false,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-07T22:39:35+00:00",
+      "gap_days": 0.14,
+      "composition_flag": null,
+      "seq": 767
+    },
+    {
+      "date": "2026-12-08",
+      "key": "Lium|RTX PRO 6000 Server|Marketplace secure node|96|8",
+      "rate_id": "r_e7ee3f441bf0",
+      "event_id": "2026-12-08:r_e7ee3f441bf0:up",
+      "snapshot_id": "2026-12-08.9c9fbbba",
+      "vendor": "Lium",
+      "gpu": "RTX PRO 6000 Server",
+      "tier": "Marketplace secure node",
+      "vram_gb": 96,
+      "from_hourly_usd": 1.39,
+      "to_hourly_usd": 1.6,
+      "change_pct": 15.1,
+      "per_gpu_delta_usd": 0.21,
+      "old_min_gpu_count": 8,
+      "new_min_gpu_count": 8,
+      "old_min_bill_usd_per_hour": 11.12,
+      "new_min_bill_usd_per_hour": 12.8,
+      "min_bill_delta_usd": 1.68,
+      "min_bill_delta_pct": 15.1,
+      "aggregate": false,
+      "composition_changed": null,
+      "offer_count_before": null,
+      "offer_count_after": null,
+      "offer_count_delta": null,
+      "host_cohort_basis": null,
+      "hosts_shared": null,
+      "hosts_added": null,
+      "hosts_removed": null,
+      "cohort_median_old_usd": null,
+      "cohort_median_new_usd": null,
+      "cohort_delta_usd": null,
+      "cohort_delta_pct": null,
+      "cohort_unavailable_reason": null,
+      "old_node_id": "8128bca5-29cc-4da8-9434-435c06645ee8",
+      "new_node_id": "b13ef927-2200-433e-ba2c-9977517fbc09",
+      "old_node_id_null_reason": null,
+      "new_node_id_null_reason": null,
+      "same_node": false,
+      "old_offer_id": "8128bca5-29cc-4da8-9434-435c06645ee8",
+      "new_offer_id": "b13ef927-2200-433e-ba2c-9977517fbc09",
+      "old_offer_id_basis": "node_id",
+      "new_offer_id_basis": "node_id",
+      "old_offer_id_null_reason": null,
+      "new_offer_id_null_reason": null,
+      "old_checked_at": "2026-12-07T22:39:35Z",
+      "new_checked_at": "2026-12-08T02:04:30Z",
+      "old_checked_at_basis": "checked_at",
+      "new_checked_at_basis": "checked_at",
+      "same_offer": false,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-07T22:39:35+00:00",
+      "gap_days": 0.14,
+      "composition_flag": null,
+      "seq": 766
+    },
+    {
+      "date": "2026-12-08",
+      "key": "Lium|B300|Marketplace secure node|288|8",
+      "rate_id": "r_e676d68938e6",
+      "event_id": "2026-12-08:r_e676d68938e6:down",
+      "snapshot_id": "2026-12-08.9c9fbbba",
+      "vendor": "Lium",
+      "gpu": "B300",
+      "tier": "Marketplace secure node",
+      "vram_gb": 288,
+      "from_hourly_usd": 9.0,
+      "to_hourly_usd": 8.35,
+      "change_pct": -7.2,
+      "per_gpu_delta_usd": -0.65,
+      "old_min_gpu_count": 8,
+      "new_min_gpu_count": 8,
+      "old_min_bill_usd_per_hour": 72.0,
+      "new_min_bill_usd_per_hour": 66.8,
+      "min_bill_delta_usd": -5.2,
+      "min_bill_delta_pct": -7.2,
+      "aggregate": false,
+      "composition_changed": null,
+      "offer_count_before": null,
+      "offer_count_after": null,
+      "offer_count_delta": null,
+      "host_cohort_basis": null,
+      "hosts_shared": null,
+      "hosts_added": null,
+      "hosts_removed": null,
+      "cohort_median_old_usd": null,
+      "cohort_median_new_usd": null,
+      "cohort_delta_usd": null,
+      "cohort_delta_pct": null,
+      "cohort_unavailable_reason": null,
+      "old_node_id": "87e8b322-a052-48f5-9724-8894a6df10e7",
+      "new_node_id": "4b86a04d-8d87-46df-94bf-09ca6df55ec2",
+      "old_node_id_null_reason": null,
+      "new_node_id_null_reason": null,
+      "same_node": false,
+      "old_offer_id": "87e8b322-a052-48f5-9724-8894a6df10e7",
+      "new_offer_id": "4b86a04d-8d87-46df-94bf-09ca6df55ec2",
+      "old_offer_id_basis": "node_id",
+      "new_offer_id_basis": "node_id",
+      "old_offer_id_null_reason": null,
+      "new_offer_id_null_reason": null,
+      "old_checked_at": "2026-12-07T22:39:35Z",
+      "new_checked_at": "2026-12-08T02:04:30Z",
+      "old_checked_at_basis": "checked_at",
+      "new_checked_at_basis": "checked_at",
+      "same_offer": false,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-07T22:39:35+00:00",
+      "gap_days": 0.14,
+      "composition_flag": null,
+      "seq": 765
+    },
+    {
+      "date": "2026-12-08",
+      "key": "Lium|H100 SXM|Marketplace secure node|80|1",
+      "rate_id": "r_b6152c9139fc",
+      "event_id": "2026-12-08:r_b6152c9139fc:up",
+      "snapshot_id": "2026-12-08.9c9fbbba",
+      "vendor": "Lium",
+      "gpu": "H100 SXM",
+      "tier": "Marketplace secure node",
+      "vram_gb": 80,
+      "from_hourly_usd": 2.6,
+      "to_hourly_usd": 2.88,
+      "change_pct": 10.8,
+      "per_gpu_delta_usd": 0.28,
+      "old_min_gpu_count": 1,
+      "new_min_gpu_count": 1,
+      "old_min_bill_usd_per_hour": 2.6,
+      "new_min_bill_usd_per_hour": 2.88,
+      "min_bill_delta_usd": 0.28,
+      "min_bill_delta_pct": 10.8,
+      "aggregate": false,
+      "composition_changed": null,
+      "offer_count_before": null,
+      "offer_count_after": null,
+      "offer_count_delta": null,
+      "host_cohort_basis": null,
+      "hosts_shared": null,
+      "hosts_added": null,
+      "hosts_removed": null,
+      "cohort_median_old_usd": null,
+      "cohort_median_new_usd": null,
+      "cohort_delta_usd": null,
+      "cohort_delta_pct": null,
+      "cohort_unavailable_reason": null,
+      "old_node_id": "1318c84f-f1ee-4080-8a54-b17e09f3d364",
+      "new_node_id": "3f0f9a09-f8d0-426c-a636-5ecdea7f5a82",
+      "old_node_id_null_reason": null,
+      "new_node_id_null_reason": null,
+      "same_node": false,
+      "old_offer_id": "1318c84f-f1ee-4080-8a54-b17e09f3d364",
+      "new_offer_id": "3f0f9a09-f8d0-426c-a636-5ecdea7f5a82",
+      "old_offer_id_basis": "node_id",
+      "new_offer_id_basis": "node_id",
+      "old_offer_id_null_reason": null,
+      "new_offer_id_null_reason": null,
+      "old_checked_at": "2026-12-07T22:39:35Z",
+      "new_checked_at": "2026-12-08T02:04:30Z",
+      "old_checked_at_basis": "checked_at",
+      "new_checked_at_basis": "checked_at",
+      "same_offer": false,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-07T22:39:35+00:00",
+      "gap_days": 0.14,
+      "composition_flag": null,
+      "seq": 764
+    },
+    {
+      "date": "2026-12-08",
+      "key": "Lium|H200|Marketplace secure node|141|8",
+      "rate_id": "r_a13ff20f80e0",
+      "event_id": "2026-12-08:r_a13ff20f80e0:down",
+      "snapshot_id": "2026-12-08.9c9fbbba",
+      "vendor": "Lium",
+      "gpu": "H200",
+      "tier": "Marketplace secure node",
+      "vram_gb": 141,
+      "from_hourly_usd": 3.75,
+      "to_hourly_usd": 3.65,
+      "change_pct": -2.7,
+      "per_gpu_delta_usd": -0.1,
+      "old_min_gpu_count": 8,
+      "new_min_gpu_count": 8,
+      "old_min_bill_usd_per_hour": 30.0,
+      "new_min_bill_usd_per_hour": 29.2,
+      "min_bill_delta_usd": -0.8,
+      "min_bill_delta_pct": -2.7,
+      "aggregate": false,
+      "composition_changed": null,
+      "offer_count_before": null,
+      "offer_count_after": null,
+      "offer_count_delta": null,
+      "host_cohort_basis": null,
+      "hosts_shared": null,
+      "hosts_added": null,
+      "hosts_removed": null,
+      "cohort_median_old_usd": null,
+      "cohort_median_new_usd": null,
+      "cohort_delta_usd": null,
+      "cohort_delta_pct": null,
+      "cohort_unavailable_reason": null,
+      "old_node_id": "df61a8e3-3f09-4112-a928-b5948fc382a0",
+      "new_node_id": "d8ba5136-21f8-419f-a9e2-ac1391f49007",
+      "old_node_id_null_reason": null,
+      "new_node_id_null_reason": null,
+      "same_node": false,
+      "old_offer_id": "df61a8e3-3f09-4112-a928-b5948fc382a0",
+      "new_offer_id": "d8ba5136-21f8-419f-a9e2-ac1391f49007",
+      "old_offer_id_basis": "node_id",
+      "new_offer_id_basis": "node_id",
+      "old_offer_id_null_reason": null,
+      "new_offer_id_null_reason": null,
+      "old_checked_at": "2026-12-07T22:39:35Z",
+      "new_checked_at": "2026-12-08T02:04:30Z",
+      "old_checked_at_basis": "checked_at",
+      "new_checked_at_basis": "checked_at",
+      "same_offer": false,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-07T22:39:35+00:00",
+      "gap_days": 0.14,
+      "composition_flag": null,
+      "seq": 763
+    },
+    {
+      "date": "2026-12-08",
+      "key": "Lium|H100 PCIe|Marketplace secure node|80|1",
+      "rate_id": "r_31c2372284cb",
+      "event_id": "2026-12-08:r_31c2372284cb:down",
+      "snapshot_id": "2026-12-08.9c9fbbba",
+      "vendor": "Lium",
+      "gpu": "H100 PCIe",
+      "tier": "Marketplace secure node",
+      "vram_gb": 80,
+      "from_hourly_usd": 2.14,
+      "to_hourly_usd": 1.9,
+      "change_pct": -11.2,
+      "per_gpu_delta_usd": -0.24,
+      "old_min_gpu_count": 1,
+      "new_min_gpu_count": 1,
+      "old_min_bill_usd_per_hour": 2.14,
+      "new_min_bill_usd_per_hour": 1.9,
+      "min_bill_delta_usd": -0.24,
+      "min_bill_delta_pct": -11.2,
+      "aggregate": false,
+      "composition_changed": null,
+      "offer_count_before": null,
+      "offer_count_after": null,
+      "offer_count_delta": null,
+      "host_cohort_basis": null,
+      "hosts_shared": null,
+      "hosts_added": null,
+      "hosts_removed": null,
+      "cohort_median_old_usd": null,
+      "cohort_median_new_usd": null,
+      "cohort_delta_usd": null,
+      "cohort_delta_pct": null,
+      "cohort_unavailable_reason": null,
+      "old_node_id": "d4093d0c-8d7c-448a-b4e0-a34e44468ea8",
+      "new_node_id": "5a218080-6021-4fa3-bce5-ee2a1fc48015",
+      "old_node_id_null_reason": null,
+      "new_node_id_null_reason": null,
+      "same_node": false,
+      "old_offer_id": "d4093d0c-8d7c-448a-b4e0-a34e44468ea8",
+      "new_offer_id": "5a218080-6021-4fa3-bce5-ee2a1fc48015",
+      "old_offer_id_basis": "node_id",
+      "new_offer_id_basis": "node_id",
+      "old_offer_id_null_reason": null,
+      "new_offer_id_null_reason": null,
+      "old_checked_at": "2026-12-07T22:39:35Z",
+      "new_checked_at": "2026-12-08T02:04:30Z",
+      "old_checked_at_basis": "checked_at",
+      "new_checked_at_basis": "checked_at",
+      "same_offer": false,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-07T22:39:35+00:00",
+      "gap_days": 0.14,
+      "composition_flag": null,
+      "seq": 762
+    },
+    {
+      "date": "2026-12-08",
+      "key": "Lium|RTX 6000 Ada|Marketplace secure node|48|1",
+      "rate_id": "r_19538ed15621",
+      "event_id": "2026-12-08:r_19538ed15621:down",
+      "snapshot_id": "2026-12-08.9c9fbbba",
+      "vendor": "Lium",
+      "gpu": "RTX 6000 Ada",
+      "tier": "Marketplace secure node",
+      "vram_gb": 48,
+      "from_hourly_usd": 0.7,
+      "to_hourly_usd": 0.68,
+      "change_pct": -2.9,
+      "per_gpu_delta_usd": -0.02,
+      "old_min_gpu_count": 1,
+      "new_min_gpu_count": 1,
+      "old_min_bill_usd_per_hour": 0.7,
+      "new_min_bill_usd_per_hour": 0.68,
+      "min_bill_delta_usd": -0.02,
+      "min_bill_delta_pct": -2.9,
+      "aggregate": false,
+      "composition_changed": null,
+      "offer_count_before": null,
+      "offer_count_after": null,
+      "offer_count_delta": null,
+      "host_cohort_basis": null,
+      "hosts_shared": null,
+      "hosts_added": null,
+      "hosts_removed": null,
+      "cohort_median_old_usd": null,
+      "cohort_median_new_usd": null,
+      "cohort_delta_usd": null,
+      "cohort_delta_pct": null,
+      "cohort_unavailable_reason": null,
+      "old_node_id": "8e7047ad-49e1-41b8-bca4-5e243788a603",
+      "new_node_id": "44db1054-5b81-4641-a54d-95791464846f",
+      "old_node_id_null_reason": null,
+      "new_node_id_null_reason": null,
+      "same_node": false,
+      "old_offer_id": "8e7047ad-49e1-41b8-bca4-5e243788a603",
+      "new_offer_id": "44db1054-5b81-4641-a54d-95791464846f",
+      "old_offer_id_basis": "node_id",
+      "new_offer_id_basis": "node_id",
+      "old_offer_id_null_reason": null,
+      "new_offer_id_null_reason": null,
+      "old_checked_at": "2026-12-07T22:39:35Z",
+      "new_checked_at": "2026-12-08T02:04:30Z",
+      "old_checked_at_basis": "checked_at",
+      "new_checked_at_basis": "checked_at",
+      "same_offer": false,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-07T22:39:35+00:00",
+      "gap_days": 0.14,
+      "composition_flag": null,
+      "seq": 761
+    },
+    {
+      "date": "2026-12-08",
+      "key": "Lium|B200|Marketplace secure node|180|1",
+      "rate_id": "r_07275a123c62",
+      "event_id": "2026-12-08:r_07275a123c62:up",
+      "snapshot_id": "2026-12-08.9c9fbbba",
+      "vendor": "Lium",
+      "gpu": "B200",
+      "tier": "Marketplace secure node",
+      "vram_gb": 180,
+      "from_hourly_usd": 5.6,
+      "to_hourly_usd": 6.0,
+      "change_pct": 7.1,
+      "per_gpu_delta_usd": 0.4,
+      "old_min_gpu_count": 1,
+      "new_min_gpu_count": 1,
+      "old_min_bill_usd_per_hour": 5.6,
+      "new_min_bill_usd_per_hour": 6.0,
+      "min_bill_delta_usd": 0.4,
+      "min_bill_delta_pct": 7.1,
+      "aggregate": false,
+      "composition_changed": null,
+      "offer_count_before": null,
+      "offer_count_after": null,
+      "offer_count_delta": null,
+      "host_cohort_basis": null,
+      "hosts_shared": null,
+      "hosts_added": null,
+      "hosts_removed": null,
+      "cohort_median_old_usd": null,
+      "cohort_median_new_usd": null,
+      "cohort_delta_usd": null,
+      "cohort_delta_pct": null,
+      "cohort_unavailable_reason": null,
+      "old_node_id": "3b2d2778-ccb6-4c80-b2fe-b2a78eb1528a",
+      "new_node_id": "fa8326fd-6a9c-42b1-95d6-890a7760efb6",
+      "old_node_id_null_reason": null,
+      "new_node_id_null_reason": null,
+      "same_node": false,
+      "old_offer_id": "3b2d2778-ccb6-4c80-b2fe-b2a78eb1528a",
+      "new_offer_id": "fa8326fd-6a9c-42b1-95d6-890a7760efb6",
+      "old_offer_id_basis": "node_id",
+      "new_offer_id_basis": "node_id",
+      "old_offer_id_null_reason": null,
+      "new_offer_id_null_reason": null,
+      "old_checked_at": "2026-12-07T22:39:35Z",
+      "new_checked_at": "2026-12-08T02:04:30Z",
+      "old_checked_at_basis": "checked_at",
+      "new_checked_at_basis": "checked_at",
+      "same_offer": false,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-07T22:39:35+00:00",
+      "gap_days": 0.14,
+      "composition_flag": null,
+      "seq": 760
+    },
+    {
+      "date": "2026-12-08",
+      "key": "Lium|B200|Marketplace spot node (interruptible; lowest minimum bill)|180|1",
+      "rate_id": "r_24f03b320a74",
+      "event_id": "2026-12-08:r_24f03b320a74:rekey",
+      "snapshot_id": "2026-12-08.9c9fbbba",
+      "vendor": "Lium",
+      "gpu": "B200",
+      "tier": "Marketplace spot node (interruptible; lowest minimum bill)",
+      "vram_gb": 180,
+      "from_hourly_usd": 5.45,
+      "to_hourly_usd": 5.45,
+      "change_pct": 0.0,
+      "per_gpu_delta_usd": 0.0,
+      "old_min_gpu_count": 1,
+      "new_min_gpu_count": 1,
+      "old_min_bill_usd_per_hour": 5.45,
+      "new_min_bill_usd_per_hour": 5.45,
+      "min_bill_delta_usd": 0.0,
+      "min_bill_delta_pct": 0.0,
+      "aggregate": false,
+      "composition_changed": null,
+      "offer_count_before": null,
+      "offer_count_after": null,
+      "offer_count_delta": null,
+      "host_cohort_basis": null,
+      "hosts_shared": null,
+      "hosts_added": null,
+      "hosts_removed": null,
+      "cohort_median_old_usd": null,
+      "cohort_median_new_usd": null,
+      "cohort_delta_usd": null,
+      "cohort_delta_pct": null,
+      "cohort_unavailable_reason": null,
+      "old_node_id": "534016ec-08da-42ec-bfe5-31971ff654e3",
+      "new_node_id": "534016ec-08da-42ec-bfe5-31971ff654e3",
+      "old_node_id_null_reason": null,
+      "new_node_id_null_reason": null,
+      "same_node": true,
+      "old_offer_id": "534016ec-08da-42ec-bfe5-31971ff654e3",
+      "new_offer_id": "534016ec-08da-42ec-bfe5-31971ff654e3",
+      "old_offer_id_basis": "node_id",
+      "new_offer_id_basis": "node_id",
+      "old_offer_id_null_reason": null,
+      "new_offer_id_null_reason": null,
+      "old_checked_at": "2026-12-07T22:39:35Z",
+      "new_checked_at": "2026-12-08T02:04:30Z",
+      "old_checked_at_basis": "checked_at",
+      "new_checked_at_basis": "checked_at",
+      "same_offer": true,
+      "status": "ranked",
+      "source_url": "https://lium.io/api/public/v1/nodes",
+      "last_verified_before": "2026-12-07T22:39:35+00:00",
+      "gap_days": 0.14,
+      "composition_flag": null,
+      "event_type": "rekey",
+      "old_key": "Lium|B200|Marketplace spot node (interruptible)|180|1",
+      "new_key": "Lium|B200|Marketplace spot node (interruptible; lowest minimum bill)|180|1",
+      "at": "2026-12-08",
+      "reason": "same_node_id",
+      "proof": "same_node_id",
+      "old_rate_id": "r_3d419e9c51f8",
+      "seq": null,
+      "seq_null_reason": "rekey_events_unsequenced"
+    },
     {
       "date": "2026-12-07",
       "key": "Verda (formerly DataCrunch)|A100 SXM|On-demand instance (1x GPU)|40|1",
