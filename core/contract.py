@@ -13,6 +13,7 @@ from . import arg_hints
 from . import golinks
 from . import node_identity
 from . import node_series as _node_series
+from .check_receipt import strip_raw_collector_fields  # P95 B1
 
 ERROR_CODES = ("invalid_argument", "invalid_cursor", "cursor_expired", "not_found", "feed_unavailable", "feed_invalid",
                "upstream_unavailable", "internal_error")
@@ -361,6 +362,27 @@ _LAST_KNOWN_STOCK = {
     "last_known_stock_reason": {"type": ["string", "null"], "enum": [
         "current_read_usable", "no_prior_usable_read_recorded", "no_stock_attempt_recorded", None]},
 }
+# P95 (additive, tianxin-assistant): check receipt beside the stock read state. Request id and attempt time come only
+# from the collector record; null with a reason when it has none (never invented, never 0).
+_CHECK_RECEIPT = {
+    "stock_check_outcome": {"type": ["string", "null"], "enum": ["ok", "failed", "stale", "never_checked", "unknown", None]},
+    "stock_check_outcome_reason": {"type": ["string", "null"]},
+    "stock_check_at": {"type": ["string", "null"], "format": "date-time"},
+    "stock_check_at_basis": {"type": ["string", "null"], "enum": [
+        "collector_attempted_at", "probe_attempted_at", "stock_checked_at", None]},
+    "stock_check_at_null_reason": {"type": ["string", "null"], "enum": ["never_checked", "no_attempt_time_recorded", None]},
+    "stock_check_request_id": {"type": ["string", "null"]},
+    "stock_check_request_id_null_reason": {"type": ["string", "null"], "enum": [
+        "receipt_not_recorded", "receipt_malformed", "never_checked", None]},
+    # the daily price check (checked_at = last success, last_failed_check_at = newest failure)
+    "price_check_outcome": {"type": ["string", "null"], "enum": ["ok", "failed", "never_checked", None]},
+    "price_check_at": {"type": ["string", "null"], "format": "date-time"},
+    "price_check_at_basis": {"type": ["string", "null"], "enum": ["checked_at", "last_failed_check_at", None]},
+    "price_check_at_null_reason": {"type": ["string", "null"], "enum": ["never_checked", "row_not_in_rates", None]},
+    "price_check_request_id": {"type": ["string", "null"]},
+    "price_check_request_id_null_reason": {"type": ["string", "null"], "enum": [
+        "receipt_not_recorded", "receipt_malformed", "never_checked", "row_not_in_rates", None]},
+}
 _LIVE_ITEM = {"type": "object", "properties": {
     "advertiser": _str, "vendor": _str, "gpu": _str, "tier": _str, "tier_class": _str, "rate_id": _str,
     "hourly_usd": _num, "min_gpus": {"type": ["integer", "null"]}, "in_stock": _bool, "checked_at": _str,
@@ -383,7 +405,7 @@ _LIVE_ITEM = {"type": "object", "properties": {
      "stock_read_outcome": {"type": ["string", "null"], "enum": ["never_attempted", "attempt_failed", "in_stock", "out_of_stock", "unknown", None]},
      "stock_read_outcome_reason": _str,
      "stock_read_state_as_of": {"type": ["string", "null"], "format": "date-time"},
-     **_LAST_KNOWN_STOCK}}
+     **_LAST_KNOWN_STOCK, **_CHECK_RECEIPT}}
 EXTRA_PROPS["find_available_gpus"] = {
     "available": {"type": "array", "items": _LIVE_ITEM},
     "sold_out": {"type": "array", "items": _LIVE_ITEM},
@@ -494,6 +516,7 @@ for _t in ("compare_gpu_prices", "find_available_gpus"):
     ],)
 EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"].update(_STOCK_READ_OUTCOME)
 EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"].update(_LAST_KNOWN_STOCK)
+EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"].update(_CHECK_RECEIPT)  # P95
 # P69 (additive): job-window horizon buckets stay in brief when a horizon is given
 SPEC["find_available_gpus"] = (
     SPEC["find_available_gpus"][0],
@@ -806,6 +829,23 @@ def _brief_marketplace(row: dict) -> dict:
     return out
 
 
+def _strip_brief_receipts(b: dict) -> None:
+    """P95 F1: remove stock_check_* / price_check_* from every list in a brief response (results, available, sold_out,
+    unknown, provider_outages). Full mode is untouched. Mutates b."""
+    def strip(o):
+        if isinstance(o, dict):
+            for k in [k for k in o if k.startswith(("stock_check_", "price_check_"))]:
+                del o[k]
+            for v in o.values():
+                strip(v)
+        elif isinstance(o, list):
+            for v in o:
+                strip(v)
+    for k, v in b.items():
+        if isinstance(v, (list, dict)):
+            strip(v)
+
+
 def finalize(tool: str, out, mode: str = "full") -> dict:
     """Wrap a raw tool result in the contract envelope."""
     if not isinstance(out, dict):
@@ -820,12 +860,18 @@ def finalize(tool: str, out, mode: str = "full") -> dict:
     _fill_last_known(out)  # P36: every availability in a result says its last firm stock answer (null when never firm)
     _fill_failure_reason(out)  # P41: keep a failed/no probe's fixed reason (null when the source does not say)
     if mode == "full":
-        return {"ok": True, "mode": "full", **out}
+        full = {"ok": True, "mode": "full", **out}
+        strip_raw_collector_fields(full)  # P95 B1: raw collector receipt fields are inputs only, never published
+        return full
     b = {k: copy.deepcopy(out[k]) for k in brief_keys if k in out}
+    if tool in ("compare_gpu_prices", "find_available_gpus"):
+        _strip_brief_receipts(b)  # P95 F1: brief mode never carries check receipts
     if tool == "compare_gpu_prices" and isinstance(out.get("constraints"), dict) and "applied" in out["constraints"]:
         b["constraints"] = {"applied": copy.deepcopy(out["constraints"]["applied"])}  # T115: applied constraints stay in brief
     if tool == "get_deal" and "price_usd" in b:
         b.setdefault("list_price_usd", None)
     if list_key and isinstance(b.get(list_key), list):
         b[list_key] = [_brief_row(tool, r, brief_row) if isinstance(r, dict) else r for r in b[list_key]]
-    return {"ok": True, "mode": "brief", **b}
+    brief = {"ok": True, "mode": "brief", **b}
+    strip_raw_collector_fields(brief)  # P95 B1
+    return brief

@@ -19,6 +19,8 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .check_receipt import HELD_PROBE_ERROR, INPUT_KEYS as RECEIPT_INPUT_KEYS
+
 PATH = Path(__file__).resolve().parents[1] / "data" / "gpu_availability" / "latest.json"
 NOTE = STOCK_EXPLAINER = ("Where a status is shown, it is a snapshot from the time in the row, not a guarantee. Statuses from a vendor's live stock check can change within minutes; \u201cvendor-labelled\u201d means a fixed label on the vendor's page, not a capacity check; \u201cnot checked\u201d or \u201cnever read\u201d means no stock check has been taken; \u201cunknown (stale availability, last checked \u2026)\u201d means a check was taken and the claim has expired. Neither is sold out.")
 UNKNOWN_NOTE = "No availability signal from this vendor for this offer; unknown, not sold out."
@@ -529,6 +531,7 @@ def _stale_guard(a, now: datetime | None = None):
     for k in CLAIM_AUDIT_KEYS:  # Gauge T73 F1-F6 #3: an expired claim keeps its audit fields (additive)
         if k in a:
             out[k] = a[k]
+    # P95 B1: the raw collector receipt fields are receipt inputs only and are never copied onto published availability.
     if a.get("in_stock") is None:
         # A read that never produced a stock claim (no_source, check_failed*, probe error) is a recorded failed
         # attempt, not an expiring claim: its machine reason stays true after the row's window lapses. Dropping
@@ -784,7 +787,7 @@ def publish_availability(av: dict, vendor: str | None = None, tier: str | None =
 
 
 def availability_for(vendor: str, gpu: str, vram_gb, tier: str, record: dict | None = None, now: datetime | None = None,
-                     price_rec: dict | None = None) -> dict:
+                     price_rec: dict | None = None, inputs_out: dict | None = None) -> dict:
     now = build_now(now)
     r = _index().get((vendor, gpu, vram_gb, _tier_key(tier)))
     if isinstance(record, dict) and r and record.get("same_capture_as_price") and \
@@ -798,7 +801,12 @@ def availability_for(vendor: str, gpu: str, vram_gb, tier: str, record: dict | N
     if not r and isinstance(record, dict):
         return _publish(price_join_guard(_from_record(record), price_rec))
     # join first, then expiry: an expired claim still says which price it was read against
-    return _publish(price_join_guard(_scout(vendor, r), price_rec))
+    av = _publish(price_join_guard(_scout(vendor, r), price_rec))
+    if inputs_out is not None and isinstance(r, dict):
+        # P95 B1: hand the joined Scout row's raw receipt inputs to the caller privately (never published).
+        inputs_out.clear()
+        inputs_out.update({k: r[k] for k in RECEIPT_INPUT_KEYS if r.get(k) is not None})
+    return av
 
 
 HELD_NOTE = "Held by Scout: fewer offers than its publish minimum, so no stock claim is shown."
@@ -825,6 +833,9 @@ def _scout(vendor: str, r: dict | None) -> dict:
     """Additive: Scout's own availability_status/reason/reason_detail (schema 3.2) carried through unchanged."""
     out = _scout_base(vendor, r)
     _copy_shared_hosts(out, r)
+    if r:  # P95: a kept-row marker. P95 B1: the raw collector receipt fields are not copied onto published availability.
+        if r.get("feed_status") == HELD_PROBE_ERROR:
+            out["feed_status"] = r["feed_status"]
     for k in SCOUT_STATUS_KEYS:
         if r and r.get(k) is not None:
             out[k] = r[k]

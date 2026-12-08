@@ -41,6 +41,8 @@ def write_history(gen) -> dict:
 
 from core.deals import apply_utc_z, deal_catalog_updated_at, latest_checked_at  # noqa: E402
 from core.last_known_stock import FEED_KEYS as _LAST_KNOWN_KEYS  # noqa: E402
+from core.check_receipt import FEED_KEYS as _CHECK_RECEIPT_KEYS, PRICE_FEED_KEYS as _PRICE_CHECK_KEYS  # noqa: E402
+from core.check_receipt import strip_raw_collector_fields  # noqa: E402  P95 B1
 from core.stock_read_state import apply_to_feed  # noqa: E402
 from core.gpu_availability import now_utc  # noqa: E402
 
@@ -138,6 +140,8 @@ def build_payload(gen, deals: list[dict], feed_updated: str) -> dict:
     from core.reader_clock_age import STATIC_KEY, static_doc
     payload[STATIC_KEY] = static_doc()  # P93: constant how-to-compute text; no read-time age in the file
     payload["availability_window_summary"] = window_summary(payload["rates"])
+    # P95 B1: no strip here. write() finalizes the stamp and re-bakes the receipts (apply_to_feed, provider outages)
+    # on this payload, and that re-bake still needs the private collector inputs. write() strips before publishing.
     payload["content_build_id"] = content_build_id(payload["rates"])
     gen.assert_public_clean(payload)
     return payload
@@ -148,7 +152,7 @@ _STOCK_READ_FEED_KEYS = (
     "stock_read_outcome",
     "stock_read_outcome_reason",
     "stock_read_state_as_of",
-) + tuple(_LAST_KNOWN_KEYS) + ("provider_outage_ref",)  # P87, P91
+) + tuple(_LAST_KNOWN_KEYS) + tuple(_CHECK_RECEIPT_KEYS) + tuple(_PRICE_CHECK_KEYS) + ("provider_outage_ref",)  # P87, P95, P91
 
 
 def _without_stock_read_fields(value):
@@ -232,8 +236,11 @@ def write(gen, deals: list[dict], feed_updated: str) -> str:
             payload.update(feed_lag_fields(payload))
             from core.reader_clock_age import STATIC_KEY, static_doc
             payload[STATIC_KEY] = static_doc()  # P93
-            from core.ids import content_build_id
-            payload["content_build_id"] = content_build_id(payload["rates"])
+    # P95 B1: after every receipt (rates and provider_outages) is computed, and before anything is written, remove the
+    # raw collector receipt fields and the private inputs key, then recompute content_build_id on the public payload.
+    strip_raw_collector_fields(payload)
+    from core.ids import content_build_id
+    payload["content_build_id"] = content_build_id(payload["rates"])
     write_history(gen)
     API_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     esc = gen.esc

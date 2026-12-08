@@ -949,6 +949,8 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
         out["min_bill_usd_per_hour"], out["min_bill_basis"] = min_bill(r)
         from .node_identity import identity_fields
         out.update(identity_fields(r))
+        from .check_receipt import PRICE_FEED_KEYS
+        out.update({k: r[k] for k in PRICE_FEED_KEYS if k in r})  # P95: price check receipt as published on the feed rate
         out.update({k: r[k] for k in ("referral_url", "referral_label") if r.get(k)})
         out["rank"] = i
         out["in_stock"] = (out.get("availability") or {}).get("in_stock") if isinstance(out.get("availability"), dict) else None
@@ -964,7 +966,9 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
         from .stock_age import attach_stock_age
         from .stock_read_state import attach_stock_read_outcome
         out = attach_stock_age(out, now)
-        out = attach_stock_read_outcome(out, now)
+        from .check_receipt import tool_stock_receipt
+        out = attach_stock_read_outcome(out, now)  # P82/P87 fields; its receipt is replaced next
+        out.update(tool_stock_receipt(out, r, out, now))  # P95 B1: receipt with the feed rate's collector inputs
         from .report_issue import report_issue_url
         out["report_issue_url"] = report_issue_url(out)  # T40: give this to the user if the row looks wrong
         results.append(out)
@@ -1093,7 +1097,7 @@ def _is_static_label(av: dict) -> bool:
     return av.get("basis") == "vendor_static_label" or status == STATIC_LABEL_STATUS or "static page label" in status.lower()
 
 
-def _live_item(r: dict, av: dict, reason: str | None = None, now=None) -> dict:
+def _live_item(r: dict, av: dict, reason: str | None = None, now=None, from_rates: bool = True) -> dict:
     """One find_available_gpus row. stock_level is passed through only when sourced; never invented."""
     from .ids import rate_id as _rate_id
     from .gpu_availability import last_known
@@ -1159,6 +1163,16 @@ def _live_item(r: dict, av: dict, reason: str | None = None, now=None) -> dict:
     item.update(stock_read_outcome_fields({"availability": av}, now))
     from .last_known_stock import last_known_stock_fields
     item.update(last_known_stock_fields({"availability": av}, now))
+    from .check_receipt import PRICE_FEED_KEYS, ROW_NOT_IN_RATES, check_receipt_fields
+    from .check_receipt import tool_stock_receipt
+    item.update(tool_stock_receipt(item, r, {"availability": av}, now, from_rates=from_rates))  # P95: at the tool clock
+    if any(k in r for k in PRICE_FEED_KEYS):
+        item.update({k: r[k] for k in PRICE_FEED_KEYS if k in r})  # P95: price receipt as published on the feed rate
+    elif not from_rates:
+        # P95 F2: a find_available_gpus row built from held_stale (not a published rates[] row) has no price receipt.
+        item.update({k: None for k in PRICE_FEED_KEYS})
+        item["price_check_at_null_reason"] = ROW_NOT_IN_RATES
+        item["price_check_request_id_null_reason"] = ROW_NOT_IN_RATES
     return item
 
 
@@ -1238,18 +1252,18 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
     excluded_serverless = 0
     excluded_other_region = 0
 
-    def _bucket(r: dict, av: dict, *, held: str | None = None, region_unresolved: bool = False):
+    def _bucket(r: dict, av: dict, *, held: str | None = None, region_unresolved: bool = False, from_rates: bool = True):
         from .gpu_availability import is_firm_observation
         if held or region_unresolved or _is_static_label(av):
-            unknown.append(_live_item(r, av, _unknown_stock_reason(av, held=held, region_unresolved=region_unresolved), now=clock))
+            unknown.append(_live_item(r, av, _unknown_stock_reason(av, held=held, region_unresolved=region_unresolved), now=clock, from_rates=from_rates))
             return
         # P64: quota/region/check failures are not firm, even if in_stock was stored as a bool.
         if isinstance(av, dict) and is_firm_observation(av) and av.get("in_stock") is True:
-            available.append(_live_item(r, av, now=clock))
+            available.append(_live_item(r, av, from_rates=from_rates, now=clock))
         elif isinstance(av, dict) and is_firm_observation(av) and av.get("in_stock") is False:
-            sold_out.append(_live_item(r, av, now=clock))
+            sold_out.append(_live_item(r, av, from_rates=from_rates, now=clock))
         else:
-            unknown.append(_live_item(r, av, _unknown_stock_reason(av), now=clock))
+            unknown.append(_live_item(r, av, _unknown_stock_reason(av), now=clock, from_rates=from_rates))
 
     for r in rows:
         if _sl.rate_reason(r):
@@ -1294,7 +1308,7 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         # Price-row checked_at is never attempt evidence (GPU-PRICES-FIELDS).
         # An empty av yields never_attempted / never_read; the item may still
         # surface the price stamp on checked_at for display.
-        _bucket(row, av, held="held_stale")
+        _bucket(row, av, held="held_stale", from_rates=False)
 
     def _fresh_key(item: dict):
         ts = _parse_dt(item.get("checked_at")) if item.get("checked_at") else None

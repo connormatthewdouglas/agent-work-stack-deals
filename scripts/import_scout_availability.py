@@ -27,7 +27,8 @@ KEEP = ("vendor", "gpu", "vram_gb", "tier", "region", "available_regions", "in_s
         "machine_ids", "listing_ids",  # P44: vendor-native ids from Scout (Vast machine_id, Clore listing id); null when missing
         "last_known_in_stock", "last_known_at",  # P64: last firm stock answer; not overwritten by quota/region failures
         "max_age_hours", "max_age_source", "max_age_reason",  # P72: additive; where max_age_hours came from
-        "probe_error", "probe_attempted_at")  # P73: crashed probe record; attempt time, not a successful check
+        "probe_error", "probe_attempted_at",  # P73: crashed probe record; attempt time, not a successful check
+        "check_request_id", "check_attempted_at", "check_attempt_outcome", "collected_at")  # P95: collector check receipt + row collected_at, copied only when Scout writes it
 
 
 def verify_manifests(raw: bytes, name: str = "feed_enriched_v2_latest.json") -> int:
@@ -99,6 +100,22 @@ def _carry_reads(row: dict, ov: dict | None, regions: dict) -> None:
             rd = {**_reads(best), "second_read_basis": f"region {best.get('region')}"}
     rd = rd or {"first_read_at": row.get("availability_checked_at"), "second_read_at": None, "second_read_gap_s": None}
     row.update(rd)
+
+
+SNAPSHOT_HELD_KEYS = ("feed_status", "probe_error", "probe_attempted_at")
+
+
+def _carry_held_state(row: dict, ov: dict | None) -> None:
+    """P95 (Gauge steering 4:58 PM): Scout's enriched rows never carry feed_status or probe_error, and this importer reads
+    the enriched file. The snapshot (availability_v2_latest.json) does carry them: a kept last-good row after a failed
+    or backoff-skipped probe is feed_status held_probe_error there. Copy feed_status / probe_error / probe_attempted_at
+    from the joined snapshot overall row (vendor, GPU, VRAM, tier, region all) when the enriched row has none, so a held
+    row is visible to the receipt (stock_check_outcome failed) even without check_attempt_outcome."""
+    if not ov:
+        return
+    for k in SNAPSHOT_HELD_KEYS:
+        if row.get(k) is None and ov.get(k) is not None:
+            row[k] = ov[k]
 
 
 def _carried_held_rows(names: list[str]) -> list[dict]:
@@ -198,6 +215,7 @@ def main() -> None:
             row["derived_from_regions"] = ov["derived_from_regions"]
         rov, rreg = _raw_for(row, raw_rows)
         _carry_reads(row, rov, rreg)
+        _carry_held_state(row, rov)  # P95: enriched rows carry no feed_status / probe_error; take them from the snapshot twin
         if row["in_stock"] is True and row["vendor"] == "RunPod":
             if not row.get("available_regions"):  # N2: a GPU-type-wide lowestPrice hint with no confirmed region is not a stock claim
                 row["in_stock"] = None

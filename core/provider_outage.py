@@ -16,6 +16,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .check_receipt import outage_receipt_fields
 from .stock_age import _parse_ts
 from .stock_read_state import ATTEMPT_FAILED, NEVER_ATTEMPTED
 
@@ -142,6 +143,7 @@ def _outage_for_group(provider: str, tier: str, rows: list[dict], history: list 
         "last_attempt_at": last_attempt,
         "last_usable_read_at": last_usable,
         "last_usable_read_at_null_reason": None if last_usable else _USABLE_NONE,
+        **outage_receipt_fields(probed),  # P95: stock_check_* receipt of the failed attempt (id null until the collector records it)
     }
 
 

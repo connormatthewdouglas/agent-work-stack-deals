@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from .referrals import referral_fields_for
 from . import availability_rate
+from .check_receipt import price_check_fields
 import json
 import math
 import re
@@ -276,6 +277,7 @@ def _tier_class(r: dict) -> str:
 
 
 from .gpu_availability import availability_for  # noqa: E402
+from .check_receipt import RAW_INPUTS_KEY  # noqa: E402  P95 B1
 
 
 PRICE_SCOPE = ("GPU-hour price only: excludes storage, data egress, extra vCPU/RAM and taxes. Check the vendor pricing page "
@@ -611,6 +613,7 @@ def build_rates(deals: list[dict], vendor_docs: list[dict] | None = None, now: d
                 continue
             monthly = r["billing_unit"] == "monthly"
             n = r.get("gpu_count", 1)
+            _p95_inputs: dict = {}
             rates.append({
                 "deal_id": doc["deal_id"], "advertiser": r["vendor"], "gpu": r["gpu"], "vram_gb": r["vram_gb"],
                 # Always per GPU: monthly multi-GPU servers are divided by gpu_count.
@@ -655,12 +658,16 @@ def build_rates(deals: list[dict], vendor_docs: list[dict] | None = None, now: d
                                            "price_status": r.get("price_status", "listed")}) if not r.get("tier_class") else r["tier_class"],
                 "offer_type": d.get("offer_type"), "affiliate": bool(d.get("affiliate")),
                 "verified_at": r.get("verified_at") or r["checked_at"], "checked_at": r["checked_at"], "source_url": r["source_url"],
+                **price_check_fields(r),  # P95: ok / failed / never_checked for the daily price check; request id null until recorded
                 # Brain #247 (additive): every tracked vendor quotes in USD, so no FX conversion is applied (fx_date null);
                 # last_verified = when the price itself was last confirmed on the vendor page (same as verified_at).
                 "quote_currency": "USD", "fx_date": None, "last_verified": r.get("verified_at") or r["checked_at"],
                 "redeem_url": d.get("redeem_url") or r["source_url"], "basis": r["quote"], "evidence": r["evidence"],
                 # availability has its own timestamp/cadence, separate from the daily price check (verified_at)
-                "availability": availability_for(r["vendor"], r["gpu"], r["vram_gb"], r["tier"], r.get("availability"), price_rec=r),
+                "availability": availability_for(r["vendor"], r["gpu"], r["vram_gb"], r["tier"], r.get("availability"), price_rec=r,
+                                                 inputs_out=_p95_inputs),
+                # P95 B1: private collector receipt inputs (stripped before anything is published)
+                **({RAW_INPUTS_KEY: dict(_p95_inputs)} if _p95_inputs else {}),
                 # T116: descriptive stock observations; legacy expected_cost_usd is deprecated/null.
                 **availability_rate.fields(r["vendor"], r["gpu"], r["vram_gb"], r["tier"], r["hourly_usd"])})
     for x in rates:  # Scout schema 3.2 (additive): top-level copies of Scout's availability status/reason; null when Scout has none
