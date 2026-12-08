@@ -3,7 +3,7 @@ title: "Does Vast.ai charge for egress? (read Nov 29, 2026)"
 meta_description: "Vast.ai docs (read 2026-11-29) say data transfer costs vary by host, cover upload and download, and are charged per byte. No single rate."
 slug: /hidden-costs/does-vast-ai-charge-egress/
 h1: "Does Vast.ai charge for egress?"
-feed_updated_at: 2026-12-08T20:40:16Z
+feed_updated_at: 2026-12-08T20:40:17Z
 vendor_pages_read: 2026-11-29
 ---
 

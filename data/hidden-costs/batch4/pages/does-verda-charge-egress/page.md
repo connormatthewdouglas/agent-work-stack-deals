@@ -3,7 +3,7 @@ title: "Does Verda charge for egress? (read Nov 29, 2026)"
 meta_description: "No published statement found as of 2026-11-29 for Verda instance egress. Object storage egress is stated as free; that is storage, not instances."
 slug: /hidden-costs/does-verda-charge-egress/
 h1: "Does Verda charge for egress?"
-feed_updated_at: 2026-12-08T20:40:16Z
+feed_updated_at: 2026-12-08T20:40:17Z
 vendor_pages_read: 2026-11-29
 ---
 

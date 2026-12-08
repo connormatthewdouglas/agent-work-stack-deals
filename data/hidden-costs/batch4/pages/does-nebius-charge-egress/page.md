@@ -3,7 +3,7 @@ title: "Does Nebius charge for egress? (read Nov 29, 2026)"
 meta_description: "Nebius lists compute networking egress/ingress as free (read 2026-11-29). Object storage Standard egress is $0.0150/GiB, a separate line."
 slug: /hidden-costs/does-nebius-charge-egress/
 h1: "Does Nebius charge for egress?"
-feed_updated_at: 2026-12-08T20:40:16Z
+feed_updated_at: 2026-12-08T20:40:17Z
 vendor_pages_read: 2026-11-29
 ---
 

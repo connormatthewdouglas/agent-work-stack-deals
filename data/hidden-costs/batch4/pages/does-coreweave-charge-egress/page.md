@@ -3,7 +3,7 @@ title: "Does CoreWeave charge for egress? (read Nov 29, 2026)"
 meta_description: "CoreWeave's pricing page (read 2026-11-29) lists data transfer to the internet and within CoreWeave as free, and says storage has no egress fees."
 slug: /hidden-costs/does-coreweave-charge-egress/
 h1: "Does CoreWeave charge for egress?"
-feed_updated_at: 2026-12-08T20:40:16Z
+feed_updated_at: 2026-12-08T20:40:17Z
 vendor_pages_read: 2026-11-29
 ---
 

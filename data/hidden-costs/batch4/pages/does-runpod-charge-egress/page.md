@@ -3,7 +3,7 @@ title: "Does RunPod charge for egress? (read Nov 29, 2026)"
 meta_description: "RunPod's Pods pricing and billing docs (read 2026-11-29) say there are no fees for data ingress, egress, or data transfer. H100 rates included."
 slug: /hidden-costs/does-runpod-charge-egress/
 h1: "Does RunPod charge for egress?"
-feed_updated_at: 2026-12-08T20:40:16Z
+feed_updated_at: 2026-12-08T20:40:17Z
 vendor_pages_read: 2026-11-29
 ---
 

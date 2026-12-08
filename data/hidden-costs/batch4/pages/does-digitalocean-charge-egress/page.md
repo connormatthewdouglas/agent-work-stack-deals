@@ -3,7 +3,7 @@ title: "Does DigitalOcean charge for egress? (read Nov 29, 2026)"
 meta_description: "DigitalOcean GPU Droplets include a transfer allowance (15,000 GiB on the H100 plan). Extra outbound transfer is $0.01/GiB. Read 2026-11-29."
 slug: /hidden-costs/does-digitalocean-charge-egress/
 h1: "Does DigitalOcean charge for egress?"
-feed_updated_at: 2026-12-08T20:40:16Z
+feed_updated_at: 2026-12-08T20:40:17Z
 vendor_pages_read: 2026-11-29
 ---
 

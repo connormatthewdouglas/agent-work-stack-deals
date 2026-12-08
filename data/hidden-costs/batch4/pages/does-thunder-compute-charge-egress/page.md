@@ -3,7 +3,7 @@ title: "Does Thunder Compute charge for egress? (read Nov 29, 2026)"
 meta_description: "Thunder Compute's pricing page (read 2026-11-29) lists data egress as “No egress fees” at $0.00/GB. A FAQ on the same page agrees. H100 rates included."
 slug: /hidden-costs/does-thunder-compute-charge-egress/
 h1: "Does Thunder Compute charge for egress?"
-feed_updated_at: 2026-12-08T20:40:16Z
+feed_updated_at: 2026-12-08T20:40:17Z
 vendor_pages_read: 2026-11-29
 ---
 

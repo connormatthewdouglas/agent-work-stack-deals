@@ -3,7 +3,7 @@ title: "Does AWS charge for egress? (read Nov 29, 2026)"
 meta_description: "AWS charges for data transfer out. 100 GB/month is free (except China and GovCloud). N. Virginia internet-out rates start at $0.09/GB. Read 2026-11-29."
 slug: /hidden-costs/does-aws-charge-egress/
 h1: "Does AWS charge for egress?"
-feed_updated_at: 2026-12-08T20:40:16Z
+feed_updated_at: 2026-12-08T20:40:17Z
 vendor_pages_read: 2026-11-29
 ---
 
