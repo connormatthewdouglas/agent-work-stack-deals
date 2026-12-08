@@ -52,9 +52,9 @@
     "2026-12-05.d5fae9d2",
     "2026-12-06.d9b5cf6c",
     "2026-12-07.56b099c5",
-    "2026-12-08.99920321"
+    "2026-12-08.f0d6156d"
   ],
-  "last_seq": 763,
+  "last_seq": 765,
   "note": "points are change points: each point is the first snapshot date at that price/status; status 'held' = published but not ranked (stale or too thin a marketplace); 'removed' = no longer tracked. each point's span runs from its date to span_end (the last snapshot at that price/status): last_verified_at is the newest verified_at seen on that series' snapshot rows in the span, verified_reads_in_span the number of distinct such stamps (daily snapshots, so intra-day re-reads count once), last_verified_lag_days span_end minus last_verified_at (UTC dates); null with last_verified_null_reason when no real stamp exists (removed_not_read or no_verified_at_in_snapshot_rows). changes: event_id = '<date>:<rate_id>:<up|down>', seq increases oldest -> newest (use get_price_changes cursors). P92: changes[] also carries proven rekey events (event_type 'rekey': old_key, new_key, at, reason, proof); they have seq null (seq_null_reason 'rekey_events_unsequenced') and are not counted in last_seq.",
   "series": [
     {
@@ -136,9 +136,9 @@
           "hourly_usd": 1.006,
           "status": "ranked",
           "verified_at": "2026-11-04T16:11:55+00:00",
-          "last_verified_at": "2026-12-07T14:49:42Z",
-          "verified_reads_in_span": 19,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:11Z",
+          "verified_reads_in_span": 20,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -250,9 +250,9 @@
           "hourly_usd": 0.89,
           "status": "ranked",
           "verified_at": "2026-11-11T21:51:08+00:00",
-          "last_verified_at": "2026-12-07T14:49:52Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:21Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -276,9 +276,9 @@
           "hourly_usd": 1.59,
           "status": "ranked",
           "verified_at": "2026-11-11T21:51:08+00:00",
-          "last_verified_at": "2026-12-07T14:49:52Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:21Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -302,9 +302,9 @@
           "hourly_usd": 0.79,
           "status": "ranked",
           "verified_at": "2026-11-11T21:51:08+00:00",
-          "last_verified_at": "2026-12-07T14:49:52Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:21Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -328,9 +328,9 @@
           "hourly_usd": 1.49,
           "status": "ranked",
           "verified_at": "2026-11-11T21:51:08+00:00",
-          "last_verified_at": "2026-12-07T14:49:52Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:21Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -354,9 +354,9 @@
           "hourly_usd": 0.99,
           "status": "ranked",
           "verified_at": "2026-11-11T21:51:08+00:00",
-          "last_verified_at": "2026-12-07T14:49:52Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:21Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -380,9 +380,9 @@
           "hourly_usd": 1.69,
           "status": "ranked",
           "verified_at": "2026-11-11T21:51:08+00:00",
-          "last_verified_at": "2026-12-07T14:49:52Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:21Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -406,9 +406,9 @@
           "hourly_usd": 1.09,
           "status": "ranked",
           "verified_at": "2026-10-30T17:34:26+00:00",
-          "last_verified_at": "2026-12-07T14:49:52Z",
-          "verified_reads_in_span": 27,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:21Z",
+          "verified_reads_in_span": 28,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -432,9 +432,9 @@
           "hourly_usd": 1.79,
           "status": "ranked",
           "verified_at": "2026-10-30T17:34:26+00:00",
-          "last_verified_at": "2026-12-07T14:49:52Z",
-          "verified_reads_in_span": 27,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:21Z",
+          "verified_reads_in_span": 28,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -458,9 +458,9 @@
           "hourly_usd": 2.69,
           "status": "ranked",
           "verified_at": "2026-11-11T21:51:06+00:00",
-          "last_verified_at": "2026-12-07T14:49:52Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:21Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -484,9 +484,9 @@
           "hourly_usd": 2.59,
           "status": "ranked",
           "verified_at": "2026-11-11T21:51:06+00:00",
-          "last_verified_at": "2026-12-07T14:49:52Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:21Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -510,9 +510,9 @@
           "hourly_usd": 2.79,
           "status": "ranked",
           "verified_at": "2026-11-11T21:51:06+00:00",
-          "last_verified_at": "2026-12-07T14:49:52Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:21Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -536,9 +536,9 @@
           "hourly_usd": 2.99,
           "status": "ranked",
           "verified_at": "2026-10-30T17:34:26+00:00",
-          "last_verified_at": "2026-12-07T14:49:52Z",
-          "verified_reads_in_span": 27,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:21Z",
+          "verified_reads_in_span": 28,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -982,9 +982,9 @@
           "hourly_usd": 0.59,
           "status": "ranked",
           "verified_at": "2026-12-01T20:22:49+00:00",
-          "last_verified_at": "2026-12-07T14:49:56Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:25Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1032,9 +1032,9 @@
           "hourly_usd": 0.55,
           "status": "ranked",
           "verified_at": "2026-12-01T20:22:49+00:00",
-          "last_verified_at": "2026-12-07T14:49:56Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:25Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1082,9 +1082,9 @@
           "hourly_usd": 0.65,
           "status": "ranked",
           "verified_at": "2026-12-01T20:22:49+00:00",
-          "last_verified_at": "2026-12-07T14:49:56Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:25Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1156,9 +1156,9 @@
           "hourly_usd": 0.59,
           "status": "ranked",
           "verified_at": "2026-12-03T14:48:04+00:00",
-          "last_verified_at": "2026-12-07T14:50:01Z",
-          "verified_reads_in_span": 3,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:30Z",
+          "verified_reads_in_span": 4,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1230,9 +1230,9 @@
           "hourly_usd": 0.55,
           "status": "ranked",
           "verified_at": "2026-12-03T14:48:04+00:00",
-          "last_verified_at": "2026-12-07T14:50:01Z",
-          "verified_reads_in_span": 3,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:30Z",
+          "verified_reads_in_span": 4,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1304,9 +1304,9 @@
           "hourly_usd": 0.65,
           "status": "ranked",
           "verified_at": "2026-12-03T14:48:04+00:00",
-          "last_verified_at": "2026-12-07T14:50:01Z",
-          "verified_reads_in_span": 3,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:30Z",
+          "verified_reads_in_span": 4,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1368,9 +1368,9 @@
           "hourly_usd": 6.5,
           "status": "ranked",
           "verified_at": "2026-10-28T16:43:09+00:00",
-          "last_verified_at": "2026-12-07T14:50:07Z",
-          "verified_reads_in_span": 29,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:36Z",
+          "verified_reads_in_span": 30,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1406,9 +1406,9 @@
           "hourly_usd": 8.07,
           "status": "ranked",
           "verified_at": "2026-12-01T20:23:01+00:00",
-          "last_verified_at": "2026-12-07T14:50:07Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:36Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1444,9 +1444,9 @@
           "hourly_usd": 8.14,
           "status": "ranked",
           "verified_at": "2026-12-01T20:23:01+00:00",
-          "last_verified_at": "2026-12-07T14:50:07Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:36Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1482,9 +1482,9 @@
           "hourly_usd": 3.3,
           "status": "ranked",
           "verified_at": "2026-12-01T20:23:01+00:00",
-          "last_verified_at": "2026-12-07T14:50:07Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:36Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1508,9 +1508,9 @@
           "hourly_usd": 4.41,
           "status": "ranked",
           "verified_at": "2026-10-28T16:43:09+00:00",
-          "last_verified_at": "2026-12-07T14:50:13Z",
-          "verified_reads_in_span": 29,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:42Z",
+          "verified_reads_in_span": 30,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1534,9 +1534,9 @@
           "hourly_usd": 4.47,
           "status": "ranked",
           "verified_at": "2026-10-28T16:43:09+00:00",
-          "last_verified_at": "2026-12-07T14:50:13Z",
-          "verified_reads_in_span": 29,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:42Z",
+          "verified_reads_in_span": 30,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1560,9 +1560,9 @@
           "hourly_usd": 1.57,
           "status": "ranked",
           "verified_at": "2026-10-28T16:43:09+00:00",
-          "last_verified_at": "2026-12-07T14:50:13Z",
-          "verified_reads_in_span": 29,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:42Z",
+          "verified_reads_in_span": 30,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1586,9 +1586,9 @@
           "hourly_usd": 2.59,
           "status": "ranked",
           "verified_at": "2026-11-03T17:43:00+00:00",
-          "last_verified_at": "2026-12-07T14:50:13Z",
-          "verified_reads_in_span": 23,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:42Z",
+          "verified_reads_in_span": 24,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1612,9 +1612,9 @@
           "hourly_usd": 3.8,
           "status": "ranked",
           "verified_at": "2026-11-04T18:04:48+00:00",
-          "last_verified_at": "2026-12-07T14:50:13Z",
-          "verified_reads_in_span": 22,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:42Z",
+          "verified_reads_in_span": 23,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1638,9 +1638,9 @@
           "hourly_usd": 4.5,
           "status": "ranked",
           "verified_at": "2026-11-04T18:04:48+00:00",
-          "last_verified_at": "2026-12-07T14:50:13Z",
-          "verified_reads_in_span": 22,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:42Z",
+          "verified_reads_in_span": 23,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1664,9 +1664,9 @@
           "hourly_usd": 1.57,
           "status": "ranked",
           "verified_at": "2026-10-28T16:43:09+00:00",
-          "last_verified_at": "2026-12-07T14:50:13Z",
-          "verified_reads_in_span": 29,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:42Z",
+          "verified_reads_in_span": 30,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1690,9 +1690,9 @@
           "hourly_usd": 1.98,
           "status": "ranked",
           "verified_at": "2026-10-30T17:34:49+00:00",
-          "last_verified_at": "2026-12-07T14:50:19Z",
-          "verified_reads_in_span": 26,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:48Z",
+          "verified_reads_in_span": 27,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1716,9 +1716,9 @@
           "hourly_usd": 2.1,
           "status": "ranked",
           "verified_at": "2026-10-30T17:34:49+00:00",
-          "last_verified_at": "2026-12-07T14:50:19Z",
-          "verified_reads_in_span": 26,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:48Z",
+          "verified_reads_in_span": 27,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1742,9 +1742,9 @@
           "hourly_usd": 3.99,
           "status": "ranked",
           "verified_at": "2026-10-30T00:07:06+00:00",
-          "last_verified_at": "2026-12-07T14:50:19Z",
-          "verified_reads_in_span": 25,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:48Z",
+          "verified_reads_in_span": 26,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1768,9 +1768,9 @@
           "hourly_usd": 0.45,
           "status": "ranked",
           "verified_at": "2026-11-01T22:39:34+00:00",
-          "last_verified_at": "2026-12-07T14:50:19Z",
-          "verified_reads_in_span": 24,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:48Z",
+          "verified_reads_in_span": 25,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1870,9 +1870,9 @@
           "hourly_usd": 2.99,
           "status": "ranked",
           "verified_at": "2026-11-03T17:43:14+00:00",
-          "last_verified_at": "2026-12-07T14:50:28Z",
-          "verified_reads_in_span": 23,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:47:56Z",
+          "verified_reads_in_span": 24,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1908,9 +1908,9 @@
           "hourly_usd": 1.45,
           "status": "ranked",
           "verified_at": "2026-12-01T20:23:24+00:00",
-          "last_verified_at": "2026-12-07T14:50:31Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:00Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -1946,9 +1946,9 @@
           "hourly_usd": 1.4,
           "status": "ranked",
           "verified_at": "2026-12-01T20:23:24+00:00",
-          "last_verified_at": "2026-12-07T14:50:31Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:00Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2010,9 +2010,9 @@
           "hourly_usd": 1.75,
           "status": "ranked",
           "verified_at": "2026-12-01T20:23:24+00:00",
-          "last_verified_at": "2026-12-07T14:50:31Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:00Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2074,9 +2074,9 @@
           "hourly_usd": 2.8,
           "status": "ranked",
           "verified_at": "2026-12-01T20:23:24+00:00",
-          "last_verified_at": "2026-12-07T14:50:31Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:00Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2112,9 +2112,9 @@
           "hourly_usd": 2.7,
           "status": "ranked",
           "verified_at": "2026-12-01T20:23:24+00:00",
-          "last_verified_at": "2026-12-07T14:50:31Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:00Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2176,9 +2176,9 @@
           "hourly_usd": 3.84,
           "status": "ranked",
           "verified_at": "2026-12-01T20:23:24+00:00",
-          "last_verified_at": "2026-12-07T14:50:31Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:00Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2240,9 +2240,9 @@
           "hourly_usd": 5.0,
           "status": "ranked",
           "verified_at": "2026-12-01T20:23:24+00:00",
-          "last_verified_at": "2026-12-07T14:50:31Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:00Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2292,9 +2292,9 @@
           "hourly_usd": 0.15,
           "status": "ranked",
           "verified_at": "2026-11-03T17:43:18+00:00",
-          "last_verified_at": "2026-12-07T14:50:31Z",
-          "verified_reads_in_span": 22,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:00Z",
+          "verified_reads_in_span": 23,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2318,9 +2318,9 @@
           "hourly_usd": 0.89,
           "status": "ranked",
           "verified_at": "2026-10-30T17:35:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:38Z",
-          "verified_reads_in_span": 27,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:06Z",
+          "verified_reads_in_span": 28,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2344,9 +2344,9 @@
           "hourly_usd": 1.49,
           "status": "ranked",
           "verified_at": "2026-10-30T17:35:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:38Z",
-          "verified_reads_in_span": 27,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:06Z",
+          "verified_reads_in_span": 28,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2370,9 +2370,9 @@
           "hourly_usd": 3.49,
           "status": "ranked",
           "verified_at": "2026-10-30T17:35:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:38Z",
-          "verified_reads_in_span": 27,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:06Z",
+          "verified_reads_in_span": 28,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2396,9 +2396,9 @@
           "hourly_usd": 0.44,
           "status": "ranked",
           "verified_at": "2026-11-03T17:43:24+00:00",
-          "last_verified_at": "2026-12-07T14:50:38Z",
-          "verified_reads_in_span": 23,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:06Z",
+          "verified_reads_in_span": 24,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2422,9 +2422,9 @@
           "hourly_usd": 1.2,
           "status": "ranked",
           "verified_at": "2026-10-29T19:07:06+00:00",
-          "last_verified_at": "2026-12-07T14:50:44Z",
-          "verified_reads_in_span": 28,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:12Z",
+          "verified_reads_in_span": 29,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2448,9 +2448,9 @@
           "hourly_usd": 1.99,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:50:49Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:18Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2474,9 +2474,9 @@
           "hourly_usd": 1.99,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:50:49Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:18Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2550,9 +2550,9 @@
           "hourly_usd": 1.29,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:50:49Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:18Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2588,9 +2588,9 @@
           "hourly_usd": 7.99,
           "status": "ranked",
           "verified_at": "2026-11-06T06:50:11+00:00",
-          "last_verified_at": "2026-12-07T14:50:49Z",
-          "verified_reads_in_span": 21,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:18Z",
+          "verified_reads_in_span": 22,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2676,9 +2676,9 @@
           "hourly_usd": 2.59,
           "status": "ranked",
           "verified_at": "2026-11-06T06:50:11+00:00",
-          "last_verified_at": "2026-12-07T14:50:49Z",
-          "verified_reads_in_span": 21,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:18Z",
+          "verified_reads_in_span": 22,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2714,9 +2714,9 @@
           "hourly_usd": 3.79,
           "status": "ranked",
           "verified_at": "2026-11-06T06:50:11+00:00",
-          "last_verified_at": "2026-12-07T14:50:49Z",
-          "verified_reads_in_span": 21,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:18Z",
+          "verified_reads_in_span": 22,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2752,9 +2752,9 @@
           "hourly_usd": 4.89,
           "status": "ranked",
           "verified_at": "2026-11-06T06:50:11+00:00",
-          "last_verified_at": "2026-12-07T14:50:49Z",
-          "verified_reads_in_span": 21,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:18Z",
+          "verified_reads_in_span": 22,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2828,9 +2828,9 @@
           "hourly_usd": 0.69,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:50:49Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:18Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2854,9 +2854,9 @@
           "hourly_usd": 1.09,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:50:49Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:18Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -2892,9 +2892,9 @@
           "hourly_usd": 0.79,
           "status": "ranked",
           "verified_at": "2026-10-29T19:07:11+00:00",
-          "last_verified_at": "2026-12-07T14:50:49Z",
-          "verified_reads_in_span": 28,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:18Z",
+          "verified_reads_in_span": 29,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13070,9 +13070,9 @@
           "hourly_usd": 2.79,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:55Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:24Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13096,9 +13096,9 @@
           "hourly_usd": 1.39,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:55Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:24Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13122,9 +13122,9 @@
           "hourly_usd": 10.89,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:55Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:24Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13148,9 +13148,9 @@
           "hourly_usd": 5.49,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:55Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:24Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13186,9 +13186,9 @@
           "hourly_usd": 12.0,
           "status": "ranked",
           "verified_at": "2026-12-07T14:50:55+00:00",
-          "last_verified_at": "2026-12-07T14:50:55Z",
-          "verified_reads_in_span": 1,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:24Z",
+          "verified_reads_in_span": 2,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13212,9 +13212,9 @@
           "hourly_usd": 7.39,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:55Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:24Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13238,9 +13238,9 @@
           "hourly_usd": 6.19,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:55Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:24Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13264,9 +13264,9 @@
           "hourly_usd": 3.19,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:55Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:24Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13290,9 +13290,9 @@
           "hourly_usd": 7.99,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:55Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:24Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13316,9 +13316,9 @@
           "hourly_usd": 3.99,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:55Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:24Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13342,9 +13342,9 @@
           "hourly_usd": 2.39,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:55Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:24Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13368,9 +13368,9 @@
           "hourly_usd": 1.19,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:02+00:00",
-          "last_verified_at": "2026-12-07T14:50:55Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:24Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13394,9 +13394,9 @@
           "hourly_usd": 1.42,
           "status": "ranked",
           "verified_at": "2026-11-29T22:06:56+00:00",
-          "last_verified_at": "2026-12-07T14:51:02Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:30Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13420,9 +13420,9 @@
           "hourly_usd": 1.39,
           "status": "ranked",
           "verified_at": "2026-11-29T22:06:56+00:00",
-          "last_verified_at": "2026-12-07T14:51:02Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:30Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13446,9 +13446,9 @@
           "hourly_usd": 3.43,
           "status": "ranked",
           "verified_at": "2026-11-29T22:06:56+00:00",
-          "last_verified_at": "2026-12-07T14:51:02Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:30Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13472,9 +13472,9 @@
           "hourly_usd": 3.1,
           "status": "ranked",
           "verified_at": "2026-11-29T22:06:56+00:00",
-          "last_verified_at": "2026-12-07T14:51:02Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:30Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13498,9 +13498,9 @@
           "hourly_usd": 3.95,
           "status": "ranked",
           "verified_at": "2026-11-29T22:06:56+00:00",
-          "last_verified_at": "2026-12-07T14:51:02Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:30Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13524,9 +13524,9 @@
           "hourly_usd": 0.97,
           "status": "ranked",
           "verified_at": "2026-11-29T22:06:56+00:00",
-          "last_verified_at": "2026-12-07T14:51:02Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:30Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13550,9 +13550,9 @@
           "hourly_usd": 0.88,
           "status": "ranked",
           "verified_at": "2026-11-29T22:06:56+00:00",
-          "last_verified_at": "2026-12-07T14:51:02Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:30Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13576,9 +13576,9 @@
           "hourly_usd": 0.79,
           "status": "ranked",
           "verified_at": "2026-11-29T22:06:56+00:00",
-          "last_verified_at": "2026-12-07T14:51:02Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:30Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13602,9 +13602,9 @@
           "hourly_usd": 0.44,
           "status": "ranked",
           "verified_at": "2026-11-29T22:06:56+00:00",
-          "last_verified_at": "2026-12-07T14:51:02Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:30Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13628,9 +13628,9 @@
           "hourly_usd": 0.57,
           "status": "ranked",
           "verified_at": "2026-11-29T22:06:56+00:00",
-          "last_verified_at": "2026-12-07T14:51:02Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:30Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13654,9 +13654,9 @@
           "hourly_usd": 0.92,
           "status": "ranked",
           "verified_at": "2026-11-29T22:06:56+00:00",
-          "last_verified_at": "2026-12-07T14:51:02Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:30Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13680,9 +13680,9 @@
           "hourly_usd": 2.19,
           "status": "ranked",
           "verified_at": "2026-11-29T22:06:56+00:00",
-          "last_verified_at": "2026-12-07T14:51:02Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:30Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13794,9 +13794,9 @@
           "hourly_usd": 2.6892,
           "status": "ranked",
           "verified_at": "2026-12-01T20:24:01+00:00",
-          "last_verified_at": "2026-12-07T14:51:07Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:36Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13832,9 +13832,9 @@
           "hourly_usd": 4.2912,
           "status": "ranked",
           "verified_at": "2026-12-01T20:24:01+00:00",
-          "last_verified_at": "2026-12-07T14:51:07Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:36Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13870,9 +13870,9 @@
           "hourly_usd": 4.9896,
           "status": "ranked",
           "verified_at": "2026-12-01T20:24:01+00:00",
-          "last_verified_at": "2026-12-07T14:51:07Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:36Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13908,9 +13908,9 @@
           "hourly_usd": 1.9908,
           "status": "ranked",
           "verified_at": "2026-12-01T20:24:01+00:00",
-          "last_verified_at": "2026-12-07T14:51:07Z",
-          "verified_reads_in_span": 4,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:36Z",
+          "verified_reads_in_span": 5,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13934,9 +13934,9 @@
           "hourly_usd": 4.5,
           "status": "ranked",
           "verified_at": "2026-10-28T16:43:09+00:00",
-          "last_verified_at": "2026-12-07T14:51:13Z",
-          "verified_reads_in_span": 29,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:42Z",
+          "verified_reads_in_span": 30,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13960,9 +13960,9 @@
           "hourly_usd": 5.4,
           "status": "ranked",
           "verified_at": "2026-10-28T16:43:09+00:00",
-          "last_verified_at": "2026-12-07T14:51:13Z",
-          "verified_reads_in_span": 29,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:42Z",
+          "verified_reads_in_span": 30,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -13986,9 +13986,9 @@
           "hourly_usd": 1.55,
           "status": "ranked",
           "verified_at": "2026-10-28T16:43:09+00:00",
-          "last_verified_at": "2026-12-07T14:51:13Z",
-          "verified_reads_in_span": 29,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:42Z",
+          "verified_reads_in_span": 30,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14012,9 +14012,9 @@
           "hourly_usd": 0.42,
           "status": "ranked",
           "verified_at": "2026-10-30T17:35:33+00:00",
-          "last_verified_at": "2026-12-07T14:51:19Z",
-          "verified_reads_in_span": 27,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:48:48Z",
+          "verified_reads_in_span": 28,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14076,9 +14076,9 @@
           "hourly_usd": 1.8,
           "status": "ranked",
           "verified_at": "2026-10-29T19:07:42+00:00",
-          "last_verified_at": "2026-12-07T14:51:38Z",
-          "verified_reads_in_span": 27,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:09Z",
+          "verified_reads_in_span": 28,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14102,9 +14102,9 @@
           "hourly_usd": 1.47,
           "status": "ranked",
           "verified_at": "2026-10-30T00:20:12+00:00",
-          "last_verified_at": "2026-12-07T14:51:32Z",
-          "verified_reads_in_span": 26,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:00Z",
+          "verified_reads_in_span": 27,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14128,9 +14128,9 @@
           "hourly_usd": 3.5,
           "status": "ranked",
           "verified_at": "2026-10-30T00:20:12+00:00",
-          "last_verified_at": "2026-12-07T14:51:32Z",
-          "verified_reads_in_span": 26,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:00Z",
+          "verified_reads_in_span": 27,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14180,9 +14180,9 @@
           "hourly_usd": 1.43,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:06+00:00",
-          "last_verified_at": "2026-12-07T14:51:43Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:12Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14206,9 +14206,9 @@
           "hourly_usd": 7.99,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:06+00:00",
-          "last_verified_at": "2026-12-07T14:51:43Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:12Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14232,9 +14232,9 @@
           "hourly_usd": 0.39,
           "status": "ranked",
           "verified_at": "2026-11-28T18:51:06+00:00",
-          "last_verified_at": "2026-12-07T14:51:43Z",
-          "verified_reads_in_span": 5,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:12Z",
+          "verified_reads_in_span": 6,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14258,9 +14258,9 @@
           "hourly_usd": 0.42,
           "status": "ranked",
           "verified_at": "2026-10-30T17:35:56+00:00",
-          "last_verified_at": "2026-12-07T14:51:49Z",
-          "verified_reads_in_span": 27,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:18Z",
+          "verified_reads_in_span": 28,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14284,9 +14284,9 @@
           "hourly_usd": 1.19,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14322,9 +14322,9 @@
           "hourly_usd": 2.09,
           "status": "ranked",
           "verified_at": "2026-11-13T21:18:53+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14348,9 +14348,9 @@
           "hourly_usd": 1.39,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14386,9 +14386,9 @@
           "hourly_usd": 2.19,
           "status": "ranked",
           "verified_at": "2026-11-13T21:18:53+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14578,9 +14578,9 @@
           "hourly_usd": 2.59,
           "status": "ranked",
           "verified_at": "2026-11-01T22:10:47+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 25,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 26,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14604,9 +14604,9 @@
           "hourly_usd": 3.19,
           "status": "ranked",
           "verified_at": "2026-11-01T22:10:47+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 25,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 26,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14630,9 +14630,9 @@
           "hourly_usd": 1.99,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14656,9 +14656,9 @@
           "hourly_usd": 2.89,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14682,9 +14682,9 @@
           "hourly_usd": 2.69,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14720,9 +14720,9 @@
           "hourly_usd": 4.39,
           "status": "ranked",
           "verified_at": "2026-11-13T21:18:53+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14746,9 +14746,9 @@
           "hourly_usd": 3.59,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14772,9 +14772,9 @@
           "hourly_usd": 5.29,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14798,9 +14798,9 @@
           "hourly_usd": 0.79,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14824,9 +14824,9 @@
           "hourly_usd": 1.09,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14850,9 +14850,9 @@
           "hourly_usd": 0.82,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14940,9 +14940,9 @@
           "hourly_usd": 0.22,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14966,9 +14966,9 @@
           "hourly_usd": 0.5,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -14992,9 +14992,9 @@
           "hourly_usd": 0.34,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -15018,9 +15018,9 @@
           "hourly_usd": 0.89,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -15044,9 +15044,9 @@
           "hourly_usd": 0.69,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -15082,9 +15082,9 @@
           "hourly_usd": 1.39,
           "status": "ranked",
           "verified_at": "2026-11-13T21:18:53+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -15224,9 +15224,9 @@
           "hourly_usd": 0.27,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -15250,9 +15250,9 @@
           "hourly_usd": 0.33,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -15288,9 +15288,9 @@
           "hourly_usd": 0.69,
           "status": "ranked",
           "verified_at": "2026-11-13T21:18:53+00:00",
-          "last_verified_at": "2026-12-07T14:51:57Z",
-          "verified_reads_in_span": 17,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:25Z",
+          "verified_reads_in_span": 18,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -15688,9 +15688,9 @@
           "hourly_usd": 0.16,
           "status": "ranked",
           "verified_at": "2026-10-29T19:07:54+00:00",
-          "last_verified_at": "2026-12-07T14:52:07Z",
-          "verified_reads_in_span": 28,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:36Z",
+          "verified_reads_in_span": 29,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -15800,9 +15800,9 @@
           "hourly_usd": 1.06,
           "status": "ranked",
           "verified_at": "2026-12-07T14:52:19+00:00",
-          "last_verified_at": "2026-12-07T14:52:19Z",
-          "verified_reads_in_span": 1,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:48Z",
+          "verified_reads_in_span": 2,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -16280,9 +16280,9 @@
           "hourly_usd": 1.09,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:52:22Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:51Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -16306,9 +16306,9 @@
           "hourly_usd": 3.2,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:52:22Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:51Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -16332,9 +16332,9 @@
           "hourly_usd": 0.79,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:52:22Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:51Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -16358,9 +16358,9 @@
           "hourly_usd": 0.35,
           "status": "ranked",
           "verified_at": "2026-10-27T23:35:20+00:00",
-          "last_verified_at": "2026-12-07T14:52:22Z",
-          "verified_reads_in_span": 30,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:51Z",
+          "verified_reads_in_span": 31,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -16472,9 +16472,9 @@
           "hourly_usd": 1.3972,
           "status": "ranked",
           "verified_at": "2026-11-09T20:53:31+00:00",
-          "last_verified_at": "2026-12-07T14:52:28Z",
-          "verified_reads_in_span": 20,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:49:57Z",
+          "verified_reads_in_span": 21,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -16960,7 +16960,21 @@
           "offer_count": 26,
           "last_verified_at": "2026-12-07T14:52:35Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 1.3389,
+          "hourly_usd": 1.3389,
+          "status": "ranked",
+          "verified_at": "2026-12-08T14:50:04+00:00",
+          "lowest_offer_usd": 0.9352,
+          "offer_count": 17,
+          "last_verified_at": "2026-12-08T14:50:04Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -17420,7 +17434,21 @@
           "offer_count": 44,
           "last_verified_at": "2026-12-07T14:52:40Z",
           "verified_reads_in_span": 1,
-          "last_verified_lag_days": 1,
+          "last_verified_lag_days": 0,
+          "last_verified_null_reason": null,
+          "span_end": "2026-12-07"
+        },
+        {
+          "date": "2026-12-08",
+          "price_usd": 0.4696,
+          "hourly_usd": 0.4696,
+          "status": "ranked",
+          "verified_at": "2026-12-08T14:50:09+00:00",
+          "lowest_offer_usd": 0.3615,
+          "offer_count": 41,
+          "last_verified_at": "2026-12-08T14:50:09Z",
+          "verified_reads_in_span": 1,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -17862,9 +17890,9 @@
           "hourly_usd": 1.732,
           "status": "ranked",
           "verified_at": "2026-12-07T14:52:43+00:00",
-          "last_verified_at": "2026-12-07T14:52:43Z",
-          "verified_reads_in_span": 1,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:50:12Z",
+          "verified_reads_in_span": 2,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -18128,9 +18156,9 @@
           "hourly_usd": 2.584,
           "status": "ranked",
           "verified_at": "2026-12-05T13:35:15+00:00",
-          "last_verified_at": "2026-12-07T14:52:43Z",
-          "verified_reads_in_span": 2,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:50:12Z",
+          "verified_reads_in_span": 3,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -18310,9 +18338,9 @@
           "hourly_usd": 0.866,
           "status": "ranked",
           "verified_at": "2026-12-07T14:52:43+00:00",
-          "last_verified_at": "2026-12-07T14:52:43Z",
-          "verified_reads_in_span": 1,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:50:12Z",
+          "verified_reads_in_span": 2,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -18576,9 +18604,9 @@
           "hourly_usd": 1.292,
           "status": "ranked",
           "verified_at": "2026-12-05T13:35:15+00:00",
-          "last_verified_at": "2026-12-07T14:52:43Z",
-          "verified_reads_in_span": 2,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:50:12Z",
+          "verified_reads_in_span": 3,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -20450,9 +20478,9 @@
           "hourly_usd": 5.619,
           "status": "ranked",
           "verified_at": "2026-12-07T14:52:43+00:00",
-          "last_verified_at": "2026-12-07T14:52:43Z",
-          "verified_reads_in_span": 1,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:50:12Z",
+          "verified_reads_in_span": 2,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -20704,9 +20732,9 @@
           "hourly_usd": 2.81,
           "status": "ranked",
           "verified_at": "2026-12-07T14:52:43+00:00",
-          "last_verified_at": "2026-12-07T14:52:43Z",
-          "verified_reads_in_span": 1,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:50:12Z",
+          "verified_reads_in_span": 2,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -20982,9 +21010,9 @@
           "hourly_usd": 7.402,
           "status": "ranked",
           "verified_at": "2026-12-05T13:35:15+00:00",
-          "last_verified_at": "2026-12-07T14:52:43Z",
-          "verified_reads_in_span": 2,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:50:12Z",
+          "verified_reads_in_span": 3,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -21260,9 +21288,9 @@
           "hourly_usd": 3.701,
           "status": "ranked",
           "verified_at": "2026-12-05T13:35:15+00:00",
-          "last_verified_at": "2026-12-07T14:52:43Z",
-          "verified_reads_in_span": 2,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:50:12Z",
+          "verified_reads_in_span": 3,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -21442,9 +21470,9 @@
           "hourly_usd": 1.958,
           "status": "ranked",
           "verified_at": "2026-12-07T14:52:43+00:00",
-          "last_verified_at": "2026-12-07T14:52:43Z",
-          "verified_reads_in_span": 1,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:50:12Z",
+          "verified_reads_in_span": 2,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -21624,9 +21652,9 @@
           "hourly_usd": 0.979,
           "status": "ranked",
           "verified_at": "2026-12-07T14:52:43+00:00",
-          "last_verified_at": "2026-12-07T14:52:43Z",
-          "verified_reads_in_span": 1,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:50:12Z",
+          "verified_reads_in_span": 2,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -22302,9 +22330,9 @@
           "hourly_usd": 0.951,
           "status": "ranked",
           "verified_at": "2026-12-07T14:52:43+00:00",
-          "last_verified_at": "2026-12-07T14:52:43Z",
-          "verified_reads_in_span": 1,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:50:12Z",
+          "verified_reads_in_span": 2,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -22544,9 +22572,9 @@
           "hourly_usd": 0.4755,
           "status": "ranked",
           "verified_at": "2026-12-07T14:52:43+00:00",
-          "last_verified_at": "2026-12-07T14:52:43Z",
-          "verified_reads_in_span": 1,
-          "last_verified_lag_days": 1,
+          "last_verified_at": "2026-12-08T14:50:12Z",
+          "verified_reads_in_span": 2,
+          "last_verified_lag_days": 0,
           "last_verified_null_reason": null,
           "span_end": "2026-12-08"
         }
@@ -23408,7 +23436,7 @@
       "key": "Lium|RTX PRO 6000 Server|Marketplace secure node|96|8",
       "rate_id": "r_e7ee3f441bf0",
       "event_id": "2026-12-08:r_e7ee3f441bf0:up",
-      "snapshot_id": "2026-12-08.99920321",
+      "snapshot_id": "2026-12-08.f0d6156d",
       "vendor": "Lium",
       "gpu": "RTX PRO 6000 Server",
       "tier": "Marketplace secure node",
@@ -23458,14 +23486,14 @@
       "last_verified_before": "2026-12-07T22:39:35+00:00",
       "gap_days": 0.48,
       "composition_flag": null,
-      "seq": 763
+      "seq": 765
     },
     {
       "date": "2026-12-08",
       "key": "Lium|B300|Marketplace secure node|288|8",
       "rate_id": "r_e676d68938e6",
       "event_id": "2026-12-08:r_e676d68938e6:down",
-      "snapshot_id": "2026-12-08.99920321",
+      "snapshot_id": "2026-12-08.f0d6156d",
       "vendor": "Lium",
       "gpu": "B300",
       "tier": "Marketplace secure node",
@@ -23515,6 +23543,128 @@
       "last_verified_before": "2026-12-07T22:39:35+00:00",
       "gap_days": 0.48,
       "composition_flag": null,
+      "seq": 764
+    },
+    {
+      "date": "2026-12-08",
+      "key": "Vast.ai|A100 SXM|Marketplace on-demand (verified; median per GPU)|80|1",
+      "rate_id": "r_d92acb858f8f",
+      "event_id": "2026-12-08:r_d92acb858f8f:up",
+      "snapshot_id": "2026-12-08.f0d6156d",
+      "vendor": "Vast.ai",
+      "gpu": "A100 SXM",
+      "tier": "Marketplace on-demand (verified; median per GPU)",
+      "vram_gb": 80,
+      "from_hourly_usd": 1.2149,
+      "to_hourly_usd": 1.3389,
+      "change_pct": 10.2,
+      "per_gpu_delta_usd": 0.124,
+      "old_min_gpu_count": 1,
+      "new_min_gpu_count": 1,
+      "old_min_bill_usd_per_hour": 1.2149,
+      "new_min_bill_usd_per_hour": 1.3389,
+      "min_bill_delta_usd": 0.124,
+      "min_bill_delta_pct": 10.2,
+      "aggregate": true,
+      "composition_changed": true,
+      "offer_count_before": 26,
+      "offer_count_after": 17,
+      "offer_count_delta": -9,
+      "host_cohort_basis": "vast_machine_id",
+      "hosts_shared": null,
+      "hosts_added": null,
+      "hosts_removed": null,
+      "cohort_median_old_usd": null,
+      "cohort_median_new_usd": null,
+      "cohort_delta_usd": null,
+      "cohort_delta_pct": null,
+      "cohort_unavailable_reason": "host_ids_not_recorded",
+      "old_node_id": null,
+      "new_node_id": null,
+      "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+      "new_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+      "same_node": null,
+      "old_offer_id": null,
+      "new_offer_id": null,
+      "old_offer_id_basis": null,
+      "new_offer_id_basis": null,
+      "old_offer_id_null_reason": "aggregate_row_no_single_offer_id",
+      "new_offer_id_null_reason": "aggregate_row_no_single_offer_id",
+      "old_checked_at": "2026-12-07T14:52:35Z",
+      "new_checked_at": "2026-12-08T14:50:04Z",
+      "old_checked_at_basis": "checked_at",
+      "new_checked_at_basis": "checked_at",
+      "same_offer": null,
+      "status": "ranked",
+      "source_url": "https://console.vast.ai/api/v0/bundles/?q=%7B%22gpu_name%22%3A%7B%22eq%22%3A%22A100%20SXM4%22%7D%2C%22rentable%22%3A%7B%22eq%22%3Atrue%7D%2C%22rented%22%3A%7B%22eq%22%3Afalse%7D%2C%22verified%22%3A%7B%22eq%22%3Atrue%7D%2C%22type%22%3A%22on-demand%22%2C%22limit%22%3A1000%7D",
+      "last_verified_before": "2026-12-07T14:52:35+00:00",
+      "gap_days": 1.0,
+      "composition_flag": "mixed",
+      "lowest_offer_usd": 0.9352,
+      "offer_count": 17,
+      "previous_lowest_offer_usd": 0.9343,
+      "previous_offer_count": 26,
+      "seq": 763
+    },
+    {
+      "date": "2026-12-08",
+      "key": "Vast.ai|RTX 4090|Marketplace on-demand (verified; median per GPU)|24|1",
+      "rate_id": "r_67f379013921",
+      "event_id": "2026-12-08:r_67f379013921:up",
+      "snapshot_id": "2026-12-08.f0d6156d",
+      "vendor": "Vast.ai",
+      "gpu": "RTX 4090",
+      "tier": "Marketplace on-demand (verified; median per GPU)",
+      "vram_gb": 24,
+      "from_hourly_usd": 0.4422,
+      "to_hourly_usd": 0.4696,
+      "change_pct": 6.2,
+      "per_gpu_delta_usd": 0.0274,
+      "old_min_gpu_count": 1,
+      "new_min_gpu_count": 1,
+      "old_min_bill_usd_per_hour": 0.4422,
+      "new_min_bill_usd_per_hour": 0.4696,
+      "min_bill_delta_usd": 0.0274,
+      "min_bill_delta_pct": 6.2,
+      "aggregate": true,
+      "composition_changed": true,
+      "offer_count_before": 44,
+      "offer_count_after": 41,
+      "offer_count_delta": -3,
+      "host_cohort_basis": "vast_machine_id",
+      "hosts_shared": null,
+      "hosts_added": null,
+      "hosts_removed": null,
+      "cohort_median_old_usd": null,
+      "cohort_median_new_usd": null,
+      "cohort_delta_usd": null,
+      "cohort_delta_pct": null,
+      "cohort_unavailable_reason": "host_ids_not_recorded",
+      "old_node_id": null,
+      "new_node_id": null,
+      "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+      "new_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+      "same_node": null,
+      "old_offer_id": null,
+      "new_offer_id": null,
+      "old_offer_id_basis": null,
+      "new_offer_id_basis": null,
+      "old_offer_id_null_reason": "aggregate_row_no_single_offer_id",
+      "new_offer_id_null_reason": "aggregate_row_no_single_offer_id",
+      "old_checked_at": "2026-12-07T14:52:40Z",
+      "new_checked_at": "2026-12-08T14:50:09Z",
+      "old_checked_at_basis": "checked_at",
+      "new_checked_at_basis": "checked_at",
+      "same_offer": null,
+      "status": "ranked",
+      "source_url": "https://console.vast.ai/api/v0/bundles/?q=%7B%22gpu_name%22%3A%7B%22eq%22%3A%22RTX%204090%22%7D%2C%22rentable%22%3A%7B%22eq%22%3Atrue%7D%2C%22rented%22%3A%7B%22eq%22%3Afalse%7D%2C%22verified%22%3A%7B%22eq%22%3Atrue%7D%2C%22type%22%3A%22on-demand%22%2C%22limit%22%3A1000%7D",
+      "last_verified_before": "2026-12-07T14:52:40+00:00",
+      "gap_days": 1.0,
+      "composition_flag": "mixed",
+      "lowest_offer_usd": 0.3615,
+      "offer_count": 41,
+      "previous_lowest_offer_usd": 0.3489,
+      "previous_offer_count": 44,
       "seq": 762
     },
     {
@@ -23522,7 +23672,7 @@
       "key": "Lium|RTX 6000 Ada|Marketplace secure node|48|1",
       "rate_id": "r_19538ed15621",
       "event_id": "2026-12-08:r_19538ed15621:down",
-      "snapshot_id": "2026-12-08.99920321",
+      "snapshot_id": "2026-12-08.f0d6156d",
       "vendor": "Lium",
       "gpu": "RTX 6000 Ada",
       "tier": "Marketplace secure node",
@@ -23579,7 +23729,7 @@
       "key": "Lium|RTX PRO 6000 Server|Marketplace secure node (lowest minimum bill)|96|1",
       "rate_id": "r_12fc3f199e4b",
       "event_id": "2026-12-08:r_12fc3f199e4b:up",
-      "snapshot_id": "2026-12-08.99920321",
+      "snapshot_id": "2026-12-08.f0d6156d",
       "vendor": "Lium",
       "gpu": "RTX PRO 6000 Server",
       "tier": "Marketplace secure node (lowest minimum bill)",
@@ -23636,7 +23786,7 @@
       "key": "Lium|RTX 5090|Marketplace secure node (lowest minimum bill)|32|1",
       "rate_id": "r_83e699302558",
       "event_id": "2026-12-08:r_83e699302558:rekey",
-      "snapshot_id": "2026-12-08.99920321",
+      "snapshot_id": "2026-12-08.f0d6156d",
       "vendor": "Lium",
       "gpu": "RTX 5090",
       "tier": "Marketplace secure node (lowest minimum bill)",
