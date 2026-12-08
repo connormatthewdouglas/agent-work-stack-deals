@@ -12,6 +12,7 @@ import json
 from . import arg_hints
 from . import golinks
 from . import node_identity
+from . import node_series as _node_series
 
 ERROR_CODES = ("invalid_argument", "invalid_cursor", "cursor_expired", "not_found", "feed_unavailable", "feed_invalid",
                "upstream_unavailable", "internal_error")
@@ -71,6 +72,8 @@ SPEC = {
                            # P81: node identity on change rows (MCP from_/to_; feed uses old_/new_)
                            "from_node_id", "to_node_id", "from_node_id_null_reason", "to_node_id_null_reason",
                            "same_node",
+                           # P94 (additive): cause of a missing old-side node id (structural / collector_gap / null) + the rule
+                           "from_node_id_null_cause", "from_node_id_null_cause_basis",
                            # P89
                            "from_offer_id", "to_offer_id", "from_offer_id_basis", "to_offer_id_basis",
                            "from_offer_id_null_reason", "to_offer_id_null_reason",
@@ -189,6 +192,9 @@ EXTRA_PROPS = {
                                                                                            "enum": ["no_previous_side", "no_new_side",
                                                                                                     "node_id_not_recorded_in_snapshot", None]},
                                                                "same_node": {"type": ["boolean", "null"]},
+                                                               # P94 (additive): why the old-side node_id is missing; cause null = not applicable or unknowable
+                                                               "from_node_id_null_cause": {"type": ["string", "null"], "enum": ["structural", "collector_gap", None]},
+                                                               "from_node_id_null_cause_basis": {"type": ["string", "null"], "enum": list(_node_series.BASES) + [None]},
                                                                # P89: offer id + checked_at on each side (MCP from_/to_; feed old_/new_)
                                                                "from_offer_id": {"type": ["string", "null"]},
                                                                "to_offer_id": {"type": ["string", "null"]},
@@ -294,7 +300,16 @@ EXTRA_PROPS["compare_gpu_prices"]["stale_prices"] = {"type": "array", "items": {
 _TREND_WIN = {"type": "object", "required": ["days"],
               "properties": {"days": {"type": "integer"}, "start_at": _str, "end_at": _str, "start_usd": _num, "end_usd": _num,
                              "pct": _num, "direction": {"type": ["string", "null"], "enum": ["up", "down", "flat", None]},
-                             "ranked_days": {"type": ["integer", "null"]}, "reason": _str}}
+                             "ranked_days": {"type": ["integer", "null"]}, "reason": _str,
+                             # P94 (additive): true when the window includes history before the series' first recorded node id
+                             "node_id_unlabeled_in_window": {"type": ["boolean", "null"]}}}
+# P94 (additive): explicit node-id series start; history before node_id_start.date is unlabeled (never stitched by price or count)
+_NODE_SERIES = {"type": ["object", "null"],
+                "properties": {"node_id_start": {"type": ["object", "null"],
+                                                 "properties": {"date": _str, "snapshot_id": _str, "node_id": _str}},
+                               "node_id_start_null_reason": {"type": ["string", "null"], "enum": ["node_id_never_recorded_for_series", None]},
+                               "node_id_unlabeled_before": _str,
+                               "node_id_unlabeled_snapshots": {"type": ["integer", "null"], "minimum": 0}}}
 _TREND = {"type": ["object", "null"],
           "properties": {"windows": {"type": "array", "items": _TREND_WIN}, "as_of": _str,
                          "first_snapshot": _str, "last_snapshot": _str}}
@@ -325,7 +340,8 @@ EXTRA_PROPS["get_price_moves"] = {
 EXTRA_PROPS["get_price_trend"] = {"windows": {"type": "array", "items": _TREND_WIN}, "trend": _TREND, "trend_reason": _str,
                                   "rate_id": {"type": "string"}, "vendor": _str, "gpu": _str, "tier": _str,
                                   "vram_gb": {"type": ["integer", "null"]}, "gpu_count": {"type": ["integer", "null"]},
-                                  "as_of": _str, "first_snapshot": _str, "last_snapshot": _str}
+                                  "as_of": _str, "first_snapshot": _str, "last_snapshot": _str,
+                                  "node_id_series": _NODE_SERIES}
 # P87 (additive, marxsignal): last good stock value and last attempt time beside an unusable read
 _LAST_KNOWN_STOCK = {
     "last_attempt_at": {"type": ["string", "null"], "format": "date-time"},

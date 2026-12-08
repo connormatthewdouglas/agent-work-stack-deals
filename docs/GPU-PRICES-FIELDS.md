@@ -526,7 +526,68 @@ P81 (Brain #1442, vina). Every ranked rate in `gpu-prices.json` and every GPU ro
 
 API-cloud plan or SKU identifiers (for example a CoreWeave or Lambda catalog SKU) stay out of `node_id`. On change events, a vendor-native offer/listing/node/machine id is exposed as `old_offer_id` / `new_offer_id` (P89) when the snapshot recorded one; a catalog `sku_id` is still a future separate field and is never invented here.
 
-Id-matched price-move series (so a $7 to $9 move can be told apart from a different node entering the cheapest-row set) need `node_id` on successive snapshots. Published daily snapshots do not yet carry `node_id`; that series cannot be built until collectors persist `node_id` and a later snapshot/history import includes it. Until then, change events still emit `old_node_id` / `new_node_id` / `same_node` (MCP: `from_node_id` / `to_node_id` / `same_node`) with nulls. This change only exposes the fields on current rows and on change events when a snapshot actually recorded an id.
+Id-matched price-move series (so a $7 to $9 move can be told apart from a different node entering the cheapest-row set) need `node_id` on successive snapshots. Lium snapshots have carried `node_id` since 2026-12-04 (see P94 below for where each series' labeled history starts); every other provider's published daily snapshots do not yet carry `node_id`; that series cannot be built until collectors persist `node_id` and a later snapshot/history import includes it. Until then, change events still emit `old_node_id` / `new_node_id` / `same_node` (MCP: `from_node_id` / `to_node_id` / `same_node`) with nulls. This change only exposes the fields on current rows and on change events when a snapshot actually recorded an id.
+
+## Node-id series start and the cause of a missing old-side node id (additive, P94, Dec 2026)
+
+P94 (requester vina, Colony 82d45513; Brain #1767; builds on P81 above). Everything here is computed by the engine from the committed daily snapshots (`data/gpu_pricing/snapshots/`) only: no clock, no network, and never from a price, a GPU count or a URL. A node id is only a value a snapshot row itself recorded. Existing fields, `seq` numbering, `event_id`s and `last_seq` are unchanged.
+
+### 1. Explicit node-id series start (`history.json` `series[]`)
+
+A published series is keyed `vendor|GPU|tier|VRAM|gpu_count`. Until a snapshot recorded a `node_id` for it, history for that series cannot be labeled by node. Each series now says where labeling starts, and history before that is marked unlabeled instead of being stitched onto later node-level history by price or count.
+
+| Field (on `series[]`) | Type | Meaning |
+|---|---|---|
+| `node_id_start` | object or null | The first snapshot whose row for this series recorded a `node_id`: `date`, `snapshot_id` and that `node_id`. Null when no snapshot ever recorded one. |
+| `node_id_start_null_reason` | string or null | `node_id_never_recorded_for_series` when `node_id_start` is null; otherwise null. |
+| `node_id_unlabeled_before` | date or null | Equal to `node_id_start.date` when this series has earlier snapshot rows (they are unlabeled: do not attach them to a node). Null when there is no earlier history, or when `node_id_start` is null. |
+| `node_id_unlabeled_snapshots` | integer | Snapshot days on which the series had a row but the history is unlabeled: the days before `node_id_start.date`, or every day when `node_id_start` is null. A later snapshot that lacks an id after the start is not counted here (see the point reason below). |
+
+| Field (on `series[].points[]`) | Type | Meaning |
+|---|---|---|
+| `node_id` | string or null | The `node_id` on the series' snapshot row for the point's own `date` (the first snapshot at that price), not a claim about the whole span: the cheapest slot can move to another node without a price change. |
+| `node_id_null_reason` | string or null | Null when `node_id` is given. `before_node_id_series_start`: the point is older than `node_id_start.date` (unlabeled). `node_id_not_recorded_in_snapshot`: the snapshot row on that date recorded none (after the start, or the series never recorded one). `removed_no_snapshot_row`: a `removed` point has no snapshot row. |
+
+A start at a snapshot with no price change has no point on that date (points are change points), so `node_id_start` on the series is authoritative; a point older than it is unlabeled.
+
+MCP: `get_price_trend` returns `node_id_series` (the four series fields above) and each window has `node_id_unlabeled_in_window` (true when the window includes history before the series' start, or the series never recorded an id). `compare_gpu_prices(include_history=true)` adds `node_id` / `node_id_null_reason` to each `price_history` point and a `node_id_series` block to each result. Lium has recorded `node_id` since 2026-12-04; every other provider is unlabeled throughout until its collector records ids.
+
+### 2. Cause of a missing old-side node id
+
+Any change whose old row exists but recorded no `node_id` has `old_node_id_null_reason: node_id_not_recorded_in_snapshot` (P81). P94 adds why, on every change row (`gpu-price-changes.json` `changes[]`, `history.json` `changes[]` including P92 rekey rows; MCP `from_node_id_null_cause` / `from_node_id_null_cause_basis`):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `old_node_id_null_cause` | `structural`, `collector_gap` or null | See below. |
+| `old_node_id_null_cause_basis` | string or null | The rule that decided it. |
+
+Null cause and null basis together mean not applicable (the event has no old row, or the old row did record an id). Null cause with a non-null basis means unknowable from committed history. The cause is never guessed.
+
+Definitions, evaluated in this order on the old row (`D` = the old snapshot's date; a provider's "id dates" = the snapshot dates on which at least one of its rows recorded a `node_id`):
+
+1. `structural` / `aggregate_row_no_single_node`: the old row is a marketplace aggregate (`price_status` is `marketplace`, or it has an integer `offer_count`, the same test as P89): there is no single node behind it.
+2. `structural` / `provider_never_recorded_node_id`: the provider has no id date at all in the committed history.
+3. `structural` / `before_provider_node_id_start`: `D` is before the provider's first id date, so there was no id yet to record.
+4. `collector_gap` / `snapshot_has_ids_on_other_rows`: `D` is an id date, so the provider recorded ids in that snapshot but not on this row.
+5. `collector_gap` / `provider_recorded_ids_before_and_after`: `D` is not an id date, but the provider has an id date before `D` and one after it (a hole between two recordings).
+6. null / `provider_recorded_ids_earlier_not_later`: the provider has an earlier id date but none at or after `D`, so a stopped collector and a one-off miss cannot be told apart.
+
+`structural` therefore means the old snapshot never recorded node ids for that offer or provider. `collector_gap` means the provider does record ids but that snapshot missed them. A provider that later starts recording ids does not turn its earlier misses into gaps: they stay `structural` (`before_provider_node_id_start`).
+
+### 3. The split, published next to the change file
+
+`/api/v1/gpu-price-changes-node-ids.json` (schema `lantern-works-gpu-price-changes-node-ids/1`, written with `gpu-price-changes.json`). It is a pure function of the committed snapshots.
+
+| Field | Meaning |
+|---|---|
+| `date`, `previous_date` | The two snapshots the change file compares. |
+| `definitions` | The cause and basis definitions above, in the file. |
+| `latest` | Counts for the current change file: `events_total`, `old_node_id_missing_total`, `old_node_id_missing_by_cause` (`structural`, `collector_gap`, `unknowable` = null cause), `old_node_id_missing_by_basis`, `old_node_id_missing_by_vendor`, `old_node_id_recorded`, `no_previous_side`, and `rows`: one per missing old-side id (`key`, `change`, `vendor`, `gpu`, `tier`, `old_snapshot_date`, `old_node_id_null_reason`, `cause`, `cause_basis`). |
+| `change_file_by_day` | The same counts for the change file as it read on every day with a previous snapshot (two latest snapshots then): `events_total`, `old_node_id_missing_total`, `old_node_id_missing_by_cause`, `old_node_id_missing_by_basis`. |
+| `history` | The same counts over `history.json` `changes[]` (price moves and rekeys; `old_node_id_missing_by_event_type`). It does not include new/removed/resize rows, so it is smaller than the sum of `change_file_by_day` for the same date. |
+| `providers` | Per provider: `first_recorded_date`, `last_recorded_date` (null with `first_recorded_null_reason: provider_never_recorded_node_id`), `snapshots_with_node_ids`, `snapshots_total`. |
+
+`get_price_changes` carries the per-row fields on both the latest-day and `since=` / cursor paths. A count is null only where it is unknowable; there is no estimated count.
 
 ## Receipt `daily_snapshot_url` (T48)
 

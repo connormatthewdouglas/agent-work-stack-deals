@@ -248,6 +248,9 @@ _DELTA_MAP = (("per_gpu_delta_usd", "per_gpu_delta_usd"), ("old_min_gpu_count", 
               ("old_node_id", "from_node_id"), ("new_node_id", "to_node_id"), ("same_node", "same_node"),
               ("old_node_id_null_reason", "from_node_id_null_reason"),
               ("new_node_id_null_reason", "to_node_id_null_reason"),
+              # P94: why the old-side node_id is missing (structural / collector_gap / null) and the rule that decided it
+              ("old_node_id_null_cause", "from_node_id_null_cause"),
+              ("old_node_id_null_cause_basis", "from_node_id_null_cause_basis"),
               # P89: offer id + checked_at on each side (feed old_/new_; MCP from_/to_)
               ("old_offer_id", "from_offer_id"), ("new_offer_id", "to_offer_id"),
               ("old_offer_id_basis", "from_offer_id_basis"), ("new_offer_id_basis", "to_offer_id_basis"),
@@ -674,8 +677,12 @@ def gpu_history_view(history: dict, gpu: str, results: list[dict], days: int = H
     series = {s.get("key"): s for s in history.get("series") or [] if isinstance(s, dict)}
     for r in results:
         s = series.get(_hist_key(r))
-        r["price_history"] = [{k: p[k] for k in ("date", "hourly_usd", "status", "lowest_offer_usd", "offer_count") if k in p}
+        r["price_history"] = [{k: p[k] for k in ("date", "hourly_usd", "status", "lowest_offer_usd", "offer_count",
+                                                  "node_id", "node_id_null_reason") if k in p}  # P94: node label per point
                               for p in (s or {}).get("points") or []]
+        if s is not None:  # P94: explicit node-id series start; history before it is unlabeled (never stitched)
+            from .node_series import series_node_block
+            r["node_id_series"] = series_node_block(s)
     last = history.get("last_snapshot")
     start = None
     if last:
