@@ -364,3 +364,41 @@ def test_removed_not_read_is_written_only_by_the_engine_in_gpu_history():
     src = (ROOT / "core" / "gpu_history.py").read_text(encoding="utf-8")
     i = src.index("def _span_finish")
     assert i < src.index('"removed_not_read"', i) < src.index("def build_history")
+
+
+# ---- tools ---------------------------------------------------------------------------------------------------------
+
+def test_compare_and_find_rows_carry_both_receipts_at_the_feed_clock():
+    from core.deals import compare_gpu_prices, find_available_gpus
+    data = _feed()
+    now = datetime.fromisoformat(data["feed_updated_at"].replace("Z", "+00:00"))
+    cmp = compare_gpu_prices(data, "H100", limit=25, now=now, on_demand_only=False, include_reserved=True)
+    assert cmp["results"]
+    for r in cmp["results"]:
+        assert set(FEED_KEYS) <= set(r) and set(PRICE_FEED_KEYS) <= set(r)
+        match = next(x for x in data["rates"] if (x["advertiser"], x["gpu"], x["tier"], x["vram_gb"]) ==
+                     (r["advertiser"], r["gpu"], r["tier"], r["vram_gb"]))
+        for k in FEED_KEYS + PRICE_FEED_KEYS:  # at the feed clock the tool and the static row agree
+            assert r[k] == match[k], k
+    found = find_available_gpus(data, "H100", gpus=1, limit=25, on_demand_only=False, now=now)
+    seen = 0
+    for bucket in ("available", "sold_out", "unknown"):
+        for r in found[bucket]:
+            seen += 1
+            assert set(FEED_KEYS) <= set(r), (bucket, r.get("advertiser"))
+    assert seen
+
+
+def test_tool_receipt_works_on_a_feed_that_predates_p95():
+    """An older published feed has no check_receipt fields; the stock receipt is derived from availability at call time
+    and the price receipt is simply absent (never derived from stamps the feed does not carry)."""
+    from core.deals import compare_gpu_prices
+    data = _feed()
+    for r in data["rates"]:
+        for k in PRICE_FEED_KEYS + FEED_KEYS:
+            r.pop(k, None)
+    now = datetime.fromisoformat(data["feed_updated_at"].replace("Z", "+00:00"))
+    cmp = compare_gpu_prices(data, "H100", limit=5, now=now, on_demand_only=False, include_reserved=True)
+    for r in cmp["results"]:
+        assert set(FEED_KEYS) <= set(r)
+        assert not (set(PRICE_FEED_KEYS) & set(r))

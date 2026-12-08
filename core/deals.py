@@ -941,6 +941,8 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
         out["min_bill_usd_per_hour"], out["min_bill_basis"] = min_bill(r)
         from .node_identity import identity_fields
         out.update(identity_fields(r))
+        from .check_receipt import PRICE_FEED_KEYS
+        out.update({k: r[k] for k in PRICE_FEED_KEYS if k in r})  # P95: price check receipt as published on the feed rate
         out.update({k: r[k] for k in ("referral_url", "referral_label") if r.get(k)})
         out["rank"] = i
         out["in_stock"] = (out.get("availability") or {}).get("in_stock") if isinstance(out.get("availability"), dict) else None
@@ -1151,6 +1153,9 @@ def _live_item(r: dict, av: dict, reason: str | None = None, now=None) -> dict:
     item.update(stock_read_outcome_fields({"availability": av}, now))
     from .last_known_stock import last_known_stock_fields
     item.update(last_known_stock_fields({"availability": av}, now))
+    from .check_receipt import PRICE_FEED_KEYS, check_receipt_fields
+    item.update(check_receipt_fields({"availability": av}, now))  # P95: stock check receipt at the tool clock
+    item.update({k: r[k] for k in PRICE_FEED_KEYS if k in r})  # P95: price receipt as published on the feed rate (absent on an older feed)
     return item
 
 
