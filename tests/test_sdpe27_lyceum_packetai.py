@@ -134,15 +134,29 @@ def test_lyceum_rows_are_per_gpu_hour_usd_on_demand_and_spot():
     assert all(r["billing_unit"] == "hourly" and r["hourly_usd"] == r["price_usd"] for r in recs)
     assert not any("region" in r for r in recs)  # the page shows no region per price: unknown stays unknown
     b200 = {r["tier"]: r for r in recs if r["gpu"] == "B200"}
-    assert {t: r["price_usd"] for t, r in b200.items()} == {"On-demand GPU (per GPU hour)": 10.89, "Spot GPU (per GPU hour)": 5.49}
+    assert set(b200) == {"On-demand GPU (per GPU hour)", "Spot GPU (per GPU hour)"}
+    assert all(isinstance(r["price_usd"], (int, float)) and r["price_usd"] > 0 for r in b200.values())
     std = "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB"
     for r in b200.values():  # the page states 192 GB (verbatim in the quote); the feed lists B200 at 180 with the standard model-level note
-        assert r["vram_gb"] == 180 and r["vram_note"] == std and r["quote"] == "NVIDIA B200 192 GB $10.89 $5.49"
+        assert r["vram_gb"] == 180 and r["vram_note"] == std
+        # the shared quote lists both B200 prices in tier order (on-demand, spot); each must be the price of its record
+        m = re.fullmatch(r"NVIDIA B200 192 GB \$(\d+(?:\.\d+)?) \$(\d+(?:\.\d+)?)", r["quote"])
+        assert m, r["quote"]
+        quoted = {"On-demand GPU (per GPU hour)": float(m.group(1)), "Spot GPU (per GPU hour)": float(m.group(2))}
+        assert {t: x["price_usd"] for t, x in b200.items()} == quoted, (quoted, {t: x["price_usd"] for t, x in b200.items()})
 
 
 def test_packet_lists_only_dedicated_whole_card_rows():
     recs = _doc("packet-ai")["records"]
-    assert {(r["gpu"], r["price_usd"]) for r in recs} == {("B200", 7.99), ("A100", 1.43), ("RTX 4090", 0.39)}
+    # Shape and rules, not today's prices: the vendor changes listed prices (gpu-refresh 2026-12-09: Packet.ai A100 1.43 -> 1.29).
+    assert sorted(r["gpu"] for r in recs) == ["A100", "B200", "RTX 4090"]  # exactly these GPUs, one row each
+    assert all(r["tier"] == "Dedicated GPU (whole card, on-demand)" for r in recs)
+    for r in recs:
+        assert isinstance(r["price_usd"], (int, float)) and r["price_usd"] > 0, (r["gpu"], r["price_usd"])
+        assert r["hourly_usd"] == r["price_usd"], r["gpu"]
+        # the price is the one its own evidence quote recites (the refresh only writes a quote found verbatim on the page)
+        price, _q, msg = R.parse_listed(r, R.page_text(f"<html><body>{r['quote']}</body></html>"))
+        assert price is not None and float(price) == r["price_usd"], (r["gpu"], msg)
     assert all(r["tier"].startswith("Dedicated") and r["interruptible"] is False for r in recs)
     assert not any("Dynamic" in r["tier"] for r in recs)  # pooled shared-card tier has no feed class yet: not listed
 
