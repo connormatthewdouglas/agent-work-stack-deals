@@ -255,7 +255,9 @@ def _as_collector(outcome_tuple) -> tuple:
         return FAILED, True, False
     if o == FAILED and why == REASON_HELD_OK_IGNORED:
         return OK, True, False
-    if o == OK and why == REASON_ATTEMPT_OK_NO_SIGNAL:
+    if o == OK and why in (None, REASON_ATTEMPT_OK_NO_SIGNAL):
+        # Plain ok (reason null) is the collector's ok carried by the baked receipt: same precedence as a raw
+        # check_attempt_outcome "ok" (scout-data eac3742ab: Oblivus/Verda no_source:unconfirmed_two_reads rows).
         return OK, True, False
     if o == UNKNOWN and why == REASON_ATTEMPT_OUTCOME_MALFORMED:
         return None, True, True

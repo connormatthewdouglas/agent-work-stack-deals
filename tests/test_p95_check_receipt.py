@@ -1002,3 +1002,41 @@ def test_n1_collector_ok_on_no_stock_signal_vendor_is_ok_with_distinct_reason():
     assert (with_ok["stock_check_outcome"], with_ok["stock_check_outcome_reason"]) == ("ok", "attempt_ok_no_stock_signal")
     with_failed = check_receipt_fields({"availability": {**nosig, "check_attempt_outcome": "failed"}}, NOW)
     assert (with_failed["stock_check_outcome"], with_failed["stock_check_outcome_reason"]) == ("failed", "check_attempt_outcome_failed")
+
+
+# ---- baked plain-ok receipt re-derived without the raw collector inputs (scout-data eac3742ab) ---------------------
+
+def _unconfirmed_two_reads_row(**extra):
+    """Oblivus/Verda shape from scout-data eac3742ab: the collector attempt was ok, but the claim is no_source
+    (unconfirmed_two_reads) and a last-known value is kept."""
+    row = {
+        "advertiser": "Oblivus", "gpu": "H100 PCIe", "tier": "On-demand", "vram_gb": 80,
+        "availability": {"status": "unknown", "in_stock": None, "checked_at": "2026-12-09T18:51:43Z",
+                         "availability_reason": "no_source", "availability_reason_detail": "unconfirmed_two_reads",
+                         "last_known_in_stock": False, "last_known_at": "2026-12-09T18:51:43Z", "max_age_hours": 8.0},
+    }
+    row.update(extra)
+    return row
+
+
+def test_baked_plain_ok_receipt_survives_rederivation_without_raw_collector_inputs():
+    now = "2026-12-09T19:06:42Z"
+    raw = _unconfirmed_two_reads_row(check_attempt_outcome="ok", check_request_id="oblivus-20261209T185143Z-1894b3f4",
+                                     check_attempted_at="2026-12-09T18:51:43Z")
+    baked = cr.check_receipt_fields(raw, now)
+    assert (baked["stock_check_outcome"], baked["stock_check_outcome_reason"]) == ("ok", None)
+    # the published row keeps only the baked stock_check_* receipt; the raw collector inputs are stripped
+    published = _unconfirmed_two_reads_row(**baked)
+    assert (published["stock_check_outcome"], published["stock_check_outcome_reason"]) == ("ok", None)
+    again = cr.check_receipt_fields(published, now)
+    assert again == baked, (again, baked)  # idempotent: a re-bake / tool row reads the same receipt
+    # a tool row that remembers the feed rate's receipt privately (_p95_baked_receipt) agrees too
+    tool_row = cr.attach_baked_receipt(_unconfirmed_two_reads_row(), published)
+    assert cr.check_receipt_fields(tool_row, now) == baked
+
+
+def test_baked_plain_ok_receipt_does_not_override_a_held_row():
+    held = _unconfirmed_two_reads_row(feed_status="held_probe_error", stock_check_outcome="ok",
+                                      stock_check_outcome_reason=None)
+    r = cr.check_receipt_fields(held, "2026-12-09T19:20:00Z")
+    assert r["stock_check_outcome"] == "failed"
