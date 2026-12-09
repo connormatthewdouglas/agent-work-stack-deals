@@ -58,15 +58,10 @@ def row_check_docs() -> list[tuple[str, dict]]:
     return docs
 
 
-def _hash(sid: str) -> str:
-    return sid.split(".", 1)[1]
-
-
 def assert_published_changes_consistent() -> dict:
     """File shape always; when the published changes list is empty, that emptiness must match the data."""
     from core import gpu_changes, gpu_history
-    from core.ids import snapshot_id
-
+    
     pub = published_changes_doc()
     assert pub["schema"] == CHANGES_SCHEMA, pub.get("schema")
     for k in ("date", "previous_date", "changes", "counts"):
@@ -83,15 +78,22 @@ def assert_published_changes_consistent() -> dict:
     assert built["changes"] == pub["changes"]
 
     if not pub["changes"]:
-        # Empty means: nothing moved between the two latest daily snapshots.
+        # Empty means: no event-worthy move between the two latest daily snapshots. That is NOT "identical ranked rows":
+        # a re-read that only advances checked_at / verified_at (or node_id, source_url, ...) at the same price and size is
+        # not a change, and the engine emits nothing for it. So assert the engine's own criteria, row by row: the same set
+        # of ranked keys (nothing added or removed), the same hourly price, and the same size/minimum (no resize).
         assert all(v == 0 for v in pub["counts"].values()), pub["counts"]
-        assert gpu_changes._ranked(prev) == gpu_changes._ranked(cur)
-        assert _hash(snapshot_id(prev)) == _hash(snapshot_id(cur))
+        a, b = gpu_changes._ranked(prev), gpu_changes._ranked(cur)
+        assert set(a) == set(b), (sorted(set(a) - set(b))[:5], sorted(set(b) - set(a))[:5])
+        for k in a:
+            assert round(a[k]["hourly_usd"], 4) == round(b[k]["hourly_usd"], 4), (k, a[k]["hourly_usd"], b[k]["hourly_usd"])
+            assert gpu_changes.size_tuple(a[k]) == gpu_changes.size_tuple(b[k]), (k, gpu_changes.size_tuple(a[k]), gpu_changes.size_tuple(b[k]))
+            assert gpu_changes.change_kind_for(a[k], b[k]) == "stock", k
         assert pub["previous_date"] < pub["date"]
 
         hist = _load("api/v1/gpu-prices/history.json")
-        ids = {sid.split(".", 1)[0]: sid for sid in hist["snapshot_ids"]}
-        assert _hash(ids[prev["date"]]) == _hash(ids[cur["date"]]), (ids[prev["date"]], ids[cur["date"]])
+        ids = {sid.split(".", 1)[0] for sid in hist["snapshot_ids"]}
+        assert {prev["date"], cur["date"]} <= ids, (sorted(ids)[-3:], prev["date"], cur["date"])
         assert hist["last_snapshot"] == pub["date"]
         assert not [c for c in hist["changes"] if c.get("date") == pub["date"]]
 

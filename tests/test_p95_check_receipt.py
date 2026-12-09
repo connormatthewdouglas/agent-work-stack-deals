@@ -842,6 +842,11 @@ def gauge_b1_repro(tmp_path_factory):
         spec.loader.exec_module(imp)
         mp.setenv("LW_SCOUT_MANIFESTS", str(B1_FIXTURES / "latest_manifest.json"))
         mp.delenv("LW_SCOUT_AVAIL", raising=False)
+        # The committed fixture snapshot is fixed in time, so its age must not depend on the live clock (or the job's
+        # LW_AVAIL_NOW pin, which follows the live feed stamp): judge it at the moment Scout wrote it. Test-only; the
+        # importer's 8h refusal is untouched (test_0330_import_refuses_old_snapshot covers it).
+        clock = json.loads((B1_FIXTURES / "latest_manifest.json").read_text(encoding="utf-8"))["written_at"]
+        mp.setenv("LW_AVAIL_NOW", clock)
         imp.OUT = latest
         imp.main()
     finally:
@@ -869,7 +874,7 @@ def gauge_b1_repro(tmp_path_factory):
     cr.strip_raw_collector_fields(payload)  # the publish step of gpu_calculator.write()
     mp.undo()
     ga._CACHE = None
-    return {"imported": imported, "payload": payload, "private_inputs_before_strip": "_p95_collector_inputs" in before_strip}
+    return {"clock": clock, "imported": imported, "payload": payload, "private_inputs_before_strip": "_p95_collector_inputs" in before_strip}
 
 
 def _rates(payload, vendor, gpu=None, tier="On-demand"):
@@ -922,7 +927,7 @@ def test_b1_published_feed_and_outages_carry_no_raw_collector_keys(gauge_b1_repr
 def test_b1_tool_rows_match_feed_receipt_and_carry_no_raw_keys(gauge_b1_repro, tool, mode, gpu, monkeypatch):
     from core import deals
     payload = gauge_b1_repro["payload"]
-    now = datetime.fromisoformat(payload["feed_updated_at"].replace("Z", "+00:00"))
+    now = datetime.fromisoformat(gauge_b1_repro["clock"].replace("Z", "+00:00"))  # the fixture clock, not the live feed stamp
     if tool == "compare_gpu_prices":
         res = deals.compare_gpu_prices(payload, gpu, limit=25, now=now, on_demand_only=False, include_reserved=True)
     else:
