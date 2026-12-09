@@ -17351,8 +17351,8 @@
   {
    "date": "2026-12-09",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-12-09.json",
-   "snapshot_sha256": "93a04d9f37ee1eb81ad0424266994ce5de5a0dac073c17290d03aa752ac21700",
-   "feed_commit_for_listing_counts": "7d83b99ecde68c59431918181f7917b809c04007",
+   "snapshot_sha256": "4e5b6b7983908b012386212d2042b2843c2dcc6045190d4a1cb4b3b47032f670",
+   "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
      "median_usd_per_gpu_hour": 3.645,
@@ -17634,7 +17634,7 @@
      "excluded_because": "held"
     },
     {
-     "key": "Lium|H100 PCIe|Marketplace secure node|80|1",
+     "key": "Lium|A100 SXM|Marketplace secure node|80|1",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
@@ -17642,7 +17642,11 @@
      "excluded_because": "marketplace, listing count unknown"
     },
     {
-     "key": "Lium|H100 SXM|Marketplace spot node (interruptible)|80|1",
+     "key": "Lium|H100 SXM|Marketplace spot node (interruptible)|80|8",
+     "excluded_because": "spot/interruptible"
+    },
+    {
+     "key": "Lium|H100 SXM|Marketplace spot node (interruptible; lowest minimum bill)|80|1",
      "excluded_because": "spot/interruptible"
     },
     {
@@ -17654,11 +17658,7 @@
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|L40S|Marketplace secure node (lowest minimum bill)|48|1",
-     "excluded_because": "marketplace, listing count unknown"
-    },
-    {
-     "key": "Lium|L40S|Marketplace secure node|48|8",
+     "key": "Lium|L40S|Marketplace secure node|48|1",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
@@ -17666,7 +17666,11 @@
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|RTX 4090|Marketplace secure node|24|1",
+     "key": "Lium|RTX 4090|Marketplace secure node (lowest minimum bill)|24|1",
+     "excluded_because": "marketplace, listing count unknown"
+    },
+    {
+     "key": "Lium|RTX 4090|Marketplace secure node|24|8",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
