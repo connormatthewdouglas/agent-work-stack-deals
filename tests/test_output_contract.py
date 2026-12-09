@@ -58,12 +58,22 @@ def test_every_tool_validates_in_both_modes(mode):
 WALL_CLOCK_RETRIEVAL_FIELDS = ("last_successful_retrieval_at", "last_refresh_attempt_at", "cache_age_s")
 
 
+def _pop_reader_clock(o):
+    """served_at / feed_age_* are the reader's wall clock, read ONCE per response (core.reader_clock_age), so two separate
+    calls can straddle a second boundary. Check each response is internally consistent, then drop them from the comparison."""
+    if o.get("feed_age_seconds") is not None:  # one clock read per response: the two age fields agree (minutes is 0.1-min rounded)
+        assert o.get("served_at") and abs(o["feed_age_minutes"] * 60 - o["feed_age_seconds"]) <= 4, o
+    for k in ("served_at", "feed_age_seconds", "feed_age_minutes"):
+        o.pop(k, None)
+
+
 def test_full_mode_is_default_and_unchanged_plus_envelope():
     for tool, kw in _calls().items():
         default, full = getattr(s, tool)(**kw), getattr(s, tool)(**kw, mode="full")
         for o in (default, full):
             o.pop("next_refresh_utc", None)
             o.pop("issued_at", None)  # T39: wall-clock time of the receipt (not part of quote_id)
+            _pop_reader_clock(o)
             for f_ in (o.get("retrieval") or {}).get("feeds") or []:  # drop only wall-clock stamps (a call can straddle
                 for k in WALL_CLOCK_RETRIEVAL_FIELDS:                     # a second boundary); status/feeds still compared
                     f_.pop(k, None)

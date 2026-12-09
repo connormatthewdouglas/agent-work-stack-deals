@@ -842,6 +842,10 @@ def gauge_b1_repro(tmp_path_factory):
         spec.loader.exec_module(imp)
         mp.setenv("LW_SCOUT_MANIFESTS", str(B1_FIXTURES / "latest_manifest.json"))
         mp.delenv("LW_SCOUT_AVAIL", raising=False)
+        # The committed fixture snapshot is fixed in time, so its age must not depend on the live clock (or the job's
+        # LW_AVAIL_NOW pin, which follows the live feed stamp): judge it at the moment Scout wrote it. Test-only; the
+        # importer's 8h refusal is untouched (test_0330_import_refuses_old_snapshot covers it).
+        mp.setenv("LW_AVAIL_NOW", json.loads((B1_FIXTURES / "latest_manifest.json").read_text(encoding="utf-8"))["written_at"])
         imp.OUT = latest
         imp.main()
     finally:

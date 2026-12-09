@@ -7,7 +7,10 @@ ROOT=$(git rev-parse --show-toplevel)
 W=$(mktemp -d)/wt
 T=$(mktemp -d)
 trap 'git -C "$ROOT" worktree remove --force "$W" >/dev/null 2>&1 || true; rm -rf "$T"' EXIT
-git -C "$ROOT" fetch -q origin scout-data
+# No origin remote (the box checkout fetches by URL) but the ref is already there: use it instead of failing on the fetch.
+if git -C "$ROOT" remote get-url origin >/dev/null 2>&1 || ! git -C "$ROOT" rev-parse -q --verify refs/remotes/origin/scout-data >/dev/null; then
+  git -C "$ROOT" fetch -q origin scout-data
+fi
 git -C "$ROOT" worktree add -q --detach "$W" HEAD
 for f in feed_enriched_v2_latest availability_v2_latest; do
   git -C "$ROOT" show "origin/scout-data:latest/$f.json" > "$T/$f.json"
