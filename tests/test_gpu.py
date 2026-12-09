@@ -204,6 +204,11 @@ def test_published_api_matches_records(pinned_build_clock):
     overlaid = overlay_published_rates(built["rates"], published)
     payload = {"feed_updated_at": api["feed_updated_at"], "rates": overlaid}
     apply_to_feed(payload)
+    # Official publish path (gpu_calculator.write): after the final re-bake, the private collector receipt inputs
+    # (_p95_collector_inputs) are stripped before the file is written. Compare the published payload, not the
+    # in-memory one (scout-data fea618954: 44 rows carry the private key in memory only).
+    from core.check_receipt import strip_raw_collector_fields
+    strip_raw_collector_fields(payload)
     assert api["rates"] == payload["rates"]
     from core.owner_hold import is_held
     assert {v["vendor"] for v in api["vendors"]} == {d["vendor"] for d in load_vendor_files() if not d.get("stale") and not is_held(d.get("vendor"))}

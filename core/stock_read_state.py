@@ -342,9 +342,13 @@ def apply_to_feed(payload: dict) -> dict:
     for r in payload.get("rates") or []:
         if not isinstance(r, dict):
             continue
+        # Compute first, while the row still carries its previously baked stock_check_* receipt (and any private
+        # collector inputs). Popping the receipt keys before computing made a re-bake of a published feed lose the
+        # collector request id (scout-data fea618954: Civo, Hyperstack, ... -> null / receipt_not_recorded).
+        new = feed_stock_read_fields(r, stamp)
         for k in FEED_KEYS:
             r.pop(k, None)
-        r.update(feed_stock_read_fields(r, stamp))
+        r.update(new)
     # P91: provider_outage_ref is derived from the fields just baked, so it is re-derived (or cleared) here.
     # Without this a path that re-bakes P82/P87 fields but not the ref disagrees with the published file.
     from .provider_outage import apply_row_refs
