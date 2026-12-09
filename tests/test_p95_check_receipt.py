@@ -467,13 +467,19 @@ def test_docs_name_the_fields_the_collector_contract_and_the_removed_not_read_wr
 
 def test_removed_not_read_is_written_only_by_the_engine_in_gpu_history():
     """The doc says the engine's _span_finish writes it; no collector or other script does."""
+    # Only git-tracked files: hosted/build.sh copies core/ into the gitignored hosted/src/core/ (and mcp_server/), and
+    # that build copy is not a second writer. Tracked files stay checked strictly.
+    import subprocess
+    tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--", "core", "scripts", "scout", "hosted",
+                              "mcp_server"], capture_output=True, text=True, check=True).stdout.split("\0")
+    tracked = [t for t in tracked if t.endswith(".py")]
+    assert "core/gpu_history.py" in tracked
     writers = []
-    for base in ("core", "scripts", "scout", "hosted", "mcp_server"):
-        for p in (ROOT / base).rglob("*.py"):
-            text = p.read_text(encoding="utf-8")
-            for m in re.finditer(r"[\"']removed_not_read[\"']", text):
-                line = text[:m.start()].count("\n") + 1
-                writers.append((str(p.relative_to(ROOT)), line))
+    for rel in tracked:
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        for m in re.finditer(r"[\"']removed_not_read[\"']", text):
+            line = text[:m.start()].count("\n") + 1
+            writers.append((rel, line))
     files = {w[0] for w in writers}
     assert files == {"core/gpu_history.py"}, writers
     src = (ROOT / "core" / "gpu_history.py").read_text(encoding="utf-8")
@@ -628,20 +634,65 @@ def test_brief_mode_never_carries_receipts_and_full_does(tool, gpu, monkeypatch)
     assert acc, "full mode carries receipts"
 
 
-@pytest.mark.parametrize("gpu,expected", [("H100", 7), ("A100", 11)])
-def test_find_available_rows_not_in_rates_carry_null_price_receipt(gpu, expected, monkeypatch):
+def _row_key(x):
+    """Row identity used to match find_available_gpus rows to gpu-prices.json rates[]: vendor, GPU, exact tier, VRAM.
+    rate_id is not unique enough here (Lambda H100 SXM 8x and 1x GPU instances share one rate_id)."""
+    return (x.get("advertiser") or x.get("vendor"), x.get("gpu"), x.get("tier"), x.get("vram_gb"))
+
+
+def _feed_row_sets(feed):
+    """(keys of published rates[], keys of held_stale records) read from the feed file itself."""
+    rates = {_row_key(r) for r in feed.get("rates") or []}
+    held = set()
+    for h in feed.get("held_stale") or []:
+        for rec in (h.get("records") or [{}]):
+            held.add((h.get("vendor") or rec.get("advertiser"), rec.get("gpu"), rec.get("tier") or "On-demand",
+                      rec.get("vram_gb")))
+    return rates, held
+
+
+def _is_row_not_in_rates(x):
+    return "row_not_in_rates" in (x.get("price_check_at_null_reason"), x.get("price_check_request_id_null_reason"))
+
+
+@pytest.mark.parametrize("gpu", ["H100", "A100"])
+def test_find_available_rows_not_in_rates_carry_null_price_receipt(gpu, monkeypatch):
+    """P95 F2, data-independent (CI 48188812823: the old hard-coded 7 broke when data commits moved Lium H100 PCIe
+    spot out of rates[]). The expected set is computed from the current feed: the find_available_gpus rows whose
+    (vendor, GPU, tier, VRAM) key is not a published rates[] key."""
     monkeypatch.setenv("LANTERN_GPU_PRICES_FILE", str(FEED))
+    feed = _feed()
+    rates, held = _feed_row_sets(feed)
+    assert rates and not (held & rates), sorted(held & rates)  # held_stale records are the rows outside rates[]
     out = _tool_out("find_available_gpus", {"gpu": gpu, "mode": "full", "on_demand_only": False, "limit": 25})
     rows = [x for b in ("available", "sold_out", "unknown") for x in out.get(b, [])]
-    not_in = [x for x in rows if x.get("price_check_at_null_reason") == "row_not_in_rates"]
-    assert len(not_in) == expected
-    for x in not_in:
-        for k in PRICE_FEED_KEYS:
-            if k not in ("price_check_at_null_reason", "price_check_request_id_null_reason"):
-                assert x[k] is None, k
-        assert x["price_check_request_id_null_reason"] == "row_not_in_rates"
-    missing = [(x.get("vendor"), x.get("gpu"), x.get("tier")) for x in rows if "price_check_outcome" not in x]
-    assert not missing, missing  # every full row states its price receipt, value or null with a reason
+    assert rows, f"find_available_gpus returned no {gpu} rows"
+    # Expected set, computed from the feed alone (not from the tool output): held_stale records matching the GPU
+    # query the way find_available_gpus matches (every query token is a token of the GPU name), minus rates[] keys.
+    from core.deals import _tokens
+    q = set(_tokens(gpu))
+    expected = {k for k in held - rates if q <= set(_tokens(k[1] or ""))}
+    if not expected:
+        pytest.skip(f"the current feed has no {gpu} held_stale row outside gpu-prices.json rates[]")
+    returned = {_row_key(x) for x in rows}
+    assert expected <= returned, {"not returned by find_available_gpus": sorted(expected - returned)}
+
+    flagged = {_row_key(x) for x in rows if _is_row_not_in_rates(x)}
+    assert flagged == expected, {"missing": sorted(expected - flagged), "unexpected": sorted(flagged - expected)}
+    for x in rows:
+        key = _row_key(x)
+        assert "price_check_outcome" in x, key  # every full row states its price receipt, value or null with a reason
+        if key in expected:
+            for k in PRICE_FEED_KEYS:
+                if k not in ("price_check_at_null_reason", "price_check_request_id_null_reason"):
+                    assert x[k] is None, (key, k, x[k])
+            assert x["price_check_at_null_reason"] == "row_not_in_rates", key
+            assert x["price_check_request_id_null_reason"] == "row_not_in_rates", key
+        else:
+            assert key in rates
+            assert not _is_row_not_in_rates(x), (key, x.get("price_check_at_null_reason"),
+                                                 x.get("price_check_request_id_null_reason"))
+            assert x["price_check_outcome"] in ("ok", "failed", "never_checked"), (key, x["price_check_outcome"])
 
 
 # ---- Gauge steering 4:58 PM: defense in depth, snapshot held state ---------------------------------------------
