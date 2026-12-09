@@ -110,23 +110,30 @@ def test_published_snapshot_and_changes_lium_node_ids():
     assert lium, "expected Lium rows in the 2026-12-05 snapshot"
     assert all(r.get("node_id") for r in lium)
 
-    changes = json.loads((ROOT / "api/v1/gpu-price-changes.json").read_text())
-    ev = changes["changes"]
-    assert ev
-    # After regen, every event has the reason keys. Until then, skip if not yet generated.
-    if "old_node_id_null_reason" not in ev[0]:
-        return
-    for c in ev:
-        assert "old_node_id" in c and "new_node_id" in c
-        assert "old_node_id_null_reason" in c and "new_node_id_null_reason" in c
-        if c["old_node_id"]:
-            assert c["old_node_id_null_reason"] is None
-        else:
-            assert c["old_node_id_null_reason"] in ("no_previous_side", "node_id_not_recorded_in_snapshot")
-        if c["new_node_id"]:
-            assert c["new_node_id_null_reason"] is None
-        else:
-            assert c["new_node_id_null_reason"] in ("no_new_side", "node_id_not_recorded_in_snapshot")
+    # Data-robust (latest-scout-import CI 48195260339): the published latest-day changes list can legitimately be
+    # empty after the UTC day rolls with no price change. The per-row checks always run on the pinned committed
+    # snapshot pair 2026-12-07 -> 2026-12-08, plus the published file when it has rows; an empty published list must
+    # be consistent with the snapshots and the other published surfaces. The old "not yet generated" early return
+    # is gone: a row missing the reason keys now fails.
+    from tests._published_changes_support import assert_published_changes_consistent, row_check_docs
+
+    assert_published_changes_consistent()
+    for label, changes in row_check_docs():
+        ev = changes["changes"]
+        assert ev, label
+        for c in ev:
+            assert "old_node_id" in c and "new_node_id" in c, (label, c.get("key"))
+            assert "old_node_id_null_reason" in c and "new_node_id_null_reason" in c, (label, c.get("key"))
+            if c["old_node_id"]:
+                assert c["old_node_id_null_reason"] is None, (label, c.get("key"))
+            else:
+                assert c["old_node_id_null_reason"] in ("no_previous_side", "node_id_not_recorded_in_snapshot"), \
+                    (label, c.get("key"))
+            if c["new_node_id"]:
+                assert c["new_node_id_null_reason"] is None, (label, c.get("key"))
+            else:
+                assert c["new_node_id_null_reason"] in ("no_new_side", "node_id_not_recorded_in_snapshot"), \
+                    (label, c.get("key"))
 
 
 def test_plugin_get_price_changes_mentions_node_null_reasons():

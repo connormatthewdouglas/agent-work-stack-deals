@@ -329,11 +329,27 @@ def test_get_price_changes_rows_carry_cause_on_every_path_and_validate_against_t
     cur = price_changes(None, hist, cursor=price_changes(None, hist, since=hist["last_snapshot"])["next_cursor"], limit=200)
     assert all("from_node_id_null_cause" in r for r in cur["changes"])
     jsonschema.validate(_enveloped(cur), schema)
+    # Data-robust (latest-scout-import CI 48195260339): the published latest-day changes list can legitimately be
+    # empty after the UTC day rolls with no price change. The latest-day path is always checked on the pinned
+    # committed snapshot pair 2026-12-07 -> 2026-12-08 (its rows and its missing old-side ids), plus the published
+    # file when it has rows; an empty published list must still validate against the contract and be consistent
+    # with the snapshots and the other published surfaces.
+    from tests._published_changes_support import assert_published_changes_consistent, pinned_changes_doc
+
+    assert_published_changes_consistent()
     day = price_changes(latest, None)
-    assert day["changes"] and all("from_node_id_null_cause" in r for r in day["changes"])
+    assert len(day["changes"]) == len(latest["changes"])  # the tool returns every published latest-day row
+    assert day["window"] == {"from": latest["previous_date"], "to": latest["date"]}
+    assert all("from_node_id_null_cause" in r for r in day["changes"])
     jsonschema.validate(_enveloped(day), schema)
-    miss = [r for r in day["changes"] if r["from_node_id_null_reason"] == NOT_REC]
-    assert miss and all(r["from_node_id_null_cause"] == "structural" for r in miss)
+    for label, doc in (("pinned", pinned_changes_doc()), ("published", latest)):
+        if label == "published" and not doc["changes"]:
+            continue
+        d = price_changes(doc, None)
+        assert d["changes"] and all("from_node_id_null_cause" in r for r in d["changes"]), label
+        jsonschema.validate(_enveloped(d), schema)
+        miss = [r for r in d["changes"] if r["from_node_id_null_reason"] == NOT_REC]
+        assert miss and all(r["from_node_id_null_cause"] == "structural" for r in miss), label
     # rekey rows
     rk = price_changes(None, hist, since=hist["first_snapshot"], kinds=["rekey"], limit=200)
     assert rk["changes"] and all(r["direction"] == "rekey" and "from_node_id_null_cause" in r for r in rk["changes"])

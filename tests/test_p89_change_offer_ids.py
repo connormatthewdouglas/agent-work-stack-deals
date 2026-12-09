@@ -168,32 +168,44 @@ def test_freshness_attaches_lag_when_given_a_feed():
     assert "feed_lag_minutes" not in freshness("2026-12-04T20:33:43Z")
 
 
-def test_published_changes_and_feed_carry_the_fields():
-    changes = json.loads((ROOT / "api/v1/gpu-price-changes.json").read_text())["changes"]
-    assert changes
+def _assert_change_rows_carry_offer_fields(changes, label):
+    assert changes, label
     n_id = 0
     for c in changes:
-        assert set(FEED_CHANGE_KEYS) <= set(c)
+        assert set(FEED_CHANGE_KEYS) <= set(c), label
         if c["old_offer_id"]:
             n_id += 1
-            assert c["old_offer_id_basis"] and c["old_offer_id_null_reason"] is None
+            assert c["old_offer_id_basis"] and c["old_offer_id_null_reason"] is None, label
         else:
-            assert c["old_offer_id_null_reason"]
+            assert c["old_offer_id_null_reason"], label
         if c["new_offer_id"]:
             n_id += 1
-            assert c["new_offer_id_basis"] and c["new_offer_id_null_reason"] is None
+            assert c["new_offer_id_basis"] and c["new_offer_id_null_reason"] is None, label
         else:
-            assert c["new_offer_id_null_reason"]
+            assert c["new_offer_id_null_reason"], label
         if c["old_offer_id"] and c["new_offer_id"] and c["old_offer_id_basis"] == c["new_offer_id_basis"]:
-            assert c["same_offer"] is (c["old_offer_id"] == c["new_offer_id"])
+            assert c["same_offer"] is (c["old_offer_id"] == c["new_offer_id"]), label
         else:
-            assert c["same_offer"] is None
-        assert c["old_checked_at_basis"] in (None, "checked_at", "verified_at")
-        assert c["new_checked_at_basis"] in (None, "checked_at", "verified_at")
+            assert c["same_offer"] is None, label
+        assert c["old_checked_at_basis"] in (None, "checked_at", "verified_at"), label
+        assert c["new_checked_at_basis"] in (None, "checked_at", "verified_at"), label
         if c["old_checked_at"]:
-            assert c["old_checked_at_basis"] in ("checked_at", "verified_at")
+            assert c["old_checked_at_basis"] in ("checked_at", "verified_at"), label
         else:
-            assert c["old_checked_at_basis"] is None
+            assert c["old_checked_at_basis"] is None, label
+    return n_id
+
+
+def test_published_changes_and_feed_carry_the_fields():
+    # Data-robust (latest-scout-import CI 48195260339): the published latest-day changes list can legitimately be
+    # empty after the UTC day rolls with no price change. The per-row offer-id checks always run on the pinned
+    # committed snapshot pair 2026-12-07 -> 2026-12-08, plus the published file when it has rows; an empty published
+    # list must be consistent with the snapshots and the other published surfaces.
+    from tests._published_changes_support import assert_published_changes_consistent, row_check_docs
+
+    assert_published_changes_consistent()
+    for label, doc in row_check_docs():
+        _assert_change_rows_carry_offer_fields(doc["changes"], label)
     feed = json.loads((ROOT / "api/v1/gpu-prices.json").read_text())
     for k in LAG_KEYS:
         assert k in feed

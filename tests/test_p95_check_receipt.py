@@ -471,9 +471,15 @@ def test_removed_not_read_is_written_only_by_the_engine_in_gpu_history():
     # that build copy is not a second writer. Tracked files stay checked strictly.
     import subprocess
     tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--", "core", "scripts", "scout", "hosted",
-                              "mcp_server"], capture_output=True, text=True, check=True).stdout.split("\0")
+                              "mcp_server", "examples", "demos", "docs", "query_deals.py"],
+                             capture_output=True, text=True, check=True).stdout.split("\0")
     tracked = [t for t in tracked if t.endswith(".py")]
     assert "core/gpu_history.py" in tracked
+    # Gauge #1831 N2: the scan also covers tracked .py under examples/, demos/, docs/ and the root query_deals.py.
+    for rel in ("query_deals.py",):
+        assert rel in tracked, rel
+    for d in ("examples/", "demos/", "docs/"):
+        assert any(t.startswith(d) for t in tracked), d
     writers = []
     for rel in tracked:
         text = (ROOT / rel).read_text(encoding="utf-8")
@@ -673,7 +679,12 @@ def test_find_available_rows_not_in_rates_carry_null_price_receipt(gpu, monkeypa
     q = set(_tokens(gpu))
     expected = {k for k in held - rates if q <= set(_tokens(k[1] or ""))}
     if not expected:
-        pytest.skip(f"the current feed has no {gpu} held_stale row outside gpu-prices.json rates[]")
+        # Gauge #1831 N1: no skip. With nothing expected, no returned row may be flagged row_not_in_rates, and every
+        # returned row must be a published rates[] row; then the per-row checks below still run on every row.
+        flagged_empty = {_row_key(x) for x in rows if _is_row_not_in_rates(x)}
+        assert not flagged_empty, {"flagged row_not_in_rates but the feed expects none": sorted(flagged_empty)}
+        not_in_rates = {_row_key(x) for x in rows} - rates
+        assert not not_in_rates, {"returned rows that are not in gpu-prices.json rates[]": sorted(not_in_rates)}
     returned = {_row_key(x) for x in rows}
     assert expected <= returned, {"not returned by find_available_gpus": sorted(expected - returned)}
 
