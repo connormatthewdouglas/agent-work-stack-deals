@@ -170,3 +170,29 @@ def test_since_from_git_stops_at_a_newer_snapshot_that_does_not_hold(tmp_path, m
     out = detect_outages(_current(), history=None)
     assert out[0]["since"] is None
     assert out[0]["since_null_reason"] == "failure_not_visible_in_committed_history"
+
+
+def test_rebake_of_published_feed_keeps_the_collector_receipt_when_raw_inputs_are_stripped():
+    """scout-data fea618954 (12-09 00:50Z) is the first snapshot whose Scout availability carries the collector receipt
+    fields for Civo (and Hyperstack, ...). write() strips the private collector inputs before publishing, so a published
+    rate keeps them only as its baked stock_check_* receipt. Re-baking that published feed (the fresh derivation in
+    test_published_feed_refs_match_a_fresh_derivation) must give the same receipt, not null / receipt_not_recorded."""
+    row = {
+        "advertiser": "Civo", "gpu": "H100 SXM", "tier": "On-demand", "vram_gb": 80, "gpu_count": 1,
+        "availability": {"checked_at": "2026-12-09T00:49:16Z", "in_stock": True},
+        "stock_check_outcome": "ok", "stock_check_outcome_reason": None,
+        "stock_check_at": "2026-12-09T00:49:16Z", "stock_check_at_basis": "collector_attempted_at",
+        "stock_check_at_null_reason": None,
+        "stock_check_request_id": "civo-20261209T004916Z-8de2f25e", "stock_check_request_id_null_reason": None,
+    }
+    feed = {"feed_updated_at": "2026-12-09T00:50:34Z", "rates": [copy.deepcopy(row)]}
+    apply_stock(feed)
+    got = feed["rates"][0]
+    for k in ("stock_check_outcome", "stock_check_at", "stock_check_at_basis", "stock_check_request_id",
+              "stock_check_request_id_null_reason"):
+        assert got[k] == row[k], (k, got[k], row[k])
+    assert "_p95_collector_inputs" not in got and "_p95_baked_receipt" not in got
+    # idempotent: a second re-bake changes nothing
+    twice = copy.deepcopy(feed)
+    apply_stock(twice)
+    assert twice == feed

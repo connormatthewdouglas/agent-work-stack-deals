@@ -349,7 +349,17 @@ def test_get_price_changes_rows_carry_cause_on_every_path_and_validate_against_t
         assert d["changes"] and all("from_node_id_null_cause" in r for r in d["changes"]), label
         jsonschema.validate(_enveloped(d), schema)
         miss = [r for r in d["changes"] if r["from_node_id_null_reason"] == NOT_REC]
-        assert miss and all(r["from_node_id_null_cause"] == "structural" for r in miss), label
+        # The pinned pair always has missing old-side ids, so the structural-cause check always runs on real rows.
+        # A published latest-day list can have changes but none with a missing old-side id (lium-collect 00:45Z:
+        # 19 changes, 0 with node_id_not_recorded_in_snapshot); then every published row must still carry a cause
+        # field consistent with its null reason, and the split file must agree that none are missing.
+        if label == "pinned":
+            assert miss, label
+        assert all(r["from_node_id_null_cause"] == "structural" for r in miss), label
+        assert all("from_node_id_null_cause" in r for r in d["changes"]), label
+        if label == "published":
+            split = _published("gpu-price-changes-node-ids.json")
+            assert split["latest"]["old_node_id_missing_total"] == len(miss), (split["latest"]["old_node_id_missing_total"], len(miss))
     # rekey rows
     rk = price_changes(None, hist, since=hist["first_snapshot"], kinds=["rekey"], limit=200)
     assert rk["changes"] and all(r["direction"] == "rekey" and "from_node_id_null_cause" in r for r in rk["changes"])
