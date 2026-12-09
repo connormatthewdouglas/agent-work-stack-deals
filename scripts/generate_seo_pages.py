@@ -690,7 +690,8 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r mcp_server/requirement
   <pre>curl -fsSL {v1} \
   | jq '[.deals[] | select(.category=="search" and .offer_type=="free_tier") | {{id, advertiser, unit, redeem_url}}]'</pre>
   <pre>import json, urllib.request
-feed = json.load(urllib.request.urlopen("{v1}"))
+req = urllib.request.Request("{v1}", headers={{"User-Agent": "my-agent/1.0"}})
+feed = json.load(urllib.request.urlopen(req))
 cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd"] &lt;= 10]</pre>
   <pre>python3 query_deals.py --category search --free-tier --json</pre>
   <p><code>query_deals.py</code> {qd_src}; the feed's <code>query</code> object documents the shared filter contract.</p>
