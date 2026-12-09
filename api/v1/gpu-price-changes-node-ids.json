@@ -24,18 +24,115 @@
     }
   },
   "latest": {
-    "events_total": 31,
-    "old_node_id_missing_total": 0,
+    "events_total": 38,
+    "old_node_id_missing_total": 7,
     "old_node_id_missing_by_cause": {
-      "structural": 0,
+      "structural": 7,
       "collector_gap": 0,
       "unknowable": 0
     },
-    "old_node_id_missing_by_basis": {},
-    "old_node_id_missing_by_vendor": {},
+    "old_node_id_missing_by_basis": {
+      "aggregate_row_no_single_node": 1,
+      "provider_never_recorded_node_id": 6
+    },
+    "old_node_id_missing_by_vendor": {
+      "Hyperstack": {
+        "structural": 5,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "Packet.ai": {
+        "structural": 1,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "Vast.ai": {
+        "structural": 1,
+        "collector_gap": 0,
+        "unknowable": 0
+      }
+    },
     "old_node_id_recorded": 25,
     "no_previous_side": 6,
-    "rows": []
+    "rows": [
+      {
+        "key": "Vast.ai|A100 SXM|Marketplace on-demand (verified; median per GPU)|80|1",
+        "change": "down",
+        "vendor": "Vast.ai",
+        "gpu": "A100 SXM",
+        "tier": "Marketplace on-demand (verified; median per GPU)",
+        "old_snapshot_date": "2026-12-08",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
+      },
+      {
+        "key": "Packet.ai|A100|Dedicated GPU (whole card, on-demand)|80|1",
+        "change": "down",
+        "vendor": "Packet.ai",
+        "gpu": "A100",
+        "tier": "Dedicated GPU (whole card, on-demand)",
+        "old_snapshot_date": "2026-12-08",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Hyperstack|A100 PCIe|Spot VM|80|1",
+        "change": "removed",
+        "vendor": "Hyperstack",
+        "gpu": "A100 PCIe",
+        "tier": "Spot VM",
+        "old_snapshot_date": "2026-12-08",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Hyperstack|A100 SXM|Reservation (starting from)|80|1",
+        "change": "removed",
+        "vendor": "Hyperstack",
+        "gpu": "A100 SXM",
+        "tier": "Reservation (starting from)",
+        "old_snapshot_date": "2026-12-08",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Hyperstack|H100 PCIe|Spot VM|80|1",
+        "change": "removed",
+        "vendor": "Hyperstack",
+        "gpu": "H100 PCIe",
+        "tier": "Spot VM",
+        "old_snapshot_date": "2026-12-08",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Hyperstack|H100 SXM|Reservation (starting from)|80|1",
+        "change": "removed",
+        "vendor": "Hyperstack",
+        "gpu": "H100 SXM",
+        "tier": "Reservation (starting from)",
+        "old_snapshot_date": "2026-12-08",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Hyperstack|H200 SXM|Reservation (starting from)|141|1",
+        "change": "removed",
+        "vendor": "Hyperstack",
+        "gpu": "H200 SXM",
+        "tier": "Reservation (starting from)",
+        "old_snapshot_date": "2026-12-08",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      }
+    ]
   },
   "change_file_by_day": {
     "2026-10-28": {
@@ -576,31 +673,34 @@
     },
     "2026-12-09": {
       "previous_date": "2026-12-08",
-      "events_total": 31,
-      "old_node_id_missing_total": 0,
+      "events_total": 38,
+      "old_node_id_missing_total": 7,
       "old_node_id_missing_by_cause": {
-        "structural": 0,
+        "structural": 7,
         "collector_gap": 0,
         "unknowable": 0
       },
-      "old_node_id_missing_by_basis": {}
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 1,
+        "provider_never_recorded_node_id": 6
+      }
     }
   },
   "history": {
     "scope": "history.json changes[]: price moves and rekey events",
     "first_snapshot": "2026-10-27",
     "last_snapshot": "2026-12-09",
-    "events_total": 825,
-    "old_node_id_missing_total": 774,
+    "events_total": 827,
+    "old_node_id_missing_total": 776,
     "old_node_id_missing_by_cause": {
-      "structural": 774,
+      "structural": 776,
       "collector_gap": 0,
       "unknowable": 0
     },
     "old_node_id_missing_by_basis": {
-      "aggregate_row_no_single_node": 34,
+      "aggregate_row_no_single_node": 35,
       "before_provider_node_id_start": 177,
-      "provider_never_recorded_node_id": 563
+      "provider_never_recorded_node_id": 564
     },
     "old_node_id_missing_by_vendor": {
       "99Stack Cloud": {
@@ -648,6 +748,11 @@
         "collector_gap": 0,
         "unknowable": 0
       },
+      "Packet.ai": {
+        "structural": 1,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
       "RunPod": {
         "structural": 34,
         "collector_gap": 0,
@@ -669,7 +774,7 @@
         "unknowable": 0
       },
       "Vast.ai": {
-        "structural": 63,
+        "structural": 64,
         "collector_gap": 0,
         "unknowable": 0
       },
@@ -682,7 +787,7 @@
     "old_node_id_recorded": 51,
     "no_previous_side": 0,
     "old_node_id_missing_by_event_type": {
-      "price_move": 733,
+      "price_move": 735,
       "rekey": 41
     },
     "source": "https://thelanternworks.com/api/v1/gpu-prices/history.json"

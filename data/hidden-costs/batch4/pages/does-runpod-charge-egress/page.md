@@ -3,7 +3,7 @@ title: "Does RunPod charge for egress? (read Nov 29, 2026)"
 meta_description: "RunPod's Pods pricing and billing docs (read 2026-11-29) say there are no fees for data ingress, egress, or data transfer. H100 rates included."
 slug: /hidden-costs/does-runpod-charge-egress/
 h1: "Does RunPod charge for egress?"
-feed_updated_at: 2026-12-09T21:20:04Z
+feed_updated_at: 2026-12-09T21:34:07Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -31,23 +31,23 @@ A 2026-11-28 research read quoted the same two documentation sentences. A re-rea
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 9, 2026, 4:20 PM ET (2026-12-09 21:20 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 9, 2026, 4:34 PM ET (2026-12-09 21:34 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### On-demand
 
 | GPU | Tier | $/GPU-hr | Price date (ET) | GPUs in row | Source | Referral |
 |---|---|---|---|---|---|---|
-| H100 PCIe | On-demand (Secure Cloud) | $2.89 | Dec 8, 2026, 9:49 AM ET | 1 | [Vendor page](https://www.runpod.io/pricing) | Yes |
-| H100 NVL | On-demand (Secure Cloud) | $3.19 | Dec 8, 2026, 9:49 AM ET | 1 | [Vendor page](https://www.runpod.io/pricing) | Yes |
-| H100 SXM | On-demand (Secure Cloud) | $4.39 | Dec 8, 2026, 9:49 AM ET | 1 | [Vendor page](https://www.runpod.io/pricing) | Yes |
+| H100 PCIe | On-demand (Secure Cloud) | $2.89 | Dec 9, 2026, 4:31 PM ET | 1 | [Vendor page](https://www.runpod.io/pricing) | Yes |
+| H100 NVL | On-demand (Secure Cloud) | $3.19 | Dec 9, 2026, 4:31 PM ET | 1 | [Vendor page](https://www.runpod.io/pricing) | Yes |
+| H100 SXM | On-demand (Secure Cloud) | $4.39 | Dec 9, 2026, 4:31 PM ET | 1 | [Vendor page](https://www.runpod.io/pricing) | Yes |
 
 ### Community Cloud (non-interruptible in the feed; listed separately from on-demand and from spot)
 
 | GPU | Tier | $/GPU-hr | Price date (ET) | GPUs in row | Source | Referral |
 |---|---|---|---|---|---|---|
-| H100 PCIe | On-demand (Community Cloud) | $1.99 | Dec 8, 2026, 9:49 AM ET | 1 | [Vendor page](https://www.runpod.io/pricing) | Yes |
-| H100 NVL | On-demand (Community Cloud) | $2.59 | Dec 8, 2026, 9:49 AM ET | 1 | [Vendor page](https://www.runpod.io/pricing) | Yes |
-| H100 SXM | On-demand (Community Cloud) | $2.69 | Dec 8, 2026, 9:49 AM ET | 1 | [Vendor page](https://www.runpod.io/pricing) | Yes |
+| H100 PCIe | On-demand (Community Cloud) | $1.99 | Dec 9, 2026, 4:31 PM ET | 1 | [Vendor page](https://www.runpod.io/pricing) | Yes |
+| H100 NVL | On-demand (Community Cloud) | $2.59 | Dec 9, 2026, 4:31 PM ET | 1 | [Vendor page](https://www.runpod.io/pricing) | Yes |
+| H100 SXM | On-demand (Community Cloud) | $2.69 | Dec 9, 2026, 4:31 PM ET | 1 | [Vendor page](https://www.runpod.io/pricing) | Yes |
 
 ## Referral disclosure
 
