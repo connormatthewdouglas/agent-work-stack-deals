@@ -3,7 +3,7 @@ title: "Does Verda charge for egress? (read Nov 29, 2026)"
 meta_description: "No published statement found as of 2026-11-29 for Verda instance egress. Object storage egress is stated as free; that is storage, not instances."
 slug: /hidden-costs/does-verda-charge-egress/
 h1: "Does Verda charge for egress?"
-feed_updated_at: 2026-12-10T11:04:25Z
+feed_updated_at: 2026-12-10T12:40:12Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -31,7 +31,7 @@ A 2026-11-28 research read also found no instance-egress statement on the pricin
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 10, 2026, 6:04 AM ET (2026-12-10 11:04 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 10, 2026, 7:40 AM ET (2026-12-10 12:40 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### On-demand
 
