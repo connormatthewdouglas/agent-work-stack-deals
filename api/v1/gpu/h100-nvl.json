@@ -40,21 +40,60 @@
         "source_url": "https://www.runpod.io/pricing",
         "quote": "On-demand H100 NVL cloud GPU rental on Runpod. Community Cloud $2.59/hr, Secure Cloud $3.19/hr.",
         "availability": {
-          "status": "unknown",
-          "in_stock": null,
-          "checked_at": "2026-12-10T12:42:42Z",
-          "note": "RunPod's API gave a GPU-type-wide stock hint but no region of this cloud type was confirmed in stock at check time",
-          "source": "https://api.runpod.io/graphql gpuTypes.lowestPrice(secureCloud:true)",
+          "status": "available when checked",
+          "in_stock": true,
+          "checked_at": "2026-12-10T15:02:14Z",
+          "refresh": "automated check, time shown",
+          "note": "Where a status is shown, it is a snapshot from the time in the row, not a guarantee. Statuses from a vendor's live stock check can change within minutes; “vendor-labelled” means a fixed label on the vendor's page, not a capacity check; “not checked” or “never read” means no stock check has been taken; “unknown (stale availability, last checked …)” means a check was taken and the claim has expired. Neither is sold out.",
           "origin": "scout",
+          "availability_expires_at": "2026-12-10T16:02:14Z",
+          "max_age_hours": 1.0,
+          "derived_from_regions": true,
+          "stock_level": "Low",
+          "available_regions": [
+            "US-KS-2 (United States)"
+          ],
+          "available_regions_detail": [
+            {
+              "region": "US-KS-2 (United States)",
+              "stock_level": "Low",
+              "checked_at": "2026-12-10T15:04:04Z",
+              "availability_expires_at": "2026-12-10T16:04:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": "Low",
+              "first_read_at": "2026-12-10T15:04:04Z",
+              "second_read_at": "2026-12-10T15:08:05Z",
+              "second_read_gap_s": 241.0
+            }
+          ],
+          "available_regions_label": "seen in stock at check time; available_regions lists only regions confirmed in stock by two reads; available_regions_detail also lists single-read and unconfirmed regions (see confirmation/confirmed)",
+          "first_read_at": "2026-12-10T15:04:04Z",
+          "second_read_at": "2026-12-10T15:08:05Z",
+          "second_read_gap_s": 241.0,
+          "second_read_basis": "region US-KS-2 (United States)",
+          "two_read_gap_ok": true,
+          "available_regions_normalized": [
+            {
+              "label": "US-KS-2 (United States)",
+              "zone": "US-KS-2",
+              "country": "US",
+              "group": "NA"
+            }
+          ],
+          "regions_expires_at": "2026-12-10T16:04:04Z",
+          "source": "https://api.runpod.io/graphql gpuTypes.lowestPrice(secureCloud:true)",
           "availability_status": "in_stock",
           "availability_reason": "in_stock",
-          "last_known_in_stock": true,
-          "last_known_at": "2026-12-10T06:47:24Z",
-          "max_age_hours": 8.0,
+          "stock_read_at": "2026-12-10T15:02:14Z",
+          "price_read_at": "2026-12-09T21:31:41Z",
+          "price_at_claim_usd": 3.19,
+          "gpu_count": 1,
           "max_age_source": "policy",
-          "availability_expires_at": "2026-12-10T20:42:42Z",
-          "last_known_expires_at": "2026-12-10T14:47:24Z",
-          "last_known_max_age_hours": 8.0,
+          "last_known_in_stock": true,
+          "last_known_at": "2026-12-10T15:02:14Z",
+          "last_known_expires_at": "2026-12-10T16:02:14Z",
+          "last_known_max_age_hours": 1.0,
           "last_known_outside_window": false,
           "availability_expires_claim": "checked_at"
         },
@@ -88,7 +127,7 @@
         "availability": {
           "status": "unknown",
           "in_stock": null,
-          "checked_at": "2026-12-10T12:42:44Z",
+          "checked_at": "2026-12-10T15:02:17Z",
           "note": "RunPod's public API returned no stock status or price for this cloud type at check time",
           "source": "https://api.runpod.io/graphql gpuTypes.lowestPrice(secureCloud:false)",
           "origin": "scout",
@@ -97,7 +136,7 @@
           "availability_reason_detail": "api_null_signal",
           "max_age_hours": 8.0,
           "max_age_source": "policy",
-          "availability_expires_at": "2026-12-10T20:42:44Z",
+          "availability_expires_at": "2026-12-10T23:02:17Z",
           "availability_expires_claim": "checked_at"
         },
         "form_factor": "NVL",
@@ -131,7 +170,7 @@
       "availability": {
         "status": "unknown",
         "in_stock": null,
-        "checked_at": "2026-12-10T12:42:44Z",
+        "checked_at": "2026-12-10T15:02:17Z",
         "note": "RunPod's public API returned no stock status or price for this cloud type at check time",
         "source": "https://api.runpod.io/graphql gpuTypes.lowestPrice(secureCloud:false)",
         "origin": "scout",
@@ -140,7 +179,7 @@
         "availability_reason_detail": "api_null_signal",
         "max_age_hours": 8.0,
         "max_age_source": "policy",
-        "availability_expires_at": "2026-12-10T20:42:44Z",
+        "availability_expires_at": "2026-12-10T23:02:17Z",
         "availability_expires_claim": "checked_at"
       },
       "form_factor": "NVL",
@@ -164,21 +203,60 @@
       "source_url": "https://www.runpod.io/pricing",
       "quote": "On-demand H100 NVL cloud GPU rental on Runpod. Community Cloud $2.59/hr, Secure Cloud $3.19/hr.",
       "availability": {
-        "status": "unknown",
-        "in_stock": null,
-        "checked_at": "2026-12-10T12:42:42Z",
-        "note": "RunPod's API gave a GPU-type-wide stock hint but no region of this cloud type was confirmed in stock at check time",
-        "source": "https://api.runpod.io/graphql gpuTypes.lowestPrice(secureCloud:true)",
+        "status": "available when checked",
+        "in_stock": true,
+        "checked_at": "2026-12-10T15:02:14Z",
+        "refresh": "automated check, time shown",
+        "note": "Where a status is shown, it is a snapshot from the time in the row, not a guarantee. Statuses from a vendor's live stock check can change within minutes; “vendor-labelled” means a fixed label on the vendor's page, not a capacity check; “not checked” or “never read” means no stock check has been taken; “unknown (stale availability, last checked …)” means a check was taken and the claim has expired. Neither is sold out.",
         "origin": "scout",
+        "availability_expires_at": "2026-12-10T16:02:14Z",
+        "max_age_hours": 1.0,
+        "derived_from_regions": true,
+        "stock_level": "Low",
+        "available_regions": [
+          "US-KS-2 (United States)"
+        ],
+        "available_regions_detail": [
+          {
+            "region": "US-KS-2 (United States)",
+            "stock_level": "Low",
+            "checked_at": "2026-12-10T15:04:04Z",
+            "availability_expires_at": "2026-12-10T16:04:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": "Low",
+            "first_read_at": "2026-12-10T15:04:04Z",
+            "second_read_at": "2026-12-10T15:08:05Z",
+            "second_read_gap_s": 241.0
+          }
+        ],
+        "available_regions_label": "seen in stock at check time; available_regions lists only regions confirmed in stock by two reads; available_regions_detail also lists single-read and unconfirmed regions (see confirmation/confirmed)",
+        "first_read_at": "2026-12-10T15:04:04Z",
+        "second_read_at": "2026-12-10T15:08:05Z",
+        "second_read_gap_s": 241.0,
+        "second_read_basis": "region US-KS-2 (United States)",
+        "two_read_gap_ok": true,
+        "available_regions_normalized": [
+          {
+            "label": "US-KS-2 (United States)",
+            "zone": "US-KS-2",
+            "country": "US",
+            "group": "NA"
+          }
+        ],
+        "regions_expires_at": "2026-12-10T16:04:04Z",
+        "source": "https://api.runpod.io/graphql gpuTypes.lowestPrice(secureCloud:true)",
         "availability_status": "in_stock",
         "availability_reason": "in_stock",
-        "last_known_in_stock": true,
-        "last_known_at": "2026-12-10T06:47:24Z",
-        "max_age_hours": 8.0,
+        "stock_read_at": "2026-12-10T15:02:14Z",
+        "price_read_at": "2026-12-09T21:31:41Z",
+        "price_at_claim_usd": 3.19,
+        "gpu_count": 1,
         "max_age_source": "policy",
-        "availability_expires_at": "2026-12-10T20:42:42Z",
-        "last_known_expires_at": "2026-12-10T14:47:24Z",
-        "last_known_max_age_hours": 8.0,
+        "last_known_in_stock": true,
+        "last_known_at": "2026-12-10T15:02:14Z",
+        "last_known_expires_at": "2026-12-10T16:02:14Z",
+        "last_known_max_age_hours": 1.0,
         "last_known_outside_window": false,
         "availability_expires_claim": "checked_at"
       },
@@ -188,6 +266,6 @@
   ],
   "full_feed": "https://thelanternworks.com/api/v1/gpu-prices.json",
   "history": "https://thelanternworks.com/api/v1/gpu-prices/history.json",
-  "generation_id": "20261210T124927Z-b4bc353f",
-  "feed_updated_at": "2026-12-10T14:10:08Z"
+  "generation_id": "20261210T150932Z-b23f8af4",
+  "feed_updated_at": "2026-12-10T15:10:13Z"
 }
