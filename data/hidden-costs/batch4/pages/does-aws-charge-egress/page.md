@@ -3,7 +3,7 @@ title: "Does AWS charge for egress? (read Nov 29, 2026)"
 meta_description: "AWS charges for data transfer out. 100 GB/month is free (except China and GovCloud). N. Virginia internet-out rates start at $0.09/GB. Read 2026-11-29."
 slug: /hidden-costs/does-aws-charge-egress/
 h1: "Does AWS charge for egress?"
-feed_updated_at: 2026-12-10T07:00:24Z
+feed_updated_at: 2026-12-10T08:00:12Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -37,7 +37,7 @@ A 2026-11-28 research read had the same 100 GB/month free wording and the same U
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor has no H100 row in the snapshot. The rows below are this vendor's tracked rates in the feed, not H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 10, 2026, 2:00 AM ET (2026-12-10 07:00 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor has no H100 row in the snapshot. The rows below are this vendor's tracked rates in the feed, not H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 10, 2026, 3:00 AM ET (2026-12-10 08:00 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### On-demand
 
