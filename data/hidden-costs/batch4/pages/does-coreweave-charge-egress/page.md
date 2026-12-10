@@ -3,7 +3,7 @@ title: "Does CoreWeave charge for egress? (read Nov 29, 2026)"
 meta_description: "CoreWeave's pricing page (read 2026-11-29) lists data transfer to the internet and within CoreWeave as free, and says storage has no egress fees."
 slug: /hidden-costs/does-coreweave-charge-egress/
 h1: "Does CoreWeave charge for egress?"
-feed_updated_at: 2026-12-10T05:10:03Z
+feed_updated_at: 2026-12-10T05:20:03Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -39,7 +39,7 @@ A 2026-11-28 research read of the same URL quoted only the storage-section wordi
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor has no single-GPU H100 row in the snapshot. The H100 row below is the feed's 8-GPU on-demand instance (price is per GPU-hour). The other row is this vendor's lowest single-GPU on-demand rate in the snapshot, GH200 at $6.50/GPU-hr, and it is not an H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 10, 2026, 12:10 AM ET (2026-12-10 05:10 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor has no single-GPU H100 row in the snapshot. The H100 row below is the feed's 8-GPU on-demand instance (price is per GPU-hour). The other row is this vendor's lowest single-GPU on-demand rate in the snapshot, GH200 at $6.50/GPU-hr, and it is not an H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 10, 2026, 12:20 AM ET (2026-12-10 05:20 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### On-demand
 
