@@ -3,7 +3,7 @@ title: "Does Nebius charge for egress? (read Nov 29, 2026)"
 meta_description: "Nebius lists compute networking egress/ingress as free (read 2026-11-29). Object storage Standard egress is $0.0150/GiB, a separate line."
 slug: /hidden-costs/does-nebius-charge-egress/
 h1: "Does Nebius charge for egress?"
-feed_updated_at: 2026-12-10T05:30:03Z
+feed_updated_at: 2026-12-10T05:40:03Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -38,7 +38,7 @@ A 2026-11-28 research read quoted “Networking: Egress/Ingress traffic – Free
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 10, 2026, 12:30 AM ET (2026-12-10 05:30 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 10, 2026, 12:40 AM ET (2026-12-10 05:40 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### On-demand
 
