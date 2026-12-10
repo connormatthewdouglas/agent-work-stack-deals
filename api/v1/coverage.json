@@ -2,9 +2,9 @@
   "schema": "lantern-works-coverage/1",
   "license": "CC BY 4.0",
   "source": "/api/v1/gpu-prices.json",
-  "feed_updated_at": "2026-12-10T20:30:07Z",
+  "feed_updated_at": "2026-12-10T20:50:07Z",
   "generation_id": "20261210T185028Z-310abd7c",
-  "as_of": "2026-12-10T20:30:07Z",
+  "as_of": "2026-12-10T20:50:07Z",
   "cell_values": {
     "in stock": "sourced rate and a current in-stock claim at build time",
     "priced": "sourced rate; no current in-stock claim (unknown is not sold out)",
@@ -20,14 +20,15 @@
       "MI250"
     ],
     "vendors": 25,
-    "cells_priced_or_in_stock": 116,
-    "cells_in_stock": 14,
+    "cells_priced_or_in_stock": 114,
+    "cells_in_stock": 12,
     "models_single_vendor": [
       "A10",
       "A10G",
       "A40",
       "GB300",
       "H100 NVL",
+      "H200 NVL",
       "MI325X",
       "MI355X",
       "Quadro RTX 6000",
@@ -130,9 +131,9 @@
         },
         "Lium": {
           "status": "in stock",
-          "rows": 3,
-          "checked_at": "2026-12-10T16:06:00Z",
-          "stock_checked_at": "2026-12-10T16:06:00Z"
+          "rows": 2,
+          "checked_at": "2026-12-10T20:49:55Z",
+          "stock_checked_at": "2026-12-10T20:49:55Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -293,9 +294,9 @@
         },
         "Lium": {
           "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-12-10T16:06:00Z",
-          "stock_checked_at": "2026-12-10T16:06:00Z"
+          "rows": 1,
+          "checked_at": "2026-12-10T20:49:55Z",
+          "stock_checked_at": "2026-12-10T20:49:55Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -361,9 +362,9 @@
         },
         "Lium": {
           "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-12-10T16:06:00Z",
-          "stock_checked_at": "2026-12-10T16:06:00Z"
+          "rows": 3,
+          "checked_at": "2026-12-10T20:49:55Z",
+          "stock_checked_at": "2026-12-10T20:49:55Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -403,9 +404,9 @@
       "vendors": {
         "Lium": {
           "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-12-10T16:06:00Z",
-          "stock_checked_at": "2026-12-10T16:06:00Z"
+          "rows": 3,
+          "checked_at": "2026-12-10T20:49:55Z",
+          "stock_checked_at": "2026-12-10T20:49:55Z"
         },
         "Nova Cloud": {
           "status": "priced",
@@ -467,9 +468,9 @@
         },
         "Lium": {
           "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-12-10T16:06:00Z",
-          "stock_checked_at": "2026-12-10T16:06:00Z"
+          "rows": 1,
+          "checked_at": "2026-12-10T20:49:55Z",
+          "stock_checked_at": "2026-12-10T20:49:55Z"
         },
         "Massed Compute": {
           "status": "priced",
@@ -515,9 +516,9 @@
         },
         "Lium": {
           "status": "in stock",
-          "rows": 1,
-          "checked_at": "2026-12-10T16:06:00Z",
-          "stock_checked_at": "2026-12-10T16:06:00Z"
+          "rows": 2,
+          "checked_at": "2026-12-10T20:49:55Z",
+          "stock_checked_at": "2026-12-10T20:49:55Z"
         },
         "Packet.ai": {
           "status": "priced",
@@ -558,9 +559,9 @@
         },
         "Lium": {
           "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-12-10T16:06:00Z",
-          "stock_checked_at": "2026-12-10T16:06:00Z"
+          "rows": 3,
+          "checked_at": "2026-12-10T20:49:55Z",
+          "stock_checked_at": "2026-12-10T20:49:55Z"
         },
         "Massed Compute": {
           "status": "priced",
@@ -586,43 +587,6 @@
       "in_stock_vendor_count": 1
     },
     {
-      "model": "L40",
-      "family": "l40",
-      "status": "tracked",
-      "variants": [
-        "L40 48GB"
-      ],
-      "vendors": {
-        "Lium": {
-          "status": "in stock",
-          "rows": 1,
-          "checked_at": "2026-12-10T16:06:00Z",
-          "stock_checked_at": "2026-12-10T16:06:00Z"
-        },
-        "Massed Compute": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-09T21:30:46Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-09T21:31:41Z"
-        },
-        "Thunder Compute": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-09T21:33:04Z"
-        }
-      },
-      "vendor_lists": {
-        "Oblivus": "listed",
-        "RunPod": "listed"
-      },
-      "vendor_count": 4,
-      "in_stock_vendor_count": 1
-    },
-    {
       "model": "RTX 5090",
       "family": "rtx-5090",
       "status": "tracked",
@@ -638,8 +602,8 @@
         "Lium": {
           "status": "in stock",
           "rows": 3,
-          "checked_at": "2026-12-10T16:06:00Z",
-          "stock_checked_at": "2026-12-10T16:06:00Z"
+          "checked_at": "2026-12-10T20:49:55Z",
+          "stock_checked_at": "2026-12-10T20:49:55Z"
         },
         "RunPod": {
           "status": "priced",
@@ -675,8 +639,8 @@
         "Lium": {
           "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-12-10T16:06:00Z",
-          "stock_checked_at": "2026-12-10T16:06:00Z"
+          "checked_at": "2026-12-10T20:49:55Z",
+          "stock_checked_at": "2026-12-10T20:49:55Z"
         },
         "Massed Compute": {
           "status": "priced",
@@ -731,6 +695,37 @@
       "vendor_lists": {
         "RunPod": "listed",
         "Vast.ai": "listed"
+      },
+      "vendor_count": 3,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "L40",
+      "family": "l40",
+      "status": "tracked",
+      "variants": [
+        "L40 48GB"
+      ],
+      "vendors": {
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-09T21:30:46Z"
+        },
+        "RunPod": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-09T21:31:41Z"
+        },
+        "Thunder Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-09T21:33:04Z"
+        }
+      },
+      "vendor_lists": {
+        "Oblivus": "listed",
+        "RunPod": "listed"
       },
       "vendor_count": 3,
       "in_stock_vendor_count": 0
@@ -821,33 +816,6 @@
       "in_stock_vendor_count": 0
     },
     {
-      "model": "H200 NVL",
-      "family": "h200-nvl",
-      "status": "tracked",
-      "variants": [
-        "H200 NVL 141GB"
-      ],
-      "vendors": {
-        "Lium": {
-          "status": "in stock",
-          "rows": 1,
-          "checked_at": "2026-12-10T16:06:00Z",
-          "stock_checked_at": "2026-12-10T16:06:00Z"
-        },
-        "Massed Compute": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-09T21:30:46Z"
-        }
-      },
-      "vendor_lists": {
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
-      "vendor_count": 2,
-      "in_stock_vendor_count": 1
-    },
-    {
       "model": "L4",
       "family": "l4",
       "status": "tracked",
@@ -884,8 +852,8 @@
         "Lium": {
           "status": "in stock",
           "rows": 3,
-          "checked_at": "2026-12-10T16:06:00Z",
-          "stock_checked_at": "2026-12-10T16:06:00Z"
+          "checked_at": "2026-12-10T20:49:55Z",
+          "stock_checked_at": "2026-12-10T20:49:55Z"
         },
         "RunPod": {
           "status": "priced",
@@ -1066,6 +1034,27 @@
       },
       "vendor_lists": {
         "Clore.ai": "listed",
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 1,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "H200 NVL",
+      "family": "h200-nvl",
+      "status": "tracked",
+      "variants": [
+        "H200 NVL 141GB"
+      ],
+      "vendors": {
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-09T21:30:46Z"
+        }
+      },
+      "vendor_lists": {
         "RunPod": "listed",
         "Vast.ai": "listed"
       },
