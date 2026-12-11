@@ -8,8 +8,8 @@
     "details": "https://thelanternworks.com/methodology/#license"
   },
   "description": "Why the old-side node_id is missing on changes. For every change in gpu-price-changes.json (the two latest daily snapshots) and in history.json changes[] whose old row exists but recorded no node_id (old_node_id_null_reason node_id_not_recorded_in_snapshot), the cause is structural, collector_gap, or null when committed history cannot tell. Computed by the engine from the committed daily snapshots only; never estimated.",
-  "date": "2026-12-10",
-  "previous_date": "2026-12-09",
+  "date": "2026-12-11",
+  "previous_date": "2026-12-10",
   "definitions": {
     "structural": "The old snapshot never recorded node ids for that offer or provider: the old row is a marketplace aggregate with no single node, or no snapshot in the committed history has a node_id on any row of this provider, or the old snapshot is dated before the first snapshot in which this provider recorded any node_id.",
     "collector_gap": "The provider records node ids, but the old snapshot missed them on this row: the same snapshot recorded a node_id on another row of this provider, or the provider has ids in an earlier and in a later snapshot with none in the old snapshot.",
@@ -24,18 +24,38 @@
     }
   },
   "latest": {
-    "events_total": 28,
-    "old_node_id_missing_total": 0,
+    "events_total": 1,
+    "old_node_id_missing_total": 1,
     "old_node_id_missing_by_cause": {
-      "structural": 0,
+      "structural": 1,
       "collector_gap": 0,
       "unknowable": 0
     },
-    "old_node_id_missing_by_basis": {},
-    "old_node_id_missing_by_vendor": {},
-    "old_node_id_recorded": 24,
-    "no_previous_side": 4,
-    "rows": []
+    "old_node_id_missing_by_basis": {
+      "aggregate_row_no_single_node": 1
+    },
+    "old_node_id_missing_by_vendor": {
+      "Vast.ai": {
+        "structural": 1,
+        "collector_gap": 0,
+        "unknowable": 0
+      }
+    },
+    "old_node_id_recorded": 0,
+    "no_previous_side": 0,
+    "rows": [
+      {
+        "key": "Vast.ai|A100 SXM|Marketplace on-demand (verified; median per GPU)|80|1",
+        "change": "down",
+        "vendor": "Vast.ai",
+        "gpu": "A100 SXM",
+        "tier": "Marketplace on-demand (verified; median per GPU)",
+        "old_snapshot_date": "2026-12-10",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
+      }
+    ]
   },
   "change_file_by_day": {
     "2026-10-28": {
@@ -598,21 +618,34 @@
         "unknowable": 0
       },
       "old_node_id_missing_by_basis": {}
+    },
+    "2026-12-11": {
+      "previous_date": "2026-12-10",
+      "events_total": 1,
+      "old_node_id_missing_total": 1,
+      "old_node_id_missing_by_cause": {
+        "structural": 1,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
+      "old_node_id_missing_by_basis": {
+        "aggregate_row_no_single_node": 1
+      }
     }
   },
   "history": {
     "scope": "history.json changes[]: price moves and rekey events",
     "first_snapshot": "2026-10-27",
-    "last_snapshot": "2026-12-10",
-    "events_total": 836,
-    "old_node_id_missing_total": 776,
+    "last_snapshot": "2026-12-11",
+    "events_total": 837,
+    "old_node_id_missing_total": 777,
     "old_node_id_missing_by_cause": {
-      "structural": 776,
+      "structural": 777,
       "collector_gap": 0,
       "unknowable": 0
     },
     "old_node_id_missing_by_basis": {
-      "aggregate_row_no_single_node": 35,
+      "aggregate_row_no_single_node": 36,
       "before_provider_node_id_start": 177,
       "provider_never_recorded_node_id": 564
     },
@@ -688,7 +721,7 @@
         "unknowable": 0
       },
       "Vast.ai": {
-        "structural": 64,
+        "structural": 65,
         "collector_gap": 0,
         "unknowable": 0
       },
@@ -701,7 +734,7 @@
     "old_node_id_recorded": 60,
     "no_previous_side": 0,
     "old_node_id_missing_by_event_type": {
-      "price_move": 735,
+      "price_move": 736,
       "rekey": 41
     },
     "source": "https://thelanternworks.com/api/v1/gpu-prices/history.json"
@@ -713,7 +746,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 43
+      "snapshots_total": 44
     },
     {
       "vendor": "Amazon Web Services",
@@ -721,7 +754,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 35
+      "snapshots_total": 36
     },
     {
       "vendor": "Beam",
@@ -729,7 +762,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 40
+      "snapshots_total": 41
     },
     {
       "vendor": "Cirrascale",
@@ -737,7 +770,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 35
+      "snapshots_total": 36
     },
     {
       "vendor": "Civo",
@@ -745,7 +778,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 40
+      "snapshots_total": 41
     },
     {
       "vendor": "Clore.ai",
@@ -753,7 +786,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 41
+      "snapshots_total": 42
     },
     {
       "vendor": "CloudRift",
@@ -761,7 +794,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 41
+      "snapshots_total": 42
     },
     {
       "vendor": "CoreWeave",
@@ -769,7 +802,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 42
+      "snapshots_total": 43
     },
     {
       "vendor": "DigitalOcean GPU Droplets",
@@ -777,7 +810,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 42
+      "snapshots_total": 43
     },
     {
       "vendor": "E2E Networks",
@@ -785,7 +818,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 40
+      "snapshots_total": 41
     },
     {
       "vendor": "GPUhub",
@@ -793,7 +826,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 11
+      "snapshots_total": 12
     },
     {
       "vendor": "Hot Aisle",
@@ -801,7 +834,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 36
+      "snapshots_total": 37
     },
     {
       "vendor": "Hyperstack",
@@ -809,7 +842,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 41
+      "snapshots_total": 42
     },
     {
       "vendor": "Jarvislabs",
@@ -817,7 +850,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 40
+      "snapshots_total": 41
     },
     {
       "vendor": "Koyeb",
@@ -825,7 +858,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 41
+      "snapshots_total": 42
     },
     {
       "vendor": "Lambda",
@@ -833,15 +866,15 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 43
+      "snapshots_total": 44
     },
     {
       "vendor": "Lium",
       "first_recorded_date": "2026-12-04",
-      "last_recorded_date": "2026-12-10",
+      "last_recorded_date": "2026-12-11",
       "first_recorded_null_reason": null,
-      "snapshots_with_node_ids": 7,
-      "snapshots_total": 35
+      "snapshots_with_node_ids": 8,
+      "snapshots_total": 36
     },
     {
       "vendor": "Lyceum",
@@ -849,7 +882,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 13
+      "snapshots_total": 14
     },
     {
       "vendor": "Massed Compute",
@@ -857,7 +890,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 11
+      "snapshots_total": 12
     },
     {
       "vendor": "Microsoft Azure",
@@ -865,7 +898,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 36
+      "snapshots_total": 37
     },
     {
       "vendor": "Modal",
@@ -873,7 +906,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 43
+      "snapshots_total": 44
     },
     {
       "vendor": "Nebius",
@@ -881,7 +914,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 42
+      "snapshots_total": 43
     },
     {
       "vendor": "Nova Cloud",
@@ -889,7 +922,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 40
+      "snapshots_total": 41
     },
     {
       "vendor": "Novita AI",
@@ -897,7 +930,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 41
+      "snapshots_total": 42
     },
     {
       "vendor": "OVHcloud (US)",
@@ -905,7 +938,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 41
+      "snapshots_total": 42
     },
     {
       "vendor": "Oblivus",
@@ -913,7 +946,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 40
+      "snapshots_total": 41
     },
     {
       "vendor": "Packet.ai",
@@ -921,7 +954,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 13
+      "snapshots_total": 14
     },
     {
       "vendor": "RunC.AI",
@@ -929,7 +962,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 40
+      "snapshots_total": 41
     },
     {
       "vendor": "RunPod",
@@ -937,7 +970,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 43
+      "snapshots_total": 44
     },
     {
       "vendor": "Runcrate",
@@ -945,7 +978,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 40
+      "snapshots_total": 41
     },
     {
       "vendor": "SaladCloud",
@@ -953,7 +986,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 41
+      "snapshots_total": 42
     },
     {
       "vendor": "SimplePod",
@@ -961,7 +994,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 40
+      "snapshots_total": 41
     },
     {
       "vendor": "Spheron",
@@ -969,7 +1002,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 41
+      "snapshots_total": 42
     },
     {
       "vendor": "TensorDock",
@@ -977,7 +1010,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 43
+      "snapshots_total": 44
     },
     {
       "vendor": "Thunder Compute",
@@ -985,7 +1018,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 43
+      "snapshots_total": 44
     },
     {
       "vendor": "Ucartz",
@@ -993,7 +1026,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 43
+      "snapshots_total": 44
     },
     {
       "vendor": "Vast.ai",
@@ -1001,7 +1034,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 43
+      "snapshots_total": 44
     },
     {
       "vendor": "Verda (formerly DataCrunch)",
@@ -1009,7 +1042,7 @@
       "last_recorded_date": null,
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
-      "snapshots_total": 42
+      "snapshots_total": 43
     }
   ],
   "source": "https://thelanternworks.com/api/v1/gpu-price-changes.json"

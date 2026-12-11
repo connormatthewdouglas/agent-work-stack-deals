@@ -3,7 +3,7 @@ title: "Does Lambda charge for egress? (read Nov 29, 2026)"
 meta_description: "Lambda's instances page (read 2026-11-29) says “Transparent pricing with no egress fees.” Quotes, scope, and this vendor's H100 rates."
 slug: /hidden-costs/does-lambda-charge-egress/
 h1: "Does Lambda charge for egress?"
-feed_updated_at: 2026-12-10T22:30:20Z
+feed_updated_at: 2026-12-11T00:28:06Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -31,14 +31,14 @@ A 2026-11-28 research read quoted “Transparent pricing with no egress fees.”
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 10, 2026, 5:30 PM ET (2026-12-10 22:30 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor's single-GPU H100 rows in the snapshot (all of them, not a hand-picked subset). Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 10, 2026, 7:28 PM ET (2026-12-11 00:28 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### On-demand
 
 | GPU | Tier | $/GPU-hr | Price date (ET) | GPUs in row | Source | Referral |
 |---|---|---|---|---|---|---|
-| H100 PCIe | On-demand instance (1x GPU) | $3.79 | Dec 9, 2026, 4:30 PM ET | 1 | [Vendor page](https://lambda.com/pricing) | No |
-| H100 SXM | On-demand instance (1x GPU) | $4.89 | Dec 9, 2026, 4:30 PM ET | 1 | [Vendor page](https://lambda.com/pricing) | No |
+| H100 PCIe | On-demand instance (1x GPU) | $3.79 | Dec 10, 2026, 7:04 PM ET | 1 | [Vendor page](https://lambda.com/pricing) | No |
+| H100 SXM | On-demand instance (1x GPU) | $4.89 | Dec 10, 2026, 7:04 PM ET | 1 | [Vendor page](https://lambda.com/pricing) | No |
 
 ## Referral disclosure
 
