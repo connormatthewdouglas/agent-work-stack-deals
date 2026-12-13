@@ -1373,6 +1373,22 @@ def write_runpod_tiers(gen, rates):
     sec = {r["gpu"]: r for r in rp if r["tier"] == "On-demand (Secure Cloud)"}
     pairs = sorted(((sec[r["gpu"]], r) for r in rp if r["tier"] == "On-demand (Community Cloud)" and r["gpu"] in sec),
                    key=lambda p: -(1 - p[1]["price_usd"] / p[0]["price_usd"]))
+    if not pairs:
+        # No RunPod Secure + Community pair is current (e.g. RunPod's rows aged past the 48 h hold or were unreadable).
+        # One vendor's problem must not stop the whole generate (Dec 1 rule): publish an honest no-current-data page,
+        # never an empty table or a stale one presented as current.
+        note = ("No RunPod Community Cloud / Secure Cloud pair has a current price in the feed right now: RunPod's rows are "
+                "older than the 48 h freshness hold or could not be read from runpod.io/pricing. The comparison returns "
+                "when RunPod prices are verified again.")
+        faqs = [("How much less does RunPod Community Cloud cost?", f"No current data on {day}. {note}"),
+                ("What is the difference between Community Cloud and Secure Cloud?",
+                 "Community Cloud runs on vetted third-party hosts; Secure Cloud runs in RunPod's partner data centers. Use Secure Cloud for sensitive data or stricter uptime needs."),
+                ("Where do these prices come from?", f"runpod.io/pricing. No rate is current on {day}.")]
+        return _cmp_page(gen, RUNPOD_TIERS, "RunPod Community Cloud vs Secure Cloud prices: no current data",
+                         "RunPod Community Cloud vs Secure Cloud prices: no current data right now; the comparison returns when RunPod prices are verified again.",
+                         "RunPod Community Cloud vs Secure Cloud prices", "RunPod Community vs Secure",
+                         "Same GPU, two RunPod tiers. No current data.",
+                         f"  <p><strong>No current data.</strong> {gen.esc(note)}</p>", [], faqs, day)
     t = _simple_table(["GPU", "Secure Cloud", "Community Cloud", "Saving", f"Saving over {HOURS_PER_MONTH} h ({HOURS_PER_MONTH_NOTE})"],
                       [[f"{gen.esc(s['gpu'])} {s['vram_gb']} GB",
                         gen.esc(_rate_str(s)) + " " + read_time_html(s, gen.esc),

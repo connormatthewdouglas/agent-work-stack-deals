@@ -95,9 +95,13 @@ def test_compare_gpu_prices_same_data_sorted_sourced(srv):
     expected = [x for x in expected if (x.get("min_gpus") or 1) <= 1]
     assert r["min_gpus_unmet"] == len(r["excluded_min_gpus"]) == len(unfit)
     assert r["total"] == len(expected) and r["count"] == min(25, len(expected)) >= 2
-    hourly = [(x["in_stock"] is False, x["hourly_usd"]) for x in r["results"]]  # E5: out-of-stock rows sort last
+    # Shared lead rule (core.data_age.lead_key): degraded (> 48 h) rows sort after every fresh row, then E5: out-of-stock
+    # rows sort last. The lead is the cheapest fresh in-stock/unknown row (all rows only when none is fresh).
+    from core import data_age
+    hourly = [(x["degraded"], x["in_stock"] is False, x["hourly_usd"]) for x in r["results"]]
     oos = lambda x: (x.get("availability") or {}).get("in_stock") is False
-    assert hourly == sorted(hourly) and hourly[0][1] == min(x["hourly_equiv_usd"] for x in expected if not oos(x))
+    fresh = [x for x in expected if not data_age.age_fields(x)["degraded"]] or expected
+    assert hourly == sorted(hourly) and hourly[0][2] == min(x["hourly_equiv_usd"] for x in fresh if not oos(x))
     for x in r["results"]:
         assert x["source_url"].startswith("https://") and x["checked_at"]
         # Row identity includes gpu + tier (Relay 2026-11-18): a refresh can cite one vendor sentence for several tiers

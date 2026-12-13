@@ -149,8 +149,12 @@ def test_since_null_when_history_starts_in_failure():
     assert out[0]["since_null_reason"] == "failure_run_starts_before_recorded_history"
 
 
-def test_tools_include_outage_only_when_results_intersect():
+def test_tools_include_outage_only_when_results_intersect(monkeypatch):
     from core.deals import compare_gpu_prices, find_available_gpus
+    # Fixture rows are dated WINDOW, so judge them one hour after WINDOW. conftest pins the clock to the committed feed
+    # stamp, which moves on every refresh: once it passed WINDOW + 168 h (2026-12-12T18:44Z) every fixture row aged out
+    # of the current-price window and compare returned no results.
+    monkeypatch.setenv("LW_AVAIL_NOW", "2026-12-05T19:44:10Z")
     failed = [_rate("H100 SXM"), _rate("H100 PCIe")]
     other = _rate("H100 SXM", provider="Lambda", tier="On-Demand")
     other["stock_read_outcome"] = IN_STOCK

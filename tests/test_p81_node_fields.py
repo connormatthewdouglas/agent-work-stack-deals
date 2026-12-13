@@ -213,10 +213,13 @@ def test_lium_collector_whitespace_only_node_id_is_null():
 def test_brief_compare_row_0_with_min_gpus_1_carries_min_bill():
     """Atrium: every promise of min_bill on brief compare must hold for results[0] when min_gpus is 1."""
     now = _clock()
+    # Dated relative to the clock, not a literal: the row was "2026-12-04T06:39:47Z", which aged past the 168 h current-price
+    # window once the committed feed stamp passed 2026-12-11T06:39:47Z (ranked nothing; compare returned empty results).
+    stamp = (now - timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
     row = {"advertiser": "TestCo", "gpu": "H100", "vram_gb": 80, "hourly_equiv_usd": 2.0, "price_usd": 2.0,
            "unit": "hour", "tier": "On-demand", "billing": "per hour while running",
            "basis": "synthetic brief min_bill row " * 2, "source_url": "https://example.test/h100",
-           "verified_at": "2026-12-04T06:39:47Z", "checked_at": "2026-12-04T06:39:47Z",
+           "verified_at": stamp, "checked_at": stamp,
            "min_gpus": 1, "price_status": "listed", "interruptible": False,
            **{k: None for k in IDENTITY_KEYS}}
     out = deals.compare_gpu_prices({"rates": [row], "feed_updated_at": row["checked_at"]}, "H100",

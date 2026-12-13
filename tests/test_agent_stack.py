@@ -58,7 +58,13 @@ def test_cheapest_per_component():
     gl = r["lines"][0]
     assert gl["status"] == "priced"
     assert all(gl["monthly_cost_usd"] <= x["monthly_cost_usd"] for x in gl["alternatives"])
-    assert gl["monthly_cost_usd"] == min(o["monthly_cost_usd"] for o in stack._gpu_options(GPU, 200, "H100", set()))
+    # Shared lead rule (core.data_age.lead_key): a degraded (> 48 h) price never leads while a fresh one exists, so the pick
+    # is the cheapest FRESH option (all options only when none is fresh). One vendor aging out must not change what a
+    # plan quotes as "cheapest"; the old min-over-everything read failed whenever any vendor's rows passed 48 h.
+    from core import data_age
+    opts = stack._gpu_options(GPU, 200, "H100", set())
+    fresh = [o for o in opts if not data_age.age_fields(o)["degraded"]] or opts
+    assert gl["monthly_cost_usd"] == min(o["monthly_cost_usd"] for o in fresh)
 
 
 def test_no_data_path_says_so_and_never_guesses():

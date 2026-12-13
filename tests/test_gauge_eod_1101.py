@@ -63,7 +63,11 @@ def test_g5_batch_rows_labelled_and_held_after_48h():
 def test_g6_future_timestamp_fails():
     import validate_feed as vf
     vf.errors.clear()
-    vf.check_no_future_timestamps(datetime.now(timezone.utc) - timedelta(days=3))
+    # "Build time" 3 days before the committed feed's own stamp, so the feed is in its future whatever the wall clock is.
+    # (It was wall-clock minus 3 days: once the committed feed was more than 3 days old, nothing was in the future and the
+    # check found no error, failing this test whenever the feed stalled, as on 2026-12-13.)
+    stamp = json.loads((vf.ROOT / "api" / "v1" / "gpu-prices.json").read_text(encoding="utf-8"))["feed_updated_at"]
+    vf.check_no_future_timestamps(datetime.fromisoformat(stamp.replace("Z", "+00:00")) - timedelta(days=3))
     assert vf.errors
     vf.errors.clear()
     vf.check_no_future_timestamps()
