@@ -585,12 +585,15 @@ COMPARE_NO_GPU_COUNT = ("No GPU count given; treated as 1 GPU. Rows sold only as
                         "are not ranked; they are listed in excluded_min_gpus with the reason.")
 
 
-def cheapest_by_form_factor(rows: list[dict], gpus: int | None = 1) -> list[dict]:
+def cheapest_by_form_factor(rows: list[dict], gpus: int | None = 1, now=None, max_h: float | None = None) -> list[dict]:
     """gpu_poor #18, one rule for pages and MCP: per form_factor, the cheapest non-reserved row, preferring rows not marked
-    out of stock (in stock or unknown); an out-of-stock row is named only when nothing else exists for that form. Each entry
+    out of stock (in stock or unknown); an out-of-stock row is named only when nothing else exists for that form. It follows
+    the shared lead rule (core.data_age.lead_key), same as compare's ordering: a degraded (> 48 h) row is never the pick
+    while a fresh row exists for that form (with max_h, the caller's "rank them anyway" override, age is not a criterion). Each entry
     says whether the pick is interruptible (spot/community) so it is never read as on-demand. Empty when only one form."""
     from .gpu import form_of, FORM_FACTOR_ORDER
     from .ids import rate_id
+    from . import data_age
     byf: dict = {}
     for r in rows:
         if tier_class(r) == "reserved" or r.get("hourly_equiv_usd") is None:
@@ -601,7 +604,7 @@ def cheapest_by_form_factor(rows: list[dict], gpus: int | None = 1) -> list[dict
             continue  # Bjorn 1109: an allocation larger than the request is never a form-factor pick
         if rate_reason(r):
             continue  # same serverless/per-second hold as compare (#102/#125), also for callers passing unfiltered rows
-        k = (out_of_stock(r), r["hourly_equiv_usd"], r.get("advertiser") or "", r.get("gpu") or "")
+        k = (data_age.lead_key(r, now, max_h=max_h), out_of_stock(r), r["hourly_equiv_usd"], r.get("advertiser") or "", r.get("gpu") or "")
         f = form_of(r)
         if f not in byf or k < byf[f][0]:
             byf[f] = (k, r)
@@ -998,7 +1001,7 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
                 r["trend_reason"] = tr["trend_reason"]
     from .gpu import split_by_form
     if split_by_form(gpu):  # gpu_poor #18 (additive): cheapest per form factor, same rule as the pages
-        cbf = cheapest_by_form_factor(rows, n_gpus)
+        cbf = cheapest_by_form_factor(rows, n_gpus, now=now, max_h=max_h)
         if cbf:
             extra["cheapest_by_form_factor"] = cbf
             extra["cheapest_by_form_factor_note"] = ("Cheapest non-reserved per form; in-stock/unknown before out-of-stock. "

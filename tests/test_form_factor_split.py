@@ -30,6 +30,32 @@ def test_mcp_cheapest_by_form_factor_is_additive():
     assert "cheapest_by_form_factor" not in core.compare_gpu_prices(FEED, "RTX 4090", limit=25)
 
 
+def test_cheapest_by_form_factor_never_picks_a_degraded_row_over_a_fresh_one():
+    """Same lead rule as compare's ordering (core.data_age.lead_key): a > 48 h row is never a form's pick while a fresh
+    row exists for that form. Found when one vendor's rows aged out (Lium, Dec 11-13): the pick named the degraded row
+    while results[] ranked it last. With no fresh row for the form, the degraded row is still named (not hidden)."""
+    from datetime import datetime, timedelta
+    from core.gpu import min_gpus_unmet
+    clock = datetime.fromisoformat(FEED["feed_updated_at"].replace("Z", "+00:00"))
+    iso = lambda h: (clock - timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    base = [dict(r) for r in FEED["rates"] if r["gpu"] in ("H100 SXM", "H100 PCIe") and r.get("hourly_equiv_usd") is not None
+            and core.tier_class(r) != "reserved" and not min_gpus_unmet(r, 1)]
+    for r in base:
+        r["verified_at"] = r["checked_at"] = iso(1)
+        r["availability"] = {"in_stock": True, "checked_at": iso(1)}
+    sxm = [r for r in base if r["gpu"] == "H100 SXM"]
+    assert sxm and any(r["gpu"] == "H100 PCIe" for r in base)
+    cheap_old = dict(sxm[0], advertiser="AgedVendor", hourly_equiv_usd=0.01, verified_at=iso(100), checked_at=iso(100))
+    cheap_old["availability"] = {"in_stock": True, "checked_at": iso(100)}
+    pick = {x["form_factor"]: x for x in core.cheapest_by_form_factor(base + [cheap_old], 1, now=clock)}
+    assert pick["SXM"]["advertiser"] != "AgedVendor" and pick["SXM"]["hourly_usd"] > 0.01
+    only_old = [r for r in base if r["gpu"] != "H100 SXM"] + [cheap_old]
+    assert {x["form_factor"]: x for x in core.cheapest_by_form_factor(only_old, 1, now=clock)}["SXM"]["advertiser"] == "AgedVendor"
+    # the caller's explicit max_data_age_hours override ranks them anyway (age is then not a criterion)
+    over = {x["form_factor"]: x for x in core.cheapest_by_form_factor(base + [cheap_old], 1, now=clock, max_h=200)}
+    assert over["SXM"]["advertiser"] == "AgedVendor"
+
+
 def test_rental_pages_never_mix_sxm_and_pcie_in_one_table():
     for fam in ("h100", "a100"):
         html = (ROOT / f"gpu/{fam}-rental-price/index.html").read_text()
