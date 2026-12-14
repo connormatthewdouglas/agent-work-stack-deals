@@ -4,11 +4,17 @@ One read-only pass per source: RunPod gpuTypes, Vast bundles (one query), Clore 
 /instance-types (authenticated GET), Lambda /instance-types (authenticated GET; all mapped Lambda rows are live-feed duplicates and
 are dropped by DROP_LIVE_DUPES, so the Lambda read is skipped unless that setting is off).
 Rules: unknown stays null; in_stock null on every row; source_url = public pricing page, API/query detail in source_detail;
-verified_at UTC; Vast groups with < MIN_MARKET_OFFERS distinct machine_id are held and their price is blanked."""
+verified_at UTC; Vast groups with < MIN_MARKET_OFFERS distinct machine_id are held and their price is blanked.
+Per-vendor isolation (Bjorn 2026-12-14, Dec 1 feed rule): one failing source (e.g. Clore HTTP 401) no longer rejects the whole file. Its rows are
+carried over from the last good file with their ORIGINAL collected_at/verified_at/checked_at, marked feed_status=held_probe_error + probe_error
+(scout_nonfatal.mark_kept_stale), dropped once older than KEEP_CEILING_H, and the other sources' rows are fresh. An ALERT line is logged per failed
+source. All sources failing, no fresh rows, or any structural error keep the old reject behaviour (rc 1, file moved aside)."""
 import json, os, sys, time, statistics, urllib.request, urllib.parse, base64
 from collections import defaultdict
 from datetime import datetime, timezone
+import re
 import collect_v2 as c
+from scout_nonfatal import mark_kept_stale, successful_check_at, sanitize_probe_message
 
 # ---- Mart's decisions (rev 4) as single switches ----
 VRAM_MODE = "official"     # "official": vram_gb = official spec, vendor figure in vram_note | "vendor": vram_gb = vendor's figure
@@ -130,7 +136,7 @@ CLORE_NEW = {"NVIDIA L4": ("L4", None, 23), "Tesla T4": ("T4", None, 15), "NVIDI
              "Tesla V100SXM216GB": ("V100", "SXM2", 16), "Tesla V100SXM232GB": ("V100", "SXM2", 32),
              "NVIDIA RTX PRO 6000 Blackwell Workstation": ("RTX PRO 6000", "Workstation", 96), "Quadro RTX 6000": ("Quadro RTX 6000", None, 24)}
 def clore():
-    servers = c.get(c.CLORE)["servers"]; ts = c.NOW(); n = defaultdict(int); seen = set()
+    servers = c.clore_get()["servers"]; ts = c.NOW(); n = defaultdict(int); seen = set()
     for s in servers:
         sp = s.get("specs") or {}; g = sp.get("gpu") or ""
         if "x " not in g: continue
@@ -270,23 +276,70 @@ def counts(rows):
     return {"total_rows": len(rows), "publishable_rows": len(pub), "stock_only_rows": sum(1 for r in rows if r["price_usd_hr"] is None and not r.get("feed_status")),
             "held_rows": sum(1 for r in rows if r.get("feed_status"))}
 
+# ---- per-vendor isolation: failed source -> its last-good rows, original timestamps, marked held ----
+KEEP_CEILING_H = min(36, 168)  # 36h = scripts/import_scout_wider.py MAX_AGE (prices refresh daily); 168h = the hard 7-day cap. Never raise either.
+KEEP_FROM = [None]             # out dir to read the last good file from; set by main() (collect() keeps its one-argument signature)
+SRC_VENDOR = {"Oblivus listed": "Oblivus"}  # source name -> row["vendor"] (every other source is named after its vendor)
+_DATED = re.compile(r"wider_gpu_prices_\d{8}T\d{6}Z(_PARTIAL)?\.json")  # good dated snapshots; _FAILED / REJECTED / SKIPPED never match
+def src_owns(src, r):
+    """Which previous rows a failed source is responsible for. Oblivus has two sources: stock rows (availability page) and listed-price rows (pricing page)."""
+    v = SRC_VENDOR.get(src, src)
+    if not isinstance(r, dict) or r.get("vendor") != v: return False
+    if v == "Oblivus": return (r.get("source_url") == OBL_PRICING_URL) == (src == "Oblivus listed")
+    return True
+def _usable(d): return isinstance(d, dict) and d.get("batch") == "wider-gpu" and isinstance(d.get("rows"), list)
+def load_last_good(out):
+    """-> (doc, file name) of the last good wider-GPU file: out/LATEST, else the newest good dated snapshot; (None, None) if none is usable."""
+    if not out or not os.path.isdir(out): return None, None
+    for n in [LATEST] + sorted((f for f in os.listdir(out) if _DATED.fullmatch(f)), reverse=True):
+        try: d = json.load(open(os.path.join(out, n)))
+        except (OSError, ValueError): continue
+        if _usable(d): return d, n
+    return None, None
+def keep_for_failed(prev_rows, failed, now, ceiling_h=KEEP_CEILING_H):
+    """failed = {source: error text}. -> (kept rows, {source: info}). A kept row is a deep copy of the previous row marked stale/held; its
+    collected_at/verified_at/checked_at are never touched (mark_kept_stale raises if they change). A row whose original check (checked_at, else
+    verified_at) is missing, older than ceiling_h, or strictly in the future of now (a future stamp is not evidence; the codebase has no clock-skew
+    tolerance and the stamps come from this host's own clock) is dropped, never kept."""
+    kept, info = [], {}
+    for src, err in failed.items():
+        n, old, no_ts, fut, stamps = 0, 0, 0, 0, []
+        for r in prev_rows or []:
+            if not src_owns(src, r): continue
+            t = successful_check_at(r)
+            if t is None: no_ts += 1; continue
+            age_h = (now - t).total_seconds() / 3600
+            if age_h < 0: fut += 1; continue
+            if age_h > ceiling_h: old += 1; continue
+            kept.append(mark_kept_stale(r, err)); n += 1; stamps.append(t)
+        info[src] = {"vendor": SRC_VENDOR.get(src, src), "error": err, "kept_rows": n, "dropped_past_ceiling": old, "dropped_no_timestamp": no_ts,
+                     "dropped_future_dated": fut, "oldest_original_check": min(stamps).strftime("%Y-%m-%dT%H:%M:%SZ") if stamps else None}
+    return kept, info
+
 def collect(secrets_dir="secrets"):
-    rows, errs, t0 = [], {}, time.time()
+    rows, errs, ok_srcs, t0 = [], {}, [], time.time()
     mmo = c.feed_min_market_offers()
     srcs = [("RunPod", runpod), ("Vast.ai", lambda: vast(mmo)), ("Clore.ai", clore), ("Oblivus", oblivus), ("Oblivus listed", oblivus_listed),
             ("Verda", lambda: verda(os.path.join(secrets_dir, "verda.env")))]
     if not DROP_LIVE_DUPES: srcs.append(("Lambda", lambda: lambda_(os.path.join(secrets_dir, "lambda.env"))))
     for name, fn in srcs:
-        try: rows += fn()
+        try: rows += fn(); ok_srcs.append(name)
         except Exception as ex: errs[name] = type(ex).__name__ + ": " + str(ex)[:160]
     dropped = [r for r in rows if DROP_LIVE_DUPES and is_live_dupe(r)]
     rows = [r for r in rows if r not in dropped]
+    kept, kept_map, prev_name, partial = [], {}, None, False
+    if errs and ok_srcs and rows:  # some source failed, others delivered fresh rows: isolate the failures. No fresh rows / every source failed -> old reject path
+        prev, prev_name = load_last_good(KEEP_FROM[0])
+        kept, kept_map = keep_for_failed((prev or {}).get("rows"), errs, datetime.now(timezone.utc))
+        for v in kept_map.values(): v["kept_from"] = prev_name
+        rows, partial = rows + kept, True
     for r in rows:
         if not r.get("source_url", "").startswith("https://") or "?" in r["source_url"] or not r.get("verified_at"): raise AssertionError(r)
     return {"version": "3.2", "batch": "wider-gpu", "collected_at": c.NOW(), "errors": errs, "family_scope": list(FAMILY_SCOPE),
             "settings": {"VRAM_MODE": VRAM_MODE, "NAME_MODE": NAME_MODE, "DROP_LIVE_DUPES": DROP_LIVE_DUPES},
             "meta": {"feed_min_market_offers": mmo, "vast_hold_counts": "distinct machine_id", "run_seconds": round(time.time() - t0, 1),
-                     "dropped_live_dupes": len(dropped), "counts": counts(rows)}, "rows": rows}
+                     "dropped_live_dupes": len(dropped), "counts": counts(rows), "partial": partial, "fresh_sources": ok_srcs,
+                     "failed_sources": sorted(errs), "kept_stale_vendors": kept_map, "kept_stale_rows": len(kept), "keep_ceiling_hours": KEEP_CEILING_H}, "rows": rows}
 
 LATEST = "wider_gpu_prices_latest.json"
 def move_aside(out, why):
@@ -296,13 +349,26 @@ def move_aside(out, why):
         dst = os.path.join(out, f"wider_gpu_prices_REJECTED_{stamp()}.json")
         os.replace(p, dst); print(f"wider-gpu: {why}; moved {LATEST} aside -> {os.path.basename(dst)}", file=sys.stderr)
 
+def alert_partial(doc):
+    """One ALERT line per failed source plus a summary; goes to stderr -> out/cron.log via run_cycle.sh. Messages are sanitized (no secrets)."""
+    m = doc["meta"]
+    for src, i in m["kept_stale_vendors"].items():
+        print(f"wider-gpu: ALERT source failed: {src} ({sanitize_probe_message(i['error'])}); its rows are HELD, not refreshed: kept {i['kept_rows']} last-good row(s) "
+              f"with original timestamps (oldest check {i['oldest_original_check']}) from {i['kept_from']}, dropped {i['dropped_past_ceiling']} past the "
+              f"{m['keep_ceiling_hours']}h ceiling and {i['dropped_no_timestamp']} without a check time, {i['dropped_future_dated']} future-dated", file=sys.stderr)
+    print(f"wider-gpu: PARTIAL run: failed {m['failed_sources']}; fresh {m['fresh_sources']}; published fresh rows + {m['kept_stale_rows']} held row(s)", file=sys.stderr)
+
 def main(out="out", secrets=None):
+    KEEP_FROM[0] = out
     try: doc = collect(secrets or os.environ.get("WGPU_SECRETS_DIR", "secrets"))
     except Exception as ex: move_aside(out, f"run failed ({type(ex).__name__})"); return 1
+    finally: KEEP_FROM[0] = None
     os.makedirs(out, exist_ok=True)
     stamp = doc["collected_at"].replace("-", "").replace(":", "")
-    json.dump(doc, open(f"{out}/wider_gpu_prices_{stamp}{'_FAILED' if doc['errors'] else ''}.json", "w"), indent=1)
-    if doc["errors"]:
+    partial = bool(doc["errors"]) and bool((doc.get("meta") or {}).get("partial"))  # only collect() sets partial (>= 1 source delivered rows)
+    suffix = "" if not doc["errors"] else "_PARTIAL" if partial else "_FAILED"
+    json.dump(doc, open(f"{out}/wider_gpu_prices_{stamp}{suffix}.json", "w"), indent=1)
+    if doc["errors"] and not partial:
         move_aside(out, f"run failed {sorted(doc['errors'])}"); return 1
     tmp = f"{out}/.{LATEST}.tmp"; json.dump(doc, open(tmp, "w"), indent=1); os.replace(tmp, f"{out}/{LATEST}")
     try:
@@ -310,6 +376,7 @@ def main(out="out", secrets=None):
         scout_io.register_optional(LATEST, out)
     except Exception as ex:
         move_aside(out, f"register failed ({type(ex).__name__})"); return 1
+    if partial: alert_partial(doc)
     print(len(doc["rows"]), "rows", doc["meta"]["counts"], "in", doc["meta"]["run_seconds"], "s")
     return 0
 
