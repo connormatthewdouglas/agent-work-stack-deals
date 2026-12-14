@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .ids import event_id, rate_id, snapshot_id
 from .data_license import DATA_LICENSE
-from .node_identity import node_change_fields, normalize_node_id
+from .node_identity import departed_node_fields, node_change_fields, normalize_node_id
 from .offer_identity import offer_change_fields
 
 SNAPSHOT_SCHEMA = "lantern-works-gpu-snapshot/1"
@@ -278,6 +278,7 @@ def build_history(snapshots: list[dict]) -> dict:
                                 **delta_fields(prev_row.get(k), row),  # P83 (additive): per-GPU and minimum-bill deltas
                                 **aggregate_change_fields(prev_row.get(k), row),  # P83 (additive): aggregate composition_changed
                                 **node_change_fields(prev_row.get(k), row),  # P81: old_node_id / new_node_id / same_node
+                                **departed_node_fields(prev_row.get(k), row),  # P98
                                 **node_series.old_side_cause_fields(prev_row.get(k), prev_day.get(k), profiles),  # P94
                                 **offer_change_fields(prev_row.get(k), row),  # P89: old_/new_ offer id + checked_at
                                 "status": row["status"], "source_url": source,

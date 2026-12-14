@@ -22,14 +22,25 @@ BEFORE_STAMP = "first_seen_build_not_recorded_before_stamp"
 NO_PREVIOUS = "no_previous_published_history"
 
 
+class CorruptPreviousHistory(ValueError):
+    """The previously published history.json exists but cannot be read as a JSON object."""
+
+
 def _read_previous(path: Path | None) -> dict | None:
+    """None when there is no previous file. A file that exists but is unreadable or not a JSON object raises
+    CorruptPreviousHistory: silently treating it as missing would stamp every event as new (P101 N2)."""
     if path is None:
         return None
-    try:
-        doc = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    path = Path(path)
+    if not path.exists():
         return None
-    return doc if isinstance(doc, dict) else None
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise CorruptPreviousHistory(f"previous history.json is unreadable: {path}: {e}") from e
+    if not isinstance(doc, dict):
+        raise CorruptPreviousHistory(f"previous history.json is not a JSON object: {path}")
+    return doc
 
 
 def apply_build_stamp(hist: dict, previous_path: Path | str | None) -> dict:

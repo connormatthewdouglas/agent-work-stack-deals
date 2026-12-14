@@ -12,6 +12,7 @@ from pathlib import Path
 from core import gpu_history
 from core.history_build import (
     BEFORE_STAMP,
+    CorruptPreviousHistory,
     FIRST_SEEN_KEY,
     FIRST_SEEN_REASON_KEY,
     HISTORY_BUILD,
@@ -97,3 +98,17 @@ def test_published_history_carries_stamp_and_fields_on_every_event():
     assert rebuilt[STAMP_KEY] == d[STAMP_KEY]
     assert [(c["event_id"], c[FIRST_SEEN_KEY], c[FIRST_SEEN_REASON_KEY]) for c in rebuilt["changes"]] == \
            [(c["event_id"], c[FIRST_SEEN_KEY], c[FIRST_SEEN_REASON_KEY]) for c in d["changes"]]
+
+
+def test_corrupt_previous_file_fails_loudly_instead_of_restamping(tmp_path):
+    for body in ("{not json", "[1, 2]", ""):
+        bad = tmp_path / "bad.json"
+        bad.write_text(body, encoding="utf-8")
+        try:
+            apply_build_stamp(_fresh(), bad)
+        except CorruptPreviousHistory:
+            continue
+        raise AssertionError(f"corrupt previous file {body!r} was accepted")
+    # a missing file is not corrupt: first publish, null with no_previous_published_history
+    h = apply_build_stamp(_fresh(), tmp_path / "absent.json")
+    assert all(c[FIRST_SEEN_REASON_KEY] == NO_PREVIOUS for c in h["changes"])
