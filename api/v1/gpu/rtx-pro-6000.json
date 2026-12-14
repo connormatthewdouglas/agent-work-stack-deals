@@ -16,15 +16,51 @@
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
   "last_checked": "2026-12-14T22:06:39Z",
-  "row_count": 12,
+  "row_count": 16,
   "providers": [
     "Lium",
     "Massed Compute",
     "RunPod",
+    "Runcrate",
     "Verda (formerly DataCrunch)"
   ],
   "cheapest": {
     "on-demand": [
+      {
+        "vram_gb": 96,
+        "provider": "Runcrate",
+        "gpu": "RTX PRO 6000",
+        "tier": "On-demand instance (1x GPU)",
+        "tier_class": "on-demand",
+        "bucket": "on-demand",
+        "interruptible": false,
+        "hourly_usd_per_gpu": 2.14,
+        "unit": "hour",
+        "price_usd": 2.14,
+        "gpu_count": 1,
+        "min_gpus": 1,
+        "price_status": "listed",
+        "verified_at": "2026-12-14T14:23:05Z",
+        "source_url": "https://www.runcrate.ai/api/gpu-pricing",
+        "quote": "Runcrate offers[]: RTX PRO 6000 96GB 1x, region Tokyo, Japan, on_demand, $2.14/GPU-hr",
+        "availability": {
+          "status": "unknown",
+          "in_stock": null,
+          "checked_at": null,
+          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+          "max_age_hours": null,
+          "max_age_source": "fallback",
+          "availability_expires_at": null,
+          "max_age_reason": "no check time to compute expiry"
+        },
+        "form_factor": "unknown",
+        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
+        "group": {
+          "form_factor": "unknown",
+          "tier": "On-demand instance (1x GPU)",
+          "vram_gb": 96
+        }
+      },
       {
         "vram_gb": 96,
         "provider": "Massed Compute",
@@ -97,47 +133,6 @@
         "group": {
           "form_factor": "unknown",
           "tier": "On-demand (Secure Cloud)",
-          "vram_gb": 96
-        }
-      },
-      {
-        "vram_gb": 96,
-        "provider": "Verda (formerly DataCrunch)",
-        "gpu": "RTX PRO 6000",
-        "tier": "On-demand instance (1x GPU)",
-        "tier_class": "on-demand",
-        "bucket": "on-demand",
-        "interruptible": false,
-        "hourly_usd_per_gpu": 3.149,
-        "unit": "hour",
-        "price_usd": 3.149,
-        "gpu_count": 1,
-        "min_gpus": 1,
-        "price_status": "listed",
-        "vram_note": "Verda does not state the edition (Server / Workstation / Max-Q)",
-        "verified_at": "2026-12-14T21:21:54Z",
-        "source_url": "https://api.datacrunch.io/v1/instance-types",
-        "quote": "instance-types price_per_hour (1 GPU): $3.149",
-        "availability": {
-          "status": "unknown",
-          "in_stock": null,
-          "checked_at": null,
-          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-          "max_age_hours": null,
-          "max_age_source": "fallback",
-          "availability_expires_at": null,
-          "max_age_reason": "no check time to compute expiry"
-        },
-        "evidence": {
-          "request_method": "GET",
-          "operation": "instance-types",
-          "record_id": "1RTXPRO6000.30V"
-        },
-        "form_factor": "unknown",
-        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
-        "group": {
-          "form_factor": "unknown",
-          "tier": "On-demand instance (1x GPU)",
           "vram_gb": 96
         }
       }
@@ -602,6 +597,67 @@
       "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
+      "provider": "Runcrate",
+      "gpu": "RTX PRO 6000",
+      "vram_gb": 96,
+      "tier": "On-demand instance (1x GPU)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 2.14,
+      "unit": "hour",
+      "price_usd": 2.14,
+      "gpu_count": 1,
+      "min_gpus": 1,
+      "price_status": "listed",
+      "verified_at": "2026-12-14T14:23:05Z",
+      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
+      "quote": "Runcrate offers[]: RTX PRO 6000 96GB 1x, region Tokyo, Japan, on_demand, $2.14/GPU-hr",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
+      "provider": "Runcrate",
+      "gpu": "RTX PRO 6000",
+      "vram_gb": 96,
+      "tier": "On-demand instance (8x GPU)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 2.15,
+      "unit": "hour",
+      "price_usd": 2.15,
+      "gpu_count": 8,
+      "server_hourly_usd": 17.2,
+      "min_gpus": 8,
+      "price_status": "listed",
+      "verified_at": "2026-12-14T14:23:05Z",
+      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
+      "quote": "Runcrate offers[]: RTX PRO 6000 96GB 8x, region Tokyo, Japan, on_demand, $2.15/GPU-hr",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
       "provider": "Massed Compute",
       "gpu": "RTX PRO 6000",
       "vram_gb": 96,
@@ -618,6 +674,37 @@
       "verified_at": "2026-12-14T15:01:52Z",
       "source_url": "https://vm.massedcompute.com/pricing",
       "quote": "RTX PRO 6000 Blackwell (96GB) × 1 $2.19 /hr vCPU 16 RAM 144 GB Storage 725",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
+      "provider": "Runcrate",
+      "gpu": "RTX PRO 6000",
+      "vram_gb": 96,
+      "tier": "On-demand instance (2x GPU)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 2.29,
+      "unit": "hour",
+      "price_usd": 2.29,
+      "gpu_count": 2,
+      "server_hourly_usd": 4.58,
+      "min_gpus": 2,
+      "price_status": "listed",
+      "verified_at": "2026-12-14T14:23:05Z",
+      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
+      "quote": "Runcrate offers[]: RTX PRO 6000 96GB 2x, region Tokyo, Japan, on_demand, $2.29/GPU-hr",
       "availability": {
         "status": "unknown",
         "in_stock": null,
@@ -733,6 +820,37 @@
         "request_method": "GET",
         "operation": "instance-types",
         "record_id": "1RTXPRO6000.30V"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
+      "provider": "Runcrate",
+      "gpu": "RTX PRO 6000",
+      "vram_gb": 96,
+      "tier": "On-demand instance (4x GPU)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 3.35,
+      "unit": "hour",
+      "price_usd": 3.35,
+      "gpu_count": 4,
+      "server_hourly_usd": 13.4,
+      "min_gpus": 4,
+      "price_status": "listed",
+      "verified_at": "2026-12-14T14:23:05Z",
+      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
+      "quote": "Runcrate offers[]: RTX PRO 6000 96GB 4x, region Virginia, United States, on_demand, $3.35/GPU-hr",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
       },
       "form_factor": "unknown",
       "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"

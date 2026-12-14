@@ -16,12 +16,13 @@
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
   "last_checked": "2026-12-14T22:06:39Z",
-  "row_count": 7,
+  "row_count": 8,
   "providers": [
     "DigitalOcean GPU Droplets",
     "Lium",
     "Massed Compute",
     "RunPod",
+    "Runcrate",
     "Verda (formerly DataCrunch)"
   ],
   "cheapest": {
@@ -63,6 +64,41 @@
       },
       {
         "vram_gb": 48,
+        "provider": "Runcrate",
+        "gpu": "RTX 6000 Ada",
+        "tier": "On-demand instance (1x GPU)",
+        "tier_class": "on-demand",
+        "bucket": "on-demand",
+        "interruptible": false,
+        "hourly_usd_per_gpu": 0.96,
+        "unit": "hour",
+        "price_usd": 0.96,
+        "gpu_count": 1,
+        "min_gpus": 1,
+        "price_status": "listed",
+        "verified_at": "2026-12-14T14:23:05Z",
+        "source_url": "https://www.runcrate.ai/api/gpu-pricing",
+        "quote": "Runcrate offers[]: RTX 6000 Ada 48GB 1x, region Des Moines, IA, United States, on_demand, $0.96/GPU-hr",
+        "availability": {
+          "status": "unknown",
+          "in_stock": null,
+          "checked_at": null,
+          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+          "max_age_hours": null,
+          "max_age_source": "fallback",
+          "availability_expires_at": null,
+          "max_age_reason": "no check time to compute expiry"
+        },
+        "form_factor": "unknown",
+        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
+        "group": {
+          "form_factor": "unknown",
+          "tier": "On-demand instance (1x GPU)",
+          "vram_gb": 48
+        }
+      },
+      {
+        "vram_gb": 48,
         "provider": "RunPod",
         "gpu": "RTX 6000 Ada",
         "tier": "On-demand (Secure Cloud)",
@@ -98,46 +134,6 @@
         "group": {
           "form_factor": "unknown",
           "tier": "On-demand (Secure Cloud)",
-          "vram_gb": 48
-        }
-      },
-      {
-        "vram_gb": 48,
-        "provider": "Verda (formerly DataCrunch)",
-        "gpu": "RTX 6000 Ada",
-        "tier": "On-demand instance (1x GPU)",
-        "tier_class": "on-demand",
-        "bucket": "on-demand",
-        "interruptible": false,
-        "hourly_usd_per_gpu": 1.722,
-        "unit": "hour",
-        "price_usd": 1.722,
-        "gpu_count": 1,
-        "min_gpus": 1,
-        "price_status": "listed",
-        "verified_at": "2026-12-14T21:21:54Z",
-        "source_url": "https://api.datacrunch.io/v1/instance-types",
-        "quote": "instance-types price_per_hour (1 GPU): $1.722",
-        "availability": {
-          "status": "unknown",
-          "in_stock": null,
-          "checked_at": null,
-          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-          "max_age_hours": null,
-          "max_age_source": "fallback",
-          "availability_expires_at": null,
-          "max_age_reason": "no check time to compute expiry"
-        },
-        "evidence": {
-          "request_method": "GET",
-          "operation": "instance-types",
-          "record_id": "1RTX6000ADA.10V"
-        },
-        "form_factor": "unknown",
-        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
-        "group": {
-          "form_factor": "unknown",
-          "tier": "On-demand instance (1x GPU)",
           "vram_gb": 48
         }
       }
@@ -420,6 +416,36 @@
       },
       "form_factor": "unknown",
       "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
+      "provider": "Runcrate",
+      "gpu": "RTX 6000 Ada",
+      "vram_gb": 48,
+      "tier": "On-demand instance (1x GPU)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 0.96,
+      "unit": "hour",
+      "price_usd": 0.96,
+      "gpu_count": 1,
+      "min_gpus": 1,
+      "price_status": "listed",
+      "verified_at": "2026-12-14T14:23:05Z",
+      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
+      "quote": "Runcrate offers[]: RTX 6000 Ada 48GB 1x, region Des Moines, IA, United States, on_demand, $0.96/GPU-hr",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
       "provider": "RunPod",
