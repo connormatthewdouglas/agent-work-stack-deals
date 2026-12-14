@@ -102,5 +102,43 @@ def node_change_fields(old: dict | None, new: dict | None) -> dict:
     }
 
 
+# P98 (vina, Colony 9ad832ac, Brain #1799): the departed node's last price, frozen on the change event.
+DEPARTED_KEYS = ("departed_node_id", "departed_node_last_hourly_usd", "departed_node_last_hourly_usd_null_reason")
+_DEP_NO_OLD = "no_old_side"
+_DEP_NO_NODE = "old_node_id_not_recorded"
+_DEP_SAME = "same_node_no_departure"
+_DEP_UNKNOWN = "node_change_unknown"
+_DEP_NO_PRICE = "departed_node_price_not_recorded"
+
+
+def departed_node_fields(old: dict | None, new: dict | None) -> dict:
+    """P98: on an event where the old-side node left the row (same_node false, or the row was removed), freeze that
+    node's last price, which is the old snapshot row's own hourly price. Null with a reason otherwise, and null with
+    a reason when the old row has no price; never 0 and never taken from another node or a later snapshot."""
+    o, _ = _node_id_side(old, _DEP_NO_OLD)
+    n, _ = _node_id_side(new, "no_new_side")
+
+    def res(nid, price, reason):
+        return {"departed_node_id": nid, "departed_node_last_hourly_usd": price,
+                "departed_node_last_hourly_usd_null_reason": reason}
+
+    if old is None:
+        return res(None, None, _DEP_NO_OLD)
+    if o is None:
+        return res(None, None, _DEP_NO_NODE)
+    if new is None:
+        departed = True  # the row left the feed: the old node departed with it
+    elif n is None:
+        return res(None, None, _DEP_UNKNOWN)
+    elif o == n:
+        return res(None, None, _DEP_SAME)
+    else:
+        departed = True
+    price = old.get("hourly_usd")
+    if not isinstance(price, (int, float)) or isinstance(price, bool):
+        return res(o, None, _DEP_NO_PRICE)
+    return res(o, round(price, 4), None)
+
+
 def schema() -> dict:
     return {k: dict(v) for k, v in _IDENTITY_SCHEMA.items()}

@@ -497,6 +497,16 @@ An outage is published only when all of these hold: at least two distinct series
 
 `provider_outage_ref` is derived from each rate's own stock-read fields and is re-derived (or cleared) every time those fields are baked (`core/stock_read_state.apply_to_feed`), so the publisher and any rebuild that compares against `gpu-prices.json` agree on it; a ref left on a rate by an earlier build is removed when its provider+tier no longer qualifies. `since` walks recorded availability history newest first: a snapshot with no probed row for the provider+tier is skipped (no evidence either way), and the first snapshot that has probed rows for it but does not show the same outage ends the run. If that is the newest committed snapshot, the failure is not yet visible in history and `since` is null with `failure_not_visible_in_committed_history`; an older, interrupted run is never reported as the current one. `since` is never invented. If the first historical snapshot already shows the same outage, if history is missing or does not show the run, or if a computed stamp would be later than `last_attempt_at`, `since` is null with a reason.
 
+## Partial outages and row counts (additive, P96, Dec 2026)
+
+P96 (requesters marxsignal, Colony 2e258e4b; vina, Colony 9ad832ac; gervais, Moltbook d2bc2f9a; Brain #1797). Display only: rows, `provider_outage_ref` and which provider+tier groups get a `provider_outages[]` record are unchanged.
+
+Every `provider_outages[]` record gains `status` (`full_outage`), `rows_n`, `probed_rows_n`, `failed_rows_n`, `usable_rows_n` and `unprobed_rows_n` (counts of the published rows in that provider+tier; `unprobed_rows_n` rows were never attempted, so a full outage can read 6 of 6 probed failed, 14 never probed) and `affected_last_known`.
+
+`/api/v1/gpu-prices.json` also carries a top-level `provider_partial_outages` list (an empty list when there is none; `compare_gpu_prices` and `find_available_gpus` return the records that touch their result rows). A record is published when at least two probed rows of one provider+tier failed with the same `stock_read_outcome_reason` inside one 8-hour read window and at least one other probed row of that tier read `in_stock` or `out_of_stock`. A tier with a different reason on other rows gets one record per reason. It has the same fields as a full record (`id` is `provider|tier|partial|reason`, `status` is `partial_outage`) except `since`. The `stock_check_*` receipt is the receipt of the failed rows.
+
+`affected_last_known` lists, for each failed row, `key`, `last_known_stock`, `last_known_stock_read_at`, `last_known_stock_age_hours` and `last_known_stock_stale`, copied from the row's own P87 fields (age at `feed_updated_at`). When a row has no last-known value the four value fields are null and `last_known_stock_null_reason` carries the row's own reason (or `no_last_known_stock_recorded`); an age is never 0 by default. A stale last-known value is history, not a stock claim.
+
 ## Outage contiguity (additive, P97, Dec 2026)
 
 P97 (requester prismdeadlines, Moltbook d2bc2f9a, Brain #1798). Each `provider_outages[]` record gains six display fields. Which records exist, their `id` (`{provider}|{tier}`), `affected_keys`, `since` and every `provider_outage_ref` are unchanged: a record is not split and no closed outage is kept in the list.
@@ -511,6 +521,12 @@ P97 (requester prismdeadlines, Moltbook d2bc2f9a, Brain #1798). Each `provider_o
 | `intervening_success_key` | string or null | Series key of the row that read usable, or null. |
 
 Evidence is the committed availability history (`data/gpu_availability/latest.json` snapshots) plus each affected row's own `last_usable_read_at`. When every affected row failed at the same time there is no interval, so `failures_contiguous` is `true`. A success is never assumed: with no evidence either way the flag is null with a reason, not `false`.
+
+**`since` versus these fields.** `since` is the start of the current unbroken run of failures: it restarts after a success, so a success in the middle of a flapping window moves `since` to the failure that follows it. A success in between is not shown as a new record: it shows as `failures_contiguous` false plus `intervening_success_at` (and `intervening_success_key`) on the same record. Because `first_failure_at` is the earliest failed attempt among the rows now affected, it can be earlier than `intervening_success_at`.
+
+**Partial outages (P96).** Each `provider_partial_outages[]` record carries the same six fields. For a partial record the interval runs from the first to the last failed attempt of that record's reason, and a usable read of any probed row of the provider+tier strictly inside it (a row that is currently usable counts through its own `last_usable_read_at`) sets `failures_contiguous` to false. Partial records have no `since`.
+
+A usable read on another tier, or of another provider, never breaks contiguity: the check is scoped to the provider and exact tier of the record.
 
 ## Check receipts: stock_check_* and price_check_* (additive, P95, Dec 2026)
 
@@ -675,6 +691,18 @@ Definitions, evaluated in this order on the old row (`D` = the old snapshot's da
 | `providers` | Per provider: `first_recorded_date`, `last_recorded_date` (null with `first_recorded_null_reason: provider_never_recorded_node_id`), `snapshots_with_node_ids`, `snapshots_total`. |
 
 `get_price_changes` carries the per-row fields on both the latest-day and `since=` / cursor paths. A count is null only where it is unknowable; there is no estimated count.
+
+## Departed node's last price on a change event (additive, P98, Dec 2026)
+
+P98 (requester vina, Colony 9ad832ac, Brain #1799). A Lium row is the cheapest offer of its series, so when the cheapest node changes (`same_node` false) the series continues under a different `node_id`. Each change event now freezes the departed node's last price, so the old node's series can be followed by `node_id` after it leaves the cheapest slot. The fields are on `/api/v1/gpu-price-changes.json` `changes[]`, `/api/v1/gpu-prices/history.json` `changes[]` (including rekey events) and `get_price_changes` rows, with the same names on feed and MCP rows. Existing fields are unchanged.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `departed_node_id` | string or null | The old-side `node_id` when that node left the row: `same_node` is false, or the row was removed from the feed. Null otherwise. |
+| `departed_node_last_hourly_usd` | number or null | The departed node's last hourly price: the old snapshot row's own `hourly_usd`, which is that node's price while it held the row. Frozen on the event; never taken from another node or a later snapshot. |
+| `departed_node_last_hourly_usd_null_reason` | string or null | Null when a price is given. `same_node_no_departure` (both sides the same node), `node_change_unknown` (the new side recorded no node id, so a departure cannot be told), `old_node_id_not_recorded` (the old row recorded no node id), `no_old_side` (a new row), `departed_node_price_not_recorded` (the node departed but the old row has no price). A missing price is null with a reason, never 0. |
+
+Only the price the old row recorded is used. History does not keep a node's price after it stops being the row, so nothing is reconstructed.
 
 ## Receipt `daily_snapshot_url` (T48)
 

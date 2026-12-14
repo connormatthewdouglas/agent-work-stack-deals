@@ -120,3 +120,57 @@ def test_contiguity_does_not_change_ids_membership_refs_or_since():
     rows = _pair()
     apply_row_refs(rows)
     assert all(r[ROW_REF_KEY] == o["id"] for r in rows)
+
+
+# ---- N1: scope is the provider and exact tier ------------------------------------------------------------------
+
+def test_success_on_another_tier_or_provider_does_not_break_contiguity():
+    other_tier = {**_hist("H100 SXM", "2026-12-05T12:00:00Z", True), "tier": "On-demand (Secure Cloud)"}
+    other_provider = {**_hist("H100 SXM", "2026-12-05T12:30:00Z", True), "vendor": "Lambda"}
+    history = [("2026-12-05T09:00:00Z", [_hist("H100 SXM", "2026-12-05T09:00:00Z", False)]),
+               ("2026-12-05T12:30:00Z", [other_tier, other_provider])]
+    o = detect_outages(_pair(), history=history)[0]
+    assert o["failures_contiguous"] is True and o["intervening_success_at"] is None
+    # and the same success on the record's own tier does break it
+    own = [("2026-12-05T09:00:00Z", [_hist("H100 SXM", "2026-12-05T09:00:00Z", False)]),
+           ("2026-12-05T12:00:00Z", [_hist("H100 SXM", "2026-12-05T12:00:00Z", True)])]
+    assert detect_outages(_pair(), history=own)[0]["failures_contiguous"] is False
+
+
+# ---- P96 provider_partial_outages[] carry the same fields -------------------------------------------------------
+
+def _partial_rates(usable_read):
+    from core.stock_read_state import IN_STOCK
+    rows = [_rate("H100 SXM", "2026-12-05T10:00:00Z"), _rate("A100 SXM", "2026-12-05T14:00:00Z")]
+    ok = _rate("L40S", usable_read)
+    ok.update(stock_read_outcome=IN_STOCK, stock_read_outcome_reason=None, last_usable_read_at=usable_read)
+    return rows + [ok]
+
+
+def test_partial_record_gets_contiguity_fields_and_a_usable_row_inside_the_interval_breaks_it():
+    from core.provider_outage import detect_partial_outages
+    (o,) = detect_partial_outages(_partial_rates("2026-12-05T12:00:00Z"), history=[])
+    assert o["status"] == "partial_outage"
+    assert set(NEW) <= set(o)
+    assert o["first_failure_at"] == "2026-12-05T10:00:00Z" and o["last_failed_attempt_at"] == "2026-12-05T14:00:00Z"
+    assert o["failures_contiguous"] is False
+    assert o["intervening_success_at"] == "2026-12-05T12:00:00Z" and "L40S" in o["intervening_success_key"]
+
+
+def test_partial_record_contiguous_when_no_success_inside_and_history_covers():
+    from core.provider_outage import detect_partial_outages
+    history = [("2026-12-05T09:00:00Z", [_hist("H100 SXM", "2026-12-05T09:00:00Z", False)])]
+    (o,) = detect_partial_outages(_partial_rates("2026-12-05T15:00:00Z"), history=history)
+    assert o["failures_contiguous"] is True and o["failures_contiguous_null_reason"] is None
+    (n,) = detect_partial_outages(_partial_rates("2026-12-05T15:00:00Z"))  # default: membership-only, no git walk
+    assert n["failures_contiguous"] is None and n["failures_contiguous_null_reason"] == "availability_history_not_checked"
+
+
+def test_apply_to_feed_publishes_contiguity_on_partial_records_without_changing_refs():
+    rates = _partial_rates("2026-12-05T12:00:00Z")
+    payload = {"rates": rates}
+    apply_to_feed(payload, history=[])
+    assert payload["provider_outages"] == []
+    (o,) = payload["provider_partial_outages"]
+    assert o["failures_contiguous"] is False and o["intervening_success_at"] == "2026-12-05T12:00:00Z"
+    assert all(ROW_REF_KEY not in r for r in rates)  # partial records still have no row ref
