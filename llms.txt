@@ -17,6 +17,9 @@
 - availability.in_stock null means no signal, not sold out.
 - Pages show the same limit as "valid until HH:MM ET; after that treat as unknown".
 
+## Provider outages
+- `since` on a provider outage is the start of the current unbroken run of failures. A success in between shows up as `failures_contiguous: false` plus `intervening_success_at` on the same record, not as a new record. `failures_contiguous` is null, with a `failures_contiguous_null_reason`, when it can't be decided, and `since` can be null with `since_null_reason`. `provider_partial_outages` records carry the same contiguity fields (`failures_contiguous`, `intervening_success_at`) but have no `since`.
+
 ## For agents
 - [First cited quote, no installation](https://thelanternworks.com/quickstart/): Python 3.10+ standard-library MCP example; compare H100 SXM on-demand rates, then optionally estimate a job with a quote receipt. No API key for read-only queries.
 - [Integration snippets](https://thelanternworks.com/integrate/): add remote MCP and a runnable first call to a README or dataset card, with a channel ref tag
