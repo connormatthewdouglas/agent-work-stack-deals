@@ -18,7 +18,7 @@ from pathlib import Path
 
 from .check_receipt import outage_receipt_fields
 from .stock_age import _parse_ts
-from .stock_read_state import ATTEMPT_FAILED, NEVER_ATTEMPTED
+from .stock_read_state import ATTEMPT_FAILED, IN_STOCK, NEVER_ATTEMPTED, OUT_OF_STOCK
 
 # Same bound as a stock claim lifetime: attempts farther apart than this are not one read window.
 _WINDOW_HOURS = 8.0
@@ -26,12 +26,15 @@ _MIN_AFFECTED = 2
 
 ROW_REF_KEY = "provider_outage_ref"
 FEED_KEY = "provider_outages"
+PARTIAL_FEED_KEY = "provider_partial_outages"  # P96: some probed rows failed, others usable
+PARTIAL_STATUS = "partial_outage"
 
 _SINCE_BEFORE_HISTORY = "failure_run_starts_before_recorded_history"
 _SINCE_NO_HISTORY = "availability_history_not_available"
 _SINCE_NOT_VISIBLE = "failure_not_visible_in_committed_history"
 _SINCE_AFTER_ATTEMPT = "since_after_last_attempt_at"
 _USABLE_NONE = "no_usable_read_recorded"
+_NO_LAST_KNOWN = "no_last_known_stock_recorded"
 
 
 def _z(raw) -> str | None:
@@ -91,6 +94,41 @@ def _is_failed(row: dict) -> bool:
     return row.get("stock_read_outcome") == ATTEMPT_FAILED and isinstance(row.get("stock_read_outcome_reason"), str) and row["stock_read_outcome_reason"].strip()
 
 
+def _is_usable(row: dict) -> bool:
+    return row.get("stock_read_outcome") in (IN_STOCK, OUT_OF_STOCK)
+
+
+def _row_counts(rows: list[dict]) -> dict:
+    """P96: how many rows of this provider+tier were never probed, probed, failed or usable. Counts rows, as published."""
+    probed = [r for r in rows if _is_probed(r)]
+    return {
+        "rows_n": len(rows),
+        "probed_rows_n": len(probed),
+        "failed_rows_n": sum(1 for r in probed if _is_failed(r)),
+        "usable_rows_n": sum(1 for r in probed if _is_usable(r)),
+        "unprobed_rows_n": len(rows) - len(probed),
+    }
+
+
+def _affected_last_known(rows: list[dict]) -> list[dict]:
+    """P96: last good stock value and its age beside each failed row, copied from the row's own P87 fields.
+
+    Nothing is computed or filled in: a row with no last_known_stock gives null with the row's own reason."""
+    out = []
+    for r in sorted(rows, key=rate_key):
+        has = r.get("last_known_stock") is not None
+        reason = None if has else (r.get("last_known_stock_reason") or _NO_LAST_KNOWN)
+        out.append({
+            "key": rate_key(r),
+            "last_known_stock": r.get("last_known_stock") if has else None,
+            "last_known_stock_read_at": r.get("last_known_stock_read_at") if has else None,
+            "last_known_stock_age_hours": r.get("last_known_stock_age_hours") if has else None,
+            "last_known_stock_stale": r.get("last_known_stock_stale") if has else None,
+            "last_known_stock_null_reason": reason,
+        })
+    return out
+
+
 def detect_outages(rates: list | None, history: list | None = None) -> list[dict]:
     """Return provider_outages records for a rates list. history is optional [(stamp, rows), ...] oldest first."""
     groups: dict[tuple[str, str], list[dict]] = {}
@@ -143,8 +181,55 @@ def _outage_for_group(provider: str, tier: str, rows: list[dict], history: list 
         "last_attempt_at": last_attempt,
         "last_usable_read_at": last_usable,
         "last_usable_read_at_null_reason": None if last_usable else _USABLE_NONE,
+        "status": "full_outage",  # P96
+        **_row_counts(rows),  # P96: probed_rows_n / failed_rows_n / unprobed_rows_n of the whole provider+tier
+        "affected_last_known": _affected_last_known(probed),  # P96
         **outage_receipt_fields(probed),  # P95: stock_check_* receipt of the failed attempt (id null until the collector records it)
     }
+
+
+def detect_partial_outages(rates: list | None) -> list[dict]:
+    """P96: partial provider outage records. Display only; rows, refs and provider_outages[] are not changed.
+
+    One record per provider+tier+failure reason when at least _MIN_AFFECTED probed rows failed with that same
+    reason inside one read window while at least one other probed row read usable (so it is not a full outage).
+    Counts are the published rows' own states; a silent tier is never read as healthy."""
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for r in rates or []:
+        if not isinstance(r, dict) or not _provider(r) or not _tier(r):
+            continue
+        groups.setdefault(group_key(r), []).append(r)
+    out = []
+    for (provider, tier), rows in sorted(groups.items()):
+        if not any(_is_usable(r) for r in rows if _is_probed(r)):
+            continue
+        by_reason: dict[str, list[dict]] = {}
+        for r in rows:
+            if _is_probed(r) and _is_failed(r):
+                by_reason.setdefault(r["stock_read_outcome_reason"], []).append(r)
+        for reason, failed in sorted(by_reason.items()):
+            keys = sorted({rate_key(r) for r in failed})
+            attempts = [_attempt_ts(r) for r in failed]
+            if len(keys) < _MIN_AFFECTED or any(t is None for t in attempts) or _hours(max(attempts), min(attempts)) > _WINDOW_HOURS:
+                continue
+            usable = [_parse_ts(r["last_usable_read_at"]) for r in rows if isinstance(r.get("last_usable_read_at"), str) and _parse_ts(r.get("last_usable_read_at"))]
+            last_usable = _z(max(usable)) if usable else None
+            out.append({
+                "id": f"{outage_id(provider, tier)}|partial|{reason}",
+                "status": PARTIAL_STATUS,
+                "provider": provider,
+                "tier": tier,
+                "reason": reason,
+                "affected_keys": keys,
+                "affected_count": len(keys),
+                **_row_counts(rows),
+                "last_attempt_at": _z(max(attempts)),
+                "last_usable_read_at": last_usable,
+                "last_usable_read_at_null_reason": None if last_usable else _USABLE_NONE,
+                "affected_last_known": _affected_last_known(failed),
+                **outage_receipt_fields(failed),
+            })
+    return out
 
 
 def _row_state(row: dict) -> tuple[str, str | None]:
@@ -371,6 +456,7 @@ def apply_to_feed(payload: dict, history: list | None = None) -> dict:
         outages = detect_outages(rates, history=history)
     apply_row_refs(rates, outages)
     payload[FEED_KEY] = outages
+    payload[PARTIAL_FEED_KEY] = detect_partial_outages(rates)  # P96: after the full-outage pass; no row ref
     return payload
 
 
@@ -392,3 +478,15 @@ def outages_for_rows(feed_or_rates, rows: list | None) -> list[dict]:
         if o.get("id") in refs or present & set(o.get("affected_keys") or []):
             picked.append(o)
     return picked
+
+
+def partial_outages_for_rows(feed_or_rates, rows: list | None) -> list[dict]:
+    """P96: subset of partial outage records whose affected_keys intersect the given result rows."""
+    if isinstance(feed_or_rates, dict):
+        recs = feed_or_rates.get(PARTIAL_FEED_KEY)
+        if not isinstance(recs, list):
+            recs = detect_partial_outages(feed_or_rates.get("rates") or [])
+    else:
+        recs = detect_partial_outages(feed_or_rates or [])
+    present = {rate_key(r) for r in (rows or []) if isinstance(r, dict)}
+    return [o for o in recs if isinstance(o, dict) and present & set(o.get("affected_keys") or [])]

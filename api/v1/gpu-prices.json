@@ -24511,6 +24511,62 @@
       "last_attempt_at": "2026-12-14T09:15:15Z",
       "last_usable_read_at": "2026-10-30T13:37:35Z",
       "last_usable_read_at_null_reason": null,
+      "status": "full_outage",
+      "rows_n": 20,
+      "probed_rows_n": 6,
+      "failed_rows_n": 6,
+      "usable_rows_n": 0,
+      "unprobed_rows_n": 14,
+      "affected_last_known": [
+        {
+          "key": "RunPod|A100 PCIe|On-demand (Community Cloud)|80|1",
+          "last_known_stock": "in_stock",
+          "last_known_stock_read_at": "2026-10-29T15:19:39Z",
+          "last_known_stock_age_hours": 1101.0,
+          "last_known_stock_stale": true,
+          "last_known_stock_null_reason": null
+        },
+        {
+          "key": "RunPod|A100 SXM|On-demand (Community Cloud)|80|1",
+          "last_known_stock": "in_stock",
+          "last_known_stock_read_at": "2026-10-30T13:37:35Z",
+          "last_known_stock_age_hours": 1078.7,
+          "last_known_stock_stale": true,
+          "last_known_stock_null_reason": null
+        },
+        {
+          "key": "RunPod|H100 NVL|On-demand (Community Cloud)|94|1",
+          "last_known_stock": null,
+          "last_known_stock_read_at": null,
+          "last_known_stock_age_hours": null,
+          "last_known_stock_stale": null,
+          "last_known_stock_null_reason": "no_prior_usable_read_recorded"
+        },
+        {
+          "key": "RunPod|H100 PCIe|On-demand (Community Cloud)|80|1",
+          "last_known_stock": null,
+          "last_known_stock_read_at": null,
+          "last_known_stock_age_hours": null,
+          "last_known_stock_stale": null,
+          "last_known_stock_null_reason": "no_prior_usable_read_recorded"
+        },
+        {
+          "key": "RunPod|H100 SXM|On-demand (Community Cloud)|80|1",
+          "last_known_stock": null,
+          "last_known_stock_read_at": null,
+          "last_known_stock_age_hours": null,
+          "last_known_stock_stale": null,
+          "last_known_stock_null_reason": "no_prior_usable_read_recorded"
+        },
+        {
+          "key": "RunPod|RTX 4090|On-demand (Community Cloud)|24|1",
+          "last_known_stock": null,
+          "last_known_stock_read_at": null,
+          "last_known_stock_age_hours": null,
+          "last_known_stock_stale": null,
+          "last_known_stock_null_reason": "no_prior_usable_read_recorded"
+        }
+      ],
       "stock_check_outcome": "failed",
       "stock_check_at": "2026-12-14T09:15:12Z",
       "stock_check_at_basis": "collector_attempted_at",
@@ -24533,6 +24589,30 @@
       "last_attempt_at": "2026-12-08T03:08:48Z",
       "last_usable_read_at": "2026-12-08T03:08:48Z",
       "last_usable_read_at_null_reason": null,
+      "status": "full_outage",
+      "rows_n": 4,
+      "probed_rows_n": 2,
+      "failed_rows_n": 2,
+      "usable_rows_n": 0,
+      "unprobed_rows_n": 2,
+      "affected_last_known": [
+        {
+          "key": "Thunder Compute|A100|On-demand|80|1",
+          "last_known_stock": "in_stock",
+          "last_known_stock_read_at": "2026-12-08T03:08:48Z",
+          "last_known_stock_age_hours": 153.2,
+          "last_known_stock_stale": true,
+          "last_known_stock_null_reason": null
+        },
+        {
+          "key": "Thunder Compute|H100 SXM|On-demand|80|1",
+          "last_known_stock": "out_of_stock",
+          "last_known_stock_read_at": "2026-12-08T03:08:48Z",
+          "last_known_stock_age_hours": 153.2,
+          "last_known_stock_stale": true,
+          "last_known_stock_null_reason": null
+        }
+      ],
       "stock_check_outcome": "failed",
       "stock_check_at": null,
       "stock_check_at_basis": null,
@@ -24541,6 +24621,7 @@
       "stock_check_request_id_null_reason": "receipt_not_recorded"
     }
   ],
+  "provider_partial_outages": [],
   "newest_row_checked_at": "2026-12-14T10:31:05Z",
   "feed_lag_minutes": 108.9,
   "feed_lag_null_reason": null,

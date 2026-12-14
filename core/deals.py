@@ -733,9 +733,10 @@ def _feed_window_fields(data: dict | None) -> dict:
 
 def _attach_provider_outages(out: dict, data: dict | None, rows: list | None) -> dict:
     """P91: top-level provider_outages for outages that intersect these result rows; row pointer when cheap."""
-    from .provider_outage import FEED_KEY, ROW_REF_KEY, outage_id, outages_for_rows, rate_key
+    from .provider_outage import FEED_KEY, PARTIAL_FEED_KEY, ROW_REF_KEY, outage_id, outages_for_rows, partial_outages_for_rows, rate_key
     picked = outages_for_rows(data or {}, rows or [])
     out[FEED_KEY] = picked
+    out[PARTIAL_FEED_KEY] = partial_outages_for_rows(data or {}, rows or [])  # P96
     ids = {o["id"]: o for o in picked if isinstance(o, dict) and o.get("id")}
     for r in rows or []:
         if not isinstance(r, dict):
