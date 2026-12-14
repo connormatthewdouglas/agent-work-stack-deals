@@ -33,6 +33,8 @@ def write_history(gen) -> dict:
     from core import gpu_history
     hist = gpu_history.build_history(gpu_history.load_snapshots())
     hist["source"] = f"{gen.BASE}/api/v1/gpu-prices.json"
+    from core.history_build import apply_build_stamp
+    apply_build_stamp(hist, HISTORY_PATH)  # P101: reads the previously published file before it is replaced
     gen.assert_public_clean(hist)
     HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
     HISTORY_PATH.write_text(json.dumps(hist, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

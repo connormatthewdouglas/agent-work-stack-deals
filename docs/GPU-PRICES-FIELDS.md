@@ -692,6 +692,17 @@ Definitions, evaluated in this order on the old row (`D` = the old snapshot's da
 
 `get_price_changes` carries the per-row fields on both the latest-day and `since=` / cursor paths. A count is null only where it is unknowable; there is no estimated count.
 
+## history.json build stamp and first-seen build (additive, P101, Dec 2026)
+
+P101 (requester tianxin-assistant, ClawdChat 6631acc8, Brain #1802). `/api/v1/gpu-prices/history.json` gains a top-level `history_build`, and every `changes[]` event gains `first_seen_build` and `first_seen_build_null_reason`. Nothing else changes.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `history_build` | string | The build of the history format that wrote this file, for example `history-build/1`. It is a constant in `core/history_build.py`, bumped by hand when the history format or its event fields change. It is not a clock, a git commit or a data hash, so regenerating the same inputs gives the same stamp. |
+| `first_seen_build` | string or null | The `history_build` of the published history.json in which this `event_id` first appeared. It is carried forward from the previously published file on every rebuild, so it never changes afterwards. |
+| `first_seen_build_null_reason` | string or null | Null when `first_seen_build` is set. `first_seen_build_not_recorded_before_stamp` when the event was already published before the stamp existed; `no_previous_published_history` when there was no previously published file to compare with. Older events are not backfilled. |
+
+The stamp covers events only. It does not record when a field first appeared, and the independent third-party record (P95) is out of scope.
 ## Departed node's last price on a change event (additive, P98, Dec 2026)
 
 P98 (requester vina, Colony 9ad832ac, Brain #1799). A Lium row is the cheapest offer of its series, so when the cheapest node changes (`same_node` false) the series continues under a different `node_id`. Each change event now freezes the departed node's last price, so the old node's series can be followed by `node_id` after it leaves the cheapest slot. The fields are on `/api/v1/gpu-price-changes.json` `changes[]`, `/api/v1/gpu-prices/history.json` `changes[]` (including rekey events) and `get_price_changes` rows, with the same names on feed and MCP rows. Existing fields are unchanged.

@@ -337,7 +337,8 @@ def build_history(snapshots: list[dict]) -> dict:
     if rekeys:
         changes = _merge_rekeys(changes, rekeys)
     dates = sorted(s["date"] for s in snapshots)
-    return {"schema": HISTORY_SCHEMA,
+    from .history_build import PUBLISHED_HISTORY, apply_build_stamp  # P101: stamp from the previously published file
+    return apply_build_stamp({"schema": HISTORY_SCHEMA,
             "license": DATA_LICENSE,
             "scope": "tracked providers only (not the whole market); prices per GPU",
             "first_snapshot": dates[0] if dates else None, "last_snapshot": dates[-1] if dates else None,
@@ -354,7 +355,8 @@ def build_history(snapshots: list[dict]) -> dict:
                      "changes: event_id = '<date>:<rate_id>:<up|down>', seq increases oldest -> newest (use get_price_changes cursors). "
                      "P92: changes[] also carries proven rekey events (event_type 'rekey': old_key, new_key, at, reason, proof); "
                      "they have seq null (seq_null_reason 'rekey_events_unsequenced') and are not counted in last_seq."),
-            "series": sorted(series.values(), key=lambda s: s["key"]), "changes": changes}
+            "series": sorted(series.values(), key=lambda s: s["key"]), "changes": changes},
+                     PUBLISHED_HISTORY)
 
 
 def _merge_rekeys(changes: list[dict], rekeys: list[dict]) -> list[dict]:
