@@ -34,6 +34,10 @@ _SINCE_NO_HISTORY = "availability_history_not_available"
 _SINCE_NOT_VISIBLE = "failure_not_visible_in_committed_history"
 _SINCE_AFTER_ATTEMPT = "since_after_last_attempt_at"
 _USABLE_NONE = "no_usable_read_recorded"
+# P97 contiguity
+_CONTIG_NOT_CHECKED = "availability_history_not_checked"
+_CONTIG_NO_HISTORY = "availability_history_not_available"
+_CONTIG_BEFORE_HISTORY = "failure_window_starts_before_recorded_history"
 _NO_LAST_KNOWN = "no_last_known_stock_recorded"
 
 
@@ -94,6 +98,56 @@ def _is_failed(row: dict) -> bool:
     return row.get("stock_read_outcome") == ATTEMPT_FAILED and isinstance(row.get("stock_read_outcome_reason"), str) and row["stock_read_outcome_reason"].strip()
 
 
+def _hist_check_ts(row: dict):
+    return _parse_ts(row.get("availability_checked_at") or row.get("checked_at")
+                     or (row.get("availability") or {}).get("checked_at"))
+
+
+def _contiguity_fields(provider: str, tier: str, probed: list[dict], attempts: list, history: list | None) -> dict:
+    """P97: were the failures of this outage contiguous, i.e. did no row of this provider+tier read usable
+    strictly between the first and the last failed attempt? Display only; membership, ids and refs are unchanged.
+
+    Evidence is the committed availability history (snapshots) plus each affected row's own last_usable_read_at.
+    failures_contiguous is null with a reason when it cannot be decided; never a guessed true."""
+    lo, hi = min(attempts), max(attempts)
+    out = {"first_failure_at": _z(lo), "last_failed_attempt_at": _z(hi)}
+
+    def res(flag, reason, at=None, key=None):
+        return {**out, "failures_contiguous": flag, "failures_contiguous_null_reason": reason,
+                "intervening_success_at": at, "intervening_success_key": key}
+
+    if lo == hi:
+        return res(True, None)
+    # the affected rows' own last usable read, when it falls inside the interval
+    best = None
+    for r in probed:
+        ts = _parse_ts(r["last_usable_read_at"]) if isinstance(r.get("last_usable_read_at"), str) else None
+        if ts and lo < ts < hi and (best is None or ts > best[0]):
+            best = (ts, rate_key(r))
+    skipped = history is not None and not history  # history=[] is the membership-only pass: no git walk
+    if history is None:
+        history = load_availability_history()
+    if not history:
+        if best:
+            return res(False, None, _z(best[0]), best[1])
+        return res(None, _CONTIG_NOT_CHECKED if skipped else _CONTIG_NO_HISTORY)
+    earliest = None
+    for _stamp, rows in history:
+        for r in _group_rows(rows, provider, tier):
+            ts = _hist_check_ts(r)
+            if ts is None:
+                continue
+            if earliest is None or ts < earliest:
+                earliest = ts
+            if lo < ts < hi and _row_state(r)[0] == "usable" and (best is None or ts > best[0]):
+                best = (ts, rate_key(r))
+    if best:
+        return res(False, None, _z(best[0]), best[1])
+    if earliest is None:
+        return res(None, _CONTIG_NO_HISTORY)
+    if earliest > lo:
+        return res(None, _CONTIG_BEFORE_HISTORY)
+    return res(True, None)
 def _is_usable(row: dict) -> bool:
     return row.get("stock_read_outcome") in (IN_STOCK, OUT_OF_STOCK)
 
@@ -169,6 +223,7 @@ def _outage_for_group(provider: str, tier: str, rows: list[dict], history: list 
         st, at = _parse_ts(since), _parse_ts(last_attempt)
         if st and at and st > at:
             since, since_reason = None, _SINCE_AFTER_ATTEMPT
+    contig = _contiguity_fields(provider, tier, probed, attempts, history)  # P97
     return {
         "id": outage_id(provider, tier),
         "provider": provider,
@@ -181,6 +236,7 @@ def _outage_for_group(provider: str, tier: str, rows: list[dict], history: list 
         "last_attempt_at": last_attempt,
         "last_usable_read_at": last_usable,
         "last_usable_read_at_null_reason": None if last_usable else _USABLE_NONE,
+        **contig,
         "status": "full_outage",  # P96
         **_row_counts(rows),  # P96: probed_rows_n / failed_rows_n / unprobed_rows_n of the whole provider+tier
         "affected_last_known": _affected_last_known(probed),  # P96
@@ -188,12 +244,19 @@ def _outage_for_group(provider: str, tier: str, rows: list[dict], history: list 
     }
 
 
-def detect_partial_outages(rates: list | None) -> list[dict]:
+def detect_partial_outages(rates: list | None, history: list | None = ()) -> list[dict]:
     """P96: partial provider outage records. Display only; rows, refs and provider_outages[] are not changed.
 
     One record per provider+tier+failure reason when at least _MIN_AFFECTED probed rows failed with that same
     reason inside one read window while at least one other probed row read usable (so it is not a full outage).
-    Counts are the published rows' own states; a silent tier is never read as healthy."""
+    Counts are the published rows' own states; a silent tier is never read as healthy.
+
+    P97: each record also carries the contiguity fields, computed over the failed attempts of that reason against
+    every probed row of the provider+tier (a usable read of any of them strictly between the first and last failure
+    breaks contiguity). history follows detect_outages: a list is used as given, None walks the committed snapshots,
+    and the default () is the membership-only pass (no git walk; contiguity null, availability_history_not_checked)."""
+    if history == ():
+        history = []
     groups: dict[tuple[str, str], list[dict]] = {}
     for r in rates or []:
         if not isinstance(r, dict) or not _provider(r) or not _tier(r):
@@ -227,6 +290,7 @@ def detect_partial_outages(rates: list | None) -> list[dict]:
                 "last_usable_read_at": last_usable,
                 "last_usable_read_at_null_reason": None if last_usable else _USABLE_NONE,
                 "affected_last_known": _affected_last_known(failed),
+                **_contiguity_fields(provider, tier, [r for r in rows if _is_probed(r)], attempts, history),  # P97
                 **outage_receipt_fields(failed),
             })
     return out
@@ -456,7 +520,11 @@ def apply_to_feed(payload: dict, history: list | None = None) -> dict:
         outages = detect_outages(rates, history=history)
     apply_row_refs(rates, outages)
     payload[FEED_KEY] = outages
-    payload[PARTIAL_FEED_KEY] = detect_partial_outages(rates)  # P96: after the full-outage pass; no row ref
+    if history is None:  # P97: walk committed history for partial records only when there is one (like full outages)
+        partial = detect_partial_outages(rates, history=None) if detect_partial_outages(rates) else []
+    else:
+        partial = detect_partial_outages(rates, history=history)
+    payload[PARTIAL_FEED_KEY] = partial  # P96: after the full-outage pass; no row ref
     return payload
 
 
