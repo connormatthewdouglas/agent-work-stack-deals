@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+PUBLISHED_HISTORY = Path(__file__).resolve().parents[1] / "api" / "v1" / "gpu-prices" / "history.json"
 HISTORY_BUILD = "history-build/1"  # P101: first stamped build
 STAMP_KEY = "history_build"
 FIRST_SEEN_KEY = "first_seen_build"
