@@ -661,6 +661,18 @@ Definitions, evaluated in this order on the old row (`D` = the old snapshot's da
 
 `get_price_changes` carries the per-row fields on both the latest-day and `since=` / cursor paths. A count is null only where it is unknowable; there is no estimated count.
 
+## Departed node's last price on a change event (additive, P98, Dec 2026)
+
+P98 (requester vina, Colony 9ad832ac, Brain #1799). A Lium row is the cheapest offer of its series, so when the cheapest node changes (`same_node` false) the series continues under a different `node_id`. Each change event now freezes the departed node's last price, so the old node's series can be followed by `node_id` after it leaves the cheapest slot. The fields are on `/api/v1/gpu-price-changes.json` `changes[]`, `/api/v1/gpu-prices/history.json` `changes[]` (including rekey events) and `get_price_changes` rows, with the same names on feed and MCP rows. Existing fields are unchanged.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `departed_node_id` | string or null | The old-side `node_id` when that node left the row: `same_node` is false, or the row was removed from the feed. Null otherwise. |
+| `departed_node_last_hourly_usd` | number or null | The departed node's last hourly price: the old snapshot row's own `hourly_usd`, which is that node's price while it held the row. Frozen on the event; never taken from another node or a later snapshot. |
+| `departed_node_last_hourly_usd_null_reason` | string or null | Null when a price is given. `same_node_no_departure` (both sides the same node), `node_change_unknown` (the new side recorded no node id, so a departure cannot be told), `old_node_id_not_recorded` (the old row recorded no node id), `no_old_side` (a new row), `departed_node_price_not_recorded` (the node departed but the old row has no price). A missing price is null with a reason, never 0. |
+
+Only the price the old row recorded is used. History does not keep a node's price after it stops being the row, so nothing is reconstructed.
+
 ## Receipt `daily_snapshot_url` (T48)
 
 `optimize_stack`, `optimize_agent_stack` and `estimate_job_cost` receipts carry `feed_revision.daily_snapshot_url`. Type: string URL, or `null`. `null` means the public snapshot for that date is not published yet. In `REPO_LINKS=self` the intended path is `https://thelanternworks.com/data/snapshots/YYYY-MM-DD.json`; that path is gated off by default in `core/repo_links.py` until it is serving the daily files. The schema allows `null` (additive).
