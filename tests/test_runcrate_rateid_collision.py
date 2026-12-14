@@ -51,7 +51,11 @@ def test_every_published_rate_and_history_series_keeps_its_id():
     import hashlib
     plain = lambda r: "r_" + hashlib.sha1(rate_identity(r).encode()).hexdigest()[:12]  # noqa: E731
     # The feed rows carry no rate_id; it is derived. Every published row's derived id is the plain hash (unremapped).
-    assert [r["advertiser"] for r in feed["rates"] if rate_id(r) != plain(r)] == []
+    # Only a concrete Runcrate 1x RTX 4090 on-demand row (present once Scout's Runcrate offers land) may be remapped.
+    remapped = [r for r in feed["rates"] if rate_id(r) != plain(r)]
+    assert all(r["advertiser"] == "Runcrate" and r["gpu"] == "RTX 4090" and r["gpu_count"] == 1
+               and "aggregated lowest live rate" not in r["tier"].lower() for r in remapped)
+    assert len(remapped) <= 1
     hist = json.loads((ROOT / "api" / "v1" / "gpu-prices" / "history.json").read_text())
     assert [s["key"] for s in hist["series"] if rate_id(s) != s["rate_id"]] == []
     assert len({s["rate_id"] for s in hist["series"]}) == len(hist["series"])

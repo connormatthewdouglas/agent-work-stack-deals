@@ -337,8 +337,11 @@ def test_get_price_changes_rows_carry_cause_on_every_path_and_validate_against_t
     from tests._published_changes_support import assert_published_changes_consistent, pinned_changes_doc
 
     assert_published_changes_consistent()
-    day = price_changes(latest, None)
-    assert len(day["changes"]) == len(latest["changes"])  # the tool returns every published latest-day row
+    # The tool pages at limit (default 50, max 200) and reports the full total; a day that adds a whole vendor (Runcrate:
+    # 73 new rows on 2026-12-15) has more than 50 rows, so the test asks for the maximum page and also pins total/count.
+    day = price_changes(latest, None, limit=200)
+    assert day["total"] == len(latest["changes"])  # the tool reports every published latest-day row in total
+    assert len(day["changes"]) == day["count"] == min(len(latest["changes"]), 200)  # and returns them up to the page limit
     assert day["window"] == {"from": latest["previous_date"], "to": latest["date"]}
     assert all("from_node_id_null_cause" in r for r in day["changes"])
     jsonschema.validate(_enveloped(day), schema)
