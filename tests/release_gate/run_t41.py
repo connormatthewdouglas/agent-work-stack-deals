@@ -341,13 +341,10 @@ def _(f, ev):
 def _(f, ev):
     eight = [r for r in RATES if (r.get("gpu_count") or 1) == 8]
     if not eight: f.append("no live 8-GPU rows to test"); return
-    # Separate harness proposal (needs Mart/Bjorn sign-off): key by vram too, so two rows that differ only in vram
-    # (A100 PCIe 40GB vs 80GB, A100 SXM 40GB vs 80GB, V100 SXM 16GB vs 32GB) are not compared against each other.
-    key11 = lambda x: rid(x) + "|" + str(x.get("vram_gb"))
-    est = {key11(x): x for x in G.estimate(eight, 10, gpus=9)}
+    est = {rid(x): x for x in G.estimate(eight, 10, gpus=9)}
     opts = []
     for r in eight:
-        x = est[key11(r)]
+        x = est[rid(r)]
         exp = round(r["price_usd"] * 10 * 16, 2)
         if abs(x["monthly_cost_usd"] - exp) > 0.011: f.append(f"{rid(r)}: estimate {x['monthly_cost_usd']} != {exp}")
         if "9 requested" not in x["calc"] or "16 billed" not in x["calc"]: f.append(f"{rid(r)}: calc {x['calc']!r}")

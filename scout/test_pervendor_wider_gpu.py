@@ -22,7 +22,6 @@ def f_obl(): boom("Oblivus"); return [mk("Oblivus", "B200", "On-demand", None, c
 def f_obl_listed():
     boom("Oblivus listed"); r = mk("Oblivus", "H200", "On-demand", 3.5, c.NOW()); r["source_url"] = w.OBL_PRICING_URL; return [r]
 def f_verda(*a): boom("Verda"); return [mk("Verda", "B300", "On-demand instance (1x GPU)", 11.35, c.NOW())]
-def f_runcrate(): boom("Runcrate"); return [mk("Runcrate", "RTX 4090", "On-demand instance (1x GPU)", 0.56, c.NOW(), gpu_count=1)]
 SRV = {"servers": [{"rented": False, "specs": {"gpu": "4x NVIDIA L4", "gpuram": 23}}]}
 def f_clore_get(sleep=None):
     CLORE_CALLS[0] += 1
@@ -31,8 +30,7 @@ def f_clore_get(sleep=None):
 c.clore_get = f_clore_get
 c.get = lambda *a, **k: (_ for _ in ()).throw(AssertionError("wider_gpu must not call c.get directly for Clore"))
 w.runpod, w.vast, w.oblivus, w.oblivus_listed, w.verda = f_runpod, f_vast, f_obl, f_obl_listed, f_verda
-w.runcrate = f_runcrate
-VENDORS = {"RunPod", "Vast.ai", "Clore.ai", "Oblivus", "Verda", "Runcrate"}
+VENDORS = {"RunPod", "Vast.ai", "Clore.ai", "Oblivus", "Verda"}
 
 def fresh_out():
     o = tempfile.mkdtemp()
@@ -132,11 +130,11 @@ assert rc == 0 and held and fresh and all(r["source_url"] == w.OBL_PRICING_URL f
 
 # ---- 7: all failing -> old behaviour ----
 o = fresh_out(); run(o, at=5)
-rc, err, doc = run(o, fail={"RunPod", "Vast.ai", "Clore.ai", "Oblivus", "Oblivus listed", "Verda", "Runcrate"})
+rc, err, doc = run(o, fail={"RunPod", "Vast.ai", "Clore.ai", "Oblivus", "Oblivus listed", "Verda"})
 assert rc == 1 and doc is None and files(o, "REJECTED") and files(o, "_FAILED.json") and "moved" in err and "ALERT" not in err
 # 7b: others deliver nothing fresh (only Clore ok, with a row) but one fails -> still publishes; zero fresh rows -> rejects
 o = fresh_out(); run(o, at=5)
-_clore = w.clore; w.clore = lambda: []; rc, err, doc = run(o, fail={"RunPod", "Vast.ai", "Oblivus", "Oblivus listed", "Verda", "Runcrate"}); w.clore = _clore
+_clore = w.clore; w.clore = lambda: []; rc, err, doc = run(o, fail={"RunPod", "Vast.ai", "Oblivus", "Oblivus listed", "Verda"}); w.clore = _clore
 assert rc == 1 and doc is None, "no fresh rows at all -> reject"
 
 # ---- 8: structural error -> old behaviour ----
