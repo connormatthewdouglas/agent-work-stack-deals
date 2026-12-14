@@ -24,18 +24,23 @@
     }
   },
   "latest": {
-    "events_total": 29,
-    "old_node_id_missing_total": 3,
+    "events_total": 30,
+    "old_node_id_missing_total": 4,
     "old_node_id_missing_by_cause": {
-      "structural": 3,
+      "structural": 4,
       "collector_gap": 0,
       "unknowable": 0
     },
     "old_node_id_missing_by_basis": {
       "aggregate_row_no_single_node": 2,
-      "provider_never_recorded_node_id": 1
+      "provider_never_recorded_node_id": 2
     },
     "old_node_id_missing_by_vendor": {
+      "RunPod": {
+        "structural": 1,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
       "Spheron": {
         "structural": 1,
         "collector_gap": 0,
@@ -71,6 +76,17 @@
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
         "cause_basis": "aggregate_row_no_single_node"
+      },
+      {
+        "key": "RunPod|MI300X|On-demand (Secure Cloud)|192|1",
+        "change": "removed",
+        "vendor": "RunPod",
+        "gpu": "MI300X",
+        "tier": "On-demand (Secure Cloud)",
+        "old_snapshot_date": "2026-12-11",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
       },
       {
         "key": "Spheron|RTX 5090|Marketplace/aggregator listing (page: \"Live rates across 5+ providers\"; on-demand)|32|1",
@@ -662,16 +678,16 @@
     },
     "2026-12-14": {
       "previous_date": "2026-12-11",
-      "events_total": 29,
-      "old_node_id_missing_total": 3,
+      "events_total": 30,
+      "old_node_id_missing_total": 4,
       "old_node_id_missing_by_cause": {
-        "structural": 3,
+        "structural": 4,
         "collector_gap": 0,
         "unknowable": 0
       },
       "old_node_id_missing_by_basis": {
         "aggregate_row_no_single_node": 2,
-        "provider_never_recorded_node_id": 1
+        "provider_never_recorded_node_id": 2
       }
     }
   },
