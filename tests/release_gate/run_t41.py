@@ -162,7 +162,7 @@ def _h100_buckets():
     return listed, reserved, serverless
 
 
-from t41_counts import payg_eligible, ranked_after_min_gpus  # noqa: E402
+from t41_counts import payg_eligible, ranked_after_min_gpus, lead_pool, lead_order_key  # noqa: E402
 import t41_staleness as STL  # noqa: E402  (Bjorn 2026-11-17: warn >36h, hard fail >7d; empty or zero-row = fail)
 
 
@@ -181,6 +181,11 @@ def _(f, ev):
     # E5: rows the feed marks out of stock are ranked after in-stock/unknown rows, so they are never "cheapest"
     oos = lambda r: (r.get("availability") or {}).get("in_stock") is False
     pool = [r for r in ranked if not oos(r)] or ranked
+    # Lead rule (core.data_age.lead_key, same as compare's ordering): a degraded (> 48 h) row never leads while a fresh
+    # row exists, so the expected cheapest is the cheapest fresh row of the pool (all of it only if none is fresh).
+    # Before, the min was taken over every row, so an aged cheaper row (Lium 1.85, 68.6 h) was expected as cheapest.
+    from core import data_age
+    pool = lead_pool(pool, lambda r: data_age.age_fields(r)["degraded"])
     exp = min(r["hourly_equiv_usd"] for r in pool)
     ev.update(tool_cheapest=res[0] and {k: res[0][k] for k in ("advertiser", "gpu", "tier", "hourly_usd", "tier_class")}, feed_min=exp,
               listed=len(listed), reserved=len(reserved), serverless=len(serverless), ranked=n_ranked,
@@ -201,8 +206,13 @@ def _(f, ev):
     exm = full.get("excluded_min_gpus") or []
     if out.get("min_gpus_unmet") != len(exm) or full.get("min_gpus_unmet") != len(exm) or any((x.get("min_gpus") or 1) <= 1 or not x.get("reason") for x in exm):
         f.append(f"excluded_min_gpus inconsistent: count {out.get('min_gpus_unmet')} vs {len(exm)} listed")
-    hs = [(x.get("in_stock") is False, x["hourly_usd"]) for x in res]
-    if hs != sorted(hs): f.append(f"not sorted ascending (out-of-stock last): {hs}")
+    # Order: degraded rows after fresh rows (lead rule), then out-of-stock last (E5), then price ascending.
+    # Brief results carry no `degraded` flag, so age is recomputed from each result's checked_at with the same rule.
+    res_deg = lambda x: data_age.age_fields({"verified_at": x.get("checked_at")})["degraded"]
+    hs = [lead_order_key(dict(x, degraded=res_deg(x))) for x in res]
+    if hs != sorted(hs): f.append(f"not sorted ascending (degraded after fresh, out-of-stock last): {hs}")
+    if res and res_deg(res[0]) and any(not res_deg(x) for x in res):
+        f.append("degraded row shown as cheapest while a fresh row is ranked")
     # Always on. The old len>25 guard hid a serverless and min_gpus mismatch.
     if out.get("excluded_serverless") != len(serverless):
         f.append(f"excluded_serverless {out.get('excluded_serverless')} != listed serverless {len(serverless)}")

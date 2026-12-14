@@ -58,3 +58,13 @@ def test_failed_fetch_fails_loudly_and_does_not_use_the_local_ref(tmp_path):
     assert r.returncode != 0
     assert "scout-data fetch failed" in r.stderr
     assert _git(clone, "rev-parse", "refs/remotes/origin/scout-data") == old
+
+
+def test_failed_fetch_message_redacts_url_userinfo(tmp_path):
+    clone, remote, old, new, block = _fixture(tmp_path)
+    url = "https://scoutuser:s3cr3t-placeholder@127.0.0.1:9/connormatthewdouglas/agent-work-stack-deals.git"
+    r = _run(clone, block, LW_SCOUT_DATA_URL=url, GIT_TERMINAL_PROMPT="0")
+    assert r.returncode != 0
+    assert "scout-data fetch failed" in r.stderr
+    assert "s3cr3t-placeholder" not in r.stderr and "scoutuser" not in r.stderr
+    assert "https://***@127.0.0.1:9/" in r.stderr
