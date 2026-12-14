@@ -864,10 +864,14 @@ def gauge_b1_repro(tmp_path_factory):
     mp.setattr(ga, "_CACHE", None)
     deals = json.loads((ROOT / "deals.json").read_text(encoding="utf-8"))["deals"]
     prev = json.loads(gc.API_PATH.read_text(encoding="utf-8"))
-    payload = gc.build_payload(gen, deals, prev["feed_updated_at"])
+    # receipt-expiry-1214: build and stamp this fixed-in-time fixture at the moment Scout wrote it (the fixture clock),
+    # as the importer above already is. It used the committed feed's stamp, which moves with every publish: once the
+    # receipt judges claim expiry at the publish stamp (stock_age.claim_expired), the fixture's Dec 8 Civo claims read
+    # stale in the baked feed while the tool rows, judged at the fixture clock, read ok.
+    payload = gc.build_payload(gen, deals, clock)
     before_strip = json.dumps(payload)
-    gc._finalize_feed_updated_at(payload, prev, gc._build_clock_iso(),
-                                 rows_at=lambda s: gc.build_payload(gen, deals, prev["feed_updated_at"]))
+    gc._finalize_feed_updated_at(payload, None, clock, rows_at=lambda s: gc.build_payload(gen, deals, clock))
+    payload["feed_updated_at"] = clock
     apply_utc_z(payload)
     apply_to_feed(payload)
     apply_outages(payload)
