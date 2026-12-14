@@ -163,10 +163,11 @@ def _deltas(o, n):
     P81: old_node_id / new_node_id / same_node (null when a side is unknown; never inferred).
     P89: old_offer_id / new_offer_id / same_offer plus old_checked_at / new_checked_at (null with a reason
     when an id is missing; never inferred)."""
-    from .node_identity import node_change_fields
+    from .node_identity import departed_node_fields, node_change_fields
     from .offer_identity import offer_change_fields
     return {**gpu_history.delta_fields(o, n), **gpu_history.aggregate_change_fields(o, n),
-            **node_change_fields(o, n), **offer_change_fields(o, n)}
+            **node_change_fields(o, n), **offer_change_fields(o, n),
+            **departed_node_fields(o, n)}  # P98
 
 
 def _base(k, r):

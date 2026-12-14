@@ -259,7 +259,11 @@ _DELTA_MAP = (("per_gpu_delta_usd", "per_gpu_delta_usd"), ("old_min_gpu_count", 
               ("old_checked_at", "from_checked_at"), ("new_checked_at", "to_checked_at"),
               ("old_checked_at_basis", "from_checked_at_basis"),
               ("new_checked_at_basis", "to_checked_at_basis"),
-              ("same_offer", "same_offer"))
+              ("same_offer", "same_offer"),
+              # P98: departed node's frozen last price (same names on feed and MCP rows)
+              ("departed_node_id", "departed_node_id"),
+              ("departed_node_last_hourly_usd", "departed_node_last_hourly_usd"),
+              ("departed_node_last_hourly_usd_null_reason", "departed_node_last_hourly_usd_null_reason"))
 
 
 def _delta_row(c: dict) -> dict:
