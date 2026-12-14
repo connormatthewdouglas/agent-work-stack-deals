@@ -134,6 +134,10 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
         return None, f"unsupported vendor {v!r}"
     if r.get("feed_status") == "held_below_min_offers":
         return None, "thin market: below the minimum offer count"
+    if r.get("feed_status") == "held_probe_error":
+        # Per-vendor isolation (Scout, Dec 14 2026): a kept last-good row (vendor probe failed) is stale by definition. Skip it like a thin-market
+        # hold: it is never re-imported as an ordinary fresh record (the marker would be lost and it could rank as current for up to MAX_AGE).
+        return None, "held: last-good row kept after a vendor probe error (stale, not imported)"
     if r.get("price_usd_hr") is None and r.get("price_usd_sec") is None:
         return None, None  # stock-only row, never a price
     m = r.get("gpu_model") or ""
