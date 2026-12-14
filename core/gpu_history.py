@@ -278,7 +278,7 @@ def build_history(snapshots: list[dict]) -> dict:
                                 **delta_fields(prev_row.get(k), row),  # P83 (additive): per-GPU and minimum-bill deltas
                                 **aggregate_change_fields(prev_row.get(k), row),  # P83 (additive): aggregate composition_changed
                                 **node_change_fields(prev_row.get(k), row),  # P81: old_node_id / new_node_id / same_node
-                                **node_series.old_side_cause_fields(prev_row.get(k), prev_day.get(k), profiles),  # P94
+                                **node_series.old_side_cause_fields(prev_row.get(k), prev_day.get(k), profiles, row, day),  # P94, P102
                                 **offer_change_fields(prev_row.get(k), row),  # P89: old_/new_ offer id + checked_at
                                 "status": row["status"], "source_url": source,
                                 **({"evidence": request} if request else {}),

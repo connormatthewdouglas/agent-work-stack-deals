@@ -47,10 +47,12 @@ B_BEFORE_START = "before_provider_node_id_start"
 B_SAME_SNAPSHOT = "snapshot_has_ids_on_other_rows"
 B_BRACKETED = "provider_recorded_ids_before_and_after"
 B_UNKNOWABLE = "provider_recorded_ids_earlier_not_later"
+B_NODE_EARLIER = "new_side_node_labeled_before_event"  # P102
 BASES = {
     B_AGGREGATE: STRUCTURAL, B_NEVER: STRUCTURAL, B_BEFORE_START: STRUCTURAL,
     B_SAME_SNAPSHOT: COLLECTOR_GAP, B_BRACKETED: COLLECTOR_GAP,
     B_UNKNOWABLE: None,
+    B_NODE_EARLIER: COLLECTOR_GAP,
 }
 
 # Point-level reasons on history.json series[].points[].node_id
@@ -76,6 +78,9 @@ DEFINITIONS = {
         B_SAME_SNAPSHOT: "collector_gap: the old snapshot recorded a node_id on another row of this provider.",
         B_BRACKETED: "collector_gap: no row of this provider has an id in the old snapshot, but an earlier and a later snapshot do.",
         B_UNKNOWABLE: "cause null: the provider recorded ids earlier, none in the old snapshot or later; a stop and a miss cannot be told apart.",
+        B_NODE_EARLIER: ("collector_gap (P102): the old snapshot is dated before the provider's first recorded node_id, but the node "
+                         "on the new side of the event appears labeled in an earlier snapshot of any series of this provider, so "
+                         "that node's id existed in history; same_node stays null, the old row is not asserted to be that node."),
     },
 }
 
@@ -96,18 +101,26 @@ def provider_profiles(snapshots: list[dict]) -> dict[str, dict]:
     """vendor -> {"id_dates": sorted dates with a node_id on >=1 row, "snapshot_dates": sorted dates with >=1 row}."""
     ids: dict[str, set] = defaultdict(set)
     seen: dict[str, set] = defaultdict(set)
-    for snap in snapshots:
+    node_first: dict[str, dict[str, str]] = defaultdict(dict)  # P102: vendor -> node_id -> first labeled date, any series
+    for snap in sorted(snapshots, key=lambda s: s.get("date") or ""):
         day = snap.get("date")
         for r in snap.get("rows") or []:
             v = r.get("vendor")
             seen[v].add(day)
             if has_node_id(r):
                 ids[v].add(day)
-    return {v: {"id_dates": sorted(ids.get(v, ())), "snapshot_dates": sorted(seen[v])} for v in seen}
+                node_first[v].setdefault(normalize_node_id(r.get("node_id")), day)
+    return {v: {"id_dates": sorted(ids.get(v, ())), "snapshot_dates": sorted(seen[v]),
+                "node_first_labeled": dict(node_first.get(v, {}))} for v in seen}
 
 
-def classify_old_side(row: dict | None, day: str | None, profiles: dict[str, dict]) -> tuple[str | None, str | None]:
-    """(cause, basis) for an old row that recorded no node_id; (None, None) when not applicable (no row, or an id)."""
+def classify_old_side(row: dict | None, day: str | None, profiles: dict[str, dict], new: dict | None = None,
+                      event_day: str | None = None) -> tuple[str | None, str | None]:
+    """(cause, basis) for an old row that recorded no node_id; (None, None) when not applicable (no row, or an id).
+
+    P102: new and event_day are optional. When the old snapshot is before the provider's first recorded id (which would
+    be structural) but the node on the new side was labeled in an earlier snapshot of any series of this provider, the
+    id existed in history: collector_gap, basis new_side_node_labeled_before_event. Without new/event_day nothing changes."""
     if row is None or has_node_id(row):
         return None, None
     if is_aggregate(row):
@@ -116,6 +129,10 @@ def classify_old_side(row: dict | None, day: str | None, profiles: dict[str, dic
     if not id_dates:
         return STRUCTURAL, B_NEVER
     if day is None or day < id_dates[0]:
+        nid = normalize_node_id((new or {}).get("node_id")) if isinstance(new, dict) else None
+        first = ((profiles.get(row.get("vendor")) or {}).get("node_first_labeled") or {}).get(nid) if nid else None
+        if first is not None and event_day is not None and first < event_day:
+            return COLLECTOR_GAP, B_NODE_EARLIER
         return STRUCTURAL, B_BEFORE_START
     if day in id_dates:
         return COLLECTOR_GAP, B_SAME_SNAPSHOT
@@ -124,9 +141,10 @@ def classify_old_side(row: dict | None, day: str | None, profiles: dict[str, dic
     return None, B_UNKNOWABLE
 
 
-def old_side_cause_fields(old: dict | None, day: str | None, profiles: dict[str, dict]) -> dict:
+def old_side_cause_fields(old: dict | None, day: str | None, profiles: dict[str, dict], new: dict | None = None,
+                          event_day: str | None = None) -> dict:
     """Additive change-row fields; both always present. See the module docstring."""
-    cause, basis = classify_old_side(old, day, profiles)
+    cause, basis = classify_old_side(old, day, profiles, new, event_day)
     return {"old_node_id_null_cause": cause, "old_node_id_null_cause_basis": basis}
 
 
@@ -139,10 +157,26 @@ def apply_series_labels(series: dict[str, dict], observed: dict[str, dict[str, s
     observed[key][day] is the normalized node_id on that series' snapshot row for that day (None when the row recorded none).
     A point's node_id is the id on the row of the point's own date (the first snapshot at that price), not for its whole span.
     """
+    # P102: first snapshot on which each node_id was recorded by ANY series (node_id_start stays per series)
+    first_any: dict[str, tuple[str, str]] = {}
+    for key in sorted(observed):
+        for d, nid in observed[key].items():
+            if nid and (nid not in first_any or (d, key) < first_any[nid]):
+                first_any[nid] = (d, key)
     for key, s in series.items():
         obs = observed.get(key, {})
         days = sorted(obs)
         start_day = next((d for d in days if obs[d]), None)
+        own_first: dict[str, str] = {}
+        for d in days:
+            if obs[d]:
+                own_first.setdefault(obs[d], d)
+        s["node_id_start_per_node"] = [
+            {"node_id": nid, "start_date": first_any[nid][0], "start_snapshot_id": snap_ids.get(first_any[nid][0]),
+             "start_series_key": first_any[nid][1], "series_first_date": own_first[nid],
+             "first_labeled_in_other_series": first_any[nid][0] < own_first[nid]}
+            for nid in sorted(own_first, key=lambda n: (own_first[n], n))]
+        s["node_id_start_per_node_null_reason"] = None if own_first else S_NEVER
         if start_day is None:
             s["node_id_start"] = None
             s["node_id_start_null_reason"] = S_NEVER
