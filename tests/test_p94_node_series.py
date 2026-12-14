@@ -348,7 +348,7 @@ def test_get_price_changes_rows_carry_cause_on_every_path_and_validate_against_t
     for label, doc in (("pinned", pinned_changes_doc()), ("published", latest)):
         if label == "published" and not doc["changes"]:
             continue
-        d = price_changes(doc, None)
+        d = price_changes(doc, None, limit=200)
         assert d["changes"] and all("from_node_id_null_cause" in r for r in d["changes"]), label
         jsonschema.validate(_enveloped(d), schema)
         miss = [r for r in d["changes"] if r["from_node_id_null_reason"] == NOT_REC]
