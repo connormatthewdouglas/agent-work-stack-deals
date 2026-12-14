@@ -25,7 +25,7 @@ import re
 from collections import defaultdict
 
 from .ids import event_id, rate_id
-from .node_identity import node_change_fields, normalize_node_id
+from .node_identity import departed_node_fields, node_change_fields, normalize_node_id
 from .offer_identity import offer_change_fields
 
 EVENT_TYPE = "rekey"
@@ -163,6 +163,7 @@ def build_rekey_events(snapshots: list[dict], snap_ids: dict[str, str], profiles
             **h.delta_fields(o, n),
             **h.aggregate_change_fields(o, n),
             **node_change_fields(o, n),
+            **departed_node_fields(o, n),  # P98
             **node_series.old_side_cause_fields(o, prev_of.get(day), profiles, n, day),  # P94, P102
             **offer_change_fields(o, n),
             "status": n.get("status"), "source_url": source,

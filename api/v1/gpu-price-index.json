@@ -18846,8 +18846,8 @@
   {
    "date": "2026-12-14",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-12-14.json",
-   "snapshot_sha256": "c1099d8a241a3e52e2c042f7e47f7d368a7e565eeae60327e104fdce40b7cb0e",
-   "feed_commit_for_listing_counts": "d8d463e918eec92572c5c6a1f2cc8b3544a5dca4",
+   "snapshot_sha256": "336a7de41229ee7ec90b0d5a3b05fa169f2805ccb47e4fffeef856b23d6bc3d9",
+   "feed_commit_for_listing_counts": "b38e03db9ad8251d8d6350d0a3df47388853760b",
    "series": {
     "H100": {
      "median_usd_per_gpu_hour": 3.645,
@@ -18887,7 +18887,7 @@
       "Oblivus": 1.47,
       "RunPod": 1.19,
       "Thunder Compute": 1.09,
-      "Vast.ai": 1.2826,
+      "Vast.ai": 1.4006,
       "Verda (formerly DataCrunch)": 2.584
      },
      "low_coverage": false
@@ -18936,7 +18936,7 @@
       "Oblivus": 0.64,
       "RunC.AI": 0.42,
       "RunPod": 0.34,
-      "Vast.ai": 0.4313
+      "Vast.ai": 0.4326
      },
      "low_coverage": false
     },
@@ -19129,19 +19129,19 @@
      "excluded_because": "held"
     },
     {
-     "key": "Lium|H100 PCIe|Marketplace secure node|80|1",
+     "key": "Lium|A100 SXM|Marketplace secure node|80|8",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
-     "key": "Lium|H100 PCIe|Marketplace spot node (interruptible)|80|1",
-     "excluded_because": "spot/interruptible"
-    },
-    {
-     "key": "Lium|H100 SXM|Marketplace secure node|80|1",
+     "key": "Lium|H100 SXM|Marketplace secure node (lowest minimum bill)|80|1",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
-     "key": "Lium|H100 SXM|Marketplace spot node (interruptible)|80|8",
+     "key": "Lium|H100 SXM|Marketplace secure node|80|2",
+     "excluded_because": "marketplace, listing count unknown"
+    },
+    {
+     "key": "Lium|H100 SXM|Marketplace spot node (interruptible)|80|6",
      "excluded_because": "spot/interruptible"
     },
     {
@@ -19149,19 +19149,23 @@
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|H200|Marketplace secure node|141|1",
+     "key": "Lium|H200|Marketplace secure node (lowest minimum bill)|141|1",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
-     "key": "Lium|H200|Marketplace spot node (interruptible)|141|8",
-     "excluded_because": "spot/interruptible"
+     "key": "Lium|H200|Marketplace secure node|141|8",
+     "excluded_because": "marketplace, listing count unknown"
     },
     {
      "key": "Lium|L40S|Marketplace secure node|48|8",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
-     "key": "Lium|RTX 4090|Marketplace secure node|24|1",
+     "key": "Lium|RTX 4090|Marketplace secure node (lowest minimum bill)|24|1",
+     "excluded_because": "marketplace, listing count unknown"
+    },
+    {
+     "key": "Lium|RTX 4090|Marketplace secure node|24|8",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
@@ -19242,7 +19246,7 @@
     },
     {
      "key": "Spheron|RTX 5090|Marketplace/aggregator listing (page: \"Live rates across 5+ providers\"; on-demand)|32|1",
-     "excluded_because": "marketplace, listing count unknown"
+     "excluded_because": "held"
     },
     {
      "key": "TensorDock|A100 PCIe|Marketplace (typical price, varies by host)|80|1",

@@ -5,7 +5,7 @@ term for reserved/monthly rates, and a lowest-minimum-bill marker when present).
 not the display label, so a cosmetic tier rename keeps the same id; a change in GPU/VRAM/count/billing/tier class
 is a different configuration. P78 publishes a second concurrent Lium offer labelled "(lowest minimum bill)"
 under the same class/count as the cheapest-per-GPU row; that label is part of the identity so the two offers
-do not share a rate_id. event_id / snapshot_id / cursors identify price-change events for lossless watchers.
+do not share a rate_id. A published id is never reused for a different offer (RESERVED_RATE_IDS). event_id / snapshot_id / cursors identify price-change events for lossless watchers.
 """
 from __future__ import annotations
 
@@ -59,8 +59,26 @@ def rate_identity(row: dict) -> str:
     return "|".join(parts)
 
 
+# A published rate_id is never reused for a different offer. Runcrate's retired hand-curated row
+# ("Aggregated lowest live rate (from)", the gpus[] min across sources, published held from 2026-10-30) hashes to the
+# same identity as a concrete one-GPU on-demand offer, so the id below stays with that retired series (its published
+# history is untouched) and any other offer that hashes to it gets a deterministic distinct id. Only the offers that
+# would collide change; every other row's rate_id is byte-identical to before.
+RESERVED_RATE_IDS = {"r_2de5184d14bf": "aggregated lowest live rate"}
+DISTINCT_FROM_RETIRED_MARKER = "distinct-from-retired-aggregate"
+
+
+def _hash_id(identity: str) -> str:
+    return "r_" + hashlib.sha1(identity.encode("utf-8")).hexdigest()[:RATE_ID_LEN]
+
+
 def rate_id(row: dict) -> str:
-    return "r_" + hashlib.sha1(rate_identity(row).encode("utf-8")).hexdigest()[:RATE_ID_LEN]
+    identity = rate_identity(row)
+    rid = _hash_id(identity)
+    owner = RESERVED_RATE_IDS.get(rid)
+    if owner and owner not in _norm(row.get("tier")):
+        rid = _hash_id(identity + "|" + DISTINCT_FROM_RETIRED_MARKER)
+    return rid
 
 
 def snapshot_id(snap: dict) -> str:

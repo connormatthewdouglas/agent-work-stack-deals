@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .ids import event_id, rate_id, snapshot_id
 from .data_license import DATA_LICENSE
-from .node_identity import node_change_fields, normalize_node_id
+from .node_identity import departed_node_fields, node_change_fields, normalize_node_id
 from .offer_identity import offer_change_fields
 
 SNAPSHOT_SCHEMA = "lantern-works-gpu-snapshot/1"
@@ -278,6 +278,7 @@ def build_history(snapshots: list[dict]) -> dict:
                                 **delta_fields(prev_row.get(k), row),  # P83 (additive): per-GPU and minimum-bill deltas
                                 **aggregate_change_fields(prev_row.get(k), row),  # P83 (additive): aggregate composition_changed
                                 **node_change_fields(prev_row.get(k), row),  # P81: old_node_id / new_node_id / same_node
+                                **departed_node_fields(prev_row.get(k), row),  # P98
                                 **node_series.old_side_cause_fields(prev_row.get(k), prev_day.get(k), profiles, row, day),  # P94, P102
                                 **offer_change_fields(prev_row.get(k), row),  # P89: old_/new_ offer id + checked_at
                                 "status": row["status"], "source_url": source,
@@ -336,7 +337,8 @@ def build_history(snapshots: list[dict]) -> dict:
     if rekeys:
         changes = _merge_rekeys(changes, rekeys)
     dates = sorted(s["date"] for s in snapshots)
-    return {"schema": HISTORY_SCHEMA,
+    from .history_build import PUBLISHED_HISTORY, apply_build_stamp  # P101: stamp from the previously published file
+    return apply_build_stamp({"schema": HISTORY_SCHEMA,
             "license": DATA_LICENSE,
             "scope": "tracked providers only (not the whole market); prices per GPU",
             "first_snapshot": dates[0] if dates else None, "last_snapshot": dates[-1] if dates else None,
@@ -353,7 +355,8 @@ def build_history(snapshots: list[dict]) -> dict:
                      "changes: event_id = '<date>:<rate_id>:<up|down>', seq increases oldest -> newest (use get_price_changes cursors). "
                      "P92: changes[] also carries proven rekey events (event_type 'rekey': old_key, new_key, at, reason, proof); "
                      "they have seq null (seq_null_reason 'rekey_events_unsequenced') and are not counted in last_seq."),
-            "series": sorted(series.values(), key=lambda s: s["key"]), "changes": changes}
+            "series": sorted(series.values(), key=lambda s: s["key"]), "changes": changes},
+                     PUBLISHED_HISTORY)
 
 
 def _merge_rekeys(changes: list[dict], rekeys: list[dict]) -> list[dict]:
