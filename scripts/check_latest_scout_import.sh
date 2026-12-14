@@ -18,7 +18,9 @@ else
   SCOUT_SRC=${SCOUT_SRC:-${LW_SCOUT_DATA_URL:-https://github.com/connormatthewdouglas/agent-work-stack-deals.git}}
 fi
 if ! git -C "$ROOT" fetch -q "$SCOUT_SRC" "+refs/heads/scout-data:refs/remotes/origin/scout-data"; then
-  echo "::error title=scout-data fetch failed::latest-scout-import: could not fetch scout-data from $SCOUT_SRC; not using the local origin/scout-data ref, which may be stale" >&2
+  # Gauge N2 (1213b): never print credentials embedded in the source URL (scheme://user:pass@host -> scheme://***@host).
+  SCOUT_SRC_SAFE=$(printf '%s' "$SCOUT_SRC" | sed -E 's#(://)[^/@]*@#\1***@#')
+  echo "::error title=scout-data fetch failed::latest-scout-import: could not fetch scout-data from $SCOUT_SRC_SAFE; not using the local origin/scout-data ref, which may be stale" >&2
   exit 1
 fi
 git -C "$ROOT" worktree add -q --detach "$W" HEAD
