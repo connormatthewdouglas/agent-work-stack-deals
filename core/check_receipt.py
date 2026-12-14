@@ -218,10 +218,16 @@ def _row_outcome(src: dict | None, now, collector=None) -> tuple[str, str | None
     if kind == ATTEMPT_FAILED:
         return FAILED, reason
     expired = False
-    if kind in (IN_STOCK, OUT_OF_STOCK):
-        failed = _failed_reason(src)
-        expired = reason is not None and not (failed and not failed.startswith("type_wide_hint")) \
-            and isinstance(av, dict) and bool(av.get("availability_stale"))
+    if kind in (IN_STOCK, OUT_OF_STOCK) and isinstance(av, dict):
+        # receipt-expiry-1214: an expired claim is expired whatever the read reason. The old test required a last-known
+        # reason AND no recorded failure reason, so a lapsed claim whose latest read had no signal
+        # (availability_reason no_source, e.g. RunPod H100 PCIe Secure, scout-data f7fd44612) skipped this step and a
+        # collector/baked "ok" published it as ok while stock_read_state was read_expired. Same expiry rule as
+        # stock_read_state (stock_age.claim_expired: availability_stale, or availability_expires_at before the clock),
+        # evaluated at the feed stamp (publish) or the tool clock (serve).
+        from .stock_age import claim_expired
+        from .stock_read_state import _as_of_dt
+        expired = claim_expired(av, _as_of_dt(now))
     if expired:
         # P95 F4: the last successful read is past its TTL. Not a fresh usable read, so not ok.
         return STALE, REASON_CLAIM_EXPIRED
