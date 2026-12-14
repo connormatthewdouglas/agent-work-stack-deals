@@ -113,7 +113,10 @@ def test_new_held_rtx4090_vendors_not_ranked():
     feed = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text())
     held_rows = feed["held_stale"]
     held = {h["vendor"] for h in held_rows}
-    assert {"SimplePod", "Runcrate", "Beam"} <= held
+    assert {"SimplePod", "Beam"} <= held
+    # SDPE-50: Runcrate publishes single on-demand offers (offers[]), so the aggregated-feed hold is gone; it is ranked, not held.
+    assert "Runcrate" not in {h["vendor"] for h in held_rows if h.get("scope") != "record"}
+    assert any(r["advertiser"] == "Runcrate" for r in feed["rates"])
     # A vendor-level hold (including owner_hold) is the whole vendor: none of its rows rank.
     # A record-level hold blocks that gpu/tier only, so a later refresh can hold one RTX 4090 without hiding the vendor.
     vendor_level = {h["vendor"] for h in held_rows if h.get("scope") != "record"}

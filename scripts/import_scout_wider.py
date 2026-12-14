@@ -21,7 +21,8 @@ from core import serverless  # noqa: E402  (T63: one shared serverless/per-secon
 
 PRICING = ROOT / "data" / "gpu_pricing"
 META = ROOT / "data" / "gpu_availability" / "wider_meta.json"
-FILES = {"RunPod": "runpod.json", "Lambda": "lambda.json", "Vast.ai": "vast.json", "Verda": "verda.json", "Oblivus": "oblivus.json"}
+FILES = {"RunPod": "runpod.json", "Lambda": "lambda.json", "Vast.ai": "vast.json", "Verda": "verda.json", "Oblivus": "oblivus.json", "Runcrate": "runcrate.json"}
+BATCH_ONLY_VENDORS = {"Runcrate"}  # vendor files with no curated rows: every record is a wider-gpu record
 NEVER = ("clore", "tensordock")
 MIN_VAST_OFFERS = 5  # same floor as core.gpu MIN_MARKET_OFFERS
 MAX_AGE = timedelta(hours=36)  # prices refresh daily
@@ -291,7 +292,15 @@ def apply(docs: dict, rows: list[dict], names: list[str] | None = None) -> tuple
         keep = [x for x in doc.get("records") or [] if x.get("batch") != "wider-gpu"]
         have = {(x.get("gpu"), x.get("tier"), x.get("vram_gb"), x.get("gpu_count") or 1) for x in keep}
         new = [x for x in recs if (x["gpu"], x["tier"], x["vram_gb"], x.get("gpu_count") or 1) not in have]  # existing curated rows win
-        doc["records"] = _place_new(keep, new)
+        merged = _place_new(keep, new)
+        if not merged and v in BATCH_ONLY_VENDORS:
+            # A vendor file with no records is invalid (record_problems: missing records) and nothing here may restamp it. A vendor whose whole file
+            # is wider-gpu rows (Runcrate) and that has no importable row in this batch (probe failed, rows held) is left exactly as it is: its last
+            # rows keep their ORIGINAL check times and age into the 48h/72h holds on their own.
+            unresolved.append({"vendor": v, "gpu_model": None, "tier": None,
+                               "reason": "no importable rows in this batch; vendor file left unchanged (existing records keep their original check times)"})
+            continue
+        doc["records"] = merged
         total += len(new)
         out[v] = doc
     return out, unresolved, total
