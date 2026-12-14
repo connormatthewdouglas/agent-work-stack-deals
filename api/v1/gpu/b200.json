@@ -15,11 +15,10 @@
   "cheapest_grouping": "cheapest[bucket] has one row per (vram_gb, form_factor, tier) group, sorted by vram_gb then price; SXM vs PCIe and vendor tiers (e.g. RunPod Community vs Secure) are never mixed. form_factor is 'unknown' when the source does not say.",
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
-  "last_checked": "2026-12-11T00:47:59Z",
-  "row_count": 6,
+  "last_checked": "2026-12-14T00:08:00Z",
+  "row_count": 5,
   "providers": [
     "Lambda",
-    "Packet.ai",
     "RunPod",
     "Verda (formerly DataCrunch)"
   ],
@@ -40,7 +39,7 @@
         "min_gpus": 1,
         "price_status": "listed",
         "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
-        "verified_at": "2026-12-11T00:04:18Z",
+        "verified_at": "2026-12-14T00:08:00Z",
         "source_url": "https://lambda.com/pricing",
         "quote": "NVIDIA B200 SXM6 180 GB 26 360 GiB 2.75 TiB SSD $7.99",
         "availability": {
@@ -63,42 +62,6 @@
       },
       {
         "vram_gb": 180,
-        "provider": "Packet.ai",
-        "gpu": "B200",
-        "tier": "Dedicated GPU (whole card, on-demand)",
-        "tier_class": "on-demand",
-        "bucket": "on-demand",
-        "interruptible": false,
-        "hourly_usd_per_gpu": 7.99,
-        "unit": "hour",
-        "price_usd": 7.99,
-        "gpu_count": 1,
-        "min_gpus": 1,
-        "price_status": "listed",
-        "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
-        "verified_at": "2026-12-09T21:31:28Z",
-        "source_url": "https://packet.ai/pricing",
-        "quote": "B200 New NVIDIA · Blackwell 180 GB HBM3e $2.99 /hr −63% $7.99 /hr",
-        "availability": {
-          "status": "unknown",
-          "in_stock": null,
-          "checked_at": null,
-          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-          "max_age_hours": null,
-          "max_age_source": "fallback",
-          "availability_expires_at": null,
-          "max_age_reason": "no check time to compute expiry"
-        },
-        "form_factor": "unknown",
-        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
-        "group": {
-          "form_factor": "unknown",
-          "tier": "Dedicated GPU (whole card, on-demand)",
-          "vram_gb": 180
-        }
-      },
-      {
-        "vram_gb": 180,
         "provider": "RunPod",
         "gpu": "B200",
         "tier": "On-demand (Secure Cloud)",
@@ -112,7 +75,7 @@
         "min_gpus": 1,
         "price_status": "listed",
         "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
-        "verified_at": "2026-12-11T00:47:49Z",
+        "verified_at": "2026-12-13T23:05:48Z",
         "source_url": "https://api.runpod.io/graphql",
         "quote": "gpuTypes.securePrice (list price, 1 GPU): $8.99",
         "availability": {
@@ -153,7 +116,7 @@
         "min_gpus": 1,
         "price_status": "listed",
         "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
-        "verified_at": "2026-12-11T00:47:59Z",
+        "verified_at": "2026-12-13T23:05:59Z",
         "source_url": "https://api.datacrunch.io/v1/instance-types",
         "quote": "instance-types price_per_hour (1 GPU): $10.44",
         "availability": {
@@ -196,7 +159,7 @@
         "min_gpus": 1,
         "price_status": "listed",
         "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
-        "verified_at": "2026-12-11T00:47:59Z",
+        "verified_at": "2026-12-13T23:05:59Z",
         "source_url": "https://api.datacrunch.io/v1/instance-types",
         "quote": "instance-types spot_price (1 GPU): $5.22",
         "availability": {
@@ -237,7 +200,7 @@
         "min_gpus": 1,
         "price_status": "listed",
         "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
-        "verified_at": "2026-12-11T00:47:49Z",
+        "verified_at": "2026-12-13T23:05:48Z",
         "source_url": "https://api.runpod.io/graphql",
         "quote": "gpuTypes.communityPrice (list price, 1 GPU): $5.98",
         "availability": {
@@ -281,7 +244,7 @@
       "min_gpus": 1,
       "price_status": "listed",
       "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
-      "verified_at": "2026-12-11T00:47:59Z",
+      "verified_at": "2026-12-13T23:05:59Z",
       "source_url": "https://api.datacrunch.io/v1/instance-types",
       "quote": "instance-types spot_price (1 GPU): $5.22",
       "availability": {
@@ -317,7 +280,7 @@
       "min_gpus": 1,
       "price_status": "listed",
       "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
-      "verified_at": "2026-12-11T00:47:49Z",
+      "verified_at": "2026-12-13T23:05:48Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.communityPrice (list price, 1 GPU): $5.98",
       "availability": {
@@ -353,7 +316,7 @@
       "min_gpus": 1,
       "price_status": "listed",
       "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
-      "verified_at": "2026-12-11T00:04:18Z",
+      "verified_at": "2026-12-14T00:08:00Z",
       "source_url": "https://lambda.com/pricing",
       "quote": "NVIDIA B200 SXM6 180 GB 26 360 GiB 2.75 TiB SSD $7.99",
       "availability": {
@@ -367,37 +330,6 @@
         "max_age_reason": "no check time to compute expiry"
       },
       "form_factor": "SXM",
-      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
-    },
-    {
-      "provider": "Packet.ai",
-      "gpu": "B200",
-      "vram_gb": 180,
-      "tier": "Dedicated GPU (whole card, on-demand)",
-      "tier_class": "on-demand",
-      "bucket": "on-demand",
-      "interruptible": false,
-      "hourly_usd_per_gpu": 7.99,
-      "unit": "hour",
-      "price_usd": 7.99,
-      "gpu_count": 1,
-      "min_gpus": 1,
-      "price_status": "listed",
-      "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
-      "verified_at": "2026-12-09T21:31:28Z",
-      "source_url": "https://packet.ai/pricing",
-      "quote": "B200 New NVIDIA · Blackwell 180 GB HBM3e $2.99 /hr −63% $7.99 /hr",
-      "availability": {
-        "status": "unknown",
-        "in_stock": null,
-        "checked_at": null,
-        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-        "max_age_hours": null,
-        "max_age_source": "fallback",
-        "availability_expires_at": null,
-        "max_age_reason": "no check time to compute expiry"
-      },
-      "form_factor": "unknown",
       "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
@@ -415,7 +347,7 @@
       "min_gpus": 1,
       "price_status": "listed",
       "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
-      "verified_at": "2026-12-11T00:47:49Z",
+      "verified_at": "2026-12-13T23:05:48Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.securePrice (list price, 1 GPU): $8.99",
       "availability": {
@@ -451,7 +383,7 @@
       "min_gpus": 1,
       "price_status": "listed",
       "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
-      "verified_at": "2026-12-11T00:47:59Z",
+      "verified_at": "2026-12-13T23:05:59Z",
       "source_url": "https://api.datacrunch.io/v1/instance-types",
       "quote": "instance-types price_per_hour (1 GPU): $10.44",
       "availability": {
@@ -475,6 +407,6 @@
   ],
   "full_feed": "https://thelanternworks.com/api/v1/gpu-prices.json",
   "history": "https://thelanternworks.com/api/v1/gpu-prices/history.json",
-  "generation_id": "20261211T031844Z-a2186f3e",
-  "feed_updated_at": "2026-12-11T05:04:51Z"
+  "generation_id": "20261213T230548Z-537a882f",
+  "feed_updated_at": "2026-12-14T00:10:17Z"
 }
