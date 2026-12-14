@@ -7,9 +7,19 @@ ROOT=$(git rev-parse --show-toplevel)
 W=$(mktemp -d)/wt
 T=$(mktemp -d)
 trap 'git -C "$ROOT" worktree remove --force "$W" >/dev/null 2>&1 || true; rm -rf "$T"' EXIT
-# No origin remote (the box checkout fetches by URL) but the ref is already there: use it instead of failing on the fetch.
-if git -C "$ROOT" remote get-url origin >/dev/null 2>&1 || ! git -C "$ROOT" rev-parse -q --verify refs/remotes/origin/scout-data >/dev/null; then
-  git -C "$ROOT" fetch -q origin scout-data
+# Always fetch scout-data, so the check judges the newest snapshot. With an origin remote, fetch it from origin.
+# Without one (the box checkout fetches by URL), fetch from origin's URL if configured, else from LW_SCOUT_DATA_URL or
+# the GitHub repo. The old no-origin path skipped the fetch and used whatever local origin/scout-data was there, which
+# could be stale (Dec 13: it was). A failed fetch fails loudly; it never falls back to the local ref.
+if git -C "$ROOT" remote get-url origin >/dev/null 2>&1; then
+  SCOUT_SRC=origin
+else
+  SCOUT_SRC=$(git -C "$ROOT" config --get remote.origin.url || true)
+  SCOUT_SRC=${SCOUT_SRC:-${LW_SCOUT_DATA_URL:-https://github.com/connormatthewdouglas/agent-work-stack-deals.git}}
+fi
+if ! git -C "$ROOT" fetch -q "$SCOUT_SRC" "+refs/heads/scout-data:refs/remotes/origin/scout-data"; then
+  echo "::error title=scout-data fetch failed::latest-scout-import: could not fetch scout-data from $SCOUT_SRC; not using the local origin/scout-data ref, which may be stale" >&2
+  exit 1
 fi
 git -C "$ROOT" worktree add -q --detach "$W" HEAD
 for f in feed_enriched_v2_latest availability_v2_latest; do
