@@ -50,4 +50,8 @@ Brief rows also carry `gpu_count` (GPUs per server; per-GPU price is `price_usd`
 
 ## Fetching with plain Python urllib
 
-Plain Python `urllib` must set a `User-Agent` header when it fetches our feeds or API. Cloudflare blocks the default `Python-urllib` User-Agent, and the request comes back as HTTP 403 with `error code: 1010`. Example: `urllib.request.Request(url, headers={"User-Agent": "my-agent/1.0"})`.
+Plain Python `urllib` must set a `User-Agent` header when it fetches our feeds or API. Cloudflare blocks the default `Python-urllib` User-Agent, and the request comes back as HTTP 403 with `error code: 1010`. Example: `urllib.request.Request(url, headers={"User-Agent": "my-agent/1.0"})`. Cloudflare Browser Integrity Check can't be turned off on `workers.dev` hosts (such as our hosted MCP endpoint), so setting a custom `User-Agent` is the fix there.
+
+## Feed freshness names
+
+Feed freshness names (P100): in `gpu-prices.json`, `newest_row_checked_at` and `prices_verified_through` currently hold the same timestamp under two names. They are computed separately: `newest_row_checked_at` is the newest `checked_at` on a ranked `rates[]` row, and `prices_verified_through` is the newest `verified_at` among ranked rates. On every ranked row in the current feed, `verified_at` equals `checked_at`, so the two top-level values match. For feed lag, `newest_row_checked_at` is the field to use: `feed_lag_minutes` = `feed_updated_at` − `newest_row_checked_at`, in minutes. The top-level `reader_clock_age` object is a definitions-only block: it holds explanatory text about build lag and read-time age, and no computed age value. To get the feed's age when you read it, compute your clock minus `feed_updated_at` yourself.
