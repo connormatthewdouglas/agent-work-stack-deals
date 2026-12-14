@@ -16,7 +16,7 @@
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
   "last_checked": "2026-12-14T18:39:58Z",
-  "row_count": 19,
+  "row_count": 23,
   "providers": [
     "CloudRift",
     "CoreWeave",
@@ -29,6 +29,7 @@
     "Nebius",
     "OVHcloud (US)",
     "RunPod",
+    "Runcrate",
     "Spheron",
     "Verda (formerly DataCrunch)"
   ],
@@ -106,6 +107,41 @@
       },
       {
         "vram_gb": 48,
+        "provider": "Runcrate",
+        "gpu": "L40S",
+        "tier": "On-demand instance (1x GPU)",
+        "tier_class": "on-demand",
+        "bucket": "on-demand",
+        "interruptible": false,
+        "hourly_usd_per_gpu": 1.41,
+        "unit": "hour",
+        "price_usd": 1.41,
+        "gpu_count": 1,
+        "min_gpus": 1,
+        "price_status": "listed",
+        "verified_at": "2026-12-14T14:23:05Z",
+        "source_url": "https://www.runcrate.ai/api/gpu-pricing",
+        "quote": "Runcrate offers[]: L40S 48GB 1x, region Des Moines, IA, United States, on_demand, $1.41/GPU-hr",
+        "availability": {
+          "status": "unknown",
+          "in_stock": null,
+          "checked_at": null,
+          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+          "max_age_hours": null,
+          "max_age_source": "fallback",
+          "availability_expires_at": null,
+          "max_age_reason": "no check time to compute expiry"
+        },
+        "form_factor": "unknown",
+        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
+        "group": {
+          "form_factor": "unknown",
+          "tier": "On-demand instance (1x GPU)",
+          "vram_gb": 48
+        }
+      },
+      {
+        "vram_gb": 48,
         "provider": "Nebius",
         "gpu": "L40S",
         "tier": "On-demand (from, Intel CPU)",
@@ -171,41 +207,6 @@
         "group": {
           "form_factor": "unknown",
           "tier": "Public Cloud GPU instance, hourly (\"Price ( excl. taxes / hour)\")",
-          "vram_gb": 48
-        }
-      },
-      {
-        "vram_gb": 48,
-        "provider": "Verda (formerly DataCrunch)",
-        "gpu": "L40S",
-        "tier": "On-demand instance (1x GPU)",
-        "tier_class": "on-demand",
-        "bucket": "on-demand",
-        "interruptible": false,
-        "hourly_usd_per_gpu": 1.958,
-        "unit": "hour",
-        "price_usd": 1.958,
-        "gpu_count": 1,
-        "min_gpus": 1,
-        "price_status": "listed",
-        "verified_at": "2026-12-14T15:04:31Z",
-        "source_url": "https://verda.com/pricing",
-        "quote": "1x L40S 48GB 20 60 GB 48 GB $1.958/h",
-        "availability": {
-          "status": "unknown",
-          "in_stock": null,
-          "checked_at": null,
-          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-          "max_age_hours": null,
-          "max_age_source": "fallback",
-          "availability_expires_at": null,
-          "max_age_reason": "no check time to compute expiry"
-        },
-        "form_factor": "unknown",
-        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
-        "group": {
-          "form_factor": "unknown",
-          "tier": "On-demand instance (1x GPU)",
           "vram_gb": 48
         }
       },
@@ -561,6 +562,37 @@
       "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
+      "provider": "Runcrate",
+      "gpu": "L40S",
+      "vram_gb": 48,
+      "tier": "On-demand instance (8x GPU)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 0.65,
+      "unit": "hour",
+      "price_usd": 0.65,
+      "gpu_count": 8,
+      "server_hourly_usd": 5.2,
+      "min_gpus": 8,
+      "price_status": "listed",
+      "verified_at": "2026-12-14T14:23:05Z",
+      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
+      "quote": "Runcrate offers[]: L40S 48GB 8x, region Singapore, on_demand, $0.65/GPU-hr",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
       "provider": "RunPod",
       "gpu": "L40S",
       "vram_gb": 48,
@@ -771,6 +803,36 @@
       "price_basis_label": "serverless list price per GPU-hour while running (cold starts not included); tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
+      "provider": "Runcrate",
+      "gpu": "L40S",
+      "vram_gb": 48,
+      "tier": "On-demand instance (1x GPU)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 1.41,
+      "unit": "hour",
+      "price_usd": 1.41,
+      "gpu_count": 1,
+      "min_gpus": 1,
+      "price_status": "listed",
+      "verified_at": "2026-12-14T14:23:05Z",
+      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
+      "quote": "Runcrate offers[]: L40S 48GB 1x, region Des Moines, IA, United States, on_demand, $1.41/GPU-hr",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
       "provider": "Nebius",
       "gpu": "L40S",
       "vram_gb": 48,
@@ -861,6 +923,37 @@
       "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
+      "provider": "Runcrate",
+      "gpu": "L40S",
+      "vram_gb": 48,
+      "tier": "On-demand instance (2x GPU)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 1.86,
+      "unit": "hour",
+      "price_usd": 1.86,
+      "gpu_count": 2,
+      "server_hourly_usd": 3.72,
+      "min_gpus": 2,
+      "price_status": "listed",
+      "verified_at": "2026-12-14T14:23:05Z",
+      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
+      "quote": "Runcrate offers[]: L40S 48GB 2x, region US Midwest, on_demand, $1.86/GPU-hr",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
       "provider": "Verda (formerly DataCrunch)",
       "gpu": "L40S",
       "vram_gb": 48,
@@ -920,6 +1013,37 @@
       },
       "form_factor": "unknown",
       "price_basis_label": "serverless list price per GPU-hour while running (cold starts not included); tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
+      "provider": "Runcrate",
+      "gpu": "L40S",
+      "vram_gb": 48,
+      "tier": "On-demand instance (4x GPU)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 2.15,
+      "unit": "hour",
+      "price_usd": 2.15,
+      "gpu_count": 4,
+      "server_hourly_usd": 8.6,
+      "min_gpus": 4,
+      "price_status": "listed",
+      "verified_at": "2026-12-14T14:23:05Z",
+      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
+      "quote": "Runcrate offers[]: L40S 48GB 4x, region Houston, TX, United States, on_demand, $2.15/GPU-hr",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
       "provider": "Lyceum",

@@ -9,7 +9,7 @@ Per-vendor isolation (Bjorn 2026-12-14, Dec 1 feed rule): one failing source (e.
 carried over from the last good file with their ORIGINAL collected_at/verified_at/checked_at, marked feed_status=held_probe_error + probe_error
 (scout_nonfatal.mark_kept_stale), dropped once older than KEEP_CEILING_H, and the other sources' rows are fresh. An ALERT line is logged per failed
 source. All sources failing, no fresh rows, or any structural error keep the old reject behaviour (rc 1, file moved aside)."""
-import json, os, sys, time, statistics, urllib.request, urllib.parse, base64
+import json, os, sys, time, statistics, urllib.request, urllib.parse, base64, hashlib
 from collections import defaultdict
 from datetime import datetime, timezone
 import re
@@ -34,6 +34,7 @@ OFFICIAL_VRAM = {"B200": 180,  # Mart option A (rev 5): B200 = 180GB as vendors 
 VENDOR_VRAM = {"B300"}
 PAGES = {"RunPod": "https://www.runpod.io/pricing", "Vast.ai": "https://vast.ai/pricing", "Clore.ai": "https://clore.ai/marketplace",
          "Oblivus": "https://oblivus.com/availability/", "Verda": "https://verda.com/pricing", "Lambda": "https://lambda.com/pricing"}
+PAGES["Runcrate"] = "https://www.runcrate.ai/api/gpu-pricing"  # offers[] feed, on-demand rows only (runcrate() below)
 FAMILY_SCOPE = ("B200", "B300", "GH200", "MI300X", "A40", "L4", "T4", "V100", "A10", "RTX 6000 Ada", "RTX PRO 6000", "RTX A4000", "GB300", "Quadro RTX 6000", "RTX PRO 5000", "RTX PRO 4500", "RTX PRO 4000", "RTX 5090", "H100")
 
 VRAM_EXCEPTIONS = {"B200": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB"} if OFFICIAL_VRAM["B200"] == 180 else {}
@@ -270,6 +271,80 @@ def lambda_(secrets="secrets/lambda.env"):
                         c.LBASE + f" ({it})", ts, src="authenticated vendor API (not publicly reproducible)"))
     return rows
 
+
+# ---- Runcrate: offers[] of the public gpu-pricing feed, pricing == "on_demand" rows only (SDPE-50, Bjorn 2026-12-14) ----
+# Runcrate (vendor reply, Dec 14 2026) says it is a direct AI cloud. The feed has two lists. gpus[] is a min/max/avg SUMMARY per GPU type and is
+# never read here (it was the reason Runcrate was held as aggregated: its only row used gpus[].min_price_hr). offers[] lists each live offer with
+# gpu, gpu_count, region, pricing and price_per_gpu_hour; each on-demand offer becomes one row. Offers carry no vendor id and no per-offer stock or
+# time field, so: no offer id is invented (offer_index is only the position in this payload; payload_sha256 + payload_fetched_at identify it),
+# in_stock stays null (unknown), and verified_at/checked_at are the feed's OWN fetched_at (never later than our read, never invented).
+# Each offers[] entry is one fixed-size configuration (it states its own gpu_count and a per-GPU price), so a multi-GPU offer is marked
+# whole_server_only (min_gpus = gpu_count): it is the price of that N-GPU configuration, not of a single GPU out of it.
+# A feed with no usable on-demand offer, no offers[] list, or a missing/future/old fetched_at raises, so the source counts as failed and the
+# per-vendor isolation path keeps (held, original timestamps) or drops the old rows. Failure never produces a fresh timestamp.
+RUNCRATE_URL = PAGES["Runcrate"]
+RUNCRATE_MAX_PAYLOAD_AGE_H = 2   # a feed whose own fetched_at is older than this is a stale read, not a collection
+RUNCRATE_NAMES = {"A4000": "RTX A4000", "A5000": "RTX A5000", "A6000": "RTX A6000"}  # explicit aliases to the names the other vendor files use; nothing fuzzy
+_RC_VRAM = re.compile(r"\s+\d+\s*GB$")
+def _runcrate_time(payload, now):
+    raw = payload.get("fetched_at")
+    try:
+        t = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        if t.tzinfo is None: raise ValueError("no zone")
+    except (TypeError, ValueError): raise ValueError("Runcrate feed fetched_at missing or unparseable (no check time is invented)")
+    t = t.astimezone(timezone.utc)
+    if t > now: raise ValueError("Runcrate feed fetched_at is in the future (not evidence)")
+    if (now - t).total_seconds() > RUNCRATE_MAX_PAYLOAD_AGE_H * 3600: raise ValueError(f"Runcrate feed fetched_at {raw} is older than {RUNCRATE_MAX_PAYLOAD_AGE_H}h")
+    return t.replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ"), str(raw)
+def runcrate_rows(payload, ts, now=None):
+    """payload = parsed feed. -> (rows, stats). Raises ValueError for a structurally unusable feed. Pure: no network, no clock besides now.
+    Scope: only offers with pricing == "on_demand". Every kept row is ONE concrete offer taken verbatim (its own gpu, gpu_count, region, price_per_gpu_hour):
+    for each (gpu, gpu_count) the cheapest on-demand offer (ties: region name, then feed position). The downstream feed holds one rate per
+    (vendor, gpu, vram, tier, gpu_count), so one offer per (gpu, gpu_count) is published; how many other on-demand offers / regions exist is
+    recorded on the row (listed_offer_count, listed_regions), never averaged or blended into the price."""
+    now = now or datetime.now(timezone.utc)
+    if not isinstance(payload, dict) or not isinstance(payload.get("offers"), list): raise ValueError("Runcrate feed has no offers[] list")
+    seen_at, raw_at = _runcrate_time(payload, now)
+    sha = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+    st = {"offers": len(payload["offers"]), "not_on_demand": 0, "invalid": 0, "region_unstated": 0, "on_demand_valid": 0, "groups": 0}
+    groups = {}
+    for i, o in enumerate(payload["offers"]):
+        if not isinstance(o, dict) or o.get("pricing") != "on_demand": st["not_on_demand"] += 1; continue
+        gpu, n, p, reg = o.get("gpu"), o.get("gpu_count"), o.get("price_per_gpu_hour"), o.get("region")
+        if (not isinstance(gpu, str) or not gpu.strip() or isinstance(n, bool) or not isinstance(n, int) or n < 1
+                or isinstance(p, bool) or not isinstance(p, (int, float)) or not p > 0): st["invalid"] += 1; continue
+        reg = reg.strip() if isinstance(reg, str) and reg.strip() else None
+        if reg is None: st["region_unstated"] += 1
+        st["on_demand_valid"] += 1
+        groups.setdefault((gpu.strip(), n), []).append((p, reg or "", i, o, reg))
+    rows = []
+    for (gpu, n), offs in sorted(groups.items(), key=lambda kv: (kv[0][0], kv[0][1])):
+        p, _, i, o, reg = min(offs, key=lambda t: (t[0], t[1], t[2]))
+        regions = sorted({t[4] for t in offs if t[4]})
+        fam = _RC_VRAM.sub("", gpu); fam = RUNCRATE_NAMES.get(fam, fam)
+        vram = o.get("vram_gb") if isinstance(o.get("vram_gb"), int) and not isinstance(o.get("vram_gb"), bool) and o["vram_gb"] > 0 else None
+        # Evidence quote as text with the price written as a $ amount (T41-01 reads dollar amounts out of evidence.quote). Every value is the offer's own,
+        # copied verbatim: gpu, gpu_count, region, pricing, price_per_gpu_hour. A missing region is written "not stated", never guessed.
+        quote = (f"Runcrate offers[]: {o['gpu']} {n}x, region {reg if reg else 'not stated'}, on_demand, ${p}/GPU-hr")[:200]
+        cc = o.get("country_code") if isinstance(o.get("country_code"), str) else None
+        rows.append(row("Runcrate", fam, None, vram, f"On-demand instance ({n}x GPU)", p, "offers[].price_per_gpu_hour (pricing=on_demand)",
+                        f"{RUNCRATE_URL} offers[{i}] pricing=on_demand" + (f" country_code={cc}" if cc else "")
+                        + f"; lowest of {len(offs)} on-demand offer(s) for this gpu and gpu_count"
+                        + ("; ties broken by region name (alphabetical), then feed position" if sum(1 for t in offs if t[0] == p) > 1 else "")
+                        + ("; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size" if n > 1 else "")
+                        + f"; payload sha256 {sha[:16]}; feed fetched_at {raw_at}", ts,
+                        src="public no-auth API", region=reg or "all", gpu_count=n, **({"whole_server_only": True} if n > 1 else {}), price_quote=quote, verified_at=seen_at, checked_at=seen_at,
+                        offer_index=i, listed_offer_count=len(offs), listed_regions=regions, payload_sha256=sha, payload_fetched_at=raw_at, country_code=cc,
+                        availability_note="in_stock not asserted: the offers[] feed carries no stock field"))
+    st["groups"] = len(rows)
+    return rows, st
+def runcrate():
+    payload = c.get(RUNCRATE_URL)
+    rows, st = runcrate_rows(payload, c.NOW())
+    print(f"wider-gpu: Runcrate offers[] {st['offers']}: {st['on_demand_valid']} valid on-demand offers -> {len(rows)} rows (lowest per gpu and gpu_count); skipped not_on_demand={st['not_on_demand']} invalid={st['invalid']} region_unstated={st['region_unstated']}", file=sys.stderr)
+    if not rows: raise ValueError("Runcrate feed has no usable on-demand offers")   # a source that yields nothing is a failed source, never a silent empty success
+    return rows
+
 def is_live_dupe(r): return (r["vendor"], r["gpu_model"], r["vram_gb"], r["tier"]) in LIVE_DUPES
 def counts(rows):
     pub = [r for r in rows if r["price_usd_hr"] is not None and not r.get("feed_status")]
@@ -320,7 +395,7 @@ def collect(secrets_dir="secrets"):
     rows, errs, ok_srcs, t0 = [], {}, [], time.time()
     mmo = c.feed_min_market_offers()
     srcs = [("RunPod", runpod), ("Vast.ai", lambda: vast(mmo)), ("Clore.ai", clore), ("Oblivus", oblivus), ("Oblivus listed", oblivus_listed),
-            ("Verda", lambda: verda(os.path.join(secrets_dir, "verda.env")))]
+            ("Verda", lambda: verda(os.path.join(secrets_dir, "verda.env"))), ("Runcrate", runcrate)]
     if not DROP_LIVE_DUPES: srcs.append(("Lambda", lambda: lambda_(os.path.join(secrets_dir, "lambda.env"))))
     for name, fn in srcs:
         try: rows += fn(); ok_srcs.append(name)
