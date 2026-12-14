@@ -24,17 +24,23 @@
     }
   },
   "latest": {
-    "events_total": 23,
-    "old_node_id_missing_total": 2,
+    "events_total": 24,
+    "old_node_id_missing_total": 3,
     "old_node_id_missing_by_cause": {
-      "structural": 2,
+      "structural": 3,
       "collector_gap": 0,
       "unknowable": 0
     },
     "old_node_id_missing_by_basis": {
-      "aggregate_row_no_single_node": 2
+      "aggregate_row_no_single_node": 2,
+      "provider_never_recorded_node_id": 1
     },
     "old_node_id_missing_by_vendor": {
+      "Spheron": {
+        "structural": 1,
+        "collector_gap": 0,
+        "unknowable": 0
+      },
       "Vast.ai": {
         "structural": 2,
         "collector_gap": 0,
@@ -65,6 +71,17 @@
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
         "cause_basis": "aggregate_row_no_single_node"
+      },
+      {
+        "key": "Spheron|L40S|Marketplace/aggregator listing (page: \"Live rates across 5+ providers\"; on-demand)|48|1",
+        "change": "up",
+        "vendor": "Spheron",
+        "gpu": "L40S",
+        "tier": "Marketplace/aggregator listing (page: \"Live rates across 5+ providers\"; on-demand)",
+        "old_snapshot_date": "2026-12-11",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
       }
     ]
   },
@@ -645,15 +662,16 @@
     },
     "2026-12-14": {
       "previous_date": "2026-12-11",
-      "events_total": 23,
-      "old_node_id_missing_total": 2,
+      "events_total": 24,
+      "old_node_id_missing_total": 3,
       "old_node_id_missing_by_cause": {
-        "structural": 2,
+        "structural": 3,
         "collector_gap": 0,
         "unknowable": 0
       },
       "old_node_id_missing_by_basis": {
-        "aggregate_row_no_single_node": 2
+        "aggregate_row_no_single_node": 2,
+        "provider_never_recorded_node_id": 1
       }
     }
   },
@@ -661,17 +679,17 @@
     "scope": "history.json changes[]: price moves and rekey events",
     "first_snapshot": "2026-10-27",
     "last_snapshot": "2026-12-14",
-    "events_total": 851,
-    "old_node_id_missing_total": 779,
+    "events_total": 852,
+    "old_node_id_missing_total": 780,
     "old_node_id_missing_by_cause": {
-      "structural": 779,
+      "structural": 780,
       "collector_gap": 0,
       "unknowable": 0
     },
     "old_node_id_missing_by_basis": {
       "aggregate_row_no_single_node": 38,
       "before_provider_node_id_start": 177,
-      "provider_never_recorded_node_id": 564
+      "provider_never_recorded_node_id": 565
     },
     "old_node_id_missing_by_vendor": {
       "99Stack Cloud": {
@@ -730,7 +748,7 @@
         "unknowable": 0
       },
       "Spheron": {
-        "structural": 13,
+        "structural": 14,
         "collector_gap": 0,
         "unknowable": 0
       },
@@ -758,7 +776,7 @@
     "old_node_id_recorded": 72,
     "no_previous_side": 0,
     "old_node_id_missing_by_event_type": {
-      "price_move": 738,
+      "price_move": 739,
       "rekey": 41
     },
     "source": "https://thelanternworks.com/api/v1/gpu-prices/history.json"
