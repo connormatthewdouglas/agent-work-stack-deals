@@ -16,7 +16,7 @@
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
   "last_checked": "2026-12-14T15:04:31Z",
-  "row_count": 35,
+  "row_count": 31,
   "providers": [
     "Civo",
     "CoreWeave",
@@ -32,7 +32,6 @@
     "Nebius",
     "Oblivus",
     "RunPod",
-    "Runcrate",
     "Thunder Compute",
     "Verda (formerly DataCrunch)"
   ],
@@ -297,41 +296,6 @@
         "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
         "group": {
           "form_factor": "PCIe",
-          "tier": "On-demand instance (1x GPU)",
-          "vram_gb": 80
-        }
-      },
-      {
-        "vram_gb": 80,
-        "provider": "Runcrate",
-        "gpu": "H100 SXM",
-        "tier": "On-demand instance (1x GPU)",
-        "tier_class": "on-demand",
-        "bucket": "on-demand",
-        "interruptible": false,
-        "hourly_usd_per_gpu": 3.98,
-        "unit": "hour",
-        "price_usd": 3.98,
-        "gpu_count": 1,
-        "min_gpus": 1,
-        "price_status": "listed",
-        "verified_at": "2026-12-14T14:23:05Z",
-        "source_url": "https://www.runcrate.ai/api/gpu-pricing",
-        "quote": "Runcrate offers[]: H100 SXM 80GB 1x, region Amsterdam, Netherlands, on_demand, $3.98/GPU-hr",
-        "availability": {
-          "status": "unknown",
-          "in_stock": null,
-          "checked_at": null,
-          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-          "max_age_hours": null,
-          "max_age_source": "fallback",
-          "availability_expires_at": null,
-          "max_age_reason": "no check time to compute expiry"
-        },
-        "form_factor": "SXM",
-        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
-        "group": {
-          "form_factor": "SXM",
           "tier": "On-demand instance (1x GPU)",
           "vram_gb": 80
         }
@@ -606,6 +570,90 @@
         "group": {
           "form_factor": "SXM",
           "tier": "On-demand (Secure Cloud)",
+          "vram_gb": 80
+        }
+      },
+      {
+        "vram_gb": 80,
+        "provider": "Lambda",
+        "gpu": "H100 SXM",
+        "tier": "On-demand instance (1x GPU)",
+        "tier_class": "on-demand",
+        "bucket": "on-demand",
+        "interruptible": false,
+        "hourly_usd_per_gpu": 4.89,
+        "unit": "hour",
+        "price_usd": 4.89,
+        "gpu_count": 1,
+        "min_gpus": 1,
+        "price_status": "listed",
+        "verified_at": "2026-12-14T15:01:39Z",
+        "source_url": "https://lambda.com/pricing",
+        "quote": "NVIDIA H100 SXM 80 GB 26 225 GiB 2.75 TiB SSD $4.89",
+        "availability": {
+          "status": "available when checked",
+          "in_stock": true,
+          "checked_at": "2026-12-14T15:15:16Z",
+          "refresh": "automated check, time shown",
+          "note": "Where a status is shown, it is a snapshot from the time in the row, not a guarantee. Statuses from a vendor's live stock check can change within minutes; “vendor-labelled” means a fixed label on the vendor's page, not a capacity check; “not checked” or “never read” means no stock check has been taken; “unknown (stale availability, last checked …)” means a check was taken and the claim has expired. Neither is sold out.",
+          "origin": "scout",
+          "availability_expires_at": "2026-12-14T16:15:16Z",
+          "max_age_hours": 1.0,
+          "derived_from_regions": true,
+          "available_regions": [
+            "us-south-2"
+          ],
+          "available_regions_detail": [
+            {
+              "region": "us-south-2",
+              "stock_level": null,
+              "checked_at": "2026-12-14T15:15:16Z",
+              "availability_expires_at": "2026-12-14T16:15:16Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "first_read_at": "2026-12-14T15:15:16Z",
+              "second_read_at": "2026-12-14T15:16:26Z",
+              "second_read_gap_s": 70.0
+            }
+          ],
+          "available_regions_label": "seen in stock at check time; available_regions lists only regions confirmed in stock by two reads; available_regions_detail also lists single-read and unconfirmed regions (see confirmation/confirmed)",
+          "first_read_at": "2026-12-14T15:15:16Z",
+          "second_read_at": "2026-12-14T15:16:26Z",
+          "second_read_gap_s": 70.0,
+          "second_read_basis": "overall",
+          "two_read_gap_ok": true,
+          "available_regions_normalized": [
+            {
+              "label": "us-south-2",
+              "zone": "US-SOUTH-2",
+              "country": "US",
+              "group": "NA"
+            }
+          ],
+          "regions_expires_at": "2026-12-14T16:15:16Z",
+          "source": "https://cloud.lambda.ai/api/v1/instance-types regions_with_capacity_available",
+          "source_label": "authenticated vendor API (not publicly reproducible)",
+          "detail": "Offer_count not exposed by Lambda API; in_stock=false means no region listed capacity for this instance type",
+          "availability_status": "in_stock",
+          "availability_reason": "in_stock",
+          "stock_read_at": "2026-12-14T15:15:16Z",
+          "price_read_at": "2026-12-14T15:01:39Z",
+          "price_at_claim_usd": 4.89,
+          "gpu_count": 1,
+          "max_age_source": "policy",
+          "last_known_in_stock": true,
+          "last_known_at": "2026-12-14T15:15:16Z",
+          "last_known_expires_at": "2026-12-14T16:15:16Z",
+          "last_known_max_age_hours": 1.0,
+          "last_known_outside_window": false,
+          "availability_expires_claim": "checked_at"
+        },
+        "form_factor": "SXM",
+        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
+        "group": {
+          "form_factor": "SXM",
+          "tier": "On-demand instance (1x GPU)",
           "vram_gb": 80
         }
       },
@@ -1811,97 +1859,6 @@
       "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
-      "provider": "Runcrate",
-      "gpu": "H100 PCIe",
-      "vram_gb": 80,
-      "tier": "On-demand instance (1x GPU)",
-      "tier_class": "on-demand",
-      "bucket": "on-demand",
-      "interruptible": false,
-      "hourly_usd_per_gpu": 3.87,
-      "unit": "hour",
-      "price_usd": 3.87,
-      "gpu_count": 1,
-      "min_gpus": 1,
-      "price_status": "listed",
-      "verified_at": "2026-12-14T14:23:05Z",
-      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
-      "quote": "Runcrate offers[]: H100 PCIe 80GB 1x, region Montreal, Canada, on_demand, $3.87/GPU-hr",
-      "availability": {
-        "status": "unknown",
-        "in_stock": null,
-        "checked_at": null,
-        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-        "max_age_hours": null,
-        "max_age_source": "fallback",
-        "availability_expires_at": null,
-        "max_age_reason": "no check time to compute expiry"
-      },
-      "form_factor": "PCIe",
-      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
-    },
-    {
-      "provider": "Runcrate",
-      "gpu": "H100 SXM",
-      "vram_gb": 80,
-      "tier": "On-demand instance (1x GPU)",
-      "tier_class": "on-demand",
-      "bucket": "on-demand",
-      "interruptible": false,
-      "hourly_usd_per_gpu": 3.98,
-      "unit": "hour",
-      "price_usd": 3.98,
-      "gpu_count": 1,
-      "min_gpus": 1,
-      "price_status": "listed",
-      "verified_at": "2026-12-14T14:23:05Z",
-      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
-      "quote": "Runcrate offers[]: H100 SXM 80GB 1x, region Amsterdam, Netherlands, on_demand, $3.98/GPU-hr",
-      "availability": {
-        "status": "unknown",
-        "in_stock": null,
-        "checked_at": null,
-        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-        "max_age_hours": null,
-        "max_age_source": "fallback",
-        "availability_expires_at": null,
-        "max_age_reason": "no check time to compute expiry"
-      },
-      "form_factor": "SXM",
-      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
-    },
-    {
-      "provider": "Runcrate",
-      "gpu": "H100 SXM",
-      "vram_gb": 80,
-      "tier": "On-demand instance (2x GPU)",
-      "tier_class": "on-demand",
-      "bucket": "on-demand",
-      "interruptible": false,
-      "hourly_usd_per_gpu": 3.98,
-      "unit": "hour",
-      "price_usd": 3.98,
-      "gpu_count": 2,
-      "server_hourly_usd": 7.96,
-      "min_gpus": 2,
-      "price_status": "listed",
-      "verified_at": "2026-12-14T14:23:05Z",
-      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
-      "quote": "Runcrate offers[]: H100 SXM 80GB 2x, region Amsterdam, Netherlands, on_demand, $3.98/GPU-hr",
-      "availability": {
-        "status": "unknown",
-        "in_stock": null,
-        "checked_at": null,
-        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-        "max_age_hours": null,
-        "max_age_source": "fallback",
-        "availability_expires_at": null,
-        "max_age_reason": "no check time to compute expiry"
-      },
-      "form_factor": "SXM",
-      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
-    },
-    {
       "provider": "E2E Networks",
       "gpu": "H100",
       "vram_gb": 80,
@@ -2371,37 +2328,6 @@
       "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
-      "provider": "Runcrate",
-      "gpu": "H100 SXM",
-      "vram_gb": 80,
-      "tier": "On-demand instance (8x GPU)",
-      "tier_class": "on-demand",
-      "bucket": "on-demand",
-      "interruptible": false,
-      "hourly_usd_per_gpu": 5.5,
-      "unit": "hour",
-      "price_usd": 5.5,
-      "gpu_count": 8,
-      "server_hourly_usd": 44.0,
-      "min_gpus": 8,
-      "price_status": "listed",
-      "verified_at": "2026-12-14T14:23:05Z",
-      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
-      "quote": "Runcrate offers[]: H100 SXM 80GB 8x, region Houston, TX, United States, on_demand, $5.5/GPU-hr",
-      "availability": {
-        "status": "unknown",
-        "in_stock": null,
-        "checked_at": null,
-        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-        "max_age_hours": null,
-        "max_age_source": "fallback",
-        "availability_expires_at": null,
-        "max_age_reason": "no check time to compute expiry"
-      },
-      "form_factor": "SXM",
-      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
-    },
-    {
       "provider": "Verda (formerly DataCrunch)",
       "gpu": "H100 SXM",
       "vram_gb": 80,
@@ -2796,5 +2722,5 @@
   "full_feed": "https://thelanternworks.com/api/v1/gpu-prices.json",
   "history": "https://thelanternworks.com/api/v1/gpu-prices/history.json",
   "generation_id": "20261214T151626Z-734bac37",
-  "feed_updated_at": "2026-12-14T15:37:55Z"
+  "feed_updated_at": "2026-12-14T15:30:03Z"
 }
