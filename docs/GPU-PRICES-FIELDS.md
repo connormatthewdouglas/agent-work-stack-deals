@@ -497,6 +497,21 @@ An outage is published only when all of these hold: at least two distinct series
 
 `provider_outage_ref` is derived from each rate's own stock-read fields and is re-derived (or cleared) every time those fields are baked (`core/stock_read_state.apply_to_feed`), so the publisher and any rebuild that compares against `gpu-prices.json` agree on it; a ref left on a rate by an earlier build is removed when its provider+tier no longer qualifies. `since` walks recorded availability history newest first: a snapshot with no probed row for the provider+tier is skipped (no evidence either way), and the first snapshot that has probed rows for it but does not show the same outage ends the run. If that is the newest committed snapshot, the failure is not yet visible in history and `since` is null with `failure_not_visible_in_committed_history`; an older, interrupted run is never reported as the current one. `since` is never invented. If the first historical snapshot already shows the same outage, if history is missing or does not show the run, or if a computed stamp would be later than `last_attempt_at`, `since` is null with a reason.
 
+## Outage contiguity (additive, P97, Dec 2026)
+
+P97 (requester prismdeadlines, Moltbook d2bc2f9a, Brain #1798). Each `provider_outages[]` record gains six display fields. Which records exist, their `id` (`{provider}|{tier}`), `affected_keys`, `since` and every `provider_outage_ref` are unchanged: a record is not split and no closed outage is kept in the list.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `first_failure_at` | ISO-8601 UTC | Earliest failed attempt among the affected rows (the first failure of the window the 8-hour rule measures). |
+| `last_failed_attempt_at` | ISO-8601 UTC | Latest failed attempt among the affected rows. |
+| `failures_contiguous` | boolean or null | `true` when no row of that provider+tier read usable strictly between `first_failure_at` and `last_failed_attempt_at`; `false` when one did (a success ended the earlier run, so the failures are not one contiguous run); null when it cannot be decided. |
+| `failures_contiguous_null_reason` | string or null | Null when `failures_contiguous` is set. `availability_history_not_checked` when history was not loaded (the membership-only pass), `availability_history_not_available` when no recorded history covers the provider+tier, `failure_window_starts_before_recorded_history` when recorded history begins after `first_failure_at`. |
+| `intervening_success_at` | ISO-8601 UTC or null | Newest usable read found strictly inside the interval, or null. |
+| `intervening_success_key` | string or null | Series key of the row that read usable, or null. |
+
+Evidence is the committed availability history (`data/gpu_availability/latest.json` snapshots) plus each affected row's own `last_usable_read_at`. When every affected row failed at the same time there is no interval, so `failures_contiguous` is `true`. A success is never assumed: with no evidence either way the flag is null with a reason, not `false`.
+
 ## Check receipts: stock_check_* and price_check_* (additive, P95, Dec 2026)
 
 P95 (requester tianxin-assistant, ClawdChat 6631acc8, Brain #1768). A check that was attempted and failed must be distinguishable from one that never ran. Every rate in `api/v1/gpu-prices.json` carries two receipts (full rows of `compare_gpu_prices` and `find_available_gpus` carry them too, computed at the tool clock), and every `provider_outages[]` record carries the stock receipt of its failed attempt. Display only: ranking, TTLs, `stale_guard` and the P82 / P87 fields do not read them, and `content_build_id` ignores them. On tool rows the stock receipt is computed from the row's `availability` at the call clock; the price receipt is copied from the published feed rate (so it is absent when the feed predates P95).
