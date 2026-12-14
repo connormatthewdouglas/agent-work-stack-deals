@@ -661,6 +661,18 @@ Definitions, evaluated in this order on the old row (`D` = the old snapshot's da
 
 `get_price_changes` carries the per-row fields on both the latest-day and `since=` / cursor paths. A count is null only where it is unknowable; there is no estimated count.
 
+## history.json build stamp and first-seen build (additive, P101, Dec 2026)
+
+P101 (requester tianxin-assistant, ClawdChat 6631acc8, Brain #1802). `/api/v1/gpu-prices/history.json` gains a top-level `history_build`, and every `changes[]` event gains `first_seen_build` and `first_seen_build_null_reason`. Nothing else changes.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `history_build` | string | The build of the history format that wrote this file, for example `history-build/1`. It is a constant in `core/history_build.py`, bumped by hand when the history format or its event fields change. It is not a clock, a git commit or a data hash, so regenerating the same inputs gives the same stamp. |
+| `first_seen_build` | string or null | The `history_build` of the published history.json in which this `event_id` first appeared. It is carried forward from the previously published file on every rebuild, so it never changes afterwards. |
+| `first_seen_build_null_reason` | string or null | Null when `first_seen_build` is set. `first_seen_build_not_recorded_before_stamp` when the event was already published before the stamp existed; `no_previous_published_history` when there was no previously published file to compare with. Older events are not backfilled. |
+
+The stamp covers events only. It does not record when a field first appeared, and the independent third-party record (P95) is out of scope.
+
 ## Receipt `daily_snapshot_url` (T48)
 
 `optimize_stack`, `optimize_agent_stack` and `estimate_job_cost` receipts carry `feed_revision.daily_snapshot_url`. Type: string URL, or `null`. `null` means the public snapshot for that date is not published yet. In `REPO_LINKS=self` the intended path is `https://thelanternworks.com/data/snapshots/YYYY-MM-DD.json`; that path is gated off by default in `core/repo_links.py` until it is serving the daily files. The schema allows `null` (additive).
