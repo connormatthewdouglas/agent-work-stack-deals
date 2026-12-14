@@ -275,6 +275,8 @@ def resync_derived_stores(root: Path, day: str | None = None) -> dict:
     hist = gpu_history.build_history(gpu_history.load_snapshots(directory=snap_dir))
     hist_path = root / "api" / "v1" / "gpu-prices" / "history.json"
     hist_path.parent.mkdir(parents=True, exist_ok=True)
+    from core.history_build import apply_build_stamp
+    apply_build_stamp(hist, hist_path)  # P101
     hist_path.write_text(json.dumps(hist, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"day": day, "snapshot": str(snap_path), "history": str(hist_path), "docs": len(docs)}
 
