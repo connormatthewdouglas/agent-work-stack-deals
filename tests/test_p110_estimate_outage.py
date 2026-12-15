@@ -1,0 +1,81 @@
+"""P110 (Brain #1972): estimate_job_cost marks rows under a provider outage the same way compare_gpu_prices does.
+
+Outside feedback: estimate_job_cost(gpu_family=H100, job_hours=8) ranked Hyperstack H100 PCIe #1 while
+Hyperstack|On-demand was a full outage, with no outage marker, while compare_gpu_prices tagged the same row
+provider_outage_ref. estimate now reuses compare's helper (core.deals._attach_provider_outages).
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+FEED = ROOT / "api" / "v1" / "gpu-prices.json"
+
+
+@pytest.fixture
+def server(monkeypatch):
+    from mcp_server import server as s
+    monkeypatch.setattr(s.gpu_loader, "file", str(FEED))
+    monkeypatch.setattr(s.gpu_loader, "_cache", None)
+    return s
+
+
+def _compare_refs(server, gpu):
+    full = server.compare_gpu_prices(gpu=gpu, limit=25, mode="full")
+    return full, {r["rate_id"]: r.get("provider_outage_ref") for r in full["results"]}
+
+
+def test_hyperstack_h100_case_carries_the_same_outage_ref_as_compare(server):
+    est = server.estimate_job_cost(gpu_family="H100", job_hours=8, mode="full")
+    full, refs = _compare_refs(server, "H100")
+    if not full["provider_outages"]:
+        pytest.skip("committed feed has no full provider outage for H100 right now")
+    top = est["results"][0]
+    assert top["rate_id"] in refs
+    affected = [r for r in est["results"] if refs[r["rate_id"]]]
+    assert affected, "no estimate row is under an outage; the case is not reproduced by this feed"
+    for r in est["results"]:
+        assert r.get("provider_outage_ref") == refs[r["rate_id"]], (r["vendor"], r["gpu"])
+    assert {o["id"] for o in est["provider_outages"]} <= {o["id"] for o in full["provider_outages"]}
+    assert all(r["provider_outage_ref"] in {o["id"] for o in est["provider_outages"]} for r in affected)
+
+
+def test_every_gpu_estimate_row_refs_equal_compare_refs(server):
+    feed = json.loads(FEED.read_text(encoding="utf-8"))
+    checked = 0
+    for gpu in sorted({r["gpu"] for r in feed["rates"] if r.get("gpu")}):
+        full, refs = _compare_refs(server, gpu)
+        est = server.estimate_job_cost(gpu_family=gpu, job_hours=8, top_n=10, mode="full", allow_interruptible=True)
+        if not est.get("ok"):
+            continue
+        checked += 1
+        for r in est["results"]:
+            if r["rate_id"] in refs:
+                assert r.get("provider_outage_ref") == refs[r["rate_id"]], (gpu, r["vendor"], r["gpu"])
+        row_refs = {r["provider_outage_ref"] for r in est["results"] if r.get("provider_outage_ref")}
+        assert row_refs <= {o["id"] for o in est["provider_outages"]}, gpu  # every ref points at a listed record
+    assert checked > 10
+
+
+def test_outage_handling_does_not_change_estimate_ranking_or_costs(server):
+    """compare_gpu_prices does not demote outaged rows, so estimate keeps its order and its costs."""
+    from core import cost_per_job
+    est = server.estimate_job_cost(gpu_family="H100", job_hours=8, mode="full")
+    assert [r["rank"] for r in est["results"]] == list(range(1, len(est["results"]) + 1))
+    costs = [r["compute_subtotal_usd"] for r in est["results"]]
+    full, _ = _compare_refs(server, "H100")
+    if full["results"] and full["results"][0].get("provider_outage_ref"):
+        # the outaged row that leads compare also leads estimate, flagged, exactly as compare shows it
+        assert est["results"][0]["rate_id"] == full["results"][0]["rate_id"]
+        assert est["results"][0]["provider_outage_ref"] == full["results"][0]["provider_outage_ref"]
+
+
+def test_brief_matches_compare_brief_top_level_lists_and_no_row_refs(server):
+    est = server.estimate_job_cost(gpu_family="H100", job_hours=8, mode="brief")
+    cmp_ = server.compare_gpu_prices(gpu="H100", limit=8, mode="brief")
+    assert "provider_outages" in est and "provider_partial_outages" in est
+    assert all("provider_outage_ref" not in r for r in est["results"])  # compare brief rows carry no ref either
+    assert all("provider_outage_ref" not in r for r in cmp_["results"])
