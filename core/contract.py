@@ -296,6 +296,20 @@ _LEDGER_ITEM = {"type": "object", "required": ["build", "expected_at", "last_exp
 # P81 (Brain #1442): node identity + collection presence on every compare / find / estimate GPU row
 EXTRA_PROPS["compare_gpu_prices"]["results"]["items"]["properties"].update(node_identity.schema())
 EXTRA_PROPS["compare_gpu_prices"]["batch_due_ledger"] = {"type": "array", "items": _LEDGER_ITEM}
+# Brief byte budget (A100 SXM limit=8 allowlisted fields <= 2700 B, tests/test_p45_marketplace_query.py). P81 and P37/P43
+# pin the identity quartet, min_bill_usd_per_hour and min_bill_basis on every brief row, so those stay. What brief drops
+# instead, announced in brief_trimmed: stock_read_state_as_of (the same on every row, given once) and
+# stock_read_outcome_reason when it is the fixed value for its outcome (given once per outcome). Absent on a row means
+# that value; a row with any other value keeps its own. mode=full has every field on every row.
+BRIEF_REASON_WHEN_ABSENT = {"never_attempted": "no_stock_attempt_recorded", "in_stock": "last_known_in_stock",
+                            "out_of_stock": "last_known_in_stock"}
+EXTRA_PROPS["compare_gpu_prices"]["brief_trimmed"] = {"type": ["object", "null"], "description": (
+    "Null unless brief mode omitted row fields to stay compact (full mode never does). stock_read_state_as_of is the value "
+    "of every row that lacks the field. stock_read_outcome_reason_when_absent gives, per stock_read_outcome, the reason of "
+    "every row that lacks stock_read_outcome_reason. A row with a different value keeps its own. mode=full carries every "
+    "field on every row."),
+    "properties": {"stock_read_state_as_of": {"type": ["string", "null"], "format": "date-time"},
+                   "stock_read_outcome_reason_when_absent": {"type": "object", "additionalProperties": _str}}}
 # P40 (additive): each stale price says when it is next re-read and whether that can fill it
 EXTRA_PROPS["compare_gpu_prices"]["stale_prices"] = {"type": "array", "items": {"type": "object", "properties": dict(_NEXT_CHECK)}}
 _TREND_WIN = {"type": "object", "required": ["days"],
@@ -847,6 +861,25 @@ def _strip_brief_receipts(b: dict) -> None:
             strip(v)
 
 
+def _trim_brief_tail(b: dict) -> None:
+    """Brief byte budget: drop what a reader can restore from brief_trimmed. Nothing that differs from the stated value is
+    dropped, so a row with a different as-of or reason keeps its own."""
+    rows = [r for r in b["results"] if isinstance(r, dict)]
+    as_of = next((r.get("stock_read_state_as_of") for r in rows if "stock_read_state_as_of" in r), None)
+    trimmed = False
+    for r in rows:
+        if as_of is not None and r.get("stock_read_state_as_of") == as_of:
+            del r["stock_read_state_as_of"]
+            trimmed = True
+        fixed = BRIEF_REASON_WHEN_ABSENT.get(r.get("stock_read_outcome"))
+        if fixed is not None and r.get("stock_read_outcome_reason") == fixed:
+            del r["stock_read_outcome_reason"]
+            trimmed = True
+    if trimmed:
+        b["brief_trimmed"] = {"stock_read_state_as_of": as_of,
+                              "stock_read_outcome_reason_when_absent": dict(BRIEF_REASON_WHEN_ABSENT)}
+
+
 def finalize(tool: str, out, mode: str = "full") -> dict:
     """Wrap a raw tool result in the contract envelope."""
     if not isinstance(out, dict):
@@ -861,6 +894,8 @@ def finalize(tool: str, out, mode: str = "full") -> dict:
     _fill_last_known(out)  # P36: every availability in a result says its last firm stock answer (null when never firm)
     _fill_failure_reason(out)  # P41: keep a failed/no probe's fixed reason (null when the source does not say)
     if mode == "full":
+        if tool == "compare_gpu_prices":
+            out["brief_trimmed"] = None  # full rows are never trimmed; same key set as brief (brief is a subset of full)
         full = {"ok": True, "mode": "full", **out}
         strip_raw_collector_fields(full)  # P95 B1: raw collector receipt fields are inputs only, never published
         return full
@@ -873,6 +908,9 @@ def finalize(tool: str, out, mode: str = "full") -> dict:
         b.setdefault("list_price_usd", None)
     if list_key and isinstance(b.get(list_key), list):
         b[list_key] = [_brief_row(tool, r, brief_row) if isinstance(r, dict) else r for r in b[list_key]]
+    if tool == "compare_gpu_prices" and isinstance(b.get("results"), list):
+        b["brief_trimmed"] = None
+        _trim_brief_tail(b)
     brief = {"ok": True, "mode": "brief", **b}
     strip_raw_collector_fields(brief)  # P95 B1
     return brief

@@ -715,6 +715,17 @@ P98 (requester vina, Colony 9ad832ac, Brain #1799). A Lium row is the cheapest o
 
 Only the price the old row recorded is used. History does not keep a node's price after it stops being the row, so nothing is reconstructed.
 
+## Brief-mode trimming: `brief_trimmed` (additive, main health, Dec 2026)
+
+`compare_gpu_prices` in brief mode keeps its response small by leaving out two row fields whose value a reader can restore, and says so in a top-level `brief_trimmed` object. It is null in full mode, which never trims, and null in brief mode when nothing was left out.
+
+| Field | Meaning |
+|---|---|
+| `stock_read_state_as_of` | The value of every brief row that lacks `stock_read_state_as_of`. It is the same on all rows, so brief gives it once here. A row with a different value keeps its own. |
+| `stock_read_outcome_reason_when_absent` | A map from `stock_read_outcome` to the `stock_read_outcome_reason` of every brief row that lacks `stock_read_outcome_reason`: `never_attempted` is `no_stock_attempt_recorded`; `in_stock` and `out_of_stock` are `last_known_in_stock`. A row with any other reason keeps it, and a current read keeps its explicit null. |
+
+Only values that equal the stated one are left out. Row ids and order are unchanged, `node_id`, `min_rentable_gpu_count`, `min_rentable_read_at`, `collection_presence`, `min_bill_usd_per_hour` and `min_bill_basis` stay on every row, and `mode="full"` carries every field on every row.
+
 ## Receipt `daily_snapshot_url` (T48)
 
 `optimize_stack`, `optimize_agent_stack` and `estimate_job_cost` receipts carry `feed_revision.daily_snapshot_url`. Type: string URL, or `null`. `null` means the public snapshot for that date is not published yet. In `REPO_LINKS=self` the intended path is `https://thelanternworks.com/data/snapshots/YYYY-MM-DD.json`; that path is gated off by default in `core/repo_links.py` until it is serving the daily files. The schema allows `null` (additive).
