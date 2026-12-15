@@ -184,6 +184,10 @@ def price_index(r: dict, quote: str) -> int | None:
     return None
 
 
+# Scout wider-GPU batch rows (price_check "batch", written by scripts/import_scout_wider.py) are re-read only when Scout
+# pushes a batch. Refresh must not fetch, judge or hold them: reading their API citation as a page gave "unreadable"
+# verdicts and auto-holds (Runcrate 73 rows). One constant, checked once in refresh().
+REFRESH_SKIP_PRICE_CHECKS = frozenset({"batch"})
 ROTATING = "rotating snapshot"  # price_check value: the page rotates the spec words (RAM/vCPU/NVMe) on every read
 # Gauge spheron84: Spheron's /pricing/ rows rotate RAM/vCPU/NVMe per read; treated as rotating without a data edit.
 ROTATING_SOURCES = {"Spheron": "spheron.network/pricing"}
@@ -673,6 +677,11 @@ def refresh(docs: list[dict], fetcher, now: datetime, stale_days: int = STALE_DA
         # A partial read (one row parsed, another unreachable or over the auto-change cap) leaves it unchanged.
         attempted = succeeded = 0
         for r in doc["records"]:
+            if r.get("price_check") in REFRESH_SKIP_PRICE_CHECKS:
+                # Untouched: no fetch, no verdict, no auto-hold, no stamp. Scout's next batch re-reads it.
+                report.append({"vendor": doc["vendor"], "gpu": r["gpu"], "tier": r["tier"], "old": r["hourly_usd"],
+                               "result": f"skipped ({r['price_check']} row, re-read only by Scout batch)"})
+                continue
             row = {"vendor": doc["vendor"], "gpu": r["gpu"], "tier": r["tier"], "old": r["hourly_usd"]}
             r.setdefault("verified_at", r["evidence"]["checked_at"])
             text = None
