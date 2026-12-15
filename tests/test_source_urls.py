@@ -51,6 +51,8 @@ def test_valid_query_url_is_not_changed():
 # returned no id containing "MI300" (46 types). runpod() is byte-identical before and after the
 # Dec 14 per-vendor/Clore changes, so this is the vendor's list, not our collector. RunPod is now 21.
 RUNPOD_API_CITATIONS = {
+    # RunPod relisted AMD Instinct MI300X OAM (Secure Cloud $2.39) in the 2026-12-15T10:06:35Z batch; restores what 1cfa7ff83 removed.
+    ("MI300X", "On-demand (Secure Cloud)", "AMD Instinct MI300X OAM"),
     ("A40", "On-demand (Secure Cloud)", "NVIDIA A40"),
     ("B200", "On-demand (Community Cloud)", "NVIDIA B200"),
     ("B200", "On-demand (Secure Cloud)", "NVIDIA B200"),
@@ -106,7 +108,7 @@ def test_api_citation_rows_have_request_metadata_and_unchanged_prices_quotes():
         if name == "runpod":
             r = next(r for r in records if "B300 SXM6" in r["evidence"]["record_id"])
             assert form_factor_of(r["gpu"], vendor_id=_vendor_gpu_id(r)) == "SXM6"
-    assert counts == {"runpod": 21, "verda": 12}
+    assert counts == {"runpod": 22, "verda": 12}
 
 
 def test_normalization_changes_only_citation_fields():
