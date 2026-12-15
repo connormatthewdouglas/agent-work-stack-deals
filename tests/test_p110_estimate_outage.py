@@ -79,3 +79,60 @@ def test_brief_matches_compare_brief_top_level_lists_and_no_row_refs(server):
     assert "provider_outages" in est and "provider_partial_outages" in est
     assert all("provider_outage_ref" not in r for r in est["results"])  # compare brief rows carry no ref either
     assert all("provider_outage_ref" not in r for r in cmp_["results"])
+
+
+# Gauge NO-GO on ae920d29b: estimate brief outage lists kept check-receipt fields that compare brief strips (P95 F1).
+def _receipt_keys(o, found):
+    if isinstance(o, dict):
+        found += [k for k in o if k.startswith(("stock_check_", "price_check_"))]
+        for v in o.values():
+            _receipt_keys(v, found)
+    elif isinstance(o, list):
+        for v in o:
+            _receipt_keys(v, found)
+    return found
+
+
+def _gpus():
+    return sorted({r["gpu"] for r in json.loads(FEED.read_text(encoding="utf-8"))["rates"] if r.get("gpu")})
+
+
+def test_estimate_brief_outage_lists_carry_no_receipt_keys_across_gpus(server):
+    checked = with_lists = 0
+    for gpu in _gpus():
+        for kw in ({}, {"top_n": 10}, {"top_n": 25, "allow_interruptible": True}):
+            est = server.estimate_job_cost(gpu_family=gpu, job_hours=8, mode="brief", **kw)
+            if not est.get("ok"):
+                continue
+            checked += 1
+            for key in ("provider_outages", "provider_partial_outages"):
+                lst = est.get(key) or []
+                with_lists += bool(lst)
+                assert not _receipt_keys(lst, []), (gpu, kw, key, _receipt_keys(lst, []))
+            assert not _receipt_keys(est, []), (gpu, kw)
+            cmp_ = server.compare_gpu_prices(gpu=gpu, limit=25, mode="brief")
+            for key in ("provider_outages", "provider_partial_outages"):
+                assert not _receipt_keys(cmp_.get(key) or [], [])
+    assert checked > 10 and with_lists > 0
+
+
+def test_estimate_brief_still_has_the_top_level_outage_lists(server):
+    seen_full = seen_partial = 0
+    for gpu in _gpus():
+        brief = server.estimate_job_cost(gpu_family=gpu, job_hours=8, top_n=25, mode="brief")
+        full = server.estimate_job_cost(gpu_family=gpu, job_hours=8, top_n=25, mode="full")
+        if not brief.get("ok"):
+            continue
+        assert "provider_outages" in brief and "provider_partial_outages" in brief, gpu
+        # same records as full mode, minus the receipt fields
+        for key in ("provider_outages", "provider_partial_outages"):
+            assert [o.get("id") for o in brief[key]] == [o.get("id") for o in full[key]], (gpu, key)
+        seen_full += bool(brief["provider_outages"])
+        seen_partial += bool(brief["provider_partial_outages"])
+    assert seen_full > 0 and seen_partial > 0
+
+
+def test_estimate_full_mode_keeps_its_receipt_fields(server):
+    full = server.estimate_job_cost(gpu_family="H100", job_hours=8, mode="full")
+    cmp_ = server.compare_gpu_prices(gpu="H100", limit=25, mode="full")
+    assert bool(_receipt_keys(full["provider_outages"], [])) == bool(_receipt_keys(cmp_["provider_outages"], []))
