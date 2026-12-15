@@ -546,8 +546,8 @@ for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost", "ge
 # P91 (additive): provider-wide outage records stay in brief next to freshness meta
 _PROVIDER_OUTAGES = {"provider_outages": {"type": "array", "items": {"type": "object"}},
                      "provider_partial_outages": {"type": "array", "items": {"type": "object"}}}  # P96
-for _t in ("compare_gpu_prices", "find_available_gpus"):
-    SPEC[_t] = (SPEC[_t][0], SPEC[_t][1], SPEC[_t][2], list(SPEC[_t][3]) + ["provider_outages", "provider_partial_outages"], SPEC[_t][4])
+for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):
+    SPEC[_t] = (SPEC[_t][0], SPEC[_t][1], SPEC[_t][2], list(SPEC[_t][3]) + ["provider_outages", "provider_partial_outages"], SPEC[_t][4])  # P110: estimate_job_cost too
     EXTRA_PROPS.setdefault(_t, {}).update(_PROVIDER_OUTAGES)
 
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):  # P7: top-N Rent here line stays in brief
@@ -1002,7 +1002,7 @@ def finalize(tool: str, out, mode: str = "full") -> dict:
         strip_raw_collector_fields(full)  # P95 B1: raw collector receipt fields are inputs only, never published
         return full
     b = {k: copy.deepcopy(out[k]) for k in brief_keys if k in out}
-    if tool in ("compare_gpu_prices", "find_available_gpus"):
+    if tool in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):  # P110: estimate brief outage lists too
         _strip_brief_receipts(b)  # P95 F1: brief mode never carries check receipts
     if tool == "compare_gpu_prices" and isinstance(out.get("constraints"), dict) and "applied" in out["constraints"]:
         b["constraints"] = {"applied": copy.deepcopy(out["constraints"]["applied"])}  # T115: applied constraints stay in brief

@@ -300,6 +300,15 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
                         + ("on-demand before other tiers; " if prefer_od else "") + "then compute subtotal ascending"),
             "region": cons.get("region"), "excluded_other_region": other_region,
             "constraints": {"applied": cons, "eligible_rate_ids": sorted({rate_id(r) for r in priced if EL.evaluate(r, cons, now)["eligible"]})}}
+    # P110 (Brain #1972): same provider-outage handling as compare_gpu_prices, through the same helper. The helper reads
+    # `advertiser` and `gpu_count`, which estimate rows carry as `vendor` and `gpus_per_instance`, so give it views with those
+    # names and copy the ref it sets back onto the estimate row. Ranking is unchanged, as compare does not demote outaged rows.
+    from .deals import _attach_provider_outages
+    views = [{**row, "advertiser": row.get("vendor"), "gpu_count": row.get("gpus_per_instance") or 1} for row in out_rows]
+    _attach_provider_outages(out, data, views)
+    for row, view in zip(out_rows, views):
+        if "provider_outage_ref" in view:
+            row["provider_outage_ref"] = view["provider_outage_ref"]
     out.update(interruption)
     if interruption.get("worst_case_note") and interruption.get("cheapest_by_worst_case"):
         c = interruption["cheapest_by_worst_case"]
