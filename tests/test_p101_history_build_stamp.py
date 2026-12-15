@@ -41,6 +41,11 @@ def test_stamp_is_a_constant_and_deterministic(tmp_path):
     assert json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
 
+def test_before_stamp_reason_is_the_documented_literal():
+    # Pins the published, documented reason string (GPU-PRICES-FIELDS.md, all pre-stamp events); renaming it is a contract change.
+    assert BEFORE_STAMP == "first_seen_build_not_recorded_before_stamp"
+
+
 def test_events_published_before_the_stamp_are_null_with_reason(tmp_path):
     old = json.loads(PUBLISHED.read_text(encoding="utf-8"))
     old.pop(STAMP_KEY, None)
