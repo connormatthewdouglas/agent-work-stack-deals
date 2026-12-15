@@ -97,7 +97,23 @@ def _gpus():
     return sorted({r["gpu"] for r in json.loads(FEED.read_text(encoding="utf-8"))["rates"] if r.get("gpu")})
 
 
-def test_estimate_brief_outage_lists_carry_no_receipt_keys_across_gpus(server):
+NO_OUTAGE_SKIP = "committed feed has no provider outages; fixture path covered"
+
+
+@pytest.fixture
+def fixture_server(server, monkeypatch, tmp_path):
+    """The same server, reading a feed with a built-in full outage (Hyperstack) and partial outage (RunPod Secure)."""
+    from tests.outage_fixture import build_outage_feed
+    feed = build_outage_feed()
+    assert feed["provider_outages"] and feed["provider_partial_outages"], "fixture must contain a full and a partial outage"
+    path = tmp_path / "gpu-prices-outage-fixture.json"
+    path.write_text(json.dumps(feed), encoding="utf-8")
+    monkeypatch.setattr(server.gpu_loader, "file", str(path))
+    monkeypatch.setattr(server.gpu_loader, "_cache", None)
+    return server
+
+
+def _check_no_receipt_keys(server):
     checked = with_lists = 0
     for gpu in _gpus():
         for kw in ({}, {"top_n": 10}, {"top_n": 25, "allow_interruptible": True}):
@@ -116,7 +132,7 @@ def test_estimate_brief_outage_lists_carry_no_receipt_keys_across_gpus(server):
     assert checked > 10 and with_lists > 0
 
 
-def test_estimate_brief_still_has_the_top_level_outage_lists(server):
+def _check_brief_lists(server):
     seen_full = seen_partial = 0
     for gpu in _gpus():
         brief = server.estimate_job_cost(gpu_family=gpu, job_hours=8, top_n=25, mode="brief")
@@ -130,6 +146,30 @@ def test_estimate_brief_still_has_the_top_level_outage_lists(server):
         seen_full += bool(brief["provider_outages"])
         seen_partial += bool(brief["provider_partial_outages"])
     assert seen_full > 0 and seen_partial > 0
+
+
+def _skip_live_when_no_outages():
+    from tests.outage_fixture import committed_feed_has_outages
+    if not committed_feed_has_outages():
+        pytest.skip(NO_OUTAGE_SKIP)
+
+
+def test_estimate_brief_outage_lists_carry_no_receipt_keys_across_gpus(fixture_server):
+    _check_no_receipt_keys(fixture_server)
+
+
+def test_estimate_brief_outage_lists_carry_no_receipt_keys_across_gpus_live_feed(server):
+    _skip_live_when_no_outages()
+    _check_no_receipt_keys(server)
+
+
+def test_estimate_brief_still_has_the_top_level_outage_lists(fixture_server):
+    _check_brief_lists(fixture_server)
+
+
+def test_estimate_brief_still_has_the_top_level_outage_lists_live_feed(server):
+    _skip_live_when_no_outages()
+    _check_brief_lists(server)
 
 
 def test_estimate_full_mode_keeps_its_receipt_fields(server):
