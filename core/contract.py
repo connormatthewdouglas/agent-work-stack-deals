@@ -322,6 +322,10 @@ BRIEF_STRING_MAX = {"rent_url": 160, "rent_here": 24, "node_id": 64, "min_rentab
                     "min_bill_basis": 32, "stock_read_state": 32, "stock_read_outcome": 32, "stock_read_outcome_reason": 96,
                     "stock_read_state_as_of": 32, "last_attempt_at": 32}
 BRIEF_BUDGET_BYTES = 2500
+# The budget covers the first BRIEF_BUDGET_ROWS rows, the scope the p45 cap pins (limit up to 8). A caller who asks for more
+# than 8 rows in brief still gets what it asked for when those 8 fit (the T41 gate pins count == min(25, total)); brief is
+# then not byte-bounded past row 8, and mode=full is the mode for long lists.
+BRIEF_BUDGET_ROWS = 8
 # stock_read_state of a never-attempted row is always never_read (a state with no read cannot be anything else), so brief
 # gives it once per outcome like the reason above.
 BRIEF_STATE_WHEN_ABSENT = {"never_attempted": "never_read"}
@@ -332,7 +336,7 @@ EXTRA_PROPS["compare_gpu_prices"]["brief_trimmed"] = {"type": ["object", "null"]
     "shared by two or more rows of this response). stock_read_state_when_absent gives, per stock_read_outcome, the "
     "stock_read_state of every row that lacks stock_read_state. A row with a different value keeps its own. rows_omitted (present only "
     "when brief returned fewer rows than were ranked): count rows were left off the end of results (count = rows returned) "
-    "because their fields would pass budget_bytes, the brief size budget; they are the lowest-ranked rows and mode=full "
+    "because the first 8 rows' fields would pass budget_bytes, the brief size budget; they are the lowest-ranked rows and mode=full "
     "(same arguments) returns all of them. strings_truncated lists any brief string cut to its maximum length (rate_id, "
     "field, chars_omitted); mode=full has the whole value. mode=full carries every field on every row."),
     "properties": {"stock_read_state_as_of": {"type": ["string", "null"], "format": "date-time"},
@@ -955,11 +959,13 @@ def _trim_brief_tail(b: dict) -> None:
         info["stock_read_state_when_absent"] = state_map
     cut = _bound_brief_strings(rows)
     keep, used = 0, 0
-    for r in b["results"]:
+    for r in b["results"][:BRIEF_BUDGET_ROWS]:
         n = _brief_row_bytes(r) if isinstance(r, dict) else 0
         if keep and used + n > BRIEF_BUDGET_BYTES:
             break
         keep, used = keep + 1, used + n
+    if keep == min(len(b["results"]), BRIEF_BUDGET_ROWS):
+        keep = len(b["results"])  # the budgeted rows all fit: rows past BRIEF_BUDGET_ROWS (limit > 8) are returned as asked
     omitted = len(b["results"]) - keep
     if omitted:
         del b["results"][keep:]

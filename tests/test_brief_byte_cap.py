@@ -255,3 +255,17 @@ def test_shared_state_and_reason_are_stated_once_and_restore_exactly():
         restored.setdefault("stock_read_outcome_reason", note["stock_read_outcome_reason_when_absent"].get(got["stock_read_outcome"]))
         assert restored == want
     assert b["results"][2]["stock_read_state"] == "read" and b["results"][4]["stock_read_outcome_reason"] is None
+
+
+def test_rows_past_the_budget_scope_are_returned_as_asked_when_the_first_eight_fit():
+    """The guard covers the first 8 rows (the cap test's scope); a limit-25 request that fits there is not cut (T41-03)."""
+    rows = [{"rate_id": f"r_{i}", "rank": i, "node_id": None, "min_rentable_gpu_count": None, "min_rentable_read_at": None,
+             "collection_presence": None, "min_bill_usd_per_hour": 2.5, "min_bill_basis": "hourly_rate",
+             "stock_read_outcome": "never_attempted"} for i in range(1, 26)]
+    b = {"count": 25, "results": copy.deepcopy(rows)}
+    contract._trim_brief_tail(b)
+    assert len(b["results"]) == 25 and b["count"] == 25 and "rows_omitted" not in (b.get("brief_trimmed") or {})
+    heavy = [_worst_row(i) for i in range(1, 26)]
+    b = {"count": 25, "results": heavy}
+    contract._trim_brief_tail(b)  # heavy rows inside the scope still stop at the budget, and everything after is dropped
+    assert _allowlisted_bytes(b) <= contract.BRIEF_BUDGET_BYTES and b["brief_trimmed"]["rows_omitted"]["count"] == 25 - len(b["results"])
