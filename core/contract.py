@@ -543,6 +543,9 @@ _READER_CLOCK_AGE = {
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost", "get_price_changes"):
     SPEC[_t] = (SPEC[_t][0], SPEC[_t][1], SPEC[_t][2], list(SPEC[_t][3]) + list(_READER_CLOCK_AGE), SPEC[_t][4])
     EXTRA_PROPS.setdefault(_t, {}).update(_READER_CLOCK_AGE)
+# P104 (additive): brief says how many held reserved rows were dropped (the list itself stays full-only)
+SPEC["compare_gpu_prices"] = (SPEC["compare_gpu_prices"][0], SPEC["compare_gpu_prices"][1], SPEC["compare_gpu_prices"][2],
+                              list(SPEC["compare_gpu_prices"][3]) + ["held_reserved_count"], SPEC["compare_gpu_prices"][4])
 # P91 (additive): provider-wide outage records stay in brief next to freshness meta
 _PROVIDER_OUTAGES = {"provider_outages": {"type": "array", "items": {"type": "object"}},
                      "provider_partial_outages": {"type": "array", "items": {"type": "object"}}}  # P96
