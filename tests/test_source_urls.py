@@ -49,7 +49,7 @@ def test_valid_query_url_is_not_changed():
 # 20261214T155215Z-c99dac49 (f533a8720, collected 15:52:15Z / 10:52 AM ET Dec 14; batch errors={},
 # fresh_sources includes RunPod, failed_sources=[]). A read-only gpuTypes reread at 2026-12-14T16:21Z
 # returned no id containing "MI300" (46 types). runpod() is byte-identical before and after the
-# Dec 14 per-vendor/Clore changes, so this is the vendor's list, not our collector. RunPod is now 21.
+# Dec 14 per-vendor/Clore changes, so this is the vendor's list, not our collector. RunPod is now 22.
 RUNPOD_API_CITATIONS = {
     # RunPod relisted AMD Instinct MI300X OAM (Secure Cloud $2.39) in the 2026-12-15T10:06:35Z batch; restores what 1cfa7ff83 removed.
     ("MI300X", "On-demand (Secure Cloud)", "AMD Instinct MI300X OAM"),

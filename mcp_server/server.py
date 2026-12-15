@@ -280,6 +280,9 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
     Full results also include batch_due_ledger: each scheduled build (gpu-refresh, lium-collect, scout-import,
     scout-wider) has expected_at, last_expected_at, and the member_rate_ids it covers, derived only from the
     workflow schedules. Brief mode omits the ledger.
+    Brief mode has a fixed size budget: if the rows would pass it, the lowest-ranked rows are left off and
+    brief_trimmed.rows_omitted says how many (count), why (brief_byte_budget) and that mode=full (same arguments)
+    returns them; count is then the rows returned and total how many matched. Brief never leaves rows off silently.
     A failed or out-of-stock probe keeps failure_reason (sold_out, region, quota, or other) and
     failure_reason_detail; both stay on a lapsed claim next to last_known_in_stock. Null when the source
     does not say; never guessed. Display only.

@@ -50,7 +50,8 @@ def test_every_gpu_and_limit_stays_under_the_cap_on_the_committed_feed(server_on
 
 def test_the_runcrate_a100_case_that_failed_is_under_the_cap(server_on_committed_feed):
     brief = server_on_committed_feed.compare_gpu_prices(gpu="A100 SXM", limit=MAX_LIMIT, mode="brief")
-    assert len(brief["results"]) == MAX_LIMIT  # the eight-row case; 3175 B before the trim, 2700 B cap
+    # the eight-row case; 3175 B before the trim, 2700 B cap. Rows the brief byte budget leaves off are declared, never silent.
+    assert len(brief["results"]) + (brief["brief_trimmed"].get("rows_omitted") or {}).get("count", 0) == MAX_LIMIT
     assert _allowlisted_bytes(brief) <= _BRIEF_ALLOWLISTED_CAP
 
 
@@ -64,7 +65,7 @@ def test_brief_trims_are_announced_and_restore_to_the_full_values(server_on_comm
     note = brief["brief_trimmed"]
     assert note
     as_of, when_absent = note["stock_read_state_as_of"], note["stock_read_outcome_reason_when_absent"]
-    assert len(brief["results"]) == len(full["results"])
+    assert len(brief["results"]) + (note.get("rows_omitted") or {}).get("count", 0) == len(full["results"])
     dropped_as_of = dropped_reason = 0
     for b, f in zip(brief["results"], full["results"]):
         assert b["rate_id"] == f["rate_id"] and b["rank"] == f["rank"]  # ids and order unchanged
@@ -112,3 +113,105 @@ def test_a_row_that_differs_from_the_stated_value_keeps_its_own():
     assert r[3]["stock_read_outcome_reason"] == "check_failed_http"
     assert all("stock_read_state_as_of" not in x for x in r[:4]) and r[4]["stock_read_state_as_of"] == "2026-12-14T01:00:00Z"
     assert b["brief_trimmed"]["stock_read_state_as_of"] == "2026-12-14T00:00:00Z"
+
+
+# ---- structural bound (Bjorn 2026-12-15): the cap holds by construction, not by the current data -----------------------
+def _worst_row(i, **kw):
+    """A brief row with every budgeted field at its longest: strings at BRIEF_STRING_MAX, ids as long as a UUID or more."""
+    row = {"rate_id": f"r_{i:012x}", "rank": i,
+           "rent_url": "https://example.test/go/" + "u" * 400, "rent_here": "R" * 100,
+           "node_id": "n" * 300, "min_rentable_gpu_count": 8, "min_rentable_read_at": "2026-12-15T15:10:18.123456Z" + "z" * 40,
+           "collection_presence": "p" * 90, "min_bill_usd_per_hour": 1234567.891234, "min_bill_basis": "b" * 90,
+           "stock_read_state": "s" * 90, "stock_read_outcome": "o" * 90, "stock_read_outcome_reason": "r" * 400,
+           "stock_read_state_as_of": f"2026-12-15T15:10:{i % 60:02d}Z-" + "a" * 60,
+           "last_attempt_at": "2026-12-15T15:10:18Z" + "t" * 60, "last_known_stock_stale": True}
+    row.update(kw)
+    return row
+
+
+def test_budget_keys_match_the_p45_allowlist_and_leave_headroom_under_the_cap():
+    assert contract.BRIEF_BUDGET_KEYS == tuple(_BRIEF_ALLOWLISTED)  # drift between the two lists would break the proof
+    assert contract.BRIEF_BUDGET_BYTES <= _BRIEF_ALLOWLISTED_CAP - 150, "keep real headroom under the 2700 B cap"
+    assert set(contract.BRIEF_STRING_MAX) <= set(contract.BRIEF_BUDGET_KEYS)
+
+
+def test_one_worst_case_row_fits_the_budget_so_the_first_row_is_always_kept():
+    b = {"results": [_worst_row(1)]}
+    contract._trim_brief_tail(b)
+    assert contract._brief_row_bytes(b["results"][0]) <= contract.BRIEF_BUDGET_BYTES // 2  # even the worst row is under half
+    assert _allowlisted_bytes(b) <= contract.BRIEF_BUDGET_BYTES
+
+
+@pytest.mark.parametrize("n_rows", [1, 3, 8, 40, 400])
+def test_synthetic_worst_case_any_row_count_stays_under_budget_and_declares_the_omission(n_rows):
+    """Long strings and many rows: the growth that took the allowlisted bytes 2550 -> 2744 -> 2965 B cannot pass the cap."""
+    rows = [_worst_row(i) for i in range(1, n_rows + 1)]
+    b = {"count": n_rows, "results": copy.deepcopy(rows)}
+    contract._trim_brief_tail(b)
+    n = _allowlisted_bytes(b)
+    assert n <= contract.BRIEF_BUDGET_BYTES <= _BRIEF_ALLOWLISTED_CAP, n
+    kept = len(b["results"])
+    assert 1 <= kept <= n_rows and b["count"] == kept
+    assert [r["rate_id"] for r in b["results"]] == [r["rate_id"] for r in rows[:kept]]  # kept rows are the top-ranked prefix
+    assert all(r["rank"] == i for i, r in enumerate(b["results"], 1))
+    note = b["brief_trimmed"]
+    if kept < n_rows:
+        om = note["rows_omitted"]
+        assert om["count"] == n_rows - kept and om["rows_returned"] == kept
+        assert om["reason"] == "brief_byte_budget" and om["budget_bytes"] == contract.BRIEF_BUDGET_BYTES
+        assert "mode=full" in om["full_mode"]
+    else:
+        assert "rows_omitted" not in note
+    # every over-long string is cut, and each cut is declared (rate_id, field, chars_omitted) so nothing is hidden
+    cut = note["strings_truncated"]
+    assert cut and all(c["chars_omitted"] > 0 and c["field"] in contract.BRIEF_STRING_MAX for c in cut)
+    for r in b["results"]:
+        for k, mx in contract.BRIEF_STRING_MAX.items():
+            if k in r:
+                assert len(r[k]) <= mx and r[k].endswith("...")
+
+
+def test_normal_sized_rows_are_not_cut_or_omitted_when_they_fit():
+    rows = [{"rate_id": f"r_{i}", "rank": i, "node_id": None, "min_rentable_gpu_count": None, "min_rentable_read_at": None,
+             "collection_presence": None, "min_bill_usd_per_hour": 2.5, "min_bill_basis": "hourly_rate",
+             "stock_read_state": "never_read", "stock_read_outcome": "never_attempted"} for i in range(1, 9)]
+    b = {"count": 8, "results": copy.deepcopy(rows)}
+    contract._trim_brief_tail(b)
+    assert b["results"] == rows and b["count"] == 8
+    assert "rows_omitted" not in (b.get("brief_trimmed") or {}) and "strings_truncated" not in (b.get("brief_trimmed") or {})
+
+
+def test_real_rows_with_inflated_strings_still_fit_through_finalize(server_on_committed_feed):
+    """Today's growth, made worse on purpose: real top-8 rows with 36-char node ids and long reasons, through finalize()."""
+    raw = server_on_committed_feed.compare_gpu_prices(gpu="H100", limit=MAX_LIMIT, mode="full")
+    raw.pop("ok", None)
+    raw.pop("mode", None)
+    raw["results"] = (raw["results"] * 5)[:40]  # many rows
+    for i, r in enumerate(raw["results"]):
+        r["node_id"] = f"{i:08x}-0000-4000-8000-" + "0" * 12 + "x" * 150
+        r["min_rentable_gpu_count"] = 8
+        r["stock_read_outcome_reason"] = "check_failed_http:" + "y" * 300
+    brief = contract.finalize("compare_gpu_prices", raw, "brief")
+    assert _allowlisted_bytes(brief) <= contract.BRIEF_BUDGET_BYTES <= _BRIEF_ALLOWLISTED_CAP
+    om = brief["brief_trimmed"]["rows_omitted"]
+    assert om["count"] + len(brief["results"]) == 40 and brief["count"] == len(brief["results"])
+    assert brief["total"] == raw["total"]  # total still says how many matched
+    assert brief["brief_trimmed"]["strings_truncated"]
+    full = contract.finalize("compare_gpu_prices", copy.deepcopy(raw), "full")
+    assert len(full["results"]) == 40 and full["brief_trimmed"] is None  # full mode has every row, untouched
+    assert full["results"][0]["node_id"] == raw["results"][0]["node_id"]
+
+
+def test_every_gpu_and_limit_leaves_headroom_under_the_budget(server_on_committed_feed):
+    """Beyond the 2700 B cap: the committed feed never exceeds the budget, and any omission is declared."""
+    feed = json.loads(FEED.read_text(encoding="utf-8"))
+    for gpu in sorted({r["gpu"] for r in feed["rates"] if r.get("gpu")}):
+        for limit in range(1, MAX_LIMIT + 1):
+            brief = server_on_committed_feed.compare_gpu_prices(gpu=gpu, limit=limit, mode="brief")
+            if not (brief.get("ok") and brief.get("results")):
+                continue
+            assert _allowlisted_bytes(brief) <= contract.BRIEF_BUDGET_BYTES, (gpu, limit)
+            om = (brief["brief_trimmed"] or {}).get("rows_omitted")
+            assert brief["count"] == len(brief["results"]) <= limit
+            if len(brief["results"]) < min(limit, brief["total"]):
+                assert om and om["count"] + len(brief["results"]) <= limit and om["rows_returned"] == len(brief["results"]), (gpu, limit)

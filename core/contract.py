@@ -303,13 +303,44 @@ EXTRA_PROPS["compare_gpu_prices"]["batch_due_ledger"] = {"type": "array", "items
 # that value; a row with any other value keeps its own. mode=full has every field on every row.
 BRIEF_REASON_WHEN_ABSENT = {"never_attempted": "no_stock_attempt_recorded", "in_stock": "last_known_in_stock",
                             "out_of_stock": "last_known_in_stock"}
+# Structural brief size bound (Bjorn 2026-12-15, after the allowlisted bytes grew 2550 -> 2744 -> 2965 B with the data):
+# the fields the p45 cap measures are a fixed set (BRIEF_BUDGET_KEYS), every string in them has a maximum length
+# (BRIEF_STRING_MAX; a longer value is cut with "..." and declared in brief_trimmed.strings_truncated), and brief keeps
+# top-ranked rows only while their allowlisted bytes fit BRIEF_BUDGET_BYTES. The first row is always kept. Rows that do
+# not fit are NOT silently dropped: brief_trimmed.rows_omitted says how many, why, and that mode=full has them.
+# BRIEF_BUDGET_BYTES sits 200 B under the 2700 B cap in tests/test_p45_marketplace_query.py, and the bound is by
+# construction: allowlisted bytes <= BRIEF_BUDGET_BYTES whenever the first row alone fits (pinned by tests/test_brief_byte_cap.py).
+BRIEF_BUDGET_KEYS = (
+    "rent_url", "rent_here",
+    "node_id", "min_rentable_gpu_count", "min_rentable_read_at", "collection_presence",
+    "min_bill_usd_per_hour", "min_bill_basis",
+    "stock_read_state", "stock_read_outcome", "stock_read_outcome_reason", "stock_read_state_as_of",
+    "last_attempt_at", "last_known_stock_stale",
+)
+BRIEF_STRING_MAX = {"rent_url": 160, "rent_here": 24, "node_id": 64, "min_rentable_read_at": 32, "collection_presence": 32,
+                    "min_bill_basis": 32, "stock_read_state": 32, "stock_read_outcome": 32, "stock_read_outcome_reason": 96,
+                    "stock_read_state_as_of": 32, "last_attempt_at": 32}
+BRIEF_BUDGET_BYTES = 2500
 EXTRA_PROPS["compare_gpu_prices"]["brief_trimmed"] = {"type": ["object", "null"], "description": (
-    "Null unless brief mode omitted row fields to stay compact (full mode never does). stock_read_state_as_of is the value "
+    "Null unless brief mode omitted something to stay compact (full mode never does). stock_read_state_as_of is the value "
     "of every row that lacks the field. stock_read_outcome_reason_when_absent gives, per stock_read_outcome, the reason of "
-    "every row that lacks stock_read_outcome_reason. A row with a different value keeps its own. mode=full carries every "
-    "field on every row."),
+    "every row that lacks stock_read_outcome_reason. A row with a different value keeps its own. rows_omitted (present only "
+    "when brief returned fewer rows than were ranked): count rows were left off the end of results (count = rows returned) "
+    "because their fields would pass budget_bytes, the brief size budget; they are the lowest-ranked rows and mode=full "
+    "(same arguments) returns all of them. strings_truncated lists any brief string cut to its maximum length (rate_id, "
+    "field, chars_omitted); mode=full has the whole value. mode=full carries every field on every row."),
     "properties": {"stock_read_state_as_of": {"type": ["string", "null"], "format": "date-time"},
-                   "stock_read_outcome_reason_when_absent": {"type": "object", "additionalProperties": _str}}}
+                   "stock_read_outcome_reason_when_absent": {"type": "object", "additionalProperties": _str},
+                   "rows_omitted": {"type": "object",
+                                    "properties": {"count": {"type": "integer", "minimum": 1},
+                                                   "rows_returned": {"type": "integer", "minimum": 1},
+                                                   "reason": {"type": "string", "enum": ["brief_byte_budget"]},
+                                                   "budget_bytes": {"type": "integer"},
+                                                   "full_mode": _str}},
+                   "strings_truncated": {"type": "array",
+                                         "items": {"type": "object",
+                                                   "properties": {"rate_id": _str, "field": _str,
+                                                                  "chars_omitted": {"type": "integer", "minimum": 1}}}}}}
 # P40 (additive): each stale price says when it is next re-read and whether that can fill it
 EXTRA_PROPS["compare_gpu_prices"]["stale_prices"] = {"type": "array", "items": {"type": "object", "properties": dict(_NEXT_CHECK)}}
 _TREND_WIN = {"type": "object", "required": ["days"],
@@ -861,9 +892,27 @@ def _strip_brief_receipts(b: dict) -> None:
             strip(v)
 
 
+def _brief_row_bytes(row: dict) -> int:
+    """Bytes the budgeted fields add to a serialized brief row: the p45 measure (key, value, and the ', ' joining it)."""
+    return sum(len(json.dumps(k)) + 2 + len(json.dumps(row[k])) + 2 for k in BRIEF_BUDGET_KEYS if k in row)
+
+
+def _bound_brief_strings(rows: list) -> list:
+    """Cut any budgeted string past its maximum length (ASCII '...' marker); returns what was cut, for brief_trimmed."""
+    cut = []
+    for r in rows:
+        for k, mx in BRIEF_STRING_MAX.items():
+            v = r.get(k)
+            if isinstance(v, str) and len(v) > mx:
+                r[k] = v[:mx - 3] + "..."
+                cut.append({"rate_id": r.get("rate_id"), "field": k, "chars_omitted": len(v) - (mx - 3)})
+    return cut
+
+
 def _trim_brief_tail(b: dict) -> None:
-    """Brief byte budget: drop what a reader can restore from brief_trimmed. Nothing that differs from the stated value is
-    dropped, so a row with a different as-of or reason keeps its own."""
+    """Brief byte budget: drop what a reader can restore from brief_trimmed, bound every budgeted string, then keep rows
+    only while their budgeted fields fit BRIEF_BUDGET_BYTES (first row always kept). Nothing that differs from the stated
+    value is dropped silently, so a row with a different as-of or reason keeps its own, and omitted rows are counted."""
     rows = [r for r in b["results"] if isinstance(r, dict)]
     as_of = next((r.get("stock_read_state_as_of") for r in rows if "stock_read_state_as_of" in r), None)
     trimmed = False
@@ -875,9 +924,30 @@ def _trim_brief_tail(b: dict) -> None:
         if fixed is not None and r.get("stock_read_outcome_reason") == fixed:
             del r["stock_read_outcome_reason"]
             trimmed = True
+    info = {}
     if trimmed:
-        b["brief_trimmed"] = {"stock_read_state_as_of": as_of,
-                              "stock_read_outcome_reason_when_absent": dict(BRIEF_REASON_WHEN_ABSENT)}
+        info = {"stock_read_state_as_of": as_of, "stock_read_outcome_reason_when_absent": dict(BRIEF_REASON_WHEN_ABSENT)}
+    cut = _bound_brief_strings(rows)
+    keep, used = 0, 0
+    for r in b["results"]:
+        n = _brief_row_bytes(r) if isinstance(r, dict) else 0
+        if keep and used + n > BRIEF_BUDGET_BYTES:
+            break
+        keep, used = keep + 1, used + n
+    omitted = len(b["results"]) - keep
+    if omitted:
+        del b["results"][keep:]
+        if isinstance(b.get("count"), int):
+            b["count"] = keep  # count = rows returned; total still says how many matched
+        info["rows_omitted"] = {"count": omitted, "rows_returned": keep, "reason": "brief_byte_budget",
+                                "budget_bytes": BRIEF_BUDGET_BYTES,
+                                "full_mode": "call again with mode=full (same arguments) to get every row"}
+    kept_ids = {r.get("rate_id") for r in b["results"] if isinstance(r, dict)}
+    cut = [c for c in cut if c["rate_id"] in kept_ids or c["rate_id"] is None]
+    if cut:
+        info["strings_truncated"] = cut
+    if info:
+        b["brief_trimmed"] = info
 
 
 def finalize(tool: str, out, mode: str = "full") -> dict:

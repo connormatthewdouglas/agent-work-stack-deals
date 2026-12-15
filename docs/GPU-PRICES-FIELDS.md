@@ -726,6 +726,23 @@ Only the price the old row recorded is used. History does not keep a node's pric
 
 Only values that equal the stated one are left out. Row ids and order are unchanged, `node_id`, `min_rentable_gpu_count`, `min_rentable_read_at`, `collection_presence`, `min_bill_usd_per_hour` and `min_bill_basis` stay on every row, and `mode="full"` carries every field on every row.
 
+### Brief size budget: `rows_omitted` and `strings_truncated` (Dec 15, 2026)
+
+The brief size is bounded by construction, not by what today's data happens to weigh. The row fields that carry the most bytes (`rent_url`, `rent_here`, the P81 identity quartet, `min_bill_usd_per_hour`, `min_bill_basis`, and the `stock_read_*` / `last_attempt_at` / `last_known_stock_stale` fields) are a fixed set. Each string in it has a maximum length (`rent_url` 160, `node_id` 64, `stock_read_outcome_reason` 96, the rest 24 to 32 characters). Brief keeps top-ranked rows only while those fields add at most **2,500 bytes** to the response, which leaves 200 bytes under the 2,700-byte cap that `tests/test_p45_marketplace_query.py` enforces. The first row is always kept.
+
+Brief never drops rows silently. When it returns fewer rows than were ranked, `brief_trimmed.rows_omitted` says so:
+
+| Field | Meaning |
+|---|---|
+| `rows_omitted.count` | How many rows were left off the end of `results`. They are the lowest-ranked rows; the rows kept keep their ids, ranks and order. |
+| `rows_omitted.rows_returned` | How many rows brief returned. Top-level `count` equals it; `total` still says how many matched. |
+| `rows_omitted.reason` | `brief_byte_budget`: the rows would have passed the brief size budget. |
+| `rows_omitted.budget_bytes` | The budget, 2500. |
+| `rows_omitted.full_mode` | A pointer: call again with `mode=full` (same arguments) to get every row. |
+| `strings_truncated[]` | Present only if a brief string was longer than its maximum and was cut to it with a trailing `...`: `rate_id`, `field`, `chars_omitted`. `mode=full` has the whole value. Real data is far shorter than the maximums, so this list is normally absent. |
+
+`mode="full"` never omits a row or cuts a string, and `brief_trimmed` is null there. Both new keys are absent unless they apply.
+
 ## Receipt `daily_snapshot_url` (T48)
 
 `optimize_stack`, `optimize_agent_stack` and `estimate_job_cost` receipts carry `feed_revision.daily_snapshot_url`. Type: string URL, or `null`. `null` means the public snapshot for that date is not published yet. In `REPO_LINKS=self` the intended path is `https://thelanternworks.com/data/snapshots/YYYY-MM-DD.json`; that path is gated off by default in `core/repo_links.py` until it is serving the daily files. The schema allows `null` (additive).
