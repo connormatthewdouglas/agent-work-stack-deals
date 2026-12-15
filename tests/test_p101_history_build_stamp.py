@@ -63,12 +63,49 @@ def test_new_event_gets_current_build_and_existing_events_keep_theirs(tmp_path):
     prev = apply_build_stamp(_fresh(), PUBLISHED)
     newest = prev["changes"][0]["event_id"]
     prev["changes"] = [c for c in prev["changes"] if c["event_id"] != newest]
+    kept = {c["event_id"]: (c[FIRST_SEEN_KEY], c[FIRST_SEEN_REASON_KEY]) for c in prev["changes"]}
     h = apply_build_stamp(_fresh(), _write(tmp_path / "prev.json", prev))
     got = {c["event_id"]: c for c in h["changes"]}
     assert got[newest][FIRST_SEEN_KEY] == HISTORY_BUILD and got[newest][FIRST_SEEN_REASON_KEY] is None
     for eid, c in got.items():
         if eid != newest:
+            # carried forward exactly as published. Once the first post-stamp event has been published, "existing"
+            # events are no longer all pre-stamp, so this must not assume null (a live collect run failed on that).
+            assert (c[FIRST_SEEN_KEY], c[FIRST_SEEN_REASON_KEY]) == kept[eid]
+
+
+def test_pre_stamp_events_stay_null_when_a_new_event_arrives_whatever_the_published_file_holds(tmp_path):
+    """The original invariant, independent of the committed history.json: against a previous file whose events were
+    all published before the stamp, one new event is stamped and every other event stays null with its reason."""
+    old = json.loads(PUBLISHED.read_text(encoding="utf-8"))
+    old.pop(STAMP_KEY, None)
+    for c in old["changes"]:
+        c.pop(FIRST_SEEN_KEY, None)
+        c.pop(FIRST_SEEN_REASON_KEY, None)
+    removed = old["changes"][0]["event_id"]
+    old["changes"] = [c for c in old["changes"] if c["event_id"] != removed]
+    old[STAMP_KEY] = HISTORY_BUILD  # a stamped file whose own events predate the per-event fields
+    h = apply_build_stamp(_fresh(), _write(tmp_path / "prev.json", old))
+    stamped = [c for c in h["changes"] if c[FIRST_SEEN_KEY] == HISTORY_BUILD]
+    assert [c["event_id"] for c in stamped] == [removed]
+    for c in h["changes"]:
+        if c not in stamped:
             assert c[FIRST_SEEN_KEY] is None and c[FIRST_SEEN_REASON_KEY] == BEFORE_STAMP
+
+
+def test_a_published_stamped_event_survives_later_rebuilds(tmp_path):
+    """The state main reaches after the first post-stamp event: one event carries history-build/1, the rest are
+    null. Rebuilding must keep both, and a further new event is stamped too."""
+    prev = apply_build_stamp(_fresh(), PUBLISHED)
+    first_new, second_new = prev["changes"][0]["event_id"], prev["changes"][1]["event_id"]
+    prev["changes"] = [c for c in prev["changes"] if c["event_id"] != first_new]
+    base = {c["event_id"] for c in prev["changes"] if c[FIRST_SEEN_KEY] == HISTORY_BUILD}  # already stamped on main
+    published = apply_build_stamp(_fresh(), _write(tmp_path / "p1.json", prev))  # first_new stamped now
+    assert {c["event_id"] for c in published["changes"] if c[FIRST_SEEN_KEY] == HISTORY_BUILD} == base | {first_new}
+    published["changes"] = [c for c in published["changes"] if c["event_id"] != second_new]
+    again = apply_build_stamp(_fresh(), _write(tmp_path / "p2.json", published))
+    stamped = {c["event_id"] for c in again["changes"] if c[FIRST_SEEN_KEY] == HISTORY_BUILD}
+    assert stamped == base | {first_new, second_new}
 
 
 def test_first_seen_build_is_stable_across_rebuilds_and_later_builds(tmp_path, monkeypatch):
