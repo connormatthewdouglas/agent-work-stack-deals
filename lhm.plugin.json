@@ -692,7 +692,7 @@
               "object",
               "null"
             ],
-            "description": "Null unless brief mode omitted something to stay compact (full mode never does). stock_read_state_as_of is the value of every row that lacks the field. stock_read_outcome_reason_when_absent gives, per stock_read_outcome, the reason of every row that lacks stock_read_outcome_reason. A row with a different value keeps its own. rows_omitted (present only when brief returned fewer rows than were ranked): count rows were left off the end of results (count = rows returned) because their fields would pass budget_bytes, the brief size budget; they are the lowest-ranked rows and mode=full (same arguments) returns all of them. strings_truncated lists any brief string cut to its maximum length (rate_id, field, chars_omitted); mode=full has the whole value. mode=full carries every field on every row.",
+            "description": "Null unless brief mode omitted something to stay compact (full mode never does). stock_read_state_as_of is the value of every row that lacks the field. stock_read_outcome_reason_when_absent gives, per stock_read_outcome, the reason of every row that lacks stock_read_outcome_reason (for an outcome with no fixed reason, such as attempt_failed, the reason shared by two or more rows of this response). stock_read_state_when_absent gives, per stock_read_outcome, the stock_read_state of every row that lacks stock_read_state. A row with a different value keeps its own. rows_omitted (present only when brief returned fewer rows than were ranked): count rows were left off the end of results (count = rows returned) because their fields would pass budget_bytes, the brief size budget; they are the lowest-ranked rows and mode=full (same arguments) returns all of them. strings_truncated lists any brief string cut to its maximum length (rate_id, field, chars_omitted); mode=full has the whole value. mode=full carries every field on every row.",
             "properties": {
               "stock_read_state_as_of": {
                 "type": [
@@ -702,6 +702,15 @@
                 "format": "date-time"
               },
               "stock_read_outcome_reason_when_absent": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "stock_read_state_when_absent": {
                 "type": "object",
                 "additionalProperties": {
                   "type": [

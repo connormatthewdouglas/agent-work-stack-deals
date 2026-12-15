@@ -304,10 +304,11 @@ EXTRA_PROPS["compare_gpu_prices"]["batch_due_ledger"] = {"type": "array", "items
 BRIEF_REASON_WHEN_ABSENT = {"never_attempted": "no_stock_attempt_recorded", "in_stock": "last_known_in_stock",
                             "out_of_stock": "last_known_in_stock"}
 # Structural brief size bound (Bjorn 2026-12-15, after the allowlisted bytes grew 2550 -> 2744 -> 2965 B with the data):
-# the fields the p45 cap measures are a fixed set (BRIEF_BUDGET_KEYS), every string in them has a maximum length
-# (BRIEF_STRING_MAX; a longer value is cut with "..." and declared in brief_trimmed.strings_truncated), and brief keeps
-# top-ranked rows only while their allowlisted bytes fit BRIEF_BUDGET_BYTES. The first row is always kept. Rows that do
-# not fit are NOT silently dropped: brief_trimmed.rows_omitted says how many, why, and that mode=full has them.
+# per-row bytes come first: the fields the p45 cap measures are a fixed set (BRIEF_BUDGET_KEYS), every string in them has a
+# maximum length (BRIEF_STRING_MAX; a longer value is cut with "..." and declared in brief_trimmed.strings_truncated), and
+# values a reader can restore from brief_trimmed are left off the row (see _trim_brief_tail). Only as a last-resort guard
+# does brief keep top-ranked rows while their allowlisted bytes fit BRIEF_BUDGET_BYTES. The first row is always kept. Rows
+# that do not fit are NOT silently dropped: brief_trimmed.rows_omitted says how many, why, and that mode=full has them.
 # BRIEF_BUDGET_BYTES sits 200 B under the 2700 B cap in tests/test_p45_marketplace_query.py, and the bound is by
 # construction: allowlisted bytes <= BRIEF_BUDGET_BYTES whenever the first row alone fits (pinned by tests/test_brief_byte_cap.py).
 BRIEF_BUDGET_KEYS = (
@@ -321,16 +322,22 @@ BRIEF_STRING_MAX = {"rent_url": 160, "rent_here": 24, "node_id": 64, "min_rentab
                     "min_bill_basis": 32, "stock_read_state": 32, "stock_read_outcome": 32, "stock_read_outcome_reason": 96,
                     "stock_read_state_as_of": 32, "last_attempt_at": 32}
 BRIEF_BUDGET_BYTES = 2500
+# stock_read_state of a never-attempted row is always never_read (a state with no read cannot be anything else), so brief
+# gives it once per outcome like the reason above.
+BRIEF_STATE_WHEN_ABSENT = {"never_attempted": "never_read"}
 EXTRA_PROPS["compare_gpu_prices"]["brief_trimmed"] = {"type": ["object", "null"], "description": (
     "Null unless brief mode omitted something to stay compact (full mode never does). stock_read_state_as_of is the value "
     "of every row that lacks the field. stock_read_outcome_reason_when_absent gives, per stock_read_outcome, the reason of "
-    "every row that lacks stock_read_outcome_reason. A row with a different value keeps its own. rows_omitted (present only "
+    "every row that lacks stock_read_outcome_reason (for an outcome with no fixed reason, such as attempt_failed, the reason "
+    "shared by two or more rows of this response). stock_read_state_when_absent gives, per stock_read_outcome, the "
+    "stock_read_state of every row that lacks stock_read_state. A row with a different value keeps its own. rows_omitted (present only "
     "when brief returned fewer rows than were ranked): count rows were left off the end of results (count = rows returned) "
     "because their fields would pass budget_bytes, the brief size budget; they are the lowest-ranked rows and mode=full "
     "(same arguments) returns all of them. strings_truncated lists any brief string cut to its maximum length (rate_id, "
     "field, chars_omitted); mode=full has the whole value. mode=full carries every field on every row."),
     "properties": {"stock_read_state_as_of": {"type": ["string", "null"], "format": "date-time"},
                    "stock_read_outcome_reason_when_absent": {"type": "object", "additionalProperties": _str},
+                   "stock_read_state_when_absent": {"type": "object", "additionalProperties": _str},
                    "rows_omitted": {"type": "object",
                                     "properties": {"count": {"type": "integer", "minimum": 1},
                                                    "rows_returned": {"type": "integer", "minimum": 1},
@@ -915,18 +922,37 @@ def _trim_brief_tail(b: dict) -> None:
     value is dropped silently, so a row with a different as-of or reason keeps its own, and omitted rows are counted."""
     rows = [r for r in b["results"] if isinstance(r, dict)]
     as_of = next((r.get("stock_read_state_as_of") for r in rows if "stock_read_state_as_of" in r), None)
-    trimmed = False
+    reason_map, state_map = dict(BRIEF_REASON_WHEN_ABSENT), dict(BRIEF_STATE_WHEN_ABSENT)
+    for field, fixed_map in (("stock_read_outcome_reason", reason_map), ("stock_read_state", state_map)):
+        # an outcome with no fixed value gets the value shared by two or more of THIS response's rows (declared below)
+        seen: dict = {}
+        for r in rows:
+            o, v = r.get("stock_read_outcome"), r.get(field)
+            if isinstance(o, str) and o not in fixed_map and isinstance(v, str):
+                seen.setdefault(o, {}).setdefault(v, 0)
+                seen[o][v] += 1
+        for o, counts in seen.items():
+            v, n = max(counts.items(), key=lambda kv: kv[1])
+            if n >= 2:
+                fixed_map[o] = v
+    trimmed = state_trimmed = False
     for r in rows:
         if as_of is not None and r.get("stock_read_state_as_of") == as_of:
             del r["stock_read_state_as_of"]
             trimmed = True
-        fixed = BRIEF_REASON_WHEN_ABSENT.get(r.get("stock_read_outcome"))
+        fixed = reason_map.get(r.get("stock_read_outcome"))
         if fixed is not None and r.get("stock_read_outcome_reason") == fixed:
             del r["stock_read_outcome_reason"]
             trimmed = True
+        fixed_state = state_map.get(r.get("stock_read_outcome"))
+        if fixed_state is not None and r.get("stock_read_state") == fixed_state:
+            del r["stock_read_state"]
+            state_trimmed = True
     info = {}
     if trimmed:
-        info = {"stock_read_state_as_of": as_of, "stock_read_outcome_reason_when_absent": dict(BRIEF_REASON_WHEN_ABSENT)}
+        info = {"stock_read_state_as_of": as_of, "stock_read_outcome_reason_when_absent": reason_map}
+    if state_trimmed:
+        info["stock_read_state_when_absent"] = state_map
     cut = _bound_brief_strings(rows)
     keep, used = 0, 0
     for r in b["results"]:

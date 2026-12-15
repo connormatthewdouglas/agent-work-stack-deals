@@ -50,8 +50,7 @@ def test_every_gpu_and_limit_stays_under_the_cap_on_the_committed_feed(server_on
 
 def test_the_runcrate_a100_case_that_failed_is_under_the_cap(server_on_committed_feed):
     brief = server_on_committed_feed.compare_gpu_prices(gpu="A100 SXM", limit=MAX_LIMIT, mode="brief")
-    # the eight-row case; 3175 B before the trim, 2700 B cap. Rows the brief byte budget leaves off are declared, never silent.
-    assert len(brief["results"]) + (brief["brief_trimmed"].get("rows_omitted") or {}).get("count", 0) == MAX_LIMIT
+    assert len(brief["results"]) == MAX_LIMIT  # the eight-row case; 3175 B before the trim, 2700 B cap
     assert _allowlisted_bytes(brief) <= _BRIEF_ALLOWLISTED_CAP
 
 
@@ -65,7 +64,7 @@ def test_brief_trims_are_announced_and_restore_to_the_full_values(server_on_comm
     note = brief["brief_trimmed"]
     assert note
     as_of, when_absent = note["stock_read_state_as_of"], note["stock_read_outcome_reason_when_absent"]
-    assert len(brief["results"]) + (note.get("rows_omitted") or {}).get("count", 0) == len(full["results"])
+    assert len(brief["results"]) == len(full["results"])
     dropped_as_of = dropped_reason = 0
     for b, f in zip(brief["results"], full["results"]):
         assert b["rate_id"] == f["rate_id"] and b["rank"] == f["rank"]  # ids and order unchanged
@@ -177,7 +176,9 @@ def test_normal_sized_rows_are_not_cut_or_omitted_when_they_fit():
              "stock_read_state": "never_read", "stock_read_outcome": "never_attempted"} for i in range(1, 9)]
     b = {"count": 8, "results": copy.deepcopy(rows)}
     contract._trim_brief_tail(b)
-    assert b["results"] == rows and b["count"] == 8
+    # only the declared never_read state (given once in brief_trimmed) is left off; nothing is cut or omitted
+    assert b["results"] == [{k: v for k, v in r.items() if k != "stock_read_state"} for r in rows] and b["count"] == 8
+    assert b["brief_trimmed"]["stock_read_state_when_absent"] == {"never_attempted": "never_read"}
     assert "rows_omitted" not in (b.get("brief_trimmed") or {}) and "strings_truncated" not in (b.get("brief_trimmed") or {})
 
 
@@ -215,3 +216,42 @@ def test_every_gpu_and_limit_leaves_headroom_under_the_budget(server_on_committe
             assert brief["count"] == len(brief["results"]) <= limit
             if len(brief["results"]) < min(limit, brief["total"]):
                 assert om and om["count"] + len(brief["results"]) <= limit and om["rows_returned"] == len(brief["results"]), (gpu, limit)
+
+
+def test_requested_rows_fit_without_the_last_resort_guard_up_to_limit_8(server_on_committed_feed):
+    """The per-row trims, not the row guard, keep brief under the cap: no row is omitted at limits 1-8 on the committed feed.
+    If this fails the data grew past the per-row bounds (the guard still holds the cap); look at what got heavier."""
+    feed = json.loads(FEED.read_text(encoding="utf-8"))
+    for gpu in sorted({r["gpu"] for r in feed["rates"] if r.get("gpu")}):
+        for limit in range(1, MAX_LIMIT + 1):
+            brief = server_on_committed_feed.compare_gpu_prices(gpu=gpu, limit=limit, mode="brief")
+            if brief.get("ok") and brief.get("results"):
+                assert "rows_omitted" not in (brief["brief_trimmed"] or {}), (gpu, limit)
+                assert len(brief["results"]) == min(limit, brief["total"]), (gpu, limit)
+
+
+def test_shared_state_and_reason_are_stated_once_and_restore_exactly():
+    def row(rank, outcome, state, reason, **kw):
+        r = {"rate_id": f"r_{rank}", "rank": rank, "stock_read_outcome": outcome, "stock_read_state": state,
+             "stock_read_outcome_reason": reason}
+        r.update(kw)
+        return r
+    rows = [row(1, "attempt_failed", "read_expired", "check_failed_http:http_401"),
+            row(2, "attempt_failed", "read_expired", "check_failed_http:http_401"),
+            row(3, "attempt_failed", "read", "check_failed_http:ssl_error"),   # differs on both: keeps its own
+            row(4, "never_attempted", "never_read", "no_stock_attempt_recorded"),
+            row(5, "in_stock", "read", None),                                   # explicit null is kept
+            row(6, "out_of_stock", "read_expired", "last_known_in_stock")]
+    b = {"results": copy.deepcopy(rows)}
+    contract._trim_brief_tail(b)
+    note = b["brief_trimmed"]
+    assert note["stock_read_outcome_reason_when_absent"]["attempt_failed"] == "check_failed_http:http_401"
+    assert note["stock_read_state_when_absent"]["attempt_failed"] == "read_expired"
+    assert note["stock_read_state_when_absent"]["never_attempted"] == "never_read"
+    assert "in_stock" not in note["stock_read_state_when_absent"]  # one row only: nothing shared, nothing dropped
+    for got, want in zip(b["results"], rows):
+        restored = dict(got)
+        restored.setdefault("stock_read_state", note["stock_read_state_when_absent"].get(got["stock_read_outcome"]))
+        restored.setdefault("stock_read_outcome_reason", note["stock_read_outcome_reason_when_absent"].get(got["stock_read_outcome"]))
+        assert restored == want
+    assert b["results"][2]["stock_read_state"] == "read" and b["results"][4]["stock_read_outcome_reason"] is None
