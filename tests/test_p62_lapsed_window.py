@@ -55,7 +55,8 @@ def test_lapsed_row_keeps_last_check_value_and_age(monkeypatch):
     assert r["window_stale"] is True
     assert r["first_check_at"] == first
     assert A.rate_phrase(r) is None
-    assert A.lapsed_phrase(r) == "lapsed · last checked 8.2d ago"
+    assert A.lapsed_phrase(r) == f"lapsed · last checked {datetime.fromisoformat(LAPSED_LAST.replace('Z', '+00:00')).astimezone(timezone.utc):%Y-%m-%d %H:%M} UTC"
+    assert "ago" not in A.lapsed_phrase(r)
     assert A.lapsed_rate(raw)["last_observed_rate"] == 0.25
 
 
@@ -166,7 +167,8 @@ def test_compare_gpu_prices_and_avail_cell_carry_lapsed_fields():
     assert got["stale_age_hours"] == 196.0
     assert got["rate"] is None
     cell = GP._avail_cell(type("G", (), {"esc": staticmethod(html.escape)}), data["rates"][0])
-    assert cell == "lapsed · last checked 8.2d ago"
+    assert cell == f"lapsed · last checked {datetime.fromisoformat(LAPSED_LAST.replace('Z', '+00:00')).astimezone(timezone.utc):%Y-%m-%d %H:%M} UTC"
+    assert "ago" not in cell
     # stale_age_hours is time-derived and must not change content_build_id on a restamp.
     a = [{"availability_rate_7d": dict(ar)}]
     b = [{"availability_rate_7d": {**ar, "stale_age_hours": 200.0, "last_check_at": "2099-01-01T00:00:00Z"}}]

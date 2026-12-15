@@ -250,7 +250,9 @@ def stock_read_outcome_fields(src: dict | None, now: datetime | str | None = Non
     # the P82 outcome (the claim has not expired; last_attempt_at shows the newer failed attempt).
     if last in (True, False):
         reason = _failed_reason(src)
-        if (reason and not reason.startswith(("type_wide_hint", "probe_attempted"))
+        # A type-wide hint with no confirmed region is an unusable read too (P82 labels it attempt_failed when the row
+        # has no last known), so once the last good value is stale it is not promoted to in_stock/out_of_stock either.
+        if (reason and not reason.startswith("probe_attempted")
                 and last_known_stock_fields(src, now)["last_known_stock_stale"]):
             return {"stock_read_outcome": ATTEMPT_FAILED, "stock_read_outcome_reason": reason,
                     "stock_read_state_as_of": as_of}

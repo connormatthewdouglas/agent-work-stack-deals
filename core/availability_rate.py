@@ -134,14 +134,23 @@ def lapsed_rate(ar, now=None) -> dict | None:
 
 
 def lapsed_phrase(ar) -> str | None:
-    """Site wording for a lapsed 7-day window. None when the rate is current or unlabelled."""
+    """Site wording for a lapsed 7-day window. None when the rate is current or unlabelled.
+
+    Static pages must not bake a relative age ("7.5d ago" goes stale the moment it is written), so the phrase
+    names the last check as an absolute UTC time, the same style as the page's "stock read YYYY-MM-DD HH:MM UTC".
+    """
     if not isinstance(ar, dict) or ar.get("window_status") != "lapsed":
         return None
-    age = ar.get("stale_age_hours")
-    if isinstance(age, (int, float)) and not isinstance(age, bool) and age >= 0:
-        if age >= 24:
-            return f"lapsed · last checked {round(age / 24, 1):g}d ago"
-        return f"lapsed · last checked {age:g}h ago"
+    last = ar.get("last_check_at")
+    if isinstance(last, str):
+        try:
+            t = datetime.fromisoformat(last.replace("Z", "+00:00"))
+        except ValueError:
+            t = None
+        if t is not None:
+            if t.tzinfo is not None:
+                t = t.astimezone(timezone.utc)
+            return f"lapsed · last checked {t:%Y-%m-%d %H:%M} UTC"
     return "lapsed"
 
 
