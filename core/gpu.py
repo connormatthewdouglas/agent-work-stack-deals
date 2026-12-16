@@ -711,6 +711,14 @@ def _build_rates_fingerprint(deals: list[dict]) -> bytes | None:
     h = hashlib.sha256()
     try:
         h.update(json.dumps(deals, sort_keys=True, default=str).encode("utf-8"))
+        # The default path reads the build clock: _build_clock(None) (core/gpu.py) and availability_for /
+        # availability_rate.fields all resolve now_utc() = LW_AVAIL_NOW or datetime.now(utc), at full microsecond
+        # precision (48h/72h holds, claim expiry, 24h T112 window). Put that exact resolved value in the key, so an
+        # unpinned wall clock never serves a result built at another instant. A pinned LW_AVAIL_NOW resolves to one
+        # value for the whole generate run, so the memo still hits there.
+        from .gpu_availability import now_utc
+        clock = now_utc()
+        h.update(b"\0now=" + (clock.isoformat().encode() if clock is not None else b"None"))
         for k, v in sorted(os.environ.items()):
             if k.startswith(("LW_", "LANTERN_")):
                 h.update(b"\0" + k.encode() + b"=" + v.encode("utf-8", "surrogateescape"))

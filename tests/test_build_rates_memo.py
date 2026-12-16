@@ -90,3 +90,46 @@ def test_explicit_vendor_docs_or_now_bypass_the_cache(fresh_cache):
     gpu.build_rates(DEALS, None, datetime(2026, 12, 1, tzinfo=timezone.utc))
     assert gpu._BUILD_RATES_CACHE == {}
     assert gpu.build_rates(DEALS, copy.deepcopy(docs)) == gpu._build_rates_uncached(DEALS, docs)
+
+
+def test_memo_follows_the_wall_clock_across_the_48h_aging_boundary(fresh_cache, monkeypatch):
+    """Unpinned (no LW_AVAIL_NOW), build_rates reads datetime.now through now_utc(). The same inputs on either side of a
+    row's 48h aging boundary give different output, and the memo must return the right one for each clock."""
+    from datetime import datetime, timedelta, timezone
+    from core import gpu_availability
+    monkeypatch.delenv("LW_AVAIL_NOW", raising=False)
+    feed = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text(encoding="utf-8"))
+    row = next(r for r in feed["rates"] if r.get("advertiser") == "RunC.AI" and r.get("gpu") == "RTX 4090")
+    verified = datetime.fromisoformat((row.get("verified_at") or row["checked_at"]).replace("Z", "+00:00"))
+    boundary = verified + timedelta(hours=48)
+    before, after = boundary - timedelta(minutes=5), boundary + timedelta(minutes=5)
+    clock = {"now": before}
+    monkeypatch.setattr(gpu_availability, "now_utc", lambda: clock["now"])
+
+    a1 = gpu.build_rates(DEALS)  # miss: builds and stores at `before`
+    assert a1 == gpu._build_rates_uncached(DEALS)
+    clock["now"] = after
+    b1 = gpu.build_rates(DEALS)  # must not reuse the result built at `before`
+    fresh_after = gpu._build_rates_uncached(DEALS)
+    assert b1 == fresh_after
+    assert b1 != a1, "the 48h boundary must change build_rates output, else this test proves nothing"
+    clock["now"] = before
+    a2 = gpu.build_rates(DEALS)  # back to `before`: the memoized `before` result, not the `after` one
+    assert a2 == a1 == gpu._build_rates_uncached(DEALS)
+    clock["now"] = after
+    assert gpu.build_rates(DEALS) == fresh_after
+
+
+def test_memo_key_changes_with_the_resolved_clock_at_microsecond_precision(fresh_cache, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from core import gpu_availability
+    monkeypatch.delenv("LW_AVAIL_NOW", raising=False)
+    t = datetime(2026, 12, 16, 1, 0, 0, 123456, tzinfo=timezone.utc)
+    k1 = gpu._build_rates_fingerprint(DEALS)
+    monkeypatch.setattr(gpu_availability, "now_utc", lambda: t)
+    k2 = gpu._build_rates_fingerprint(DEALS)
+    monkeypatch.setattr(gpu_availability, "now_utc", lambda: t + timedelta(microseconds=1))
+    k3 = gpu._build_rates_fingerprint(DEALS)
+    monkeypatch.setattr(gpu_availability, "now_utc", lambda: t)
+    assert gpu._build_rates_fingerprint(DEALS) == k2
+    assert len({k1, k2, k3}) == 3
