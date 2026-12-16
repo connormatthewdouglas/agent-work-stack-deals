@@ -542,7 +542,7 @@ def _effective_field(r: dict) -> dict:
     return {"price_effective_at": r["price_effective_at"]} if r.get("price_effective_at") else {}
 
 
-def build_rates(deals: list[dict], vendor_docs: list[dict] | None = None, now: datetime | None = None) -> dict:
+def _build_rates_uncached(deals: list[dict], vendor_docs: list[dict] | None = None, now: datetime | None = None) -> dict:
     """Rates for /api/v1/gpu-prices.json and every GPU page, from the per-vendor records.
 
     Output fields stay compatible with 0.2.0 consumers: price_usd/unit are the hourly (unit 'hour') or
@@ -692,6 +692,60 @@ def build_rates(deals: list[dict], vendor_docs: list[dict] | None = None, now: d
     held = expire_held_rows(held, clock)
     return apply_utc_z({"rates": rates, "vendors": vendors, "held_stale": held, "unpriced": unpriced,
                         "free_credits": credits, "problems": problems})
+
+
+# CI speed (Dec 15 2026): one generate_seo_pages run calls build_rates 63 times with identical inputs, and the
+# pages-match tests regenerate the site about a dozen times, which pushed latest-scout-import into its 10-minute
+# timeout. Memoize the default call (vendor_docs and now both None) on a content fingerprint of every input: the
+# deals list, the LW_*/LANTERN_* environment, the owner-hold config path, and the bytes of every file under data/
+# and api/v1/gpu-prices/. Any changed input misses the cache and rebuilds. Callers get a deep copy, so a caller that
+# mutates its result cannot change what the next caller sees. Explicit vendor_docs or now bypass the cache.
+_BUILD_RATES_CACHE: dict[bytes, dict] = {}
+_BUILD_RATES_CACHE_MAX = 4
+
+
+def _build_rates_fingerprint(deals: list[dict]) -> bytes | None:
+    import hashlib
+    import os
+    root = Path(__file__).resolve().parents[1]
+    h = hashlib.sha256()
+    try:
+        h.update(json.dumps(deals, sort_keys=True, default=str).encode("utf-8"))
+        for k, v in sorted(os.environ.items()):
+            if k.startswith(("LW_", "LANTERN_")):
+                h.update(b"\0" + k.encode() + b"=" + v.encode("utf-8", "surrogateescape"))
+        from . import owner_hold
+        h.update(b"\0owner_hold=" + str(getattr(owner_hold, "CONFIG", "")).encode())
+        h.update(b"\0pricing_dir=" + str(PRICING_DIR).encode())
+        for d in (root / "data", root / "api" / "v1" / "gpu-prices"):
+            for dirpath, dirnames, filenames in os.walk(d):
+                dirnames.sort()
+                for name in sorted(filenames):
+                    fp = os.path.join(dirpath, name)
+                    h.update(b"\0" + fp.encode("utf-8", "surrogateescape"))
+                    with open(fp, "rb") as fh:
+                        h.update(fh.read())
+    except (OSError, TypeError, ValueError):
+        return None  # cannot fingerprint: build fresh, exactly as before
+    return h.digest()
+
+
+def build_rates(deals: list[dict], vendor_docs: list[dict] | None = None, now: datetime | None = None) -> dict:
+    """Memoized front for _build_rates_uncached (same signature, same result). See _BUILD_RATES_CACHE."""
+    import copy
+    if vendor_docs is not None or now is not None:
+        return _build_rates_uncached(deals, vendor_docs, now)
+    key = _build_rates_fingerprint(deals)
+    if key is None:
+        return _build_rates_uncached(deals, vendor_docs, now)
+    hit = _BUILD_RATES_CACHE.get(key)
+    if hit is not None:
+        return copy.deepcopy(hit)
+    out = _build_rates_uncached(deals, vendor_docs, now)
+    if len(_BUILD_RATES_CACHE) >= _BUILD_RATES_CACHE_MAX:
+        _BUILD_RATES_CACHE.pop(next(iter(_BUILD_RATES_CACHE)))
+    _BUILD_RATES_CACHE[key] = copy.deepcopy(out)
+    return out
 
 
 def min_gpus_unmet(r: dict, gpus: int | None = 1) -> bool:
