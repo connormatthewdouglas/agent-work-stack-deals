@@ -51,6 +51,16 @@ def test_null_with_reason_never_zero():
             assert f["departed_node_id"] is None
 
 
+def _latest_snapshots_identical() -> bool:
+    """True only when the two newest daily snapshots have exactly the same rows, so an empty daily change feed is
+    the correct output. Any other empty feed (e.g. a writer dropping events) still fails the live checks."""
+    from core import gpu_history
+    snaps = sorted(gpu_history.load_snapshots(), key=lambda s: s["date"])
+    if len(snaps) < 2:
+        return False
+    return snaps[-2].get("rows") == snaps[-1].get("rows")
+
+
 def _assert_change_fields(changes, label):
     """The original per-event P98 assertions, unchanged."""
     assert changes
@@ -106,7 +116,7 @@ def test_published_history_and_change_feed_carry_the_fields_consistently():
     checked, empty = [], []
     for rel in ("api/v1/gpu-prices/history.json", "api/v1/gpu-price-changes.json"):
         changes = json.loads((ROOT / rel).read_text(encoding="utf-8"))["changes"]
-        if not changes:
+        if not changes and rel == "api/v1/gpu-price-changes.json" and _latest_snapshots_identical():
             empty.append(rel)
             continue
         _assert_change_fields(changes, rel)
@@ -139,7 +149,7 @@ def test_mcp_rows_carry_the_same_fields_for_latest_and_history():
     import pytest
     latest = json.loads((ROOT / "api/v1/gpu-price-changes.json").read_text(encoding="utf-8"))
     history = json.loads((ROOT / "api/v1/gpu-prices/history.json").read_text(encoding="utf-8"))
-    if latest["changes"]:
+    if latest["changes"] or not _latest_snapshots_identical():
         _assert_mcp_fields(latest, history)
         return
     b = deals.price_changes(latest, history, since=history["first_snapshot"], limit=200)
