@@ -92,15 +92,97 @@ def test_explicit_vendor_docs_or_now_bypass_the_cache(fresh_cache):
     assert gpu.build_rates(DEALS, copy.deepcopy(docs)) == gpu._build_rates_uncached(DEALS, docs)
 
 
-def test_memo_follows_the_wall_clock_across_the_48h_aging_boundary(fresh_cache, monkeypatch):
+# Fixture vendor record built in the test (RunC.AI RTX 4090 as recorded on 2026-12-14), with a known verified_at.
+# The live row crossed its 48h hold at 2026-12-16T10:29:14Z and moved to held_stale, so the test must not look it up
+# in the live feed. Only this vendor file is replaced inside the copied inputs; deals.json stays the committed one.
+FIXTURE_VERIFIED_AT = "2026-12-14T10:29:14+00:00"
+FIXTURE_VENDOR_DOC = json.loads(r'''
+{
+  "vendor": "RunC.AI",
+  "deal_id": null,
+  "source_url": "https://www.runc.ai/gpu/rtx-4090/",
+  "checked_at": "2026-12-14T10:27:03+00:00",
+  "billing_granularity": null,
+  "extras": {
+    "egress": {
+      "status": "unknown",
+      "text": "Not published on the pricing page.",
+      "source_url": "https://www.runc.ai/gpu/rtx-4090/",
+      "checked_at": "2026-10-29T23:14:39+00:00"
+    },
+    "storage": {
+      "status": "unknown",
+      "text": "Not published on the pricing page.",
+      "source_url": "https://www.runc.ai/gpu/rtx-4090/",
+      "checked_at": "2026-10-29T23:14:39+00:00"
+    },
+    "interruption": {
+      "status": "published",
+      "text": "Pay-as-you-go on-demand hourly price; no interruptible tier listed for this row.",
+      "source_url": "https://www.runc.ai/gpu/rtx-4090/",
+      "checked_at": "2026-10-29T23:14:39+00:00"
+    }
+  },
+  "records": [
+    {
+      "vendor": "RunC.AI",
+      "gpu": "RTX 4090",
+      "vram_gb": 24,
+      "price_usd": 0.42,
+      "billing_unit": "hourly",
+      "hourly_usd": 0.42,
+      "interruptible": false,
+      "tier": "On-demand",
+      "form_factor": null,
+      "quote": "1x RTX 4090 CPU 16 Cores RAM 64 GB VRAM 24 GB Hourly $0.42/hr",
+      "source_url": "https://www.runc.ai/gpu/rtx-4090/",
+      "checked_at": "2026-12-14T10:29:14+00:00",
+      "evidence": {
+        "source_url": "https://www.runc.ai/gpu/rtx-4090/",
+        "quote": "1x RTX 4090 CPU 16 Cores RAM 64 GB VRAM 24 GB Hourly $0.42/hr",
+        "checked_at": "2026-12-14T10:29:14+00:00"
+      },
+      "verified_at": "2026-12-14T10:29:14+00:00",
+      "region": "Multi-region (page: 5 regions incl. California, London, Singapore; price not region-specific)",
+      "availability": {
+        "in_stock": null,
+        "checked_at": "2026-10-29T23:14:39+00:00",
+        "source": "https://www.runc.ai/gpu/rtx-4090/",
+        "note": "unknown: the public page publishes no stock signal and RunC.AI has no no-signup availability API"
+      },
+      "last_failed_check_at": "2026-12-14T14:59:57+00:00"
+    }
+  ]
+}
+''')
+
+
+def _fixture_inputs(tmp_path, monkeypatch):
+    data = _copy_inputs(tmp_path, monkeypatch)
+    doc = copy.deepcopy(FIXTURE_VENDOR_DOC)
+    recs = [r for r in doc["records"] if r.get("gpu") == "RTX 4090"]
+    assert len(recs) == 1 and doc["vendor"] == "RunC.AI"
+    assert (recs[0].get("verified_at") or recs[0]["checked_at"]) == FIXTURE_VERIFIED_AT
+    (data / "gpu_pricing" / "runc-ai.json").write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return data
+
+
+def _fixture_row_state(out):
+    ranked = [r for r in out["rates"] if r.get("advertiser") == "RunC.AI" and r.get("gpu") == "RTX 4090"]
+    held = [(h, x) for h in out["held_stale"] if h.get("vendor") == "RunC.AI" for x in h.get("records", [])
+            if x.get("gpu") == "RTX 4090"]
+    return ranked, held
+
+
+def test_memo_follows_the_wall_clock_across_the_48h_aging_boundary(fresh_cache, monkeypatch, tmp_path):
     """Unpinned (no LW_AVAIL_NOW), build_rates reads datetime.now through now_utc(). The same inputs on either side of a
-    row's 48h aging boundary give different output, and the memo must return the right one for each clock."""
+    fixture row's 48h aging boundary give different output (ranked before, held stale after), and the memo must return
+    the right one for each clock."""
     from datetime import datetime, timedelta, timezone
     from core import gpu_availability
     monkeypatch.delenv("LW_AVAIL_NOW", raising=False)
-    feed = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text(encoding="utf-8"))
-    row = next(r for r in feed["rates"] if r.get("advertiser") == "RunC.AI" and r.get("gpu") == "RTX 4090")
-    verified = datetime.fromisoformat((row.get("verified_at") or row["checked_at"]).replace("Z", "+00:00"))
+    _fixture_inputs(tmp_path, monkeypatch)
+    verified = datetime.fromisoformat(FIXTURE_VERIFIED_AT)
     boundary = verified + timedelta(hours=48)
     before, after = boundary - timedelta(minutes=5), boundary + timedelta(minutes=5)
     clock = {"now": before}
@@ -108,14 +190,21 @@ def test_memo_follows_the_wall_clock_across_the_48h_aging_boundary(fresh_cache, 
 
     a1 = gpu.build_rates(DEALS)  # miss: builds and stores at `before`
     assert a1 == gpu._build_rates_uncached(DEALS)
+    ranked, held = _fixture_row_state(a1)
+    assert len(ranked) == 1 and held == []  # 5 min before the boundary the fixture row is ranked
     clock["now"] = after
     b1 = gpu.build_rates(DEALS)  # must not reuse the result built at `before`
     fresh_after = gpu._build_rates_uncached(DEALS)
     assert b1 == fresh_after
     assert b1 != a1, "the 48h boundary must change build_rates output, else this test proves nothing"
+    ranked, held = _fixture_row_state(b1)
+    assert ranked == [] and len(held) == 1  # 5 min after it the fixture row is held stale, not ranked
+    assert str(held[0][0].get("reason", "")).startswith("stale price")
     clock["now"] = before
     a2 = gpu.build_rates(DEALS)  # back to `before`: the memoized `before` result, not the `after` one
     assert a2 == a1 == gpu._build_rates_uncached(DEALS)
+    ranked, held = _fixture_row_state(a2)
+    assert len(ranked) == 1 and held == []
     clock["now"] = after
     assert gpu.build_rates(DEALS) == fresh_after
 
