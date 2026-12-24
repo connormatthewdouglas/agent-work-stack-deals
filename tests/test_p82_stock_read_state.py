@@ -196,7 +196,9 @@ def test_price_row_checked_at_is_not_attempt_evidence():
 
 
 def test_sixteen_expiry_without_last_known_rows_on_pinned_feed():
-    data = _load()
+    # Preserve the exact 16 original outcomes from Dec 15, even after a named vendor ages out.
+    fixture = ROOT / "tests/fixtures/dec15_price_gate/expiry.json"
+    data = json.loads(fixture.read_text(encoding="utf-8"))
     stamp = data["feed_updated_at"]
     assert stamp  # pinned feed clock
     rows = _sixteen(data)
@@ -265,6 +267,7 @@ def test_every_ranked_rate_has_feed_fields_at_feed_updated_at():
     stamp = data["feed_updated_at"]
     assert data["rates"]
     for r in data["rates"]:
+        assert feed_stock_read_fields(r, stamp) == {k: r[k] for k in FEED_KEYS}
         assert r["stock_read_state"] in {NEVER_READ, READ, READ_EXPIRED}
         assert r["stock_read_outcome"] in OUTCOMES
         assert r["stock_read_state_as_of"] == stamp

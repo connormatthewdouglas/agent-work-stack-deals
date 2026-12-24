@@ -17,6 +17,8 @@ import import_scout_wider as imp  # noqa: E402
 import wider_gpu as w  # noqa: E402
 from core.gpu import load_vendor_files, record_problems  # noqa: E402
 
+from tests.feed_presence import assert_runcrate_coverage  # noqa: E402
+
 RAW = json.loads((ROOT / "scout" / "fixtures" / "runcrate_gpu_pricing_20261214.json").read_text())
 FETCHED = datetime.fromisoformat(RAW["fetched_at"].replace("Z", "+00:00"))
 SEEN = "2026-12-14T14:23:05Z"
@@ -110,7 +112,24 @@ def test_published_runcrate_file_has_no_aggregator_hold():
 
 def test_published_feed_ranks_runcrate_instead_of_holding_it():
     feed = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text())
-    assert "Runcrate" not in {h["vendor"] for h in feed["held_stale"] if h.get("scope") != "record"}
-    mine = [r for r in feed["rates"] if r["advertiser"] == "Runcrate"]
-    assert mine and all(r["tier_class"] == "on-demand" and r["region"] and r["evidence"]["quote"] for r in mine)
-    assert all(r["last_read"] == r["verified_at"] for r in mine)
+    assert_runcrate_coverage(feed, next(d for d in load_vendor_files() if d["vendor"] == "Runcrate"))
+
+
+def test_each_of_73_runcrate_offers_is_accounted_for_at_expiry(monkeypatch):
+    from core.gpu import build_rates
+    docs, _, _ = imp.apply({"Runcrate": _doc()}, _batch())
+    doc = docs["Runcrate"]
+    boundary = datetime.fromisoformat(SEEN.replace("Z", "+00:00")) + timedelta(hours=48)
+    for offset, expected_count in [(0, 73), (1, 0)]:
+        clock = boundary + timedelta(seconds=offset)
+        monkeypatch.setenv("LW_AVAIL_NOW", clock.isoformat())
+        built = build_rates([], vendor_docs=[doc], now=clock)
+        assert not built["problems"] and len(built["rates"]) == expected_count
+        built["feed_updated_at"] = clock.isoformat()
+        assert_runcrate_coverage(built, doc)
+        if expected_count:
+            built["rates"].pop()
+        else:
+            built["held_stale"].pop()
+        with pytest.raises(AssertionError):
+            assert_runcrate_coverage(built, doc)

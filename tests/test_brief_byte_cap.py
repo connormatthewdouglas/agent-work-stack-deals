@@ -48,9 +48,18 @@ def test_every_gpu_and_limit_stays_under_the_cap_on_the_committed_feed(server_on
     assert worst[0] <= _BRIEF_ALLOWLISTED_CAP, f"worst allowlisted brief is {worst[0]} B at {worst[1]}; cap {_BRIEF_ALLOWLISTED_CAP}"
 
 
-def test_the_runcrate_a100_case_that_failed_is_under_the_cap(server_on_committed_feed):
+@pytest.mark.parametrize("with_runcrate", [True, False])
+def test_the_runcrate_a100_case_that_failed_is_under_the_cap(server_on_committed_feed, monkeypatch, with_runcrate):
+    # Same input with the two Runcrate offers present (8) and unavailable (6).
+    fixture = ROOT / "tests/fixtures/dec15_price_gate/a100-sxm.json"
+    data = json.loads(fixture.read_text(encoding="utf-8"))
+    if not with_runcrate:
+        data["rates"] = [r for r in data["rates"] if r["advertiser"] != "Runcrate"]
+    monkeypatch.setenv("LW_AVAIL_NOW", data["feed_updated_at"])
+    monkeypatch.setattr(server_on_committed_feed.gpu_loader, "load", lambda: copy.deepcopy(data))
     brief = server_on_committed_feed.compare_gpu_prices(gpu="A100 SXM", limit=MAX_LIMIT, mode="brief")
-    assert len(brief["results"]) == MAX_LIMIT  # the eight-row case; 3175 B before the trim, 2700 B cap
+    assert len(brief["results"]) == (MAX_LIMIT if with_runcrate else 6)
+    assert sum(r["advertiser"] == "Runcrate" for r in brief["results"]) == (2 if with_runcrate else 0)
     assert _allowlisted_bytes(brief) <= _BRIEF_ALLOWLISTED_CAP
 
 
