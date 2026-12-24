@@ -212,6 +212,7 @@ def _finalize_feed_updated_at(payload: dict, prev: dict | None, clock: str, rows
 
 def write(gen, deals: list[dict], feed_updated: str) -> str:
     payload = build_payload(gen, deals, feed_updated)
+    prev = None  # P114: previously published feed, when there is one
     if API_PATH.is_file():
         try:
             prev = json.loads(API_PATH.read_text(encoding="utf-8"))
@@ -243,6 +244,10 @@ def write(gen, deals: list[dict], feed_updated: str) -> str:
     strip_raw_collector_fields(payload)
     from core.ids import content_build_id
     payload["content_build_id"] = content_build_id(payload["rates"])
+    # P114: advance the cleared provider-outage history (data/provider_outage_history.json) from the previously
+    # published feed to this one, and publish provider_outage_history. Display only; active outage arrays unchanged.
+    from core.outage_history import attach_to_feed as attach_outage_history
+    attach_outage_history(payload, prev if isinstance(prev, dict) else None)
     write_history(gen)
     API_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     esc = gen.esc

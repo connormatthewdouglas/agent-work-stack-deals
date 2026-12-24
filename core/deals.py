@@ -741,6 +741,14 @@ def _attach_provider_outages(out: dict, data: dict | None, rows: list | None) ->
     picked = outages_for_rows(data or {}, rows or [])
     out[FEED_KEY] = picked
     out[PARTIAL_FEED_KEY] = partial_outages_for_rows(data or {}, rows or [])  # P96
+    # P114: cleared provider-outage history (full mode only; brief keeps only its allowlisted top-level keys).
+    try:
+        from .outage_history import HISTORY_KEY, published_history
+        out[HISTORY_KEY] = published_history(data)
+    except Exception as e:  # noqa: BLE001  never turn a price answer into an error; say the history is unavailable
+        out["provider_outage_history"] = {"available": False, "null_reason": f"outage_history_unavailable: {type(e).__name__}",
+                                          "cleared_count": None, "active_tracked_count": None,
+                                          "cleared_provider_outages": None, "tracking_started_at": None}
     ids = {o["id"]: o for o in picked if isinstance(o, dict) and o.get("id")}
     for r in rows or []:
         if not isinstance(r, dict):
