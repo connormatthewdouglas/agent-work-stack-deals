@@ -22,6 +22,38 @@
       "text": "On-Demand Price per GPU/hour; separate spot GPU Droplets are interruptible.",
       "source_url": "https://www.digitalocean.com/pricing/gpu-droplets",
       "checked_at": "2026-10-28T13:12:17+00:00"
+    },
+    "true_cost": {
+      "egress_usd_per_gb": 0.01,
+      "egress_free_gb": null,
+      "egress_unit_note": "GiB_overage_after_plan_pool",
+      "storage_usd_per_gb_month": 0.1,
+      "ephemeral_storage_included": true,
+      "billing_increment_seconds": 1,
+      "min_billing_seconds": 60,
+      "min_billing_usd": 0.01,
+      "source_url": "https://docs.digitalocean.com/products/billing/bandwidth/",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://docs.digitalocean.com/products/billing/bandwidth/",
+          "quote": "Each Droplet plan includes an amount of free outbound data transfer. Additional outbound transfer is billed at $0.01 per GiB. Inbound transfer to Droplets is free.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://docs.digitalocean.com/products/volumes/details/pricing/",
+          "quote": "Standard volumes cost $0.10 per GiB per month and range from 1 GiB to 16384 GiB (16 TiB). Charges accrue hourly for as long as the volume exists.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://docs.digitalocean.com/products/droplets/details/pricing/",
+          "quote": "GPU Droplets are billed per second with a minimum charge of 60 seconds or $0.01, whichever is higher.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ]
     }
   },
   "records": [
@@ -48,7 +80,10 @@
         "text": "GPU Droplets page lists 15,000 GiB of outbound transfer included with this GPU's plan. Outbound transfer beyond the plan allowance is billed at $0.01/GiB (DigitalOcean Droplet bandwidth docs: https://docs.digitalocean.com/platform/billing/bandwidth/).",
         "source_url": "https://www.digitalocean.com/pricing/gpu-droplets",
         "checked_at": "2026-11-29T22:18:41+00:00"
-      }
+      },
+      "egress_usd_per_gb": 0.01,
+      "storage_usd_per_gb_month": 0.1,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "DigitalOcean GPU Droplets",
@@ -73,7 +108,10 @@
         "text": "GPU Droplets page lists 15,000 GiB of outbound transfer included with this GPU's plan. Outbound transfer beyond the plan allowance is billed at $0.01/GiB (DigitalOcean Droplet bandwidth docs: https://docs.digitalocean.com/platform/billing/bandwidth/).",
         "source_url": "https://www.digitalocean.com/pricing/gpu-droplets",
         "checked_at": "2026-11-29T22:18:41+00:00"
-      }
+      },
+      "egress_usd_per_gb": 0.01,
+      "storage_usd_per_gb_month": 0.1,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "DigitalOcean GPU Droplets",
@@ -98,7 +136,10 @@
         "text": "GPU Droplets page lists 10,000 GiB of outbound transfer included with this GPU's plan. Outbound transfer beyond the plan allowance is billed at $0.01/GiB (DigitalOcean Droplet bandwidth docs: https://docs.digitalocean.com/platform/billing/bandwidth/).",
         "source_url": "https://www.digitalocean.com/pricing/gpu-droplets",
         "checked_at": "2026-11-29T22:18:41+00:00"
-      }
+      },
+      "egress_usd_per_gb": 0.01,
+      "storage_usd_per_gb_month": 0.1,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "DigitalOcean GPU Droplets",
@@ -123,7 +164,10 @@
         "text": "GPU Droplets page lists 10,000 GiB of outbound transfer included with this GPU's plan. Outbound transfer beyond the plan allowance is billed at $0.01/GiB (DigitalOcean Droplet bandwidth docs: https://docs.digitalocean.com/platform/billing/bandwidth/).",
         "source_url": "https://www.digitalocean.com/pricing/gpu-droplets",
         "checked_at": "2026-11-29T22:18:41+00:00"
-      }
+      },
+      "egress_usd_per_gb": 0.01,
+      "storage_usd_per_gb_month": 0.1,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "DigitalOcean GPU Droplets",
@@ -148,7 +192,10 @@
         "text": "GPU Droplets page lists 15,000 GiB of outbound transfer included with this GPU's plan. Outbound transfer beyond the plan allowance is billed at $0.01/GiB (DigitalOcean Droplet bandwidth docs: https://docs.digitalocean.com/platform/billing/bandwidth/).",
         "source_url": "https://www.digitalocean.com/pricing/gpu-droplets",
         "checked_at": "2026-11-29T22:18:41+00:00"
-      }
+      },
+      "egress_usd_per_gb": 0.01,
+      "storage_usd_per_gb_month": 0.1,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "DigitalOcean GPU Droplets",
@@ -173,7 +220,10 @@
         "text": "GPU Droplets page lists 15,000 GiB of outbound transfer included with this GPU's plan. Outbound transfer beyond the plan allowance is billed at $0.01/GiB (DigitalOcean Droplet bandwidth docs: https://docs.digitalocean.com/platform/billing/bandwidth/).",
         "source_url": "https://www.digitalocean.com/pricing/gpu-droplets",
         "checked_at": "2026-11-29T22:18:41+00:00"
-      }
+      },
+      "egress_usd_per_gb": 0.01,
+      "storage_usd_per_gb_month": 0.1,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "DigitalOcean GPU Droplets",
@@ -198,7 +248,10 @@
         "text": "No outbound transfer allowance is published for MI355X Spot on the GPU Droplets page. DigitalOcean's Droplet bandwidth docs bill outbound transfer beyond a plan's allowance at $0.01/GiB (https://docs.digitalocean.com/platform/billing/bandwidth/); the allowance for this plan is not stated.",
         "source_url": "https://www.digitalocean.com/pricing/gpu-droplets",
         "checked_at": "2026-11-29T22:18:41+00:00"
-      }
+      },
+      "egress_usd_per_gb": 0.01,
+      "storage_usd_per_gb_month": 0.1,
+      "billing_increment_seconds": 1
     }
   ]
 }

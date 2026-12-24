@@ -22,6 +22,38 @@
       "text": "On-demand, Spot VM (interruptible) and Reservation prices are listed separately; billed per minute. Reservation prices are 'starting from' commitments and are never treated as on-demand.",
       "source_url": "https://www.hyperstack.cloud/gpu-pricing",
       "checked_at": "2026-10-29T13:21:05+00:00"
+    },
+    "true_cost": {
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free",
+      "storage_usd_per_gb_month": 0.0706,
+      "ephemeral_storage_included": true,
+      "billing_increment_seconds": 60,
+      "min_billing_seconds": 60,
+      "min_billing_usd": 0,
+      "source_url": "https://www.hyperstack.cloud/gpu-pricing",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://www.hyperstack.cloud/gpu-pricing",
+          "quote": "Do you charge for bandwidth or data transfer? No. Ingress and egress traffic are completely free.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://www.hyperstack.cloud/gpu-pricing",
+          "quote": "Shared Storage Volume: $0.000096774 per GB/hr (~$0.10 per TB/hr); Object Storage: $0.000019397/hr per GB.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://docs.hyperstack.cloud/docs/billing/pricebook",
+          "quote": "Hyperstack bills virtual machines, Kubernetes clusters, storage, and public IP addresses at hourly rates, charged per minute.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ]
     }
   },
   "records": [
@@ -43,7 +75,10 @@
         "quote": "NVIDIA H200 SXM 141 22 225 $5.00",
         "checked_at": "2026-12-24T17:05:58+00:00"
       },
-      "verified_at": "2026-12-24T17:05:58+00:00"
+      "verified_at": "2026-12-24T17:05:58+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.0706,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Hyperstack",
@@ -63,7 +98,10 @@
         "quote": "NVIDIA H100 SXM 80 24 240 $3.84",
         "checked_at": "2026-12-24T17:05:58+00:00"
       },
-      "verified_at": "2026-12-24T17:05:58+00:00"
+      "verified_at": "2026-12-24T17:05:58+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.0706,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Hyperstack",
@@ -83,7 +121,10 @@
         "quote": "NVIDIA H100 NVLink 80 31 180 $2.80",
         "checked_at": "2026-12-24T17:05:58+00:00"
       },
-      "verified_at": "2026-12-24T17:05:58+00:00"
+      "verified_at": "2026-12-24T17:05:58+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.0706,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Hyperstack",
@@ -103,7 +144,10 @@
         "quote": "NVIDIA H100 80 28 180 $2.70",
         "checked_at": "2026-12-24T17:05:58+00:00"
       },
-      "verified_at": "2026-12-24T17:05:58+00:00"
+      "verified_at": "2026-12-24T17:05:58+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.0706,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Hyperstack",
@@ -123,7 +167,10 @@
         "quote": "NVIDIA A100 SXM 80 24 120 $1.75",
         "checked_at": "2026-12-24T17:05:58+00:00"
       },
-      "verified_at": "2026-12-24T17:05:58+00:00"
+      "verified_at": "2026-12-24T17:05:58+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.0706,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Hyperstack",
@@ -143,7 +190,10 @@
         "quote": "NVIDIA A100 NVLink 80 31 240 $1.45",
         "checked_at": "2026-12-24T17:05:58+00:00"
       },
-      "verified_at": "2026-12-24T17:05:58+00:00"
+      "verified_at": "2026-12-24T17:05:58+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.0706,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Hyperstack",
@@ -163,7 +213,10 @@
         "quote": "NVIDIA A100 80 28 120 $1.40",
         "checked_at": "2026-12-24T17:05:58+00:00"
       },
-      "verified_at": "2026-12-24T17:05:58+00:00"
+      "verified_at": "2026-12-24T17:05:58+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.0706,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Hyperstack",
@@ -188,7 +241,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-01 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.0706,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Hyperstack",
@@ -213,7 +269,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-01 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.0706,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Hyperstack",
@@ -247,7 +306,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-01 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.0706,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Hyperstack",
@@ -281,7 +343,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-01 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.0706,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Hyperstack",
@@ -315,7 +380,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-01 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.0706,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Hyperstack",
@@ -335,7 +403,10 @@
         "quote": "NVIDIA A4000 16 6 24 $0.15",
         "checked_at": "2026-12-24T17:05:58+00:00"
       },
-      "verified_at": "2026-12-24T17:05:58+00:00"
+      "verified_at": "2026-12-24T17:05:58+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.0706,
+      "billing_increment_seconds": 60
     }
   ]
 }

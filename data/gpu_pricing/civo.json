@@ -22,6 +22,38 @@
       "text": "On-demand hourly rate (first price column). 6/12/24-month commitment hourly rates are listed on the same public pricing table and are tracked as reserved rows.",
       "source_url": "https://www.civo.com/pricing",
       "checked_at": "2026-11-11T21:51:07+00:00"
+    },
+    "true_cost": {
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free",
+      "storage_usd_per_gb_month": 0.1088,
+      "ephemeral_storage_included": true,
+      "billing_increment_seconds": 3600,
+      "min_billing_seconds": 3600,
+      "min_billing_usd": 0,
+      "source_url": "https://www.civo.com/pricing",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://www.civo.com/pricing",
+          "quote": "Egress and ingress are free and unlimited. At Civo, we do not apply egress or ingress fees or limits",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://www.civo.com/pricing",
+          "quote": "Persistent Volume | Per GB | $0.000149 per hour",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://www.civo.com/pricing",
+          "quote": "All resource usage is calculated hourly, rounding up to the next full hour.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ]
     }
   },
   "records": [
@@ -50,7 +82,10 @@
         "checked_at": "2026-11-11T21:51:06+00:00",
         "source": "https://www.civo.com/ai/h100-gpu",
         "note": "statusText on the vendor product page: 'In stock'"
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.1088,
+      "billing_increment_seconds": 3600
     },
     {
       "vendor": "Civo",
@@ -77,7 +112,10 @@
         "checked_at": "2026-11-11T21:51:08+00:00",
         "source": "https://www.civo.com/ai/a100-gpu",
         "note": "statusText on the vendor product page: 'In stock'"
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.1088,
+      "billing_increment_seconds": 3600
     },
     {
       "vendor": "Civo",
@@ -104,7 +142,10 @@
         "checked_at": "2026-11-11T21:51:08+00:00",
         "source": "https://www.civo.com/ai/a100-gpu",
         "note": "statusText on the vendor product page: 'In stock'"
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.1088,
+      "billing_increment_seconds": 3600
     },
     {
       "vendor": "Civo",
@@ -146,7 +187,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-14 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.1088,
+      "billing_increment_seconds": 3600
     },
     {
       "vendor": "Civo",
@@ -188,7 +232,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-14 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.1088,
+      "billing_increment_seconds": 3600
     },
     {
       "vendor": "Civo",
@@ -230,7 +277,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-14 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.1088,
+      "billing_increment_seconds": 3600
     },
     {
       "vendor": "Civo",
@@ -272,7 +322,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-14 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.1088,
+      "billing_increment_seconds": 3600
     },
     {
       "vendor": "Civo",
@@ -314,7 +367,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-14 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.1088,
+      "billing_increment_seconds": 3600
     },
     {
       "vendor": "Civo",
@@ -356,7 +412,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-14 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.1088,
+      "billing_increment_seconds": 3600
     },
     {
       "vendor": "Civo",
@@ -398,7 +457,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-14 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.1088,
+      "billing_increment_seconds": 3600
     },
     {
       "vendor": "Civo",
@@ -440,7 +502,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-14 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.1088,
+      "billing_increment_seconds": 3600
     },
     {
       "vendor": "Civo",
@@ -482,7 +547,10 @@
       "stale": {
         "reason": "Price not re-verified on the vendor page since 2026-12-14 (> 7 days); held out of rankings until re-verified.",
         "auto": true
-      }
+      },
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.1088,
+      "billing_increment_seconds": 3600
     }
   ]
 }

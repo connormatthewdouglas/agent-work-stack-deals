@@ -22,6 +22,38 @@
       "text": "On-demand GPU-hour price; preemptible (spot) prices are dynamic and shown in the Nebius console.",
       "source_url": "https://nebius.com/prices",
       "checked_at": "2026-10-28T13:12:17+00:00"
+    },
+    "true_cost": {
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free_compute_vpc",
+      "storage_usd_per_gb_month": 0.071,
+      "ephemeral_storage_included": true,
+      "billing_increment_seconds": 1,
+      "min_billing_seconds": 1,
+      "min_billing_usd": 0,
+      "source_url": "https://nebius.com/prices",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://nebius.com/prices",
+          "quote": "Networking: Egress/Ingress traffic — Free",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://nebius.com/prices",
+          "quote": "Block volumes with erasure coding $0.0710 GiB/month; Block volumes without data replication $0.0530 GiB/month; Shared Filesystem (by Nebius) $0.0800 GiB/month.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://docs.nebius.com/compute/resources/pricing.md",
+          "quote": "For example, for GPUs on running VMs, the billing unit is 1 second, and the pricing unit is 1 hour (3600 seconds).",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ]
     }
   },
   "records": [
@@ -43,7 +75,10 @@
         "quote": "NVIDIA HGX H200 16 200 from $0.79 $5.40",
         "checked_at": "2026-12-24T17:06:41+00:00"
       },
-      "verified_at": "2026-12-24T17:06:41+00:00"
+      "verified_at": "2026-12-24T17:06:41+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.071,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Nebius",
@@ -63,7 +98,10 @@
         "quote": "NVIDIA HGX H100 16 200 from $0.79 $4.50",
         "checked_at": "2026-12-24T17:06:41+00:00"
       },
-      "verified_at": "2026-12-24T17:06:41+00:00"
+      "verified_at": "2026-12-24T17:06:41+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.071,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Nebius",
@@ -83,7 +121,10 @@
         "quote": "NVIDIA L40S with Intel CPU 8-40 32-160 from $0.74** from $1.55",
         "checked_at": "2026-12-24T17:06:41+00:00"
       },
-      "verified_at": "2026-12-24T17:06:41+00:00"
+      "verified_at": "2026-12-24T17:06:41+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.071,
+      "billing_increment_seconds": 1
     }
   ]
 }

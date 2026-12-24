@@ -22,6 +22,38 @@
       "text": "The pricing page lists these rows as On-Demand GPU Pricing with No Contracts. No spot or interruptible prices were read on this pass.",
       "source_url": "https://vm.massedcompute.com/pricing",
       "checked_at": "2026-11-29T22:06:56+00:00"
+    },
+    "true_cost": {
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free_vm_network",
+      "storage_usd_per_gb_month": 0.085,
+      "ephemeral_storage_included": true,
+      "billing_increment_seconds": 60,
+      "min_billing_seconds": 60,
+      "min_billing_usd": 0,
+      "source_url": "https://massedcompute.com/pricing/",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://massedcompute.com/pricing/",
+          "quote": "On-Demand GPU Pricing · No Contracts · No Bandwidth Charges — No bandwidth overcharges",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://vm-docs.massedcompute.com/docs/persistent-storage/pricing-and-billing",
+          "quote": "Storage: $0.085 per GB per month. Downloads, including reads from the mounted storage on your instance, beyond 3x your average stored data per month are $0.05/GB.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://vm-docs.massedcompute.com/docs/billing/overview",
+          "quote": "We sum the cost per hour for all your active virtual machines and divide by 60 to get a cost per minute of active virtual machines. Every minute we do this calculation and debit your account balance.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ]
     }
   },
   "records": [
@@ -43,7 +75,10 @@
         "quote": "RTX PRO 6000 Blackwell (96GB) × 1 $2.19 /hr vCPU 16 RAM 144 GB Storage 725",
         "checked_at": "2026-12-24T17:06:29+00:00"
       },
-      "verified_at": "2026-12-24T17:06:29+00:00"
+      "verified_at": "2026-12-24T17:06:29+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.085,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Massed Compute",
@@ -63,7 +98,10 @@
         "quote": "H200 NVL (141GB) × 1 $3.95 /hr vCPU 16 RAM 180 GB Storage 750",
         "checked_at": "2026-12-24T17:06:29+00:00"
       },
-      "verified_at": "2026-12-24T17:06:29+00:00"
+      "verified_at": "2026-12-24T17:06:29+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.085,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Massed Compute",
@@ -83,7 +121,10 @@
         "quote": "RTX PRO 4500 Blackwell (32GB) × 1 $0.92 /hr vCPU 16 RAM 74 GB Storage 700",
         "checked_at": "2026-12-24T17:06:29+00:00"
       },
-      "verified_at": "2026-12-24T17:06:29+00:00"
+      "verified_at": "2026-12-24T17:06:29+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.085,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Massed Compute",
@@ -103,7 +144,10 @@
         "quote": "H100 SXM5 (80GB) × 1 $3.43 /hr vCPU 14 RAM 122 GB Storage 350",
         "checked_at": "2026-12-24T17:06:29+00:00"
       },
-      "verified_at": "2026-12-24T17:06:29+00:00"
+      "verified_at": "2026-12-24T17:06:29+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.085,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Massed Compute",
@@ -123,7 +167,10 @@
         "quote": "H100 (80GB) × 1 $3.10 /hr vCPU 20 RAM 128 GB Storage 1250",
         "checked_at": "2026-12-24T17:06:29+00:00"
       },
-      "verified_at": "2026-12-24T17:06:29+00:00"
+      "verified_at": "2026-12-24T17:06:29+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.085,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Massed Compute",
@@ -143,7 +190,10 @@
         "quote": "A100 SXM4 (80GB) × 1 $1.42 /hr vCPU 14 RAM 100 GB Storage 625",
         "checked_at": "2026-12-24T17:06:29+00:00"
       },
-      "verified_at": "2026-12-24T17:06:29+00:00"
+      "verified_at": "2026-12-24T17:06:29+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.085,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Massed Compute",
@@ -163,7 +213,10 @@
         "quote": "A100 (80GB) × 1 $1.39 /hr vCPU 16 RAM 96 GB Storage 512",
         "checked_at": "2026-12-24T17:06:29+00:00"
       },
-      "verified_at": "2026-12-24T17:06:29+00:00"
+      "verified_at": "2026-12-24T17:06:29+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.085,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Massed Compute",
@@ -183,7 +236,10 @@
         "quote": "L40S (48GB) × 1 $0.97 /hr vCPU 12 RAM 72 GB Storage 625",
         "checked_at": "2026-12-24T17:06:29+00:00"
       },
-      "verified_at": "2026-12-24T17:06:29+00:00"
+      "verified_at": "2026-12-24T17:06:29+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.085,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Massed Compute",
@@ -203,7 +259,10 @@
         "quote": "L40 (48GB) × 1 $0.88 /hr vCPU 14 RAM 72 GB Storage 625",
         "checked_at": "2026-12-24T17:06:29+00:00"
       },
-      "verified_at": "2026-12-24T17:06:29+00:00"
+      "verified_at": "2026-12-24T17:06:29+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.085,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Massed Compute",
@@ -223,7 +282,10 @@
         "quote": "RTX 6000 ADA (48GB) × 1 $0.79 /hr vCPU 12 RAM 72 GB Storage 350",
         "checked_at": "2026-12-24T17:06:29+00:00"
       },
-      "verified_at": "2026-12-24T17:06:29+00:00"
+      "verified_at": "2026-12-24T17:06:29+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.085,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Massed Compute",
@@ -243,7 +305,10 @@
         "quote": "RTX A6000 (48GB) × 1 $0.57 /hr vCPU 6 RAM 48 GB Storage 256",
         "checked_at": "2026-12-24T17:06:29+00:00"
       },
-      "verified_at": "2026-12-24T17:06:29+00:00"
+      "verified_at": "2026-12-24T17:06:29+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.085,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Massed Compute",
@@ -263,7 +328,10 @@
         "quote": "RTX A5000 (24GB) × 1 $0.44 /hr vCPU 10 RAM 32 GB Storage 256",
         "checked_at": "2026-12-24T17:06:29+00:00"
       },
-      "verified_at": "2026-12-24T17:06:29+00:00"
+      "verified_at": "2026-12-24T17:06:29+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.085,
+      "billing_increment_seconds": 60
     }
   ],
   "source_note": "SDPE-30 official GET of https://vm.massedcompute.com/pricing at 2026-11-29T22:06:56+00:00 (5:06:56 PM ET). https://massedcompute.com/home/pricing/ and the previously cited https://massedcompute.com/pricing/ redirect here (301). This vendor was pulled on 2026-10-29 (aa59c8d2) when the old pricing URL no longer listed L40S; the current official page lists exact 1x on-demand USD prices again, including L40S (48GB) × 1 $0.97 /hr. B300 SXM6 and B200 SXM6 are Request/Contact only (no public price). A30 (24GB) × 1 $0.36 /hr is listed but the feed has no A30 class. The heading 'H100 NVL' at $3.28/hr does not state VRAM (the 94GB NVLink SKU starts at 2x) so it is left out. Reduced-storage / Premium / ALT / NVLink-only configs are left out when a primary 1x listing exists at the same or a clearly labelled different price. DGX A100 (80GB) × 1 $1.42 /hr is the same price as A100 SXM4 and would share the feed identity (Massed Compute, A100 SXM, 80GB, On-demand, 1× hour), so it is left out rather than published as a duplicate rate. Inventory API was not fetched (robots Disallow: /api/)."

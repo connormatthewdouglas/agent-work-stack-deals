@@ -22,6 +22,38 @@
       "text": "Instances and sandboxes are never preempted. Instances (including extra vCPUs and disk) are billed per minute while running.",
       "source_url": "https://www.thundercompute.com/pricing",
       "checked_at": "2026-10-27T02:21:00-04:00"
+    },
+    "true_cost": {
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free",
+      "storage_usd_per_gb_month": 0.219,
+      "ephemeral_storage_included": true,
+      "billing_increment_seconds": 60,
+      "min_billing_seconds": 60,
+      "min_billing_usd": 0,
+      "source_url": "https://www.thundercompute.com/pricing",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://www.thundercompute.com/pricing",
+          "quote": "Data egress | No egress fees | $0.00/GB",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://www.thundercompute.com/pricing",
+          "quote": "Instance disk | First 100 GB per GPU included; billed only while running | $0.219/GB/mo. Snapshots | $0.05/GB/mo.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://www.thundercompute.com/pricing",
+          "quote": "Instances for persistent GPU machines, billed per minute. Sandboxes for short, isolated jobs with or without a GPU, billed per second.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ]
     }
   },
   "records": [
@@ -43,7 +75,10 @@
         "quote": "RTX A6000 48 GB 6 included · 8 max 48–64 GB 100–500 GB $0.35 /hr",
         "checked_at": "2026-12-24T17:07:55+00:00"
       },
-      "verified_at": "2026-12-24T17:07:55+00:00"
+      "verified_at": "2026-12-24T17:07:55+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.219,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Thunder Compute",
@@ -63,7 +98,10 @@
         "quote": "L40 48 GB 6 included · 12 max 48–96 GB 100–500 GB $0.79 /hr",
         "checked_at": "2026-12-24T17:07:55+00:00"
       },
-      "verified_at": "2026-12-24T17:07:55+00:00"
+      "verified_at": "2026-12-24T17:07:55+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.219,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Thunder Compute",
@@ -83,7 +121,10 @@
         "quote": "A100 80GB 80 GB 8 included · 16 max 64–128 GB 100–500 GB $1.09 /hr",
         "checked_at": "2026-12-24T17:07:55+00:00"
       },
-      "verified_at": "2026-12-24T17:07:55+00:00"
+      "verified_at": "2026-12-24T17:07:55+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.219,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Thunder Compute",
@@ -103,7 +144,10 @@
         "quote": "H100 SXM 80 GB 4 included · 16 max 32–128 GB 100–500 GB $3.20 /hr",
         "checked_at": "2026-12-24T17:07:55+00:00"
       },
-      "verified_at": "2026-12-24T17:07:55+00:00"
+      "verified_at": "2026-12-24T17:07:55+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.219,
+      "billing_increment_seconds": 60
     }
   ]
 }

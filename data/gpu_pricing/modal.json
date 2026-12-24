@@ -22,6 +22,38 @@
       "text": "\"Modal Functions are subject to preemption by default; while interruptions are rare, they can happen.\" Non-preemptible resources carry a 3x multiplier on the CPU and memory list price.",
       "source_url": "https://modal.com/pricing",
       "checked_at": "2026-10-29T13:30:00+00:00"
+    },
+    "true_cost": {
+      "egress_usd_per_gb": 0.04,
+      "egress_free_gb": 1024,
+      "egress_unit_note": "GiB",
+      "storage_usd_per_gb_month": 0.09,
+      "ephemeral_storage_included": true,
+      "billing_increment_seconds": 1,
+      "min_billing_seconds": 0,
+      "min_billing_usd": 0,
+      "source_url": "https://modal.com/pricing",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://modal.com/pricing",
+          "quote": "Egress $0.04 / GiB *see plan for included usage / mo — Included network egress: 1 TiB / month [Starter], 10 TiB / month [Team], 100 TiB / month [Enterprise]",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://modal.com/pricing",
+          "quote": "Volumes $0.09 / GiB / mo *includes 1 TiB / mo free",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://modal.com/pricing",
+          "quote": "Pricing: Pay per second for GPUs and CPUs | Modal",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ]
     }
   },
   "records": [
@@ -46,7 +78,10 @@
         "quote": "Nvidia H200 SXM $ 0.001386 / sec",
         "checked_at": "2026-12-24T17:06:34+00:00"
       },
-      "verified_at": "2026-12-24T17:06:34+00:00"
+      "verified_at": "2026-12-24T17:06:34+00:00",
+      "egress_usd_per_gb": 0.04,
+      "storage_usd_per_gb_month": 0.09,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Modal",
@@ -69,7 +104,10 @@
         "quote": "Nvidia H100 SXM5 $ 0.001192 / sec",
         "checked_at": "2026-12-24T17:06:34+00:00"
       },
-      "verified_at": "2026-12-24T17:06:34+00:00"
+      "verified_at": "2026-12-24T17:06:34+00:00",
+      "egress_usd_per_gb": 0.04,
+      "storage_usd_per_gb_month": 0.09,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Modal",
@@ -92,7 +130,10 @@
         "quote": "Nvidia A100, 80 GB $ 0.000747 / sec",
         "checked_at": "2026-12-24T17:06:34+00:00"
       },
-      "verified_at": "2026-12-24T17:06:34+00:00"
+      "verified_at": "2026-12-24T17:06:34+00:00",
+      "egress_usd_per_gb": 0.04,
+      "storage_usd_per_gb_month": 0.09,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Modal",
@@ -115,7 +156,10 @@
         "quote": "Nvidia L40S $ 0.000553 / sec",
         "checked_at": "2026-12-24T17:06:34+00:00"
       },
-      "verified_at": "2026-12-24T17:06:34+00:00"
+      "verified_at": "2026-12-24T17:06:34+00:00",
+      "egress_usd_per_gb": 0.04,
+      "storage_usd_per_gb_month": 0.09,
+      "billing_increment_seconds": 1
     }
   ]
 }
