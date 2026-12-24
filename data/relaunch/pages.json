@@ -1,0 +1,109 @@
+{
+  "note": "Registry for the six relaunch pages from Pulse's 2026-12-24 drafts 02, 03, 05-08. copy_status 'draft' keeps a page out of the build, the sitemap and the hubs. Set it to 'cleared' only after Gauge clears the copy. Cleared EverXCloud copy (02, 03) goes in data/relaunch/copy/ after its post-unfreeze refresh.",
+  "pages": [
+    {
+      "id": "everxcloud-vendor",
+      "pulse_draft": "02-everxcloud-provider-copy.md",
+      "path": "reports/vendors/everxcloud",
+      "render": "vendor",
+      "vendor": "EverXCloud",
+      "h1": "EverXCloud GPU pricing",
+      "link_text": "EverXCloud GPU pricing",
+      "copy_status": "cleared",
+      "copy": "data/relaunch/copy/everxcloud-vendor.md",
+      "related": [
+        "everxcloud-compare"
+      ]
+    },
+    {
+      "id": "everxcloud-compare",
+      "pulse_draft": "03-everxcloud-comparison-copy.md",
+      "path": "compare/everxcloud-gpu-prices",
+      "render": "copy",
+      "requires_everxcloud": true,
+      "h1": "EverXCloud vs other GPU cloud providers",
+      "link_text": "EverXCloud vs other GPU cloud providers",
+      "copy_status": "cleared",
+      "copy": "data/relaunch/copy/everxcloud-compare.md",
+      "related": [
+        "everxcloud-vendor",
+        "p05",
+        "p06",
+        "p07",
+        "p08"
+      ]
+    },
+    {
+      "id": "p05",
+      "pulse_draft": "05-h100-vs-h200-vs-b200-hourly-cost-template.md",
+      "path": "compare/h100-vs-h200-vs-b200-hourly-cost",
+      "render": "template",
+      "kind": "p05",
+      "template": "data/relaunch/templates/05-h100-vs-h200-vs-b200-hourly-cost-template.md",
+      "h1": "H100 vs H200 vs B200 Hourly Cost: On-Demand, Spot and Marketplace Prices",
+      "title": "H100 vs H200 vs B200 Hourly Cost: On-Demand, Spot and Marketplace",
+      "meta_description": "Compare H100 PCIe, H100 SXM, H200 and B200 rental prices per GPU-hour, with cost per GB of VRAM and 100-hour and 730-hour compute-only estimates, from the Lantern Works GPU price feed.",
+      "link_text": "H100 vs H200 vs B200 hourly cost",
+      "copy_status": "cleared",
+      "related": [
+        "p07",
+        "p06",
+        "p08"
+      ]
+    },
+    {
+      "id": "p06",
+      "pulse_draft": "06-l40s-vs-rtx-5090-24-7-inference-template.md",
+      "path": "compare/l40s-vs-rtx-5090-24-7-inference",
+      "render": "template",
+      "kind": "p06",
+      "template": "data/relaunch/templates/06-l40s-vs-rtx-5090-24-7-inference-template.md",
+      "h1": "L40S vs RTX 5090 for 24/7 Inference: Hourly and Monthly Cost",
+      "title": "L40S vs RTX 5090 for 24/7 Inference: Hourly and Monthly Cost",
+      "meta_description": "Compare NVIDIA L40S and RTX 5090 specs and rental prices per GPU-hour and per 24/7 month (730 hours), across on-demand, spot and marketplace tiers, from the Lantern Works GPU price feed.",
+      "link_text": "L40S vs RTX 5090 for 24/7 inference",
+      "copy_status": "cleared",
+      "related": [
+        "p07",
+        "p08",
+        "p05"
+      ]
+    },
+    {
+      "id": "p07",
+      "pulse_draft": "07-a100-vs-h100-vs-l40s-hourly-cost-template.md",
+      "path": "compare/a100-vs-h100-vs-l40s-hourly-cost",
+      "render": "template",
+      "kind": "p07",
+      "template": "data/relaunch/templates/07-a100-vs-h100-vs-l40s-hourly-cost-template.md",
+      "h1": "A100 vs H100 vs L40S Hourly Cost: 70B Inference and LoRA Fine-Tuning",
+      "title": "A100 vs H100 vs L40S Hourly Cost: 70B Inference and LoRA Fine-Tuning",
+      "meta_description": "Compare A100 80 GB, H100 PCIe, H100 SXM and L40S rental prices per GPU-hour, with cost per GB of VRAM and 100-hour and 730-hour compute-only estimates, and VRAM and precision tradeoffs for 70B inference and LoRA fine-tuning.",
+      "link_text": "A100 vs H100 vs L40S hourly cost",
+      "copy_status": "cleared",
+      "related": [
+        "p05",
+        "p06",
+        "p08"
+      ]
+    },
+    {
+      "id": "p08",
+      "pulse_draft": "08-rtx-4090-vs-5090-vs-pro-6000-blackwell-template.md",
+      "path": "compare/rtx-4090-vs-5090-vs-pro-6000-blackwell",
+      "render": "template",
+      "kind": "p08",
+      "template": "data/relaunch/templates/08-rtx-4090-vs-5090-vs-pro-6000-blackwell-template.md",
+      "h1": "RTX 4090 vs RTX 5090 vs RTX PRO 6000 Blackwell: GPU Rental Cost Comparison",
+      "title": "RTX 4090 vs RTX 5090 vs RTX PRO 6000 Blackwell: GPU Rental Cost",
+      "meta_description": "Compare rental prices for the 24 GB RTX 4090, 32 GB RTX 5090 and 96 GB RTX PRO 6000 Blackwell per GPU-hour, with cost per GB of VRAM and 100-hour and 730-hour compute-only estimates, across on-demand, spot and marketplace tiers.",
+      "link_text": "RTX 4090 vs RTX 5090 vs RTX PRO 6000 Blackwell",
+      "copy_status": "cleared",
+      "related": [
+        "p06",
+        "p07",
+        "p05"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+--- watchdog.py
++++ watchdog.py
+@@ -60,6 +60,24 @@
+             problems.append(f"GitHub main: last price-history snapshot commit at {stamp} is {age_h(stamp):.1f}h old (limit 36h; warns before the 2-day backup restore gate)")
+     except Exception as e2:
+         problems.append(f"GitHub data-push check failed: {type(e).__name__}: {e}; fallback: {type(e2).__name__}: {e2}")
++# Recovery step 5 (Dec 24 QA handoff): publication age + eligible coverage + forecast, on the LIVE feed.
++# Alert only; changes no gate. The same check runs off-host in .github/workflows/feed-coverage-watch.yml.
++try:
++    _cov = REPO / "scripts/check_feed_coverage_forecast.py"
++    if _cov.is_file():
++        _cp = subprocess.run([sys.executable, str(_cov), "--from-url", "https://thelanternworks.com/api/v1/gpu-prices.json"],
++                             capture_output=True, text=True, timeout=90)
++        try:
++            _cj = json.loads(_cp.stdout)
++        except ValueError:
++            _cj = {"status": "PAGE", "reasons": [f"no JSON output (exit {_cp.returncode})"]}
++        if _cj.get("status") != "OK":
++            problems.append(f"feed coverage {_cj.get('status')}: " + "; ".join(_cj.get("reasons") or [])
++                            + f" (eligible {_cj.get('eligible_coverage')}, forecast {_cj.get('forecast_eligible_coverage')}, published rows {_cj.get('published_rows')})")
++    else:
++        problems.append("feed coverage check missing: scripts/check_feed_coverage_forecast.py")
++except Exception as e:
++    problems.append(f"feed coverage check failed: {type(e).__name__}: {e}")
+ out = OPS / "logs/ALERT-watchdog.txt"
+ line = f"{now:%FT%TZ} watchdog: " + ("OK" if not problems else f"{len(problems)} problem(s)")
+ with open(OPS / "logs/watchdog.log", "a") as lf: lf.write(line + "\n" + "".join(f"  - {x}\n" for x in problems))

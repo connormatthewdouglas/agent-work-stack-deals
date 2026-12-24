@@ -16,6 +16,14 @@ PATH = "methodology"
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _is_manual(path: Path) -> bool:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(doc, dict) and bool(doc.get("manual_snapshot"))
+
+
 def _const(name: str, src: str) -> int:
     return int(re.search(rf"^{name}\s*=\s*(\d+)", src, re.M).group(1))
 
@@ -97,6 +105,14 @@ def write(g) -> str:
     base = g.BASE
     src = (ROOT / "core" / "gpu.py").read_text(encoding="utf-8")
     stale, market = _const("STALE_DAYS", src), _const("MIN_MARKET_OFFERS", src)
+    degraded_h = _const("DEGRADED_HOURS", (ROOT / "core" / "data_age.py").read_text(encoding="utf-8"))
+    t41_src = (ROOT / "tests" / "release_gate" / "t41_staleness.py").read_text(encoding="utf-8")
+    t41_warn, t41_fail = _const("FEED_WARN_H", t41_src), _const("STALE_FAIL_H", t41_src)
+    manual_vendors = sorted(
+        html.escape(json.loads(f.read_text(encoding="utf-8")).get("vendor") or f.stem)
+        for f in (ROOT / "data" / "gpu_pricing").glob("*.json")
+        if _is_manual(f)
+    )
     horizon = _const("BUILD_HORIZON_MIN", (ROOT / "core" / "gpu_availability.py").read_text(encoding="utf-8"))
     crons = _crons()
     primary, fallback = _hhmm(crons[0]), _hhmm(crons[1])
@@ -177,10 +193,19 @@ def write(g) -> str:
   <h2 id="held">When prices are held</h2>
   <p>A held price is still listed with its reason, but it is never ranked or called the cheapest.</p>
   <ul>
-    <li><strong>Not re-verified for {stale} days:</strong> the rate is held until a fresh check succeeds.</li>
+    <li><strong>Not re-verified for {degraded_h} hours (daily and batch prices):</strong> the rate is held until a fresh check succeeds. Manual-snapshot vendors are the exception and are held after {stale} days. See <a href="#age-rules">Three different age rules</a> below.</li>
     <li><strong>Thin marketplace:</strong> a marketplace rate with fewer than {market} available offers is held, because a handful of listings is not a reliable price.</li>
     <li><strong>Stale vendor page:</strong> if a vendor's published prices are out of date, all of that vendor's rates are held.</li>
   </ul>
+
+  <h3 id="age-rules">Three different age rules</h3>
+  <p>Three separate checks look at age, and they use different limits because they answer different questions: whether a price can be ranked when the feed is built, how a tool orders prices when you ask, and whether a release is fresh enough to ship.</p>
+  <ul>
+    <li><strong>Build-time hold (which prices are ranked in the feed).</strong> When the feed is built, a daily-refresh or batch price (<code>price_check</code> <code>daily</code> or <code>batch</code>) whose price is older than {degraded_h} hours is moved to <code>held_stale</code> and never ranked. Age is measured from the row's <code>verified_at</code> (or <code>checked_at</code> if missing), against the build time. Manual snapshots are the exception: a vendor file marked <code>manual_snapshot</code> keeps its prices for {stale} days ({stale * 24} hours) after <code>verified_at</code>, because those prices are captured by hand or by a separate collector rather than the daily page refresh. In this build the manual-snapshot vendors are {', '.join(manual_vendors)}. Their rows carry <code>price_check</code> <code>manual snapshot</code>, <code>snapshot_at</code> and <code>hold_after</code>.</li>
+    <li><strong>Read-time ordering (how tools rank prices when you ask).</strong> The published file does not change between builds, so a price can pass {degraded_h} hours after publication. When a tool such as <code>compare_gpu_prices</code> ranks results, each row gets <code>data_age_hours</code>, <code>degraded</code> (older than {degraded_h} hours) and <code>stale</code> (older than {stale * 24} hours), measured on the reader's clock. A degraded row is still shown and flagged, but it is never ranked first while a fresh matching row exists. If every matching row is degraded, the top row is a degraded price: the result sets <code>stale_fallback</code> to <code>true</code> and the summary says it is not a current price. By default a price older than {stale * 24} hours is not ranked or named cheapest; it is listed in <code>stale_prices</code>, and if every match is that old, no current cheapest is named. This read-time rule orders results; it does not remove rows from the published feed.</li>
+    <li><strong>Release-gate check (whether a build may ship).</strong> The T41 release gate checks the age of the built feed's own <code>feed_updated_at</code>, not each row. By default it checks the feed in the local checkout. A feed older than {t41_warn} hours gives a warning, and a feed older than {t41_fail} hours ({stale} days) fails the gate. A warning does not hold or remove any price; it only flags that the whole feed has not been rebuilt recently.</li>
+  </ul>
+  <p>So a price can be ranked in the feed, ranked lower by a tool a day later, and still be part of a feed that passes the release gate with a warning. The limits differ on purpose: the build hold decides what is published as current, the read-time rule decides what leads an answer, and the release gate decides whether the feed as a whole is too old to ship.</p>
 
   <h2 id="stock-expiry">When a stock claim expires</h2>
   <p>A published in-stock or sold-out claim is still valid at the exact instant in <code>availability_expires_at</code> (UTC). It is treated as unknown only after that instant: not in stock, and not sold out. The clock is UTC. There is no grace period and no clock-skew tolerance. Static pages and feeds drop a claim that would expire within {horizon} minutes so the published file does not outlive it; tools that read the feed still have to apply the expiry time themselves. The same <a href="{base}/api/#availability-expiry">rule is documented on the API page</a>.</p>

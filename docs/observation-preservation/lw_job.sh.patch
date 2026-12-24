@@ -1,0 +1,97 @@
+--- lw_job.sh
++++ lw_job.sh
+@@ -43,6 +43,14 @@
+     else
+       echo "WARN: snapshot quarantine script missing; reset may delete new snapshots"
+     fi
++    # Recovery step 1 (Dec 24 QA handoff): also keep the per-vendor source files, availability files
++    # and the last published feed outside the worktree. Non-fatal; the reset below still runs.
++    if [ -f "$REPO/scripts/quarantine_gate_failed_observations.py" ]; then
++      python3 "$REPO/scripts/quarantine_gate_failed_observations.py" --root "$REPO" --pre "$PRE" --job "$JOB" --reason "$1" --stage "$STAGE" --log "$LOG" \
++        || echo "WARN: observation preservation failed (continuing with reset)"
++    else
++      echo "WARN: observation preservation script missing; reset may discard fresh per-vendor observations"
++    fi
+     git reset -q --hard "$PRE"; git clean -fdq
+   fi
+   git update-ref refs/remotes/origin/main "$(git rev-parse HEAD)"
+@@ -153,6 +161,18 @@
+   fi
+ }
+ refresh_ref() { git update-ref refs/remotes/origin/main "$(git rev-parse HEAD)"; }  # tests diff against origin/main; no remote exists, so point it at HEAD
++# Recovery step 3 (Dec 24 QA handoff): durable per-vendor staging outside the worktree.
++# Both helpers are NON-FATAL: a staging problem is logged and never changes a gate result.
++stage_vendors() {  # validate changed vendor files one by one; stage passing, quarantine + restore only failing ones
++  [ -f "$REPO/scripts/stage_vendor_observations.py" ] || { echo "vendor staging: script missing, skipped"; return 0; }
++  python3 "$REPO/scripts/stage_vendor_observations.py" stage --root "$REPO" --pre "$PRE" --job "$JOB" \
++    || echo "WARN: vendor staging reported quarantined vendor(s) or an error (non-fatal; whole-feed gates unchanged)"
++}
++hydrate_vendors() {  # overlay staged vendor files strictly newer than the worktree copy, before this job collects
++  [ -f "$REPO/scripts/stage_vendor_observations.py" ] || return 0
++  python3 "$REPO/scripts/stage_vendor_observations.py" hydrate --root "$REPO" --job "$JOB" \
++    || echo "WARN: vendor staging hydrate failed (non-fatal)"
++}
+ commit_pin() {  # $1 = message. Commit, then second pass: GPU index pins the commit that last changed gpu-prices.json.
+   git add -A; git commit -qm "$1" || true
+   pin; python3 scripts/gpu_index.py . api/v1 > /dev/null && python3 scripts/generate_seo_pages.py > /dev/null || return 3
+@@ -179,6 +199,7 @@
+     if [ -f "$f" ] && [ "$fresh" = 1 ]; then REBUILD=1; echo "fallback slot: rebuild only"; fi
+   fi
+   refresh_ref
++  hydrate_vendors
+   if [ "$REBUILD" = 1 ]; then python3 scripts/gpu_index.py . api/v1 > /dev/null || fail "gpu_index"
+   else
+     python3 scripts/refresh_gpu_prices.py --report /tmp/lw_refresh.md || fail "refresh_gpu_prices"
+@@ -186,6 +207,8 @@
+     cat /tmp/lw_refresh.md /tmp/lw_stack.md 2>/dev/null | tail -n 40
+     import_scout_latest
+   fi
++  hydrate_vendors  # re-apply staged files an import refusal may have checked out
++  stage_vendors  # after collection/import, before the candidate feed is built
+   now; python3 scripts/normalize_gpu_sources.py || fail "normalize_gpu_sources"
+   python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (1)"
+   pin; python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (2)"
+@@ -198,9 +221,12 @@
+ 
+ lium-collect)
+   refresh_ref
++  hydrate_vendors
+   python3 scripts/collect_lium.py || { echo "collector refused; current data kept"; git checkout -q -- data/gpu_pricing; ok; }
+   python3 scripts/availability_rate_7d.py || fail "availability_rate_7d"
+   python3 scripts/sync_today_snapshot.py || fail "sync_today_snapshot"
++  hydrate_vendors  # re-apply staged files an import refusal may have checked out
++  stage_vendors  # after collection/import, before the candidate feed is built
+   now; python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (1)"
+   python3 scripts/gpu_index.py . api/v1 > /dev/null || fail "gpu_index"
+   python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (2)"
+@@ -241,6 +267,7 @@
+   if [ -z "$GATE" ]; then echo "gate closed: nothing new, nothing expiring"; rm -f "$LOG"; exit 0; fi
+   echo "gate open: $GATE"
+   refresh_ref
++  hydrate_vendors
+   S=/tmp/lw_import.log; : > $S
+   if [ -s "$INBOX/latest/feed_enriched_v2_latest.json" ] && [ -s "$INBOX/latest/availability_v2_latest.json" ]; then
+     if LW_SCOUT_MANIFESTS="$INBOX/latest/manifest.json:/dev/null" python3 scripts/import_scout_availability.py "$INBOX/latest/feed_enriched_v2_latest.json" > /tmp/lw_import_one.log 2>&1; then
+@@ -259,6 +286,8 @@
+   else echo "no snapshot in inbox: rebuild only (expired claims flip to unknown)"; fi
+   now
+   python3 scripts/normalize_gpu_sources.py || fail "normalize_gpu_sources"
++  hydrate_vendors  # re-apply staged files an import refusal may have checked out
++  stage_vendors  # after collection/import, before the candidate feed is built
+   python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (1)"
+   python3 scripts/gpu_index.py . api/v1 > /dev/null || fail "gpu_index"
+   python3 scripts/generate_seo_pages.py > /dev/null || fail "generate (2)"
+@@ -272,10 +301,13 @@
+ 
+ verda-recite)
+   refresh_ref
++  hydrate_vendors
+   python3 scripts/recite_verda_prices.py --report /tmp/lw_recite.json || fail "recite_verda_prices"
+   sw=$(python3 -c "import json;d=json.load(open('/tmp/lw_recite.json'));print('1' if d.get('should_write') else '0'); " )
+   [ "$sw" = 1 ] || { echo "Nothing moved."; ok; }
+   export LW_AVAIL_NOW="$(python3 -c "import json;print(json.load(open('/tmp/lw_recite.json')).get('stamp') or '')")"
++  hydrate_vendors  # re-apply staged files an import refusal may have checked out
++  stage_vendors  # after collection/import, before the candidate feed is built
+   python3 scripts/generate_seo_pages.py > /dev/null || fail "generate"
+   tests || fail "hard-gate pytest / feed integrity"
+   vendor_health_gate || fail "vendor-health runner or post-quarantine hard gate"

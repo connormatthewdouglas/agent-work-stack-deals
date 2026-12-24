@@ -163,6 +163,111 @@ REDIRECT_JS = r"""  <script>
 """
 
 
+def movers_heading(previous_date, current_date) -> str:
+    """Honest heading for the homepage movers section.
+
+    Exactly one day between the baseline snapshot and the current snapshot: "What moved since yesterday".
+    More than one day: "What moved since <baseline date>". Missing, unparseable, same-day or reversed
+    dates: "Recent price moves"."""
+    from datetime import date
+
+    def parse(v):
+        if v is None or isinstance(v, bool):
+            return None
+        try:
+            return date.fromisoformat(str(v).strip()[:10])
+        except ValueError:
+            return None
+
+    a, b = parse(previous_date), parse(current_date)
+    if a is None or b is None:
+        return "Recent price moves"
+    span = (b - a).days
+    if span == 1:
+        return "What moved since yesterday"
+    if span > 1:
+        return f"What moved since {a.isoformat()}"
+    return "Recent price moves"
+
+
+def _mover_gpu_count(c: dict):
+    n = c.get("gpu_count")
+    if isinstance(n, bool) or n is None:
+        return None
+    try:
+        n = int(n)
+    except (TypeError, ValueError):
+        return None
+    return n if n > 0 else None
+
+
+def _mover_vram(c: dict):
+    """Stated VRAM from the series key (vendor|gpu|tier|vram|gpu_count), when numeric."""
+    parts = str(c.get("key") or "").split("|")
+    if len(parts) >= 5 and parts[3].strip().isdigit():
+        return parts[3].strip()
+    return None
+
+
+def mover_config_labels(rows: list[dict]) -> list[str]:
+    """Config labels for displayed mover rows, aligned with `rows`.
+
+    The row title names only the GPU and vendor, so rows that share (vendor, gpu) can look like
+    duplicates (e.g. the 1x, 2x and 4x Runcrate RTX A4000 instances). For each such group, label every
+    row with its GPU count ("1×", "2×", ...); if GPU counts tie inside the group, add the stated VRAM
+    and then the tier/plan label until the group's labels are distinct. Rows whose (vendor, gpu) is
+    unique among the displayed rows get "" and stay unchanged.
+    """
+    from collections import defaultdict
+
+    groups: dict = defaultdict(list)
+    for i, c in enumerate(rows):
+        groups[(c.get("vendor"), c.get("gpu"))].append(i)
+    labels = [""] * len(rows)
+
+    def detail(c: dict, level: int) -> str:
+        out = []
+        n = _mover_gpu_count(c)
+        if n is not None:
+            out.append(f"{n}×")
+        if level >= 2:
+            v = _mover_vram(c)
+            g = (c.get("gpu") or "").replace(" ", "")
+            if v and f"{v}GB" not in g:
+                out.append(f"{v}GB")
+        if level >= 3 and c.get("tier"):
+            out.append(str(c["tier"]))
+        return ", ".join(out)
+
+    for idxs in groups.values():
+        if len(idxs) < 2:
+            continue
+        chosen = None
+        for level in (1, 2, 3):
+            cand = [detail(rows[i], level) for i in idxs]
+            if all(cand) and len(set(cand)) == len(cand):
+                chosen = cand
+                break
+        if chosen is None:
+            # Nothing in the row tells them apart: fall back to the series key so rows are still distinct.
+            chosen = [detail(rows[i], 3) or str(rows[i].get("key") or "") for i in idxs]
+            if len(set(chosen)) != len(chosen):
+                chosen = [str(rows[i].get("key") or j) for j, i in enumerate(idxs)]
+        for i, lab in zip(idxs, chosen):
+            labels[i] = lab
+    return labels
+
+
+def mover_title(c: dict, label: str, base_title: str) -> str:
+    """Insert a config label after the GPU name in a change title ("RTX A4000 (2×) at Runcrate ...")."""
+    if not label:
+        return base_title
+    g = c.get("gpu") or ""
+    if g and base_title.startswith(g):
+        return f"{g} ({label})" + base_title[len(g):]
+    return f"{base_title} ({label})"
+
+
 def write(gen, deals: list[dict], feed_updated: str) -> Path:
     sys.path.insert(0, str(ROOT)) if str(ROOT) not in sys.path else None
     from core.money import usd  # noqa: E402
@@ -181,7 +286,8 @@ def write(gen, deals: list[dict], feed_updated: str) -> Path:
         for s in spread(rates))
     ch = build_changes()
     moved = [c for c in ch["changes"] if c["change"] in ("down", "up")][:5]
-    moved_html = ("<ul>" + "".join(f'<li><a href="{esc(c["source_url"] or BASE + "/gpu/")}" rel="noopener">{esc(change_title(c))}</a></li>' for c in moved) + "</ul>") if moved else "<p>No tracked rate moved between the last two daily snapshots.</p>"
+    moved_labels = mover_config_labels(moved)
+    moved_html = ("<ul>" + "".join(f'<li><a href="{esc(c["source_url"] or BASE + "/gpu/")}" rel="noopener">{esc(mover_title(c, lab, change_title(c)))}</a></li>' for c, lab in zip(moved, moved_labels)) + "</ul>") if moved else "<p>No tracked rate moved between the last two daily snapshots.</p>"
     counts = ch["counts"]
     moved_bits = [f"{counts['down']} down", f"{counts['up']} up"]
     if counts.get("composition"):
@@ -217,7 +323,7 @@ def write(gen, deals: list[dict], feed_updated: str) -> Path:
     <p><a href="{BASE}/quickstart/">Get your first cited quote with Python — no package installation</a> · <a href="{BASE}/integrate/">Add GPU prices to your agent or README</a>.</p>
   </section>
   <section aria-labelledby="moved">
-    <h2 id="moved">What moved since yesterday</h2>
+    <h2 id="moved">{esc(movers_heading(ch.get("previous_date"), ch.get("date")))}</h2>
     <p class="meta">Snapshot {esc(str(ch["previous_date"]))} → {esc(str(ch["date"]))}: {esc(moved_meta)}.</p>
     {moved_html}
     <p><a href="{BASE}/api/v1/gpu-price-changes.json">Price changes (JSON)</a> · <a href="{BASE}/api/v1/gpu-price-changes.xml">RSS</a> · <a href="{BASE}/api/v1/gpu-prices.json">all rates (JSON)</a></p>
