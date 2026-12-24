@@ -92,26 +92,37 @@ def runpod():
                             f"{c.RPURL} gpuTypes.{pk} id={g['id']}", ts))
     return rows
 
-# ---- Vast: one query; hold = distinct machine_id < MIN_MARKET_OFFERS; held rows carry no price ----
+# ---- Vast: per-GPU query (Vast bundles API caps each response at 64 offers total, so one combined query starves most GPUs);
+# grouped per (gpu, vram, num_gpus) with explicit gpu_count/min_gpus; hold = distinct machine_id < MIN_MARKET_OFFERS; held rows carry no price ----
 VAST_NEW = {"B200": ("B200", None), "B300": ("B300", None), "RTX 6000Ada": ("RTX 6000 Ada", None), "RTX PRO 6000 S": ("RTX PRO 6000", "Server"),
-            "RTX PRO 6000 WS": ("RTX PRO 6000", "Workstation"), "RTX PRO 6000 Max-Q": ("RTX PRO 6000", "Max-Q"), "A40": ("A40", None),
-            "L4": ("L4", None), "Tesla T4": ("T4", None), "Tesla V100": ("V100", None), "A10": ("A10", None), "RTX A4000": ("RTX A4000", None),
-            "GH200": ("GH200", None), "MI300X": ("MI300X", None), "Q RTX 6000": ("Quadro RTX 6000", None),
-            "RTX 5090": ("RTX 5090", None), "H100 SXM": ("H100", "SXM"), "H100 PCIE": ("H100", "PCIe")}  # T65: focus cells never queried (same min-machines hold applies)
-def vast(min_machines=None):
-    q = {"gpu_name": {"in": sorted(VAST_NEW)}, "rentable": {"eq": True}, "rented": {"eq": False}, "verified": {"eq": True}, "type": "on-demand", "limit": 1000}
-    url = "https://console.vast.ai/api/v0/bundles/?q=" + urllib.parse.quote(json.dumps(q, separators=(",", ":")))
-    offers = c.get(url).get("offers", []); ts = c.NOW()
-    grp = defaultdict(lambda: {"p": [], "m": set(), "raw": defaultdict(int), "nomid": 0})
-    for o in offers:
-        if o.get("gpu_name") not in VAST_NEW or not o.get("num_gpus") or not o.get("gpu_ram"): continue
-        fam, form = VAST_NEW[o["gpu_name"]]; vr = round(o["gpu_ram"] / 1024)
-        model, vram, _ = canon(fam, form, vr)
-        g = grp[(fam, form, vram)]; g["p"].append(o["dph_total"] / o["num_gpus"]); g["raw"][vr] += 1
-        if o.get("machine_id") is not None: g["m"].add(o["machine_id"])
-        else: g["nomid"] += 1
+            "RTX PRO 6000 WS": ("RTX PRO 6000", "Workstation"), "RTX PRO 6000 Max-Q": ("RTX PRO 6000", "Max-Q"),
+            "RTX PRO 5000": ("RTX PRO 5000", None), "RTX PRO 4500": ("RTX PRO 4500", None), "RTX PRO 4000": ("RTX PRO 4000", None),
+            "A40": ("A40", None), "L4": ("L4", None), "Tesla T4": ("T4", None), "Tesla V100": ("V100", None), "A10": ("A10", None),
+            "RTX A4000": ("RTX A4000", None), "GH200": ("GH200", None), "MI300X": ("MI300X", None), "Q RTX 6000": ("Quadro RTX 6000", None),
+            "RTX 5090": ("RTX 5090", None), "H100 SXM": ("H100", "SXM"), "H100 PCIE": ("H100", "PCIe")}  # T65: focus cells (same min-machines hold applies)
+def _vast_url(gpu_name):
+    q = {"gpu_name": {"eq": gpu_name}, "rentable": {"eq": True}, "rented": {"eq": False}, "verified": {"eq": True}, "type": "on-demand", "limit": 1000}
+    return "https://console.vast.ai/api/v0/bundles/?q=" + urllib.parse.quote(json.dumps(q, separators=(",", ":")))
+def vast_rows(offers_by_gpu, ts, min_machines=None):
+    """Pure transform: {gpu_name: (url, offers)} -> wider-gpu rows grouped by (family, form, vram, num_gpus)."""
+    grp = defaultdict(lambda: {"p": [], "s": [], "m": set(), "raw": defaultdict(int), "nomid": 0, "url": None})
+    for gn, (url, offers) in sorted(offers_by_gpu.items()):
+        if gn not in VAST_NEW: continue
+        fam, form = VAST_NEW[gn]
+        for o in offers or ():
+            if not isinstance(o, dict) or o.get("gpu_name") != gn: continue
+            ng, gram, dph = o.get("num_gpus"), o.get("gpu_ram"), o.get("dph_total")
+            if (isinstance(ng, bool) or not isinstance(ng, int) or ng < 1
+                    or isinstance(gram, bool) or not isinstance(gram, (int, float)) or gram <= 0
+                    or isinstance(dph, bool) or not isinstance(dph, (int, float)) or dph <= 0): continue
+            vr = round(gram / 1024)
+            _model, vram, _ = canon(fam, form, vr)
+            g = grp[(fam, form, vram, ng)]
+            g["p"].append(dph / ng); g["s"].append(float(dph)); g["raw"][vr] += 1; g["url"] = url
+            if o.get("machine_id") is not None: g["m"].add(o["machine_id"])
+            else: g["nomid"] += 1
     rows = []
-    for (fam, form, vram), g in sorted(grp.items(), key=lambda kv: str(kv[0])):
+    for (fam, form, vram, ng), g in sorted(grp.items(), key=lambda kv: str(kv[0])):
         n, m = len(g["p"]), len(g["m"])
         held = bool(min_machines) and m < min_machines
         figs = dict(g["raw"]); off = vram
@@ -123,14 +134,28 @@ def vast(min_machines=None):
             vn = official_note if vn is None else f"{vn}; {official_note}"
         cnt = f"{n} offers on {m} distinct machine_id" + (f" ({g['nomid']} offers without machine_id, not counted)" if g["nomid"] else "")
         med = statistics.median(g["p"])
-        r = row("Vast.ai", fam, form, vram, "Marketplace on-demand (verified)", None if held else med,
-                "median per-GPU dph_total, same snapshot as offer_count", url, ts, offer_count=n, distinct_machines=m, price_refresh="4h",
+        tier = "Marketplace on-demand (verified)" if ng == 1 else f"Marketplace on-demand (verified, {ng}x GPU)"
+        extra = {"gpu_count": ng, "min_gpus": ng}
+        if ng > 1: extra["whole_server_only"] = True
+        if not held:
+            extra["lowest_offer_usd"] = round(min(g["p"]), 4)
+            if ng > 1: extra["server_price_usd_hr"] = round(statistics.median(g["s"]), 4)
+        else:
+            extra["feed_min_offers"] = min_machines
+        r = row("Vast.ai", fam, form, vram, tier, None if held else med,
+                "median per-GPU dph_total, same snapshot as offer_count", g["url"], ts, offer_count=n, distinct_machines=m, price_refresh="4h",
                 feed_status="held_below_min_offers" if held else None,
-                availability_note=f"{cnt}; " + (f"held: fewer than {min_machines} distinct machines, price withheld" if held else "in_stock not asserted (single read)"))
+                availability_note=f"{cnt}; " + (f"held: fewer than {min_machines} distinct machines, price withheld" if held else "in_stock not asserted (single read)"),
+                **extra)
         r["vram_note"] = "; ".join(x for x in (vn, VRAM_EXCEPTIONS.get(fam) if VRAM_MODE == "official" else None) if x) or None
-        if held: r["feed_min_offers"] = min_machines
         rows.append(r)
     return rows
+def vast(min_machines=None):
+    offers_by_gpu = {}
+    for gn in sorted(VAST_NEW):
+        url = _vast_url(gn)
+        offers_by_gpu[gn] = (url, c.get(url).get("offers", []))
+    return vast_rows(offers_by_gpu, c.NOW(), min_machines=min_machines)
 
 # ---- Clore: stock count only ----
 CLORE_NEW = {"NVIDIA L4": ("L4", None, 23), "Tesla T4": ("T4", None, 15), "NVIDIA RTX A4000": ("RTX A4000", None, 16),
