@@ -68,11 +68,18 @@ TOOL_SPECS = [
     ("create_alert",
      "Hosted only, free, opt-in, poll-only (no webhook, no email, no account). Create a price alert on a stable rate_id "
      "(from compare_gpu_prices) OR a gpu filter (all words must match the model; optional vendor, vram_gb, tiers) with "
-     "threshold_usd (USD per GPU-hour) and direction 'below' (default, at or below) or 'above' (at or above). Returns an "
-     "alert_token ONCE when you do not pass one (store it; only its hash is kept) and expires_at (30 days; check_alerts "
+     "threshold_usd (USD per GPU-hour) and direction 'below' (default, at or below) or 'above' (at or above). "
+     "Optional tier / tier_class (one tier class or a list; same values as tiers: on-demand, community, marketplace, "
+     "interruptible, reserved, dedicated-monthly; aliases on_demand, spot) limits a gpu-filter alert to those tier "
+     "classes, e.g. tier_class='on_demand' to exclude marketplace and spot rows; omit for the default (every class "
+     "except reserved). "
+     "Returns an alert_token ONCE when you do not pass one (store it; only its hash is kept) and expires_at (30 days; check_alerts "
      "renew=true extends it). Poll check_alerts after the feed refresh (daily ~10:23 UTC). " + STALE_NOTE,
      {"rate_id": {"type": "string"}, "gpu": {"type": "string"}, "vendor": {"type": "string"}, "vram_gb": {"type": "integer"},
-      "tiers": {"type": "array", "items": {"type": "string"}}, "threshold_usd": {"type": "number"},
+      "tiers": {"type": "array", "items": {"type": "string"}},
+      "tier": {"type": ["string", "array"], "items": {"type": "string"}},
+      "tier_class": {"type": ["string", "array"], "items": {"type": "string"}},
+      "threshold_usd": {"type": "number"},
       "direction": {"type": "string", "enum": list(DIRECTIONS)}, "alert_token": _TOKEN}, ["threshold_usd"],
      _out({"alert": _ALERT, "alert_token": {"type": "string"}, "shown_once": {"type": "string"}, "evaluation": _RESULT,
            "limits": {"type": "object"}, "stale_rule": {"type": "string"}}, ["alert", "limits", "stale_rule"])),
@@ -158,6 +165,34 @@ def _norm(s) -> str:
     return " ".join(str(s or "").lower().split())
 
 
+def _tier_filter(args: dict):
+    """Optional tier / tier_class alias for the existing `tiers` filter (same tier-class values and aliases).
+
+    Returns the `tiers` argument to use, or raises invalid_argument. Omitted tier and tier_class leave `tiers`
+    exactly as passed (legacy behavior). Stored in the existing price_alerts.tiers column: no schema change."""
+    given = {k: args[k] for k in ("tier", "tier_class") if args.get(k) not in (None, "", [])}
+    if not given:
+        return args.get("tiers")
+
+    def norm(v, k):
+        vals = [v] if isinstance(v, str) else v
+        if not isinstance(vals, list) or not vals or any(not isinstance(x, str) for x in vals):
+            raise W.WatchError("invalid_argument", f"{k} must be a tier class or a list of tier classes "
+                               f"({', '.join(EL.TIER_CLASSES)}; aliases on_demand, spot)")
+        try:
+            return EL.normalize(tiers=vals, in_stock="ignore").get("tiers")
+        except EL.EligibilityError as e:
+            raise W.WatchError("invalid_argument", f"{k}: {e}") from None
+
+    sets = {k: norm(v, k) for k, v in given.items()}
+    if args.get("tiers"):
+        sets["tiers"] = norm(args["tiers"], "tiers")
+    vals = list(sets.values())
+    if any(v != vals[0] for v in vals[1:]):
+        raise W.WatchError("invalid_argument", "tier, tier_class and tiers must name the same tier classes; pass one of them")
+    return vals[0]
+
+
 def normalize_alert(args: dict) -> dict:
     thr = args.get("threshold_usd")
     if isinstance(thr, bool) or not isinstance(thr, (int, float)) or not 0 < thr < 1000:
@@ -166,20 +201,21 @@ def normalize_alert(args: dict) -> dict:
     if direction not in DIRECTIONS:
         raise W.WatchError("invalid_argument", "direction must be 'below' or 'above'")
     rid, gpu, vendor = args.get("rate_id"), args.get("gpu"), args.get("vendor")
+    tiers_arg = _tier_filter(args)
     for k, v, mx in (("rate_id", rid, 20), ("gpu", gpu, 40), ("vendor", vendor, 60)):
         if v is not None and (not isinstance(v, str) or len(v) > mx):
             raise W.WatchError("invalid_argument", f"{k} must be a string of at most {mx} characters")
     if rid:
         if not RATE_ID_RE.match(rid):
             raise W.WatchError("invalid_argument", "rate_id looks like r_ followed by 12 hex characters (from compare_gpu_prices)")
-        if gpu or vendor or args.get("vram_gb") is not None or args.get("tiers"):
+        if gpu or vendor or args.get("vram_gb") is not None or tiers_arg:
             raise W.WatchError("invalid_argument", "pass either rate_id or a gpu filter (gpu, vendor, vram_gb, tiers), not both")
         return {"rate_id": rid, "gpu": None, "vendor": None, "vram_gb": None, "tiers": None,
                 "threshold_usd": round(float(thr), 6), "direction": direction}
     if not (gpu or "").strip():
         raise W.WatchError("invalid_argument", "pass a rate_id or a gpu filter, e.g. gpu='H100' (optionally vendor, vram_gb, tiers)")
     try:
-        c = EL.normalize(gpu=gpu, vram_gb=args.get("vram_gb"), tiers=args.get("tiers"), in_stock="ignore")
+        c = EL.normalize(gpu=gpu, vram_gb=args.get("vram_gb"), tiers=tiers_arg, in_stock="ignore")
     except EL.EligibilityError as e:
         raise W.WatchError("invalid_argument", str(e)) from None
     return {"rate_id": None, "gpu": gpu.strip(), "vendor": (vendor or "").strip() or None, "vram_gb": c.get("vram_gb"),

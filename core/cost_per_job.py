@@ -46,7 +46,7 @@ def _num(name, v, positive=True):
     if v is None:
         return None
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or (v <= 0 if positive else v < 0):
-        raise JobCostError("invalid_argument", f"{name} must be a number > 0")
+        raise JobCostError("invalid_argument", f"{name} must be a number " + ("> 0" if positive else ">= 0"))
     return float(v)
 
 
@@ -66,7 +66,12 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
                       job_days: float | None = None,
                       checkpoint_interval_hours: float | None = None,
                       acceptable_restarts: int | None = None,
-                      cost_cap_usd: float | None = None) -> dict:
+                      cost_cap_usd: float | None = None,
+                      egress_gb: float | None = None, storage_gb: float | None = None) -> dict:
+    egress_gb = _num("egress_gb", egress_gb, positive=False)
+    storage_gb = _num("storage_gb", storage_gb, positive=False)
+    egress_gb = 0.0 if egress_gb is None else egress_gb
+    storage_gb = 0.0 if storage_gb is None else storage_gb
     # `gpu` is an alias for gpu_family (same name compare_gpu_prices uses); both given must name the same GPU
     if gpu is not None and gpu_family is not None and " ".join(str(gpu).split()).lower() != " ".join(str(gpu_family).split()).lower():
         raise JobCostError("invalid_argument", f"gpu ('{gpu}') and gpu_family ('{gpu_family}') conflict; gpu is an alias "
@@ -326,4 +331,61 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
         out["summary"] = (out["summary"] + f" Worst-case (after {restarts} restart(s)): cheapest is "
                           f"{c['vendor']} {c['gpu']} at ${c['worst_case_compute_usd']:,.2f}; "
                           "compute_subtotal_usd is still the zero-interruption floor.")
+    _attach_true_cost(out, out_rows, priced, data, job_hours=job_hours, egress_gb=egress_gb, storage_gb=storage_gb,
+                      budget=cap)
     return out
+
+
+def _attach_true_cost(out: dict, out_rows: list, priced: list, data: dict, *, job_hours: float, egress_gb: float,
+                     storage_gb: float, budget) -> None:
+    """Additive true-cost fields and deterministic budget_verdict (core/true_cost.py).
+
+    Without a budget, requested egress/storage, or any verified true-cost data on the ranked rows, the response is
+    left exactly as before (budget_verdict "unresolved").
+    """
+    from . import true_cost as TC
+    index = TC.vendor_true_cost_index(data)
+    by_id = {rate_id(r): r for r in priced}
+    attached = []
+    for row in out_rows:
+        src = by_id.get(row["rate_id"]) or {}
+        vtc = index.get(row.get("vendor"))
+        has_row = any(k in src for k in ("storage_cost", "inet_up_cost", "storage_usd_per_gb_month",
+                                         "egress_usd_per_gb", "billing_increment_seconds", "billing_increment_sec"))
+        attached.append(vtc is not None or has_row)
+    if egress_gb == 0 and storage_gb == 0 and not any(attached):
+        # No verified true-cost data on any ranked row and no egress/storage requested: nothing can be verified,
+        # so the response (including budget_verdict "unresolved") is left exactly as before.
+        return
+    monthly = data.get("hours_per_month")
+    monthly = float(monthly) if isinstance(monthly, (int, float)) and not isinstance(monthly, bool) and monthly > 0 \
+        else TC.MONTHLY_HOURS_DEFAULT
+    for row in out_rows:
+        src = by_id.get(row["rate_id"]) or {}
+        row.update(TC.true_cost_row(row, src, index.get(row.get("vendor")), job_hours=job_hours,
+                                    egress_gb=egress_gb, storage_gb=storage_gb, monthly_hours=monthly))
+        if budget is not None:
+            total, basis = TC.judged_total(row)
+            row["budget_judged_total_usd"] = total
+            row["budget_judged_basis"] = basis
+            row["budget_verdict"] = TC.verdict(total, budget)
+            if total is None:
+                row["budget_verdict_null_reason"] = row["true_cost"]["all_in_total_null_reason"]
+    out["true_cost_inputs"] = {"egress_gb": egress_gb, "storage_gb": storage_gb,
+                               "monthly_hours_convention": monthly,
+                               "egress_free_allowance_applied": False}
+    if budget is None or not out_rows:
+        return
+    lead = out_rows[0]
+    total, basis = TC.judged_total(lead)
+    v = TC.verdict(total, budget)
+    out["budget_usd"] = budget
+    out["budget_verdict_rate_id"] = lead["rate_id"]
+    out["budget_judged_total_usd"] = total
+    out["budget_judged_basis"] = basis
+    if v is None:
+        out["budget_verdict"] = None
+        out["budget_verdict_null_reason"] = lead["true_cost"]["all_in_total_null_reason"]
+        out["budget_verdict_missing_fields"] = list(lead["true_cost"]["missing_fields"])
+    else:
+        out["budget_verdict"] = v
