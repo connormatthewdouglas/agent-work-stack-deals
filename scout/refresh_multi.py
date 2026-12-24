@@ -10,7 +10,7 @@ import json, glob, sys, time, base64, urllib.request
 from datetime import datetime, timezone
 import collect_v2 as c, enrich_feed_v2 as e, scout_io
 OUT = "out"
-SOURCES = ("RunPod", "Vast.ai", "Oblivus", "Verda", "Lambda", "Clore.ai", "CloudRift", "Hyperstack", "Novita AI", "Thunder Compute")  # T73: Clore (1h-capped claims expired between 4h cycles) + CloudRift  # v3.5: Vast added (bundles by location, two reads)
+SOURCES = ("RunPod", "Vast.ai", "Oblivus", "Verda", "Lambda", "Clore.ai", "CloudRift", "Hyperstack", "Novita AI", "Thunder Compute", "Lium", "Runcrate")  # T73: Clore (1h-capped claims expired between 4h cycles) + CloudRift  # v3.5: Vast added (bundles by location, two reads)
 
 _LAMBDA = {}
 def lambda_first(path="secrets/lambda.env", fetch=None):
@@ -67,10 +67,10 @@ def collect(errs, meta):
     rp, obs = c.runpod()  # raises -> nonzero exit, files untouched
     meta.update(runpod_stock_level_observed=obs, runpod_dc_query_log=list(c.RP_LOG))
     got = {"RunPod": rp}
-    for name, fn in (("Vast.ai", c.vast), ("Oblivus", c.oblivus), ("Verda", c.verda), ("Lambda", lambda_first), ("Clore.ai", lambda: c.with_backoff("Clore.ai", c.clore)), ("CloudRift", lambda: c.with_backoff("CloudRift", c.cloudrift)), ("Hyperstack", lambda: c.with_backoff("Hyperstack", c.hyperstack)), ("Novita AI", lambda: c.with_backoff("Novita AI", c.novita)), ("Thunder Compute", lambda: c.with_backoff("Thunder Compute", c.thunder))):  # T73: backoff
+    for name, fn in (("Vast.ai", c.vast), ("Oblivus", c.oblivus), ("Verda", c.verda), ("Lambda", lambda_first), ("Clore.ai", lambda: c.with_backoff("Clore.ai", c.clore)), ("CloudRift", lambda: c.with_backoff("CloudRift", c.cloudrift)), ("Hyperstack", lambda: c.with_backoff("Hyperstack", c.hyperstack)), ("Novita AI", lambda: c.with_backoff("Novita AI", c.novita)), ("Thunder Compute", lambda: c.with_backoff("Thunder Compute", c.thunder)), ("Lium", lambda: c.with_backoff("Lium", c.lium)), ("Runcrate", lambda: c.with_backoff("Runcrate", c.runcrate))):  # T73+SDPE-65: backoff
         try: got[name] = fn()
         except Exception as ex: errs[name] = type(ex).__name__ + ": " + str(ex)[:200]  # never includes the key
-    other = [r for n in ("Vast.ai", "Oblivus", "Verda", "Clore.ai", "CloudRift", "Hyperstack", "Novita AI", "Thunder Compute") if n in got for r in got[n]]
+    other = [r for n in ("Vast.ai", "Oblivus", "Verda", "Clore.ai", "CloudRift", "Hyperstack", "Novita AI", "Thunder Compute", "Lium", "Runcrate") if n in got for r in got[n]]
     meta["second_read_log"] = c.second_reads(other)  # v3.5: Vast H100 (VAST_CONFIRM) + Verda + Oblivus, per-source >=60s gap
     meta["second_read_gap_s"] = dict(c.SECOND_READ_GAPS)
     for x in meta["second_read_log"]:

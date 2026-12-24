@@ -1,9 +1,10 @@
 """Lantern Scout collectors v2 (v3.0: Oblivus public availability page; Vast H100 + Oblivus two reads; v2.9: region rows expire 1h, confirmed = both reads in stock, confirmation field; v2.7: claim checked_at/source/availability_expires_at; RunPod per-DC retry+log). Public no-auth endpoints. Unknown -> null."""
-import json, csv, os, sys, time, statistics, urllib.request, urllib.parse
+import json, csv, os, re, sys, time, statistics, urllib.request, urllib.parse
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import cancel_terms
+from core.gpu import family_of as _core_family_of
 UA = "LanternWorks-Scout/0.2 (+https://thelanternworks.com)"
 def NOW(): return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 FIELDS = ["vendor","gpu_model","vram_gb","tier","region","in_stock","offer_count","unrented_servers","stock_level","price_usd_hr","price_basis","source_url","collected_at","price_refresh","availability_refresh","vram_note","availability_note","source","observation","checked_at","availability_expires_at","stock_level_scope","confirmation","confirmed","second_read_stock_level","second_read_at","available_gpus","second_read_offer_count","second_read_available_gpus","second_read_in_stock","second_read_gap_s","generation_id","feed_status","derived_from_regions","overall_recomputed_at","cancellation"]
@@ -38,15 +39,43 @@ def vast():
         time.sleep(2)
     return rows
 
-RP = {"NVIDIA H100 80GB HBM3": ("H100 SXM", 80), "NVIDIA H100 PCIe": ("H100 PCIe", 80), "NVIDIA A100-SXM4-80GB": ("A100 SXM", 80),
-      "NVIDIA A100 80GB PCIe": ("A100 PCIe", 80), "NVIDIA GeForce RTX 4090": ("RTX 4090", 24),
-      "NVIDIA H100 NVL": ("H100 NVL", 94)}  # T73: feed has RunPod H100 NVL Secure+Community rows; same per-DC two-read rules
+RP = {
+    "NVIDIA H100 80GB HBM3": ("H100 SXM", 80),
+    "NVIDIA H100 PCIe": ("H100 PCIe", 80),
+    "NVIDIA H100 NVL": ("H100 NVL", 94),
+    "NVIDIA A100-SXM4-80GB": ("A100 SXM", 80),
+    "NVIDIA A100 80GB PCIe": ("A100 PCIe", 80),
+    "NVIDIA GeForce RTX 4090": ("RTX 4090", 24),
+    "NVIDIA GeForce RTX 5090": ("RTX 5090", 32),
+    "NVIDIA GeForce RTX 3090": ("RTX 3090", 24),
+    "NVIDIA L40S": ("L40S", 48),
+    "NVIDIA L40": ("L40", 48),
+    "NVIDIA L4": ("L4", 24),
+    "NVIDIA H200": ("H200", 141),
+    "NVIDIA B200": ("B200", 180),
+    "NVIDIA B300 SXM6 AC": ("B300", 288),
+    "NVIDIA A40": ("A40", 48),
+    "AMD Instinct MI300X OAM": ("MI300X", 192),
+    "NVIDIA RTX 6000 Ada Generation": ("RTX 6000 Ada", 48),
+    "NVIDIA RTX A6000": ("RTX A6000", 48),
+    "NVIDIA RTX A5000": ("RTX A5000", 24),
+    "NVIDIA RTX A4000": ("RTX A4000", 16),
+    "NVIDIA RTX PRO 6000 Blackwell Server Edition": ("RTX PRO 6000 Server", 96),
+    "NVIDIA RTX PRO 6000 Blackwell Workstation Edition": ("RTX PRO 6000 Workstation", 96),
+    "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition": ("RTX PRO 6000 Max-Q", 96),
+    "Tesla V100-SXM2-16GB": ("V100 SXM2", 16),
+}  # SDPE-65: all RunPod GPUs in data/gpu_pricing/runpod.json supported by core.gpu.family_of()
 IN = {"High": True, "Medium": True, "Low": True}  # null/absent -> None (unknown)
 # v3.5 (Gauge 5): RunPod stockStatus values that mean "out of stock". RunPod's public API (introspection disabled) has only ever
 # returned High/Medium/Low or null: 4857 null vs High 9/Medium 9/Low 725 in out/, and a live dataCenters read 17:5x ET returned
 # null with available=false for every unavailable GPU. No named out-of-stock level exists, so this set is empty and no RunPod
 # region is confirmed out from a level (unknown instead). Add a value here only once the API is seen returning it.
 RUNPOD_OUT_LEVELS = frozenset()
+def _runpod_in_stock(status):
+    """Map RunPod stockStatus -> True/False/None. null or unknown strings ALWAYS map to None (unknown), never False."""
+    if status in IN: return True
+    if isinstance(status, str) and status in RUNPOD_OUT_LEVELS: return False
+    return None
 RPURL = "https://api.runpod.io/graphql"
 RP_TRIES, RP_BACKOFF, RP_LOG = 3, 2.0, []
 def RP_SLEEP(sec): time.sleep(sec)
@@ -60,7 +89,7 @@ def runpod():
             lp = g["lowestPrice"] or {}; s = lp.get("stockStatus"); observed.add(s)
             price = lp.get("uninterruptablePrice")
             rows.append(dict(vendor="RunPod", gpu_model=RP[g["id"]][0], vram_gb=RP[g["id"]][1], tier=f"On-demand ({cloud} Cloud)", region="all",
-                in_stock=IN.get(s), offer_count=None, stock_level=s, price_usd_hr=price,
+                in_stock=_runpod_in_stock(s), offer_count=None, stock_level=s, price_usd_hr=price,
                 price_basis="lowestPrice.uninterruptablePrice, 1 GPU" if price is not None else None,
                 source_url=f"{RPURL} gpuTypes.lowestPrice(secureCloud:{secure})", collected_at=ts, price_refresh="4h", availability_refresh="4h", vram_note=None,
                 availability_note=("unknown: RunPod's public API returned no stock status or price for this cloud type at check time" if s is None else None)))
@@ -77,13 +106,13 @@ def runpod():
             if s is None: continue  # no signal for this GPU in this DC+cloud: emit nothing (never invent)
             observed.add(s); typed.add((dc["id"], g["id"])); price = lp.get("uninterruptablePrice")
             rows.append(dict(vendor="RunPod", gpu_model=RP[g["id"]][0], vram_gb=RP[g["id"]][1], tier=f"On-demand ({cloud} Cloud)",
-                region=f'{dc["id"]} ({dc.get("location")})', in_stock=IN.get(s), offer_count=None, stock_level=s, price_usd_hr=price,
+                region=f'{dc["id"]} ({dc.get("location")})', in_stock=_runpod_in_stock(s), offer_count=None, stock_level=s, price_usd_hr=price,
                 price_basis="lowestPrice.uninterruptablePrice, 1 GPU, this data center" if price is not None else None,
                 source_url=f"{RPURL} gpuTypes.lowestPrice(secureCloud:{secure}, dataCenterId:{dc['id']})", collected_at=ts2,
                 price_refresh="4h", availability_refresh="4h", vram_note=None, availability_note=None,
                 second_read_stock_level=None if second is None else second.get(g["id"]), second_read_at=second_at, second_read_gap_s=gap,
                 confirmation="single_read" if second is None else "two_reads",
-                confirmed=None if second is None else (IN.get(s) is True and IN.get(second.get(g["id"])) is True)))  # v2.9: both reads in stock
+                confirmed=None if second is None else (_runpod_in_stock(s) is True and _runpod_in_stock(second.get(g["id"])) is True)))  # v2.9: both reads in stock
     for cloud, secure in (("Secure", "true"), ("Community", "false")):
         for dc in dcs:  # one query per DC+cloud (a single aliased batch query returned HTTP 500)
             q = '{ gpuTypes { id lowestPrice(input:{gpuCount:1, secureCloud:%s, dataCenterId:%s}){ stockStatus uninterruptablePrice } } }' % (secure, json.dumps(dc["id"]))
@@ -128,7 +157,7 @@ def runpod():
             if a["gpuTypeId"] not in RP or (dc["id"], a["gpuTypeId"]) in typed: continue
             s = a.get("stockStatus"); observed.add(s)
             rows.append(dict(vendor="RunPod", gpu_model=RP[a["gpuTypeId"]][0], vram_gb=RP[a["gpuTypeId"]][1], tier="Data center (cloud type not stated by API)",
-                region=f'{dc["id"]} ({dc.get("location")})', in_stock=IN.get(s), offer_count=None, stock_level=s, price_usd_hr=None, price_basis=None,
+                region=f'{dc["id"]} ({dc.get("location")})', in_stock=_runpod_in_stock(s), offer_count=None, stock_level=s, price_usd_hr=None, price_basis=None,
                 source_url=f"{RPURL} dataCenters.gpuAvailability", collected_at=ts, price_refresh="4h", availability_refresh="4h", vram_note=None,
                 availability_note=("unknown: RunPod's public API returned no stock status for this GPU in this data center at check time" if s is None else None)))
     return rows, sorted(observed, key=str)
@@ -269,15 +298,27 @@ def lambda_(path="secrets/lambda.env"):
 # ---- T73: CloudRift public instance-types API (no auth; POST is a read-only list query) ----
 CR_URL = "https://api.cloudrift.ai/api/v1/instance-types/list"
 CR_BODY = json.dumps({"version": "2025-02-10", "data": {"selector": {"ByServiceAndLocation": {"services": ["vm"]}}}}).encode()
-CR_GPU = {("A100 SXM4", 80): ("A100 SXM", 80)}  # T73 (Gauge fix 2): A100 SXM 80GB only
+CR_GPU = {
+    ("A100 SXM4", 80): ("A100 SXM", 80),
+    ("A100 SXM4 40GB", 40): ("A100 SXM", 40),
+    ("H200", 141): ("H200", 141),
+    ("L40S", 48): ("L40S", 48),
+    ("RTX 5090", 32): ("RTX 5090", 32),
+    ("RTX 4090", 24): ("RTX 4090", 24),
+    ("RTX 4090", 23): ("RTX 4090", 24),
+    ("RTX PRO 6000 WE", 96): ("RTX PRO 6000 Workstation", 96),
+    ("RTX PRO 6000 Max-Q WE", 96): ("RTX PRO 6000 Max-Q", 96),
+    ("V100 SXM2", 16): ("V100 SXM2", 16),
+    ("V100 SXM3", 32): ("V100 SXM3", 32),
+}  # SDPE-65: widened beyond A100 80GB to all Dedicated CloudRift GPUs supported by core.gpu.family_of()
 CR_TIMEOUT = 20
-CR_NOTE = "tier 'On-demand' is INFERRED by Scout (the CloudRift API has no tier label); the feed join attaches this claim only if cost_per_hour/100 equals the feed price and VRAM is 80 GB. available_gpus = CloudRift nodes with a free 1-GPU slot per data center (available_nodes_per_dc of the 1-GPU variant); nodes, not GPUs"
+CR_NOTE = "tier 'On-demand' is INFERRED by Scout (the CloudRift API has no tier label); the feed join attaches this claim only if cost_per_hour/100 equals the feed price and VRAM matches. available_gpus = CloudRift nodes with a free 1-GPU slot per data center (available_nodes_per_dc of the 1-GPU variant); nodes, not GPUs"
 def _cr_get():
     req = urllib.request.Request(CR_URL, data=CR_BODY, headers={"User-Agent": UA, "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=CR_TIMEOUT) as r: return json.load(r)
 def _cr_count(doc):
-    """{(gpu_model, vram): {"listed": bool, "dc": {dc: free nodes}}} from 1-GPU variants only. VRAM is read from the API
-    (per-GPU bytes, rounded to GB; the 23-GB reading of a 24-GB 4090 is accepted, anything else is skipped, never coerced)."""
+    """{(gpu_model, vram): {"listed": bool, "dc": {dc: free nodes}, "total": int, "nodes": int|None, "prices": set}} from 1-GPU
+    Dedicated non-MIG variants only. VRAM is read from the API (per-GPU bytes, rounded to GB; 23-GB reading of 24-GB 4090 accepted)."""
     out = {}
     for it in (doc.get("data") or {}).get("instance_types") or []:
         for v in it.get("variants") or []:
@@ -286,25 +327,36 @@ def _cr_count(doc):
             gb = round(v["vram"] / 2**30)
             k = CR_GPU.get((it.get("brand_short"), gb))
             if not k: continue
-            e_ = out.setdefault(k, {"listed": True, "dc": {}})
+            e_ = out.setdefault(k, {"listed": True, "dc": {}, "total": 0, "nodes": None, "prices": set()})
             for dc, n in (v.get("available_nodes_per_dc") or {}).items():
                 if isinstance(n, int): e_["dc"][dc] = e_["dc"].get(dc, 0) + n
-            e_.setdefault("total", 0); e_["total"] += v.get("available_nodes") or 0
-            cph = v.get("cost_per_hour"); e_.setdefault("prices", set())
+            e_["total"] += v.get("available_nodes") or 0
+            nd = v.get("nodes")
+            if isinstance(nd, int) and not isinstance(nd, bool):
+                e_["nodes"] = (e_["nodes"] or 0) + nd
+            cph = v.get("cost_per_hour")
             if isinstance(cph, (int, float)): e_["prices"].add(round(cph / 100, 4))  # API cents/h -> USD/h
     return out
 def cloudrift():
-    """Rows only for models CloudRift lists. Overall in_stock False only when the API's own available_nodes is 0 (confirmed by a
-    second read >= 60s later via zero_capacity_two_reads); region rows only for data centers with free nodes. Never invents."""
+    """Rows only for models CloudRift lists. Overall in_stock False only when available_nodes is 0 AND fleet has nodes > 0
+    (confirmed by a second read >= 60s later via zero_capacity_two_reads); sum(nodes)==0 stays unknown (null). Never invents."""
     data = _cr_count(_cr_get()); FIRST_READ["CloudRift"] = time.time(); ts = NOW(); rows = []
     for (model, vram), d in sorted(data.items()):
         pr = sorted(d.get("prices") or [])
         base = dict(vendor="CloudRift", gpu_model=model, vram_gb=vram, tier="On-demand", offer_count=None, stock_level=None,
-                    price_usd_hr=pr[0] if len(pr) == 1 else None, price_basis="cost_per_hour / 100, 1-GPU Dedicated variant" if len(pr) == 1 else None, source_url=CR_URL + " (available_nodes_per_dc, 1-GPU variant)", collected_at=ts, price_refresh="daily",
+                    price_usd_hr=pr[0] if len(pr) == 1 else None, price_candidates=pr if len(pr) > 1 else None,
+                    price_basis="cost_per_hour / 100, 1-GPU Dedicated variant" if len(pr) == 1 else None,
+                    source_url=CR_URL + " (available_nodes_per_dc, 1-GPU variant)", collected_at=ts, price_refresh="daily",
                     availability_refresh="4h", vram_note=None, availability_note=CR_NOTE, source="public no-auth API", observation=None)
         tot = d.get("total", 0)
-        rows.append({**base, "region": "all", "in_stock": True if tot > 0 else False, "available_gpus": None, "derived_from_regions": True,
-                     "observation": None if tot else "public API: available_nodes 0 for the 1-GPU variant at check time"})
+        nodes = d.get("nodes")
+        if tot > 0:
+            state, obs = True, None
+        elif nodes is not None and nodes == 0:
+            state, obs = None, "public API: nodes=0 for the 1-GPU variant (not currently provisioned in fleet)"
+        else:
+            state, obs = False, "public API: available_nodes 0 for the 1-GPU variant at check time"
+        rows.append({**base, "region": "all", "in_stock": state, "available_gpus": None, "derived_from_regions": True, "observation": obs})
         for dc, n in sorted(d["dc"].items()):
             if n > 0: rows.append({**base, "region": dc, "in_stock": True, "available_gpus": None})
     import vendor_overrides as _vo; _ov = _vo.load_vendor_overrides()
@@ -484,6 +536,192 @@ def thunder():
 # ---- v3.0: Oblivus public availability page (per-location GPU counts) ----
 OBL_URL = "https://oblivus.com/availability/"
 OBL_GPU = {"H100 80GB SXM5": ("H100 SXM", 80), "H100 80GB NVLINK": ("H100 NVLink", 80), "H100 80GB PCIE": ("H100 PCIe", 80), "A100 80GB PCIE": ("A100 PCIe", 80)}
+
+# ---- SDPE-65: Lium GET https://lium.io/pricing.json (public no-auth JSON; strict stale === false guard) ----
+LIUM_URL = "https://lium.io/pricing.json"
+LIUM_TIMEOUT = 20
+LIUM_GPU = {
+    "H100 80GB HBM3": ("H100 SXM", 80),
+    "H100 PCIe": ("H100 PCIe", 80),
+    "H100 NVL": ("H100 NVL", 94),
+    "A100-SXM4-80GB": ("A100 SXM", 80),
+    "A100 80GB PCIe": ("A100 PCIe", 80),
+    "A100-SXM4-40GB": ("A100 SXM", 40),
+    "H200": ("H200", 141),
+    "H200 NVL": ("H200 NVL", 141),
+    "B200": ("B200", 180),
+    "B300 SXM6 AC": ("B300", 288),
+    "B300": ("B300", 288),
+    "L40S": ("L40S", 48),
+    "L40": ("L40", 48),
+    "RTX 4090": ("RTX 4090", 24),
+    "RTX 5090": ("RTX 5090", 32),
+    "RTX 3090": ("RTX 3090", 24),
+    "RTX 6000 Ada Generation": ("RTX 6000 Ada", 48),
+    "RTX 6000 Ada": ("RTX 6000 Ada", 48),
+    "RTX A6000": ("RTX A6000", 48),
+    "RTX A4000": ("RTX A4000", 16),
+    "RTX PRO 6000 Blackwell Server Edition": ("RTX PRO 6000 Server", 96),
+    "RTX PRO 6000 Blackwell Workstation Edition": ("RTX PRO 6000 Workstation", 96),
+    "RTX PRO 6000 Blackwell Max-Q Workstation Edition": ("RTX PRO 6000 Max-Q", 96),
+}
+ONE_HOUR_VENDORS += ("Lium",)
+def _lium_get():
+    req = urllib.request.Request(LIUM_URL, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=LIUM_TIMEOUT) as r: return json.load(r)
+def _lium_state(doc):
+    """Parse Lium pricing.json -> {"stale": bool, "models": {(gpu_model, vram): {...}}}.
+    Strict stale === False guard: if stale is True, missing, or non-bool False, all models return in_stock=None (unknown)."""
+    if not isinstance(doc, dict): return {"stale": True, "models": {}}
+    is_fresh = doc.get("stale") is False
+    out = {}
+    for m in doc.get("models") or []:
+        if not isinstance(m, dict): continue
+        k = LIUM_GPU.get(m.get("gpu_model"))
+        if not k: continue
+        model, vram = k
+        if _core_family_of(model) is None: continue
+        mv = m.get("vram_gb")
+        if isinstance(mv, int) and not isinstance(mv, bool) and mv > 0 and mv != vram: continue
+        avail = m.get("available_gpus")
+        nodes = m.get("available_nodes")
+        listed = m.get("listed_gpus")
+        if not is_fresh:
+            out[k] = {"in_stock": None, "available_gpus": None, "available_nodes": None, "listed_gpus": listed,
+                      "min_price": None, "obs": "pricing.json: stale flag is not false -> unknown"}
+            continue
+        ok_a = isinstance(avail, int) and not isinstance(avail, bool) and avail >= 0
+        ok_l = isinstance(listed, int) and not isinstance(listed, bool) and listed >= 0
+        ok_n = isinstance(nodes, int) and not isinstance(nodes, bool) and nodes >= 0
+        if ok_a and avail > 0:
+            state = True
+            obs = f"pricing.json: available_gpus={avail} across {nodes if ok_n else '?'} nodes"
+        elif ok_a and avail == 0 and ok_l and listed > 0:
+            state = False
+            obs = f"pricing.json: available_gpus=0 (listed_gpus={listed})"
+        else:
+            state = None
+            obs = "pricing.json: listed_gpus=0 (no active fleet listing)"
+        mp = m.get("min_price_usd_per_gpu_hour")
+        price = round(float(mp), 4) if state is not None and isinstance(mp, (int, float)) and not isinstance(mp, bool) and mp > 0 else None
+        out[k] = {"in_stock": state, "available_gpus": avail if ok_a and state is not None else None,
+                  "available_nodes": nodes if ok_n else None, "listed_gpus": listed if ok_l else None,
+                  "min_price": price, "obs": obs}
+    return {"stale": not is_fresh, "models": out}
+def lium():
+    """Lium model-level fleet availability from https://lium.io/pricing.json (stale === false strictly enforced)."""
+    doc = _lium_get(); FIRST_READ["Lium"] = time.time(); ts = NOW()
+    st = _lium_state(doc); rows = []
+    for (model, vram), d in sorted(st["models"].items()):
+        state = d["in_stock"]
+        rows.append(dict(
+            vendor="Lium", gpu_model=model, vram_gb=vram, tier="Marketplace", region="all",
+            in_stock=state, offer_count=None, unrented_servers=None, stock_level=None,
+            available_gpus=d["available_gpus"],
+            price_usd_hr=d["min_price"] if state is not None else None,
+            price_basis="pricing.json min_price_usd_per_gpu_hour" if (state is not None and d["min_price"] is not None) else None,
+            source_url=LIUM_URL, collected_at=ts if state is not None else None,
+            price_refresh="4h", availability_refresh="4h", vram_note=None,
+            availability_note=("unknown: Lium pricing.json stale flag is not false" if st["stale"] else None),
+            source="public no-auth API", observation=d["obs"],
+        ))
+    return rows
+
+# ---- SDPE-65: Runcrate GET https://www.runcrate.ai/api/gpu-pricing (public no-auth JSON; two-read out_of_stock) ----
+RUNCRATE_URL = "https://www.runcrate.ai/api/gpu-pricing"
+RUNCRATE_TIMEOUT = 20
+RUNCRATE_MAX_AGE_H = 2
+RUNCRATE_NAMES = {"A4000": "RTX A4000", "A5000": "RTX A5000", "A6000": "RTX A6000"}
+_RC_VRAM_RE = re.compile(r"\s+\d+\s*GB$")
+RUNCRATE_GPU_TYPES = {
+    "B300": ("B300", 288), "B200": ("B200", 180),
+    "H200": ("H200", 141), "H200_nvl": ("H200 NVL", 141),
+    "H100": ("H100", 80), "GH200": ("GH200", 96), "MI300X": ("MI300X", 192),
+    "A100_80G": ("A100", 80), "A100": ("A100", 40),
+    "L40S": ("L40S", 48), "L40": ("L40", 48),
+    "RTX5090": ("RTX 5090", 32), "RTX4090": ("RTX 4090", 24),
+    "RTX6000Ada": ("RTX 6000 Ada", 48), "RTXPro6000": ("RTX PRO 6000", 96),
+    "A6000": ("RTX A6000", 48), "A5000": ("RTX A5000", 24),
+    "A40": ("A40", 48), "RTX3090": ("RTX 3090", 24),
+    "L4": ("L4", 24), "A4000": ("RTX A4000", 16),
+    "A10": ("A10", 24), "V100_32G": ("V100", 32), "V100": ("V100", 16),
+}
+ONE_HOUR_VENDORS += ("Runcrate",)
+def _rc_get():
+    req = urllib.request.Request(RUNCRATE_URL, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=RUNCRATE_TIMEOUT) as r: return json.load(r)
+def _rc_fetched_at(doc, now=None):
+    now = now or datetime.now(timezone.utc)
+    raw = doc.get("fetched_at") if isinstance(doc, dict) else None
+    try:
+        t = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        if t.tzinfo is None: raise ValueError("no tz")
+    except (TypeError, ValueError):
+        raise ValueError("Runcrate fetched_at missing or unparseable")
+    t = t.astimezone(timezone.utc)
+    if t > now + timedelta(seconds=60):
+        raise ValueError("Runcrate fetched_at is in the future")
+    if (now - t).total_seconds() > RUNCRATE_MAX_AGE_H * 3600:
+        raise ValueError(f"Runcrate fetched_at {raw} older than {RUNCRATE_MAX_AGE_H}h")
+    return t.replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
+def _rc_state(doc, now=None):
+    """Parse Runcrate api/gpu-pricing -> (fetched_at_utc, {(gpu_model, vram): {"in_stock": bool, "options": int, "regions": int, "min_price": float|None, "obs": str}})."""
+    if not isinstance(doc, dict): raise ValueError("Runcrate payload is not a JSON object")
+    fetched_at = _rc_fetched_at(doc, now=now)
+    out = {}
+    by_offer = defaultdict(lambda: {"count": 0, "regions": set(), "prices": []})
+    for o in doc.get("offers") or []:
+        if not isinstance(o, dict) or o.get("pricing") != "on_demand": continue
+        g = o.get("gpu"); vram = o.get("vram_gb"); p = o.get("price_per_gpu_hour"); n = o.get("gpu_count")
+        if not isinstance(g, str) or not g.strip(): continue
+        if not (isinstance(vram, int) and not isinstance(vram, bool) and vram > 0): continue
+        if not (isinstance(n, int) and not isinstance(n, bool) and n > 0): continue
+        if not (isinstance(p, (int, float)) and not isinstance(p, bool) and p > 0): continue
+        fam = _RC_VRAM_RE.sub("", g.strip()); fam = RUNCRATE_NAMES.get(fam, fam)
+        if _core_family_of(fam) is None: continue
+        slot = by_offer[(fam, vram)]
+        slot["count"] += 1
+        if isinstance(o.get("region"), str) and o["region"].strip(): slot["regions"].add(o["region"].strip())
+        slot["prices"].append(round(float(p), 4))
+    for k, slot in by_offer.items():
+        nreg = len(slot["regions"])
+        out[k] = {"in_stock": True, "options": slot["count"], "regions": nreg,
+                  "min_price": min(slot["prices"]) if slot["prices"] else None,
+                  "obs": f"api/gpu-pricing: available_options={slot['count']} across {nreg} regions"}
+    for g in doc.get("gpus") or []:
+        if not isinstance(g, dict): continue
+        k = RUNCRATE_GPU_TYPES.get(g.get("gpu_type"))
+        if not k or _core_family_of(k[0]) is None: continue
+        ao = g.get("available_options")
+        if not (isinstance(ao, int) and not isinstance(ao, bool) and ao >= 0): continue
+        if ao == 0:
+            if k not in out:
+                last_at = g.get("last_in_stock_at")
+                out[k] = {"in_stock": False, "options": 0, "regions": 0, "min_price": None,
+                          "obs": f"api/gpu-pricing: available_options=0 (last_in_stock_at={last_at})"}
+        elif k not in out:
+            nreg = len(g.get("regions") or [])
+            mp = g.get("min_price_hr")
+            price = round(float(mp), 4) if isinstance(mp, (int, float)) and not isinstance(mp, bool) and mp > 0 else None
+            out[k] = {"in_stock": True, "options": ao, "regions": nreg, "min_price": price,
+                      "obs": f"api/gpu-pricing: available_options={ao} across {nreg} regions"}
+    return fetched_at, out
+def runcrate(now=None):
+    """Runcrate live on-demand stock from https://www.runcrate.ai/api/gpu-pricing (uses feed's own fetched_at)."""
+    doc = _rc_get(); FIRST_READ["Runcrate"] = time.time()
+    fetched_at, data = _rc_state(doc, now=now); rows = []
+    for (model, vram), d in sorted(data.items()):
+        rows.append(dict(
+            vendor="Runcrate", gpu_model=model, vram_gb=vram, tier="On-demand", region="all",
+            in_stock=d["in_stock"], offer_count=d["options"], unrented_servers=None, stock_level=None,
+            available_gpus=None, price_usd_hr=d["min_price"],
+            price_basis="api/gpu-pricing min on-demand per-GPU price" if d["min_price"] is not None else None,
+            source_url=RUNCRATE_URL, collected_at=fetched_at,
+            price_refresh="4h", availability_refresh="4h", vram_note=None, availability_note=None,
+            source="public no-auth API", observation=d["obs"],
+        ))
+    return rows
+
 def parse_oblivus(page):
     """-> {(gpu_model, vram): {location: count}} from the 'GPU Availability' table; only cells that parse as ints."""
     import re, html as H
@@ -552,6 +790,8 @@ def second_reads(rows, first_read_at=None, sleep=time.sleep, clock=time.time, fi
     if any(r["vendor"] == "Hyperstack" for r in rows): jobs.append(("Hyperstack", "hyperstack", None))  # T73
     if any(r["vendor"] == "Novita AI" for r in rows): jobs.append(("Novita AI", "novita", None))  # T73
     if any(r["vendor"] == "Thunder Compute" for r in rows): jobs.append(("Thunder Compute", "thunder", None))  # T73
+    if any(r["vendor"] == "Lium" for r in rows): jobs.append(("Lium", "lium", None))  # SDPE-65
+    if any(r["vendor"] == "Runcrate" for r in rows): jobs.append(("Runcrate", "runcrate", None))  # SDPE-65
     jobs.sort(key=lambda j: first.get(j[0], 0))  # earliest first read first -> least waiting
     for key, kind, arg in jobs:
         t0 = wait_for(key)
@@ -587,7 +827,20 @@ def second_reads(rows, first_read_at=None, sleep=time.sleep, clock=time.time, fi
                         n2 = None if g2 is None else g2["dc"].get(r["region"], 0)
                         r.update(confirmation="two_reads", confirmed=bool(r["in_stock"]) and bool(n2), second_read_in_stock=None if n2 is None else n2 > 0, second_read_at=ts)
                     else:
-                        r.update(confirmation="two_reads", second_read_at=ts, zero_capacity_two_reads=(r["in_stock"] is False and g2 is not None and g2.get("total", 0) == 0))
+                        if r["in_stock"] is False and g2 is not None and g2.get("total", 0) > 0:
+                            r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=True, in_stock=True,
+                                     confirmed=False, zero_capacity_two_reads=False,
+                                     observation="CloudRift: 1st read empty, 2nd read stocked -> in_stock")
+                        elif r["in_stock"] is False:
+                            both_empty = g2 is not None and g2.get("total", 0) == 0 and (g2.get("nodes") is None or g2["nodes"] > 0)
+                            r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=False if both_empty else None,
+                                     confirmed=both_empty, zero_capacity_two_reads=both_empty)
+                            if not both_empty:
+                                r.update(in_stock=None, observation="CloudRift: 2nd read inconclusive -> unknown")
+                        else:
+                            r.update(confirmation="two_reads", second_read_at=ts,
+                                     second_read_in_stock=(None if g2 is None else g2.get("total", 0) > 0),
+                                     zero_capacity_two_reads=False)
             elif kind == "hyperstack":  # T73
                 d2 = _hs_count(_hs_get()); ts = NOW(); gap(key, t0)
                 for r in rows:
@@ -618,6 +871,50 @@ def second_reads(rows, first_read_at=None, sleep=time.sleep, clock=time.time, fi
                         r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=g2["in_stock"], confirmed=agree,
                                  zero_capacity_two_reads=(r["in_stock"] is False and agree))
                         if not agree: r.update(in_stock=None, observation="Novita reads disagreed -> unknown")
+            elif kind == "lium":  # SDPE-65: two-read confirmation; stale != false -> unknown
+                st2 = _lium_state(_lium_get()); ts = NOW(); gap(key, t0)
+                for r in rows:
+                    if r["vendor"] != "Lium": continue
+                    d2 = st2["models"].get((r["gpu_model"], r["vram_gb"]))
+                    s2 = None if (st2["stale"] or d2 is None) else d2.get("in_stock")
+                    s1 = r["in_stock"]
+                    if s1 is False and s2 is False:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=False,
+                                 second_read_available_gpus=0, confirmed=True, zero_capacity_two_reads=True)
+                    elif s1 is False and s2 is True:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=True,
+                                 second_read_available_gpus=d2.get("available_gpus"), in_stock=True,
+                                 available_gpus=d2.get("available_gpus"), confirmed=False, zero_capacity_two_reads=False,
+                                 observation="Lium: 1st read empty, 2nd read stocked -> in_stock")
+                    elif s1 is True and s2 is True:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=True,
+                                 second_read_available_gpus=d2.get("available_gpus"), confirmed=True, zero_capacity_two_reads=False)
+                    else:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=s2,
+                                 in_stock=None, available_gpus=None, price_usd_hr=None, confirmed=False, zero_capacity_two_reads=False,
+                                 observation="Lium: reads disagreed or stale -> unknown")
+            elif kind == "runcrate":  # SDPE-65: two-read confirmation for Runcrate
+                _, d2 = _rc_state(_rc_get()); ts = NOW(); gap(key, t0)
+                for r in rows:
+                    if r["vendor"] != "Runcrate": continue
+                    g2 = d2.get((r["gpu_model"], r["vram_gb"]))
+                    s2 = None if g2 is None else g2.get("in_stock")
+                    s1 = r["in_stock"]
+                    if s1 is False and s2 is False:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=False,
+                                 second_read_offer_count=0, confirmed=True, zero_capacity_two_reads=True)
+                    elif s1 is False and s2 is True:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=True,
+                                 second_read_offer_count=g2.get("options"), in_stock=True, offer_count=g2.get("options"),
+                                 confirmed=False, zero_capacity_two_reads=False,
+                                 observation="Runcrate: 1st read empty, 2nd read stocked -> in_stock")
+                    elif s1 is True and s2 is True:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=True,
+                                 second_read_offer_count=g2.get("options"), confirmed=True, zero_capacity_two_reads=False)
+                    else:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=s2,
+                                 in_stock=None, offer_count=None, price_usd_hr=None, confirmed=False, zero_capacity_two_reads=False,
+                                 observation="Runcrate: reads disagreed -> unknown")
             else:
                 data, _ = parse_oblivus(_get_text(OBL_URL)); ts = NOW(); gap(key, t0)
                 for r in rows:
@@ -625,7 +922,14 @@ def second_reads(rows, first_read_at=None, sleep=time.sleep, clock=time.time, fi
                         n2 = data.get((r["gpu_model"], r["vram_gb"]), {}).get(r["_loc"])
                         r.update(confirmation="two_reads", confirmed=bool(r["in_stock"]) and bool(n2), second_read_available_gpus=n2, second_read_at=ts)
         except Exception as ex:
-            log.append({"source": key.split("|")[0], "key": key, "error": type(ex).__name__})
+            src_name = key.split("|")[0]
+            log.append({"source": src_name, "key": key, "error": type(ex).__name__})
+            if src_name in ("Lium", "Runcrate", "CloudRift"):
+                for r in rows:
+                    if r["vendor"] == src_name and r.get("in_stock") is False:
+                        r.update(in_stock=None, offer_count=None, available_gpus=None, price_usd_hr=None,
+                                 confirmed=False, zero_capacity_two_reads=False,
+                                 observation=f"{src_name}: second read failed ({type(ex).__name__}) -> unknown")
         time.sleep(1)
     SECOND_READ_GAPS.clear(); SECOND_READ_GAPS.update(GAPS)
     finalize_clore(rows)  # v3.5c: runs even if the Clore second read failed (then nothing is confirmed -> null)
@@ -682,7 +986,7 @@ def after_second_reads(rows, meta, log):
     """T73 (Gauge fix 1): gap meta is ALWAYS written; only the CloudRift drop is conditional on its second read failing."""
     meta["second_read_log"] = log
     meta["second_read_gap_s"] = dict(SECOND_READ_GAPS); meta["runpod_second_read_gap_s"] = {"min": min(RP_GAPS, default=None), "max": max(RP_GAPS, default=None), "n": len(RP_GAPS)}
-    for v in ("CloudRift", "Hyperstack", "Novita AI", "Thunder Compute"):
+    for v in ("CloudRift", "Hyperstack", "Novita AI", "Thunder Compute", "Lium", "Runcrate"):
         if any(x["source"] == v for x in log):  # unconfirmed claims are dropped, not kept
             rows = [r for r in rows if r["vendor"] != v]; meta["nonfatal_errors"] = dict(meta.get("nonfatal_errors") or {}, **{v: "second read failed"})
     return rows
@@ -729,6 +1033,10 @@ if __name__ == "__main__":
     except Exception as e: meta["nonfatal_errors"] = dict(meta.get("nonfatal_errors") or {}, **{"Novita AI": type(e).__name__ + ": " + str(e)[:200]})
     try: r = with_backoff("Thunder Compute", thunder); rows += r; print("thunder", len(r))  # T73: non-fatal; 20s timeout
     except Exception as e: meta["nonfatal_errors"] = dict(meta.get("nonfatal_errors") or {}, **{"Thunder Compute": type(e).__name__ + ": " + str(e)[:200]})
+    try: r = with_backoff("Lium", lium); rows += r; print("lium", len(r))  # SDPE-65: non-fatal; 20s timeout
+    except Exception as e: meta["nonfatal_errors"] = dict(meta.get("nonfatal_errors") or {}, Lium=type(e).__name__ + ": " + str(e)[:200])
+    try: r = with_backoff("Runcrate", runcrate); rows += r; print("runcrate", len(r))  # SDPE-65: non-fatal; 20s timeout
+    except Exception as e: meta["nonfatal_errors"] = dict(meta.get("nonfatal_errors") or {}, Runcrate=type(e).__name__ + ": " + str(e)[:200])
     rows = after_second_reads(rows, meta, second_reads(rows, t_first))
     if _lam is not None and "lambda" not in errs:
         try: meta["second_read_gap_s"]["Lambda"] = _lam.lambda_second(rows)

@@ -10,7 +10,7 @@ R = {(r["gpu"], r["tier"]): r for r in out}
 a = R[("A100 SXM", "On-demand")]
 assert a["hourly_usd"] is None and a["price_status"] == "price_on_request" and a["feed_status"] == "held_price_on_request" and "2026-11-04" in a["vendor_confirmation"]
 assert R[("A100 SXM", "1-month commitment")]["hourly_usd"] == 0.95 and "price_status" not in R[("A100 SXM", "1-month commitment")]
-assert ("L40S", "On-demand") not in R  # enrich only builds H100/A100/4090 rows (GPUS); tag checked at override level below
+assert R[("L40S", "On-demand")]["vendor_confirmed"] == "CloudRift, 2026-11-04"  # SDPE-65: GPUS widened to include L40S/RTX 5090
 for g, v, p in (("L40S", 48, 0.63), ("RTX 5090", 32, 0.65)):
     r = vo.apply_vendor_overrides(dict(vendor="CloudRift", gpu=g, vram_gb=v, tier="On-demand", hourly_usd=p), ov); assert r["vendor_confirmed"] == "CloudRift, 2026-11-04" and r["hourly_usd"] in (0.63, 0.65)
 assert "vendor_confirmed" not in R[("H100 SXM", "On-demand")]

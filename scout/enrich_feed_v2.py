@@ -12,7 +12,7 @@ from datetime import datetime, timezone, timedelta
 SRC = os.path.join(os.environ.get("SCOUT_DIR") or os.path.dirname(os.path.abspath(__file__)), "feed-src")  # v3.1
 REPO = "https://github.com/connormatthewdouglas/agent-work-stack-deals.git"
 LIVE = "https://thelanternworks.com/api/v1/gpu-prices.json"  # public, read-only GET
-GPUS = ("H100", "A100", "4090")
+GPUS = ("H100", "H200", "A100", "L40S", "L40", "L4", "4090", "5090", "3090", "B200", "B300", "GH200", "MI300X", "MI250", "A10", "A40", "6000 Ada", "RTX A6000", "RTX A5000", "RTX A4000", "RTX PRO 6000", "T4", "V100")
 
 def norm_vendor(v): return "Verda" if v.startswith("Verda") else v
 def key(vendor, gpu, vram, tier):
@@ -93,7 +93,8 @@ def _clore_region_ok(x):
 # unconfirmed_two_reads, no_matching_api_row, no_api, collector_error). Reasons never change in_stock: every non-stock reason is still unknown (T66 rule).
 REASONS = ("in_stock", "out_of_stock", "check_failed_timeout", "check_failed_http", "stale", "no_source")
 COLLECTED = {"Vast.ai": "vast", "RunPod": "runpod", "Verda": "verda", "Clore.ai": "clore", "Lambda": "lambda", "Oblivus": "oblivus",
-             "CloudRift": "CloudRift", "Hyperstack": "Hyperstack", "Novita AI": "Novita AI", "Thunder Compute": "Thunder Compute"}
+             "CloudRift": "CloudRift", "Hyperstack": "Hyperstack", "Novita AI": "Novita AI", "Thunder Compute": "Thunder Compute",
+             "Lium": "Lium", "Runcrate": "Runcrate"}
 def classify_error(msg):
     m = (msg or "").lower()
     if "backoff" in m: return "stale", "backoff"
@@ -133,9 +134,12 @@ def enrich(vendor_files, snap, live_keys):
             if d.get("stale"): dropped.append(f"{d['vendor']} {r['gpu']}"); continue
             mk = r.get("price_status") == "marketplace" or any(w in r["tier"] for w in ("Spot", "Marketplace", "preemptible", "interruptible"))
             a = agg.get(key(d["vendor"], r["gpu"], r.get("vram_gb"), r["tier"])); _gate = None  # T113
-            if a and norm_vendor(d["vendor"]) == "CloudRift" and not (r.get("vram_gb") == 80 and a.get("vram_gb") == 80 and a.get("price_usd_hr") is not None
-                                                                and abs(a["price_usd_hr"] - (r.get("hourly_usd") or -1)) < 0.005):
-                a, _gate = None, "price_gate_mismatch"  # T73 (Gauge fix 3): tier is inferred; attach only if API cost_per_hour/100 == feed price and VRAM 80 GB
+            if a and norm_vendor(d["vendor"]) == "CloudRift":
+                _cands = [a["price_usd_hr"]] if isinstance(a.get("price_usd_hr"), (int, float)) else [p for p in (a.get("price_candidates") or []) if isinstance(p, (int, float))]
+                _fp = r.get("hourly_usd")
+                if not (r.get("vram_gb") is not None and r.get("vram_gb") == a.get("vram_gb") and isinstance(_fp, (int, float))
+                        and any(abs(p - _fp) < 0.005 for p in _cands)):
+                    a, _gate = None, "price_gate_mismatch"  # SDPE-65: exact VRAM + price within $0.005 (widened beyond 80 GB)
             if a and norm_vendor(d["vendor"]) in PRICE_GATED and not price_gate_ok(r, a):
                 a, _gate = None, "price_gate_mismatch"  # T73 rev4: Hyperstack (pricebook), Novita, Thunder: API price within $0.005 of feed price AND exact VRAM match
             lk = live_key(d["vendor"], r["gpu"], r.get("vram_gb"), r["tier"])

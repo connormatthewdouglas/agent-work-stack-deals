@@ -22,16 +22,16 @@ def run(doc1, doc2):
     log = c.second_reads(rows, sleep=lambda s: None, clock=lambda: 10 ** 9); c.add_claim_fields(rows); return rows, log
 # Fix 2: scope + Packed/MIG filter
 rows, log = run(DOC, DOC)
-assert not log and {r["gpu_model"] for r in rows} == {"A100 SXM"} and c.CR_GPU == {("A100 SXM4", 80): ("A100 SXM", 80)}
-assert not any(r["gpu_model"].startswith(("RTX 4090", "H100")) for r in rows)
-k = {r["region"]: r for r in rows}
+assert not log and {r["gpu_model"] for r in rows} == {"A100 SXM", "RTX 4090"} and ("A100 SXM4", 80) in c.CR_GPU and ("L40S", 48) in c.CR_GPU
+assert not any(r["gpu_model"].startswith("H100") for r in rows)
+k = {r["region"]: r for r in rows if r["gpu_model"] == "A100 SXM"}
 assert set(k) == {"all", "dc-a"}, set(k)  # dc-p (Packed) and dc-m (MIG) excluded
 assert k["all"]["in_stock"] is True and k["dc-a"]["confirmed"] is True and k["all"]["price_usd_hr"] == 1.05
 only_packed = {"data": {"instance_types": [DOC["data"]["instance_types"][1]]}}
 assert c._cr_count(only_packed) == {} and c._cr_count({"data": {"instance_types": [DOC["data"]["instance_types"][4]]}}) == {}
 # Fix 3: inferred tier stated; join only at matching price + 80 GB
 assert "INFERRED" in k["all"]["availability_note"]
-zr, _ = run(ZERO, ZERO); z = {r["region"]: r for r in zr}
+zr, _ = run(ZERO, ZERO); z = {r["region"]: r for r in zr if r["gpu_model"] == "A100 SXM"}
 assert z["all"]["in_stock"] is False and z["all"]["zero_capacity_two_reads"] is True
 def feed(price, vram=80): return [{"vendor": "CloudRift", "records": [dict(gpu="A100 SXM", vram_gb=vram, tier=t, hourly_usd=price, source_url="u", checked_at="x")
                                     for t in ("On-demand", "1-month commitment")]}]
