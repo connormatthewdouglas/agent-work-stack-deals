@@ -35,6 +35,18 @@ def _feed():
     return json.loads(FEED.read_text(encoding="utf-8"))
 
 
+@pytest.fixture(autouse=True)
+def _local_feed(monkeypatch):
+    """Serve the tree's own api/v1/gpu-prices.json to the MCP server (as tests/test_p116_quantity_pricing.py does),
+    so MCP output and direct core calls read the same feed even when the published URL serves another generation
+    (for example inside the latest-scout-import gate, which rebuilds the tree from a newer snapshot)."""
+    S = _srv()
+    monkeypatch.setattr(S.gpu_loader, "file", str(FEED))
+    monkeypatch.setattr(S.gpu_loader, "_cache", None)
+    monkeypatch.setattr(S.history_loader, "file", str(ROOT / "api" / "v1" / "gpu-prices" / "history.json"))
+    monkeypatch.setattr(S.history_loader, "_cache", None)
+
+
 def _srv():
     from mcp_server import server as S
     return S
