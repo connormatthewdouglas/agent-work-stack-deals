@@ -20405,12 +20405,12 @@
   {
    "date": "2026-12-24",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-12-24.json",
-   "snapshot_sha256": "d7b33cf122b17a10f6fd29408b2972c96c3dfbf3a484b53b186c5ce6536c4377",
-   "feed_commit_for_listing_counts": "e4d2c909a7397b14146e2c6ba8398bd3973cc3dd",
+   "snapshot_sha256": "0e5b50377d175d8f22340822f57edafa476ce2e60b7a619e81698fce909384ba",
+   "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
-     "median_usd_per_gpu_hour": 3.755,
-     "monthly_basis_usd": 2741.15,
+     "median_usd_per_gpu_hour": 3.83,
+     "monthly_basis_usd": 2795.9,
      "min_usd_per_gpu_hour": 2.7,
      "vendors": 14,
      "vendor_prices": {
@@ -20425,7 +20425,7 @@
       "Massed Compute": 3.1,
       "Nebius": 4.5,
       "Oblivus": 3.5,
-      "Runcrate": 3.72,
+      "Runcrate": 3.87,
       "Thunder Compute": 3.2,
       "Verda (formerly DataCrunch)": 5.675
      },
@@ -20439,7 +20439,7 @@
      "vendor_prices": {
       "Civo": 1.79,
       "E2E Networks": 2.1,
-      "EverXCloud": 1.26,
+      "EverXCloud": 1.27,
       "Hyperstack": 1.4,
       "Lyceum": 2.79,
       "Massed Compute": 1.39,
@@ -20477,12 +20477,12 @@
       "CloudRift": 0.65,
       "CoreWeave": 3.3,
       "DigitalOcean GPU Droplets": 1.57,
-      "EverXCloud": 0.98,
+      "EverXCloud": 0.91,
       "Lyceum": 2.39,
       "Massed Compute": 0.97,
       "Nebius": 1.55,
       "OVHcloud (US)": 1.8,
-      "Runcrate": 0.86,
+      "Runcrate": 0.93,
       "Verda (formerly DataCrunch)": 1.49
      },
      "low_coverage": false
@@ -20574,9 +20574,13 @@
     "Runcrate|A100|On-demand instance (4x GPU)|80|4",
     "Runcrate|H100 PCIe|On-demand instance (1x GPU)|80|1",
     "Runcrate|H100 PCIe|On-demand instance (2x GPU)|80|2",
+    "Runcrate|H100 PCIe|On-demand instance (8x GPU)|80|8",
     "Runcrate|H100 SXM|On-demand instance (1x GPU)|80|1",
+    "Runcrate|H100 SXM|On-demand instance (2x GPU)|80|2",
     "Runcrate|H100 SXM|On-demand instance (4x GPU)|80|4",
+    "Runcrate|H100 SXM|On-demand instance (8x GPU)|80|8",
     "Runcrate|H100|On-demand instance (1x GPU)|80|1",
+    "Runcrate|H100|On-demand instance (2x GPU)|80|2",
     "Runcrate|H100|On-demand instance (4x GPU)|80|4",
     "Runcrate|H200|On-demand instance (1x GPU)|141|1",
     "Runcrate|H200|On-demand instance (2x GPU)|141|2",
@@ -20932,8 +20936,8 @@
     "H100": {
      "matched_vendors": 13,
      "matched_median_prev": 3.87,
-     "matched_median_cur": 3.79,
-     "matched_change_pct": -2.07,
+     "matched_median_cur": 3.87,
+     "matched_change_pct": 0.0,
      "vendors_added": [
       "EverXCloud"
      ],

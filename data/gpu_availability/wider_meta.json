@@ -1,7 +1,7 @@
 {
-  "wider_generation_id": "20261224T150945Z-08d20ed6",
-  "wider_collected_at": "2026-12-24T13:44:33Z",
-  "wider_records": 142,
+  "wider_generation_id": "20261224T175800Z-b0c2cd4f",
+  "wider_collected_at": "2026-12-24T17:58:12Z",
+  "wider_records": 145,
   "unresolved": [
     {
       "vendor": "Vast.ai",
@@ -19,7 +19,7 @@
       "vendor": "Vast.ai",
       "gpu_model": "B200",
       "tier": "Marketplace on-demand (verified)",
-      "reason": "allocation missing: the source does not state the GPUs per price (gpu_count/min_gpus)"
+      "reason": "thin market: below the minimum offer count"
     },
     {
       "vendor": "Vast.ai",
@@ -42,6 +42,12 @@
     {
       "vendor": "Vast.ai",
       "gpu_model": "L4",
+      "tier": "Marketplace on-demand (verified)",
+      "reason": "thin market: below the minimum offer count"
+    },
+    {
+      "vendor": "Vast.ai",
+      "gpu_model": "Quadro RTX 6000",
       "tier": "Marketplace on-demand (verified)",
       "reason": "thin market: below the minimum offer count"
     },
@@ -130,6 +136,24 @@
       "reason": "unsupported GPU 'MI350X'"
     },
     {
+      "vendor": "Runcrate",
+      "gpu_model": "RTX 4000 Ada",
+      "tier": "On-demand instance (1x GPU)",
+      "reason": "unsupported GPU 'RTX 4000 Ada'"
+    },
+    {
+      "vendor": "Runcrate",
+      "gpu_model": "RTX 6000",
+      "tier": "On-demand instance (1x GPU)",
+      "reason": "unsupported GPU 'RTX 6000'"
+    },
+    {
+      "vendor": "EverXCloud",
+      "gpu_model": "RTX 3060",
+      "tier": "On-demand (Premium)",
+      "reason": "unsupported GPU 'RTX 3060'"
+    },
+    {
       "vendor": "EverXCloud",
       "gpu_model": "RTX 3060 Ti",
       "tier": "On-demand (Premium)",
@@ -155,6 +179,12 @@
     },
     {
       "vendor": "EverXCloud",
+      "gpu_model": "RTX 4000 Ada",
+      "tier": "On-demand (Premium)",
+      "reason": "unsupported GPU 'RTX 4000 Ada'"
+    },
+    {
+      "vendor": "EverXCloud",
       "gpu_model": "RTX 4070",
       "tier": "On-demand (Premium)",
       "reason": "unsupported GPU 'RTX 4070'"
@@ -167,15 +197,15 @@
     },
     {
       "vendor": "EverXCloud",
-      "gpu_model": "RTX 5060 Ti",
-      "tier": "On-demand (Premium)",
-      "reason": "unsupported GPU 'RTX 5060 Ti'"
-    },
-    {
-      "vendor": "EverXCloud",
       "gpu_model": "RTX 5070",
       "tier": "On-demand (Premium)",
       "reason": "unsupported GPU 'RTX 5070'"
+    },
+    {
+      "vendor": "EverXCloud",
+      "gpu_model": "Tesla V100",
+      "tier": "On-demand (Premium)",
+      "reason": "unsupported GPU 'Tesla V100'"
     }
   ],
   "owner_hold_skipped": 0
