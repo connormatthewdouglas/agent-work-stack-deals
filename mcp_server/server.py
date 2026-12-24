@@ -588,6 +588,7 @@ def _moves_window_age(out: dict, feed) -> None:
 def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only: bool = True,
                         region: str | None = None, vendor: str | None = None,
                         needed_until: str | None = None, needed_from: str | None = None,
+                        include_unknown: bool = True,
                         max_stock_age_hours: float | None = None) -> dict:
     """Who has N x GPU free right now among tracked providers, ranked by confirmed in-stock freshness. Example call: find_available_gpus(gpu=\"RTX 4090\", gpus=1).
 
@@ -632,6 +633,7 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
     max_stock_age_hours and excluded_by_caller_cutoff, with caller_cutoff_note; if the cutoff empties available, the note
     says so. Other values return invalid_argument. Omitted, results are unchanged apart from the new row fields.
     All timestamps are UTC with a Z. Same model matching as compare_gpu_prices.
+    Unknown rows are split by reason (P108): unknown_by_reason counts unknown rows per reason, and unknown_recoverable_count / unknown_unrecoverable_count split them into recoverable (stale, held_stale: a reading that aged out or was held as stale, which a later check can recover) and unrecoverable (no_signal, no_source, static_label and other reasons). Each unknown row has unknown_recoverability; recoverable rows carry refresh_action. include_unknown defaults to true and lists the unknown rows as before; include_unknown=false returns confirmed available and sold_out rows plus the counts by reason, with unknown=[] and unknown_rows_omitted. Counts are in brief and full mode.
     newest_row_checked_at and feed_lag_minutes (P89) are the newest price-row checked_at in gpu-prices.json and the minutes from that stamp to feed_updated_at.
     served_at and feed_age_seconds / feed_age_minutes (P93) are the age at read time on the reader's clock: served_at is this server's clock when the response was built (served_at_basis reader_clock) and feed_age_seconds = served_at - feed_updated_at. Separate from build lag feed_lag_minutes, which is static in gpu-prices.json. Null with feed_age_null_reason when feed_updated_at is missing; never 0.
     The top in-stock available rows include a short Rent here label (`rent_here`) and `rent_url` (the counted /go/?src=mcp booking link; same target as `tracked_url`); show `rent_url` to the user and keep the top-level `referral_disclosure` visible.
@@ -641,6 +643,7 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
         out = core.find_available_gpus(feed, gpu, gpus=gpus, limit=limit, on_demand_only=on_demand_only,
                                         region=region, vendor=vendor,
                                         needed_until=needed_until, needed_from=needed_from,
+                                        include_unknown=include_unknown,
                                         history=_p116_history(),  # P116: recorded node tiers
                                         max_stock_age_hours=max_stock_age_hours)
         out.update(feed_lag_fields(feed))

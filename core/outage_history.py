@@ -37,7 +37,7 @@ HISTORY_KEY = "provider_outage_history"
 # source declared, so it is published only as check_schedule_cadence_hours. expected_cadence_hours carries a cadence
 # only when the source declared one; otherwise it is null with expected_cadence_hours_null_reason.
 CHECK_SCHEDULE_CADENCE_HOURS = 4
-CHECK_SCHEDULE_CADENCE_BASIS = "scout_import_schedule_every_4h"
+CHECK_SCHEDULE_CADENCE_BASIS = "automated_4h_check_schedule"
 EXPECTED_CADENCE_HOURS = CHECK_SCHEDULE_CADENCE_HOURS  # kept for compatibility; no longer published as expected cadence
 EXPECTED_CADENCE_BASIS = CHECK_SCHEDULE_CADENCE_BASIS
 

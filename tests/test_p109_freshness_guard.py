@@ -361,3 +361,18 @@ def test_compare_brief_stays_under_2700_bytes(monkeypatch):
         allow = {k: out[k] for k in keys if k in out}
         n = len(json.dumps(allow, separators=(",", ":"), ensure_ascii=False).encode())
         assert n < 2700, (gpu, n)
+
+
+# ---------- interaction with unknown counts by reason ----------
+
+def test_unknown_counts_by_reason_include_rows_moved_by_cutoff():
+    feed = _feed(_base_rates())
+    base = find_available_gpus(feed, "H100", now=NOW)
+    out = find_available_gpus(feed, "H100", now=NOW, max_stock_age_hours=1)
+    assert out["excluded_by_caller_cutoff"] == 1
+    assert out["unknown_by_reason"].get("caller_cutoff") == 1
+    assert sum(out["unknown_by_reason"].values()) == out["unknown_total"] == base["unknown_total"] + 1
+    assert out["unknown_recoverable_count"] + out["unknown_unrecoverable_count"] == out["unknown_total"]
+    omitted = find_available_gpus(feed, "H100", now=NOW, max_stock_age_hours=1, include_unknown=False)
+    assert omitted["unknown"] == [] and omitted["unknown_rows_omitted"] == out["unknown_total"]
+    assert omitted["unknown_by_reason"] == out["unknown_by_reason"]
