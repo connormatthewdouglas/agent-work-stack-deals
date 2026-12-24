@@ -14,6 +14,12 @@ def _badge() -> str:
     return m[0]
 
 
+def _badge_image() -> str:
+    m = re.findall(r"\[!\[MCP Registry\]\(([^)]*)\)\]", _badge())
+    assert len(m) == 1, m
+    return m[0]
+
+
 def test_readme_mcp_registry_badge_uses_current_listing():
     badge = _badge()
     assert NEW_ID.replace("/", "%2F") in badge
@@ -25,3 +31,10 @@ def test_readme_mcp_registry_badge_drops_old_listing():
     assert OLD_ID not in badge
     assert OLD_ID.replace("/", "%2F") not in badge
     assert "servers?search=" not in badge
+
+
+def test_readme_mcp_registry_badge_image_shows_current_listing():
+    image = _badge_image()
+    assert image.startswith("https://img.shields.io/badge/")
+    assert "MCP_Registry-com.thelanternworks%2Flantern--works--deals" in image
+    assert "io.github" not in image
