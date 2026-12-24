@@ -59,3 +59,14 @@ def test_methodology_names_every_manual_snapshot_vendor():
     assert names
     for n in names:
         assert n in sec, n
+
+
+def test_held_bullet_matches_48h_hold_and_7_day_manual_exception():
+    page = (ROOT / "methodology" / "index.html").read_text(encoding="utf-8")
+    held = page[page.index('<h2 id="held">'): page.index('<h3 id="age-rules">')]
+    degraded = _const("DEGRADED_HOURS", "core/data_age.py")
+    stale_days = _const("STALE_DAYS", "core/gpu.py")
+    assert f"Not re-verified for {degraded} hours (daily and batch prices):" in held
+    assert f"Manual-snapshot vendors are the exception and are held after {stale_days} days." in held
+    assert 'href="#age-rules"' in held
+    assert "Not re-verified for 7 days" not in page

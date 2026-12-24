@@ -193,7 +193,7 @@ def write(g) -> str:
   <h2 id="held">When prices are held</h2>
   <p>A held price is still listed with its reason, but it is never ranked or called the cheapest.</p>
   <ul>
-    <li><strong>Not re-verified for {stale} days:</strong> the rate is held until a fresh check succeeds.</li>
+    <li><strong>Not re-verified for {degraded_h} hours (daily and batch prices):</strong> the rate is held until a fresh check succeeds. Manual-snapshot vendors are the exception and are held after {stale} days. See <a href="#age-rules">Three different age rules</a> below.</li>
     <li><strong>Thin marketplace:</strong> a marketplace rate with fewer than {market} available offers is held, because a handful of listings is not a reliable price.</li>
     <li><strong>Stale vendor page:</strong> if a vendor's published prices are out of date, all of that vendor's rates are held.</li>
   </ul>
