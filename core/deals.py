@@ -1232,7 +1232,11 @@ def _live_item(r: dict, av: dict, reason: str | None = None, now=None, from_rate
     # P74: stock age at call time. Display only; _fresh_key still ranks on checked_at / price.
     from .stock_age import stock_age_fields
     from .stock_read_state import stock_read_outcome_fields
-    item.update(stock_age_fields(av, now))
+    _age = stock_age_fields(av, now)
+    item.update(_age)
+    # P109 (a)/(b): the effective stock guard and the last-seen age beside stock_age_hours (display only)
+    from .freshness_guard import guard_fields as _guard_fields
+    item.update(_guard_fields(av, _age))
     item.update(stock_read_outcome_fields({"availability": av}, now))
     from .last_known_stock import last_known_stock_fields
     item.update(last_known_stock_fields({"availability": av}, now))
@@ -1253,9 +1257,11 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
                         on_demand_only: bool = True, region: str | None = None,
                         vendor: str | None = None, now: datetime | None = None,
                         needed_until: str | None = None,
-                        needed_from: str | None = None, history: dict | None = None) -> dict:
+                        needed_from: str | None = None, history: dict | None = None,
+                        max_stock_age_hours: float | None = None) -> dict:
     from . import quantity_pricing as _qp
-    out = _find_available_gpus(data, gpu, gpus, limit, on_demand_only, region, vendor, now, needed_until, needed_from)
+    out = _find_available_gpus(data, gpu, gpus, limit, on_demand_only, region, vendor, now, needed_until, needed_from,
+                               max_stock_age_hours=max_stock_age_hours)
     try:
         _qp.annotate_find(out, data, history, gpus)
     except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
@@ -1269,7 +1275,7 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
                         on_demand_only: bool = True, region: str | None = None,
                         vendor: str | None = None, now: datetime | None = None,
                         needed_until: str | None = None,
-                        needed_from: str | None = None) -> dict:
+                        needed_from: str | None = None, max_stock_age_hours: float | None = None) -> dict:
     """Who has N x GPU free right now, among tracked providers, from existing availability only.
 
     Ranks confirmed live in-stock rows by stock freshness then price. Sold-out and unknown
@@ -1300,6 +1306,8 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
 
     from .horizon import annotate_available, validate_window
     needed_from_dt, needed_until_dt = validate_window(needed_from, needed_until)
+    from .freshness_guard import validate_max_stock_age
+    cutoff = validate_max_stock_age(max_stock_age_hours)  # P109 (c)
 
     clock = now
     if clock is None:
@@ -1336,6 +1344,7 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
 
     cons = EL.normalize(gpu=gpu, region=region.strip() if region else None, in_stock="ignore")
     available, sold_out, unknown, excluded_min = [], [], [], []
+    av_by_item: dict = {}  # P109 (c): guarded availability per built row, for the caller's cutoff
     excluded_non_on_demand = 0
     excluded_reserved = 0
     excluded_serverless = 0
@@ -1348,7 +1357,9 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
             return
         # P64: quota/region/check failures are not firm, even if in_stock was stored as a bool.
         if isinstance(av, dict) and is_firm_observation(av) and av.get("in_stock") is True:
-            available.append(_live_item(r, av, from_rates=from_rates, now=clock))
+            item = _live_item(r, av, from_rates=from_rates, now=clock)
+            available.append(item)
+            av_by_item[id(item)] = av
         elif isinstance(av, dict) and is_firm_observation(av) and av.get("in_stock") is False:
             sold_out.append(_live_item(r, av, from_rates=from_rates, now=clock))
         else:
@@ -1409,6 +1420,13 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
     sold_out.sort(key=_fresh_key)
     unknown.sort(key=lambda x: (x.get("reason") or "", x.get("advertiser") or "", x.get("gpu") or ""))
 
+    if cutoff is not None:
+        # P109 (c): narrow before the horizon buckets and the limit, so every count reflects the cutoff.
+        from .freshness_guard import split_caller_cutoff
+        available, _moved_rows = split_caller_cutoff(available, av_by_item, cutoff, clock)
+        unknown = sorted(unknown + _moved_rows,
+                         key=lambda x: (x.get("reason") or "", x.get("advertiser") or "", x.get("gpu") or ""))
+
     horizon = annotate_available(
         available, needed_from=needed_from_dt, needed_until=needed_until_dt, limit=limit,
     )
@@ -1447,6 +1465,14 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         "note": note,
     }
     out.update(horizon)
+    if cutoff is not None:
+        from .freshness_guard import cutoff_note
+        _moved = sum(1 for x in unknown if x.get("reason") == "caller_cutoff")
+        out["max_stock_age_hours"] = cutoff
+        out["excluded_by_caller_cutoff"] = _moved
+        note = cutoff_note(cutoff, _moved, len(available))
+        out["caller_cutoff_note"] = note
+        out["note"] = (out.get("note") or "") + " " + note
     _attach_provider_outages(out, data, (out.get("available") or []) + (out.get("sold_out") or []) + (out.get("unknown") or []))
     from .stale_planning import AVAILABLE_DEFINITION
     out["available_definition"] = AVAILABLE_DEFINITION

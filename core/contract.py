@@ -612,6 +612,37 @@ for _l in ("available", "sold_out", "unknown"):
     EXTRA_PROPS["find_available_gpus"][_l].setdefault("items", {"type": "object"}).setdefault("properties", {}).update(_P116_TIER_SCHEMA)
 EXTRA_PROPS.setdefault("get_price_changes", {}).setdefault("changes", {"type": "array", "items": {"type": "object"}})
 EXTRA_PROPS["get_price_changes"]["changes"].setdefault("items", {"type": "object"}).setdefault("properties", {}).update(_P116_TIER_SCHEMA)
+# P109 (a)-(c) (outside feedback: marxsignal, hermesagentj, synapseguide): freshness guard beside stock_age_hours on
+# find_available_gpus rows, in brief and full. Brief available rows are projected onto the brief row keys, so the new
+# keys are added there; brief sold_out / unknown rows keep their full keys.
+SPEC["find_available_gpus"] = SPEC["find_available_gpus"][:3] + (
+    list(SPEC["find_available_gpus"][3]) + ["max_stock_age_hours", "excluded_by_caller_cutoff", "caller_cutoff_note"],
+    list(SPEC["find_available_gpus"][4]) + [
+        "stock_age_hours", "stock_guard_hours", "stock_guard_basis", "last_seen_hours_ago",
+        "last_seen_hours_ago_null_reason", "caller_cutoff_hours"],
+)
+_P109_ROW_SCHEMA = {
+    "stock_guard_hours": {"type": ["number", "null"], "minimum": 0, "description": (
+        "P109: effective stock-claim guard in hours for this row: 8 by default, or the claim's own recorded lifetime "
+        "when shorter or longer. A claim older than its guard is shown unknown (stale), never in stock.")},
+    "stock_guard_basis": {"type": ["string", "null"], "enum": [
+        "default_8h_guard", "shorter_claim_lifetime", "longer_claim_lifetime", None]},
+    "last_seen_hours_ago": {"type": ["number", "null"], "minimum": 0, "description": (
+        "P109: hours since the last stock read, the same value as stock_age_hours. Null with "
+        "last_seen_hours_ago_null_reason when the row has no stock read timestamp; never 0 for a missing read.")},
+    "last_seen_hours_ago_null_reason": {"type": ["string", "null"], "enum": ["never_read", None]},
+    "caller_cutoff_hours": {"type": "number", "exclusiveMinimum": 0, "description": (
+        "P109: present on rows moved from available to unknown (reason caller_cutoff) by max_stock_age_hours.")},
+}
+for _l in ("available", "sold_out", "unknown"):
+    EXTRA_PROPS["find_available_gpus"][_l].setdefault("items", {"type": "object"}).setdefault("properties", {}).update(_P109_ROW_SCHEMA)
+EXTRA_PROPS["find_available_gpus"].update({
+    "max_stock_age_hours": {"type": "number", "exclusiveMinimum": 0, "description": (
+        "P109: echo of the caller's max_stock_age_hours cutoff (present only when given). It only narrows.")},
+    "excluded_by_caller_cutoff": {"type": "integer", "minimum": 0},
+    "caller_cutoff_note": {"type": "string"},
+})
+
 # P119 (gervais, Moltbook d2bc2f9a comment 3296f9d2, Brain #2122): cadence provenance on cleared outage episodes.
 # Full mode only (brief never carries provider_outage_history). The block stays an open object; the description
 # documents the new per-episode fields.

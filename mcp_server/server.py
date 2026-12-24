@@ -587,7 +587,8 @@ def _moves_window_age(out: dict, feed) -> None:
 @_contract
 def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only: bool = True,
                         region: str | None = None, vendor: str | None = None,
-                        needed_until: str | None = None, needed_from: str | None = None) -> dict:
+                        needed_until: str | None = None, needed_from: str | None = None,
+                        max_stock_age_hours: float | None = None) -> dict:
     """Who has N x GPU free right now among tracked providers, ranked by confirmed in-stock freshness. Example call: find_available_gpus(gpu=\"RTX 4090\", gpus=1).
 
     Reuses the live availability already on gpu-prices.json (no new collection). available is only
@@ -620,6 +621,16 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
     available_expires_before_horizon, and available_no_expiry; available stays the call-time stale-guard
     list. Only available_past_horizon is evidence through that horizon. A missing availability_expires_at
     is not invented and is not evidence past the horizon. Invalid dates return invalid_argument.
+    Each row also has stock_guard_hours and stock_guard_basis beside stock_age_hours: the effective stock-claim guard
+    (8 h by default, basis default_8h_guard, or the claim's own shorter or longer recorded lifetime, basis
+    shorter_claim_lifetime / longer_claim_lifetime), and last_seen_hours_ago, the age of the last stock read (same value
+    as stock_age_hours; null with last_seen_hours_ago_null_reason never_read when the row has no stock read timestamp).
+    Optional max_stock_age_hours (a number > 0) is the caller's own freshness cutoff, e.g. 0.5 to 1 for spot. It only
+    narrows: a confirmed in-stock row whose last stock read is older than the cutoff moves from available to unknown
+    with reason caller_cutoff (caller_cutoff_hours on the row). A row exactly at the cutoff stays available. A cutoff
+    larger than the guard never promotes stale, sold-out or unknown rows. When set, the result echoes
+    max_stock_age_hours and excluded_by_caller_cutoff, with caller_cutoff_note; if the cutoff empties available, the note
+    says so. Other values return invalid_argument. Omitted, results are unchanged apart from the new row fields.
     All timestamps are UTC with a Z. Same model matching as compare_gpu_prices.
     newest_row_checked_at and feed_lag_minutes (P89) are the newest price-row checked_at in gpu-prices.json and the minutes from that stamp to feed_updated_at.
     served_at and feed_age_seconds / feed_age_minutes (P93) are the age at read time on the reader's clock: served_at is this server's clock when the response was built (served_at_basis reader_clock) and feed_age_seconds = served_at - feed_updated_at. Separate from build lag feed_lag_minutes, which is static in gpu-prices.json. Null with feed_age_null_reason when feed_updated_at is missing; never 0.
@@ -630,7 +641,8 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
         out = core.find_available_gpus(feed, gpu, gpus=gpus, limit=limit, on_demand_only=on_demand_only,
                                         region=region, vendor=vendor,
                                         needed_until=needed_until, needed_from=needed_from,
-                                        history=_p116_history())  # P116: recorded node tiers
+                                        history=_p116_history(),  # P116: recorded node tiers
+                                        max_stock_age_hours=max_stock_age_hours)
         out.update(feed_lag_fields(feed))
         _with_reader_clock_age(out, feed)
         return out
