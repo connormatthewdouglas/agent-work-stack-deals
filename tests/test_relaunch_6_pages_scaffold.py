@@ -116,6 +116,7 @@ def site(tmp_path):
     shutil.copytree(ROOT / "data/relaunch", tmp_path / "data/relaunch")
     (tmp_path / "compare").mkdir()
     _draft(tmp_path)
+    _ensure_vendor_report(tmp_path)
     return tmp_path
 
 
@@ -153,6 +154,27 @@ def _vendor_report(site: Path) -> None:
     vsr.write_all(gen, site)
 
 
+def _without_everx(feed: dict) -> dict:
+    """Copy of the feed with every EverXCloud rate, held-stale row and vendor entry removed."""
+    feed = copy.deepcopy(feed)
+    feed["rates"] = [r for r in feed.get("rates") or [] if not rp.is_everx(r.get("advertiser"))]
+    if "held_stale" in feed:
+        feed["held_stale"] = [h for h in feed["held_stale"] or []
+                              if not (isinstance(h, dict) and rp.is_everx(h.get("vendor")))]
+    if "vendors" in feed:
+        feed["vendors"] = [v for v in feed["vendors"] or []
+                           if not (isinstance(v, dict) and rp.is_everx(v.get("vendor")))]
+    return feed
+
+
+def _ensure_vendor_report(site: Path) -> None:
+    """Mirror the real build order: vendor_sample_reports.write_all runs before relaunch_pages.write_all,
+    so when the fixture feed has EverXCloud rows its vendor sample report must already exist."""
+    feed = json.loads((site / "api/v1/gpu-prices.json").read_text(encoding="utf-8"))
+    if rp.everx_in_feed(feed):
+        _vendor_report(site)
+
+
 # ------------------------------------------------------------------ registry and default build
 
 
@@ -169,7 +191,13 @@ def test_registry_lists_the_six_pulse_slugs_all_cleared():
 
 def test_draft_registry_writes_nothing(site):
     assert rp.write_all(gen, site, now=NOW) == []
-    for path in SLUGS.values():
+    feed = json.loads((site / "api/v1/gpu-prices.json").read_text(encoding="utf-8"))
+    for pid, path in SLUGS.items():
+        if pid == "everxcloud-vendor" and rp.everx_in_feed(feed):
+            # The vendor sample report written by vendor_sample_reports stays; it must not be scaffold copy.
+            assert (site / path / "index.html").is_file()
+            assert rp.MARKER not in (site / path / "index.html").read_text(encoding="utf-8")
+            continue
         assert not (site / path).exists(), path
 
 
@@ -259,6 +287,7 @@ def test_everxcloud_in_feed_alone_does_not_publish_unreviewed_compare_copy(site)
 
 
 def test_cleared_compare_copy_waits_for_everxcloud_rows(site):
+    _set_feed(site, _without_everx(_feed()))  # this case is "no EverXCloud rows", whatever the committed feed holds
     _activate(site, ["everxcloud-compare"])
     assert rp.write_all(gen, site, now=NOW) == []
     assert not (site / SLUGS["everxcloud-compare"]).exists()
@@ -272,6 +301,42 @@ def test_cleared_status_without_copy_file_stays_inactive(site):
     _vendor_report(site)
     assert rp.write_all(gen, site, now=NOW) == []
     assert not (site / SLUGS["everxcloud-compare"]).exists()
+
+
+@pytest.mark.parametrize("everx", [False, True], ids=["no-everxcloud-rows", "everxcloud-rows"])
+def test_fixture_build_works_with_and_without_everxcloud_rows(site, everx):
+    """The temp-site fixture and relaunch writer behave the same whether the feed has 0 or some EverXCloud rows."""
+    base = _without_everx(_feed())
+    feed = _with_everx(base) if everx else base
+    assert rp.everx_in_feed(feed) is everx
+    _set_feed(site, feed)
+    if not everx:  # drop any sample report the fixture made from a committed EverXCloud feed
+        shutil.rmtree(site / SLUGS["everxcloud-vendor"], ignore_errors=True)
+    _ensure_vendor_report(site)
+    vendor = site / SLUGS["everxcloud-vendor"] / "index.html"
+    assert vendor.is_file() is everx
+    # Draft registry: nothing scaffolded, no error.
+    assert rp.write_all(gen, site, now=NOW) == []
+    for pid in ("everxcloud-compare", "p05", "p06", "p07", "p08"):
+        assert not (site / SLUGS[pid]).exists(), pid
+    # Cleared evergreen pages render either way.
+    _activate(site, list(LIVE))
+    rp.write_all(gen, site, now=NOW)
+    for pid in LIVE:
+        assert (site / SLUGS[pid] / "index.html").is_file(), pid
+        assert "<h2>Feed freshness</h2>" in _page(site, pid), pid
+    # Cleared EverXCloud compare copy publishes only when EverXCloud rows are in the feed.
+    _activate(site, ["everxcloud-compare"])
+    rp.write_all(gen, site, now=NOW)
+    assert (site / SLUGS["everxcloud-compare"] / "index.html").is_file() is everx
+
+
+def test_everxcloud_rows_without_vendor_sample_report_still_refused(site):
+    """Guardrail kept: EverXCloud in the feed but no vendor sample report is still a refusal."""
+    _set_feed(site, _with_everx(_without_everx(_feed())))
+    shutil.rmtree(site / SLUGS["everxcloud-vendor"], ignore_errors=True)
+    with pytest.raises(rp.ScaffoldError, match="vendor sample report was not generated"):
+        rp.write_all(gen, site, now=NOW)
 
 
 # ------------------------------------------------------------------ all six active
