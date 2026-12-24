@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -361,6 +362,11 @@ def _compact(o):
     return len(json.dumps(o, ensure_ascii=False, separators=(",", ":")).encode())
 
 
+def _store_cleared_count():
+    store = json.loads(STORE.read_text())
+    return len([e for e in store["episodes"] if e.get("status") == "cleared"])
+
+
 def test_clearing_feed_rows_kept_in_store_and_feed():
     store = json.loads(STORE.read_text())
     cleared_store = [e for e in store["episodes"] if e.get("status") == "cleared"]
@@ -380,7 +386,7 @@ def test_mcp_full_responses_omit_clearing_feed_rows_and_keep_everything_else():
         full = getattr(S, name)(**kw, mode="full")
         h = full["provider_outage_history"]
         cleared = h["cleared_provider_outages"]
-        assert len(cleared) == feed["cleared_count"] == 13, name
+        assert len(cleared) == feed["cleared_count"] == _store_cleared_count() >= 13, name
         assert all("clearing_feed_rows" not in c for c in cleared), name
         assert "clearing_feed_rows" not in json.dumps(h), name
         for got, src in zip(cleared, feed["cleared_provider_outages"]):
@@ -410,12 +416,14 @@ def test_mcp_payload_reduction_from_omitting_clearing_feed_rows():
 def test_all_stale_estimate_full_has_history_without_rows_and_brief_omits_history(monkeypatch):
     S = _srv()
     # Read clock well after the feed, so every H100 rate is older than 168 h and the all-stale answer is returned.
-    monkeypatch.setenv("LW_AVAIL_NOW", "2026-12-24T14:00:00Z")
+    # Stale clock derived from the loaded feed (feed_updated_at + 10 days), so it stays > 168 h after any feed.
+    stamp = datetime.fromisoformat(json.loads(FEED.read_text())["feed_updated_at"].replace("Z", "+00:00"))
+    monkeypatch.setenv("LW_AVAIL_NOW", (stamp + timedelta(days=10)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     full = S.estimate_job_cost(gpu_family="H100", job_hours=8, mode="full")
     assert full["count"] == 0 and full.get("ok_current") is False  # the all-stale path
     assert full["summary"].startswith("No current price for 'H100'")
     h = full["provider_outage_history"]
-    assert h["available"] is True and h["cleared_count"] == 13
+    assert h["available"] is True and h["cleared_count"] == _store_cleared_count() >= 13
     assert all("clearing_feed_rows" not in c for c in h["cleared_provider_outages"])
     brief = S.estimate_job_cost(gpu_family="H100", job_hours=8, mode="brief")
     assert "provider_outage_history" not in brief
@@ -433,7 +441,7 @@ def test_mcp_store_fallback_also_omits_clearing_feed_rows():
     feed = json.loads(FEED.read_text())
     feed.pop("provider_outage_history")  # feed without the block: MCP falls back to the repo store
     h = OH.published_history(feed)
-    assert h["available"] is True and h["cleared_count"] == 13
+    assert h["available"] is True and h["cleared_count"] == _store_cleared_count() >= 13
     assert all("clearing_feed_rows" not in c for c in h["cleared_provider_outages"])
     assert OH.published_history(None)["cleared_provider_outages"] == h["cleared_provider_outages"]
 
