@@ -25,7 +25,7 @@ LIVE_DUPES = {("Lambda", "GH200", 96, "On-demand instance (1x GPU)"), ("Lambda",
               ("Lambda", "B200", 192, "On-demand instance (1x GPU)"), ("Lambda", "B200", 192, "On-demand instance (8x GPU)"),
               ("Lambda", "B200", 180, "On-demand instance (1x GPU)"), ("Lambda", "B200", 180, "On-demand instance (8x GPU)")}
 OFFICIAL_VRAM = {"B200": 180,  # Mart option A (rev 5): B200 = 180GB as vendors expose it, the ONE exception to the official-spec rule; set 192 to revert
-                 "B300": 288, "A40": 48, "L4": 24, "RTX A4000": 16, "RTX PRO 6000": 96, "T4": 16, "GB300": 288, "RTX PRO 5000": 48, "RTX PRO 4500": 32, "RTX PRO 4000": 24, "RTX 5090": 32}
+                 "B300": 288, "A40": 48, "L4": 24, "RTX A4000": 16, "RTX PRO 6000": 96, "T4": 16, "GB300": 288, "RTX PRO 5000": 48, "RTX PRO 4500": 32, "RTX PRO 4000": 24, "RTX 5090": 32, "L40S": 48}
 # B300 keeps the vendor's own allocation (T63), not NVIDIA's official 288 GB.
 # Source for Verda: public GET https://api.datacrunch.io/v1/instance-types (same payload at
 # https://api.verda.com/v1/instance-types). 1B300.30V is gpu.description "1x B300 SXM6 268GB"
@@ -36,7 +36,8 @@ PAGES = {"RunPod": "https://www.runpod.io/pricing", "Vast.ai": "https://vast.ai/
          "Oblivus": "https://oblivus.com/availability/", "Verda": "https://verda.com/pricing", "Lambda": "https://lambda.com/pricing"}
 PAGES["Runcrate"] = "https://www.runcrate.ai/api/gpu-pricing"  # offers[] feed, on-demand rows only (runcrate() below)
 PAGES["EverXCloud"] = "https://everxcloud.ai/pricing.json"  # offers[] feed, in-stock full_gpu listed rows (everxcloud() below)
-FAMILY_SCOPE = ("B200", "B300", "GH200", "MI300X", "A40", "L4", "T4", "V100", "A10", "RTX 6000 Ada", "RTX PRO 6000", "RTX A4000", "GB300", "Quadro RTX 6000", "RTX PRO 5000", "RTX PRO 4500", "RTX PRO 4000", "RTX 5090", "H100")
+PAGES["99Stack Cloud"] = "https://www.99stack.com/products/nvme-vps-gpu-nvidia-l40s"  # per-GPU page URL overrides on each row (stack99() below)
+FAMILY_SCOPE = ("B200", "B300", "GH200", "MI300X", "A40", "L4", "L40S", "T4", "V100", "A10", "RTX 4090", "RTX 6000 Ada", "RTX PRO 6000", "RTX A4000", "GB300", "Quadro RTX 6000", "RTX PRO 5000", "RTX PRO 4500", "RTX PRO 4000", "RTX 5090", "H100", "A100")
 
 VRAM_EXCEPTIONS = {"B200": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB"} if OFFICIAL_VRAM["B200"] == 180 else {}
 def spec_label(family): return "listed as" if family in VRAM_EXCEPTIONS else "official spec"
@@ -173,12 +174,23 @@ def vast(min_machines=None):
         offers_by_gpu[gn] = (url, c.get(url).get("offers", []))
     return vast_rows(offers_by_gpu, c.NOW(), min_machines=min_machines)
 
-# ---- Clore: stock count only ----
+# ---- Clore: stock-only CLORE_NEW + Gauge-reviewed USD-Blockchain priced CLORE_PRICED (SDPE-71) ----
 CLORE_NEW = {"NVIDIA L4": ("L4", None, 23), "Tesla T4": ("T4", None, 15), "NVIDIA RTX A4000": ("RTX A4000", None, 16),
              "Tesla V100SXM216GB": ("V100", "SXM2", 16), "Tesla V100SXM232GB": ("V100", "SXM2", 32),
              "NVIDIA RTX PRO 6000 Blackwell Workstation": ("RTX PRO 6000", "Workstation", 96), "Quadro RTX 6000": ("Quadro RTX 6000", None, 24)}
-def clore():
-    servers = c.clore_get()["servers"]; ts = c.NOW(); n = defaultdict(int); seen = set()
+# Exact Gauge-reviewed build_clore.py SPEC: (family, form, gpu_array regex, vendor gpuram, require SXM).
+# price.on_demand["USD-Blockchain"] is per-day whole-server price -> per GPU-hr = value / 24 / gpu_count.
+# Homogeneous servers only (every gpu_array entry matches, count matches), rented == false, spot/bid excluded,
+# >= min_machines distinct server IDs required (below floor -> held_below_min_offers, price withheld).
+CLORE_PRICED = [
+    ("RTX 4090", None, r"RTX 4090(?! ?D)(?! Laptop)", 24, False),
+    ("RTX 5090", None, r"RTX 5090(?! ?D)(?! Laptop)", 32, False),
+    ("A100", "SXM", r"A100", 40, True),
+    ("H100", "NVL", r"H100 NVL", 94, False),
+    ("L40S", None, r"L40S", 45, False),
+]
+def clore_rows(servers, ts, min_machines=5):
+    n = defaultdict(int); seen = set()
     for s in servers:
         sp = s.get("specs") or {}; g = sp.get("gpu") or ""
         if "x " not in g: continue
@@ -192,6 +204,93 @@ def clore():
         rows.append(row("Clore.ai", fam, form, vend, "Marketplace on-demand", None, None, c.CLORE + " (servers[].rented == false)", ts,
                         unrented_servers=n[name], availability_note=c.CLORE_NOTE + "; in_stock not asserted (single read)", price_refresh="4h",
                         observation="stock-only: Clore price.on_demand is documented per-day per server; unit of price.usd not confirmed"))
+    for fam, form, pat, gram, require_sxm in CLORE_PRICED:
+        prices = []; machines = set(); avail_all = 0; seen_any = 0
+        for s in servers:
+            arr = s.get("gpu_array") or []
+            if not arr or not all(re.search(pat, str(a)) for a in arr): continue
+            sp = s.get("specs") or {}
+            if sp.get("gpuram") != gram: continue
+            m = re.match(r"(\d+)x", sp.get("gpu") or "")
+            gcnt = int(m.group(1)) if m else len(arr)
+            if gcnt != len(arr) or gcnt < 1: continue
+            if require_sxm and not all("SXM" in str(a) for a in arr): continue
+            seen_any += 1
+            if bool(s.get("rented")): continue
+            avail_all += 1
+            od = ((s.get("price") or {}).get("on_demand") or {}).get("USD-Blockchain")
+            if isinstance(od, (int, float)) and not isinstance(od, bool) and math.isfinite(od) and od > 0:
+                per = round(float(od) / 24.0 / gcnt, 4)
+                prices.append(per)
+                sid = s.get("id")
+                machines.add(sid if sid is not None else len(prices))
+        if not seen_any:
+            continue
+        detail = c.CLORE + " (servers[].rented == false, price.on_demand['USD-Blockchain'] / 24 / gpu_count)"
+        if len(machines) >= min_machines:
+            med = round(statistics.median(prices), 4)
+            lo = round(min(prices), 4)
+            hi = round(max(prices), 4)
+            basis = "median per-GPU price of available on-demand host USD-Blockchain listings (USD/day / 24 / gpu_count, 1 GPU); spot/bid excluded"
+            rows.append(row("Clore.ai", fam, form, gram, "Marketplace on-demand", med, basis, detail, ts,
+                            gpu_count=1, min_gpus=1, offer_count=len(prices), distinct_machines=len(machines),
+                            lowest_offer_usd=lo, highest_offer_usd=hi, unrented_servers=avail_all,
+                            availability_note=c.CLORE_NOTE + "; in_stock not asserted (single read)", price_refresh="4h"))
+        else:
+            rows.append(row("Clore.ai", fam, form, gram, "Marketplace on-demand", None, None, detail, ts,
+                            offer_count=len(prices), distinct_machines=len(machines), unrented_servers=avail_all,
+                            feed_status="held_below_min_offers", price_refresh="4h",
+                            availability_note=f"{len(prices)} USD-priced offers on {len(machines)} distinct machines (< {min_machines}); price withheld",
+                            observation=f"held: {len(machines)} distinct USD-priced Clore machines < {min_machines}"))
+    return rows
+def clore(min_machines=None):
+    mmo = c.feed_min_market_offers() if min_machines is None else min_machines
+    return clore_rows(c.clore_get()["servers"], c.NOW(), min_machines=mmo)
+
+# ---- 99Stack Cloud: public per-GPU product pages, explicit (1 GPU) tables only (SDPE-71) ----
+# H100 and B200 pages currently list duplicate plan IDs at conflicting prices and stay held;
+# L40S and L4 publish clean, unique 1-GPU hourly rates under explicit "(1 GPU)" headings.
+STACK99_PAGES = [
+    ("L40S", None, 48, "https://www.99stack.com/products/nvme-vps-gpu-nvidia-l40s", "G4 gpu NVIDIA L40S (1 GPU)"),
+    ("L4", None, 24, "https://www.99stack.com/products/nvme-vps-gpu-nvidia-l4", "G4 gpu NVIDIA L4 (1 GPU)"),
+]
+def stack99_rows(pages_by_url, ts):
+    import html as H
+    rows = []
+    for fam, form, vram, url, heading in STACK99_PAGES:
+        page = pages_by_url.get(url)
+        if not page: continue
+        m_sec = re.search(r"<h3[^>]*>\s*" + re.escape(heading) + r"\s*</h3>(.*?)</table>", page, re.S | re.I)
+        if not m_sec: continue
+        tbl = m_sec.group(1)
+        trs = re.findall(r'<tr\s+id="([^"]+)"[^>]*>(.*?)</tr>', tbl, re.S | re.I)
+        if not trs: continue
+        # Fail-closed ambiguity guard: if any plan ID appears more than once in the table, withhold the table.
+        ids = [pid.strip() for pid, _ in trs]
+        if len(ids) != len(set(ids)): continue
+        parsed = []
+        for pid, body in trs:
+            pm = re.search(r'<b[^>]*class="[^"]*price_hr[^"]*"[^>]*>\s*\$([0-9]+(?:\.[0-9]+)?)\s*/hr', body, re.S | re.I)
+            if not pm: continue
+            price = float(pm.group(1))
+            if not (math.isfinite(price) and price > 0): continue
+            tds = [H.unescape(re.sub(r"<[^>]+>", " ", x)).strip() for x in re.findall(r"<td[^>]*>(.*?)</td>", body, re.S | re.I)]
+            spec = ", ".join(re.sub(r"\s+", " ", x) for x in tds[1:5] if x)
+            parsed.append((price, pid.strip(), spec))
+        if not parsed: continue
+        parsed.sort(key=lambda x: x[0])
+        price, pid, spec = parsed[0]
+        quote = f"{heading}: {pid} ({spec}) ${price:.4f} /hr" if spec else f"{heading}: {pid} ${price:.4f} /hr"
+        rows.append(row("99Stack Cloud", fam, form, vram, "On-demand", price,
+                        f"{heading} {pid} (1 GPU on-demand hourly list price)",
+                        f"{url} ({heading} table, plan {pid})", ts,
+                        src="public vendor web page", source_url=url, gpu_count=1, min_gpus=1,
+                        quote_verbatim=quote))
+    return rows
+def stack99():
+    pages = {url: c._get_text(url) for _, _, _, url, _ in STACK99_PAGES}
+    rows = stack99_rows(pages, c.NOW())
+    if not rows: raise ValueError("99Stack Cloud pages yielded no unambiguous 1-GPU rows")
     return rows
 
 # ---- Oblivus: stock only ----
@@ -547,7 +646,7 @@ def keep_for_failed(prev_rows, failed, now, ceiling_h=KEEP_CEILING_H):
 def collect(secrets_dir="secrets"):
     rows, errs, ok_srcs, t0 = [], {}, [], time.time()
     mmo = c.feed_min_market_offers()
-    srcs = [("RunPod", runpod), ("Vast.ai", lambda: vast(mmo)), ("Clore.ai", clore), ("Oblivus", oblivus), ("Oblivus listed", oblivus_listed),
+    srcs = [("RunPod", runpod), ("Vast.ai", lambda: vast(mmo)), ("Clore.ai", lambda: clore(mmo)), ("99Stack Cloud", stack99), ("Oblivus", oblivus), ("Oblivus listed", oblivus_listed),
             ("Verda", lambda: verda(os.path.join(secrets_dir, "verda.env"))), ("Runcrate", runcrate), ("EverXCloud", everxcloud)]
     lam_env = os.path.join(secrets_dir, "lambda.env")
     if not DROP_LIVE_DUPES or os.path.isfile(lam_env):  # SDPE-63: read Lambda for the non-duplicate LAMBDA_EXTRA_SKUS
