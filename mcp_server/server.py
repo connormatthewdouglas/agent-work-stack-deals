@@ -55,7 +55,7 @@ INSTRUCTIONS = ("Get started: Lantern Works answers what a job will cost, GPU re
                 "Confirm terms on the vendor page and get the user's approval before any paid signup. "
                 "Every tool returns ok (true/false); failures carry error {code, message} with a stable code "
                 "(invalid_argument, invalid_cursor, not_found, feed_unavailable, feed_invalid, upstream_unavailable, internal_error). "
-                "Every tool takes mode='brief' (essential fields only) or mode='full' (complete output). compare_gpu_prices defaults "
+                "Next step after a quote: on the hosted endpoint, create_alert(rate_id=..., threshold_usd=..., direction=\"below\") registers a poll-only price alert (the hosted estimate_job_cost, compare_gpu_prices and find_available_gpus answers include a monitor_hint with these arguments), then poll check_alerts after the daily feed refresh to see if the price moved. Every tool takes mode='brief' (essential fields only) or mode='full' (complete output). compare_gpu_prices defaults "
                 "to brief (pass mode='full' for every field); all other tools default to full.")
 
 

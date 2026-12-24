@@ -162,7 +162,8 @@ def _days(seen: str) -> list[str]:
     return [d for d in _days_part(seen).split(",") if d]
 
 
-async def record(env, client_info, ip, ref, ua_class, src_class, now=None, *, tool_call=False, ua=None):
+async def record(env, client_info, ip, ref, ua_class, src_class, now=None, *, tool_call=False, ua=None,
+                  session_excluded=False):
     """Count one initialize handshake, or mark a tools/call for that week's hash.
 
     Never raises; no-op without a secret or before the migration. On initialize, clientInfo is
@@ -181,6 +182,8 @@ async def record(env, client_info, ip, ref, ua_class, src_class, now=None, *, to
         # tools/call on this isolate can apply the same house/Trial/registry exclusion.
         if not tool_call:
             remember_client(ip, info, now, ua)
+        if session_excluded and tool_call:
+            return  # CMEE-66: the initialize that minted this session was excluded (house/Trial/registry/CI)
         if excluded(ref, ua_class, src_class, info):
             return
         prefix = network_prefix(ip)
@@ -275,3 +278,100 @@ async def stats(db, now=None):
     except Exception:
         pass
     return out
+
+
+# --- CMEE-66: cross-isolate +call marks via a stateless, encrypted Mcp-Session-Id -------------------
+# The per-isolate _info_cache is lost when a later tools/call lands on another Worker isolate (or after a
+# recycle), so the +call mark was silently skipped. The initialize response now carries an
+# Mcp-Session-Id that is the client's (name, version, network prefix, excluded flag) encrypted and
+# authenticated under CALLER_ID_SECRET. A compliant Streamable HTTP client echoes it on later requests,
+# so any isolate can recompute the same weekly hash. Nothing new is stored: the token lives only with
+# the client, is bound to the same coarse network prefix, and expires after SESSION_MAX_AGE_S.
+import base64
+import json as _json
+import secrets as _secrets
+
+SESSION_PREFIX = "lw1."
+SESSION_MAX_AGE_S = 8 * 24 * 3600  # one ISO week plus a day of slack
+_SESSION_NONCE = 16
+_SESSION_TAG = 16
+
+
+def _skey(secret, label: str) -> bytes:
+    return hmac.new(str(secret).encode(), b"weekly-callers-session|" + label.encode(), hashlib.sha256).digest()
+
+
+def _stream(key: bytes, nonce: bytes, n: int) -> bytes:
+    out, i = b"", 0
+    while len(out) < n:
+        out += hmac.new(key, nonce + i.to_bytes(4, "big"), hashlib.sha256).digest()
+        i += 1
+    return out[:n]
+
+
+def _b64e(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
+
+def _b64d(s: str) -> bytes:
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def mint_session(env, client_info, ip, ref, ua_class, src_class, now=None):
+    """Encrypted session token for an initialize response, or None (no secret, no prefix, bad input). Never raises."""
+    try:
+        secret = _secret(env)
+        if not secret:
+            return None
+        prefix = network_prefix(ip)
+        if prefix is None:
+            return None
+        info = client_info if isinstance(client_info, dict) else {}
+        name, version = info.get("name"), info.get("version")
+        if not (name or version):
+            return None
+        now = now or datetime.now(timezone.utc)
+        payload = _json.dumps({
+            "n": str(name or ""), "v": str(version or ""), "p": prefix,
+            "x": 1 if excluded(ref, ua_class, src_class, info) else 0,
+            "t": int(now.timestamp()),
+        }, separators=(",", ":")).encode()
+        nonce = _secrets.token_bytes(_SESSION_NONCE)
+        ct = bytes(a ^ b for a, b in zip(payload, _stream(_skey(secret, "enc"), nonce, len(payload))))
+        tag = hmac.new(_skey(secret, "mac"), nonce + ct, hashlib.sha256).digest()[:_SESSION_TAG]
+        return SESSION_PREFIX + _b64e(nonce + ct + tag)
+    except Exception:
+        return None
+
+
+def open_session(env, token, ip, now=None):
+    """Decode a token minted by mint_session. Returns {"client_info": {...}, "excluded": bool} or None.
+
+    None on a missing secret, a foreign/forged/garbled token, an expired token, or a different network
+    prefix than the one that initialized (then the caller falls back to the isolate cache as before).
+    """
+    try:
+        secret = _secret(env)
+        if not secret or not isinstance(token, str) or not token.startswith(SESSION_PREFIX):
+            return None
+        raw = _b64d(token[len(SESSION_PREFIX):])
+        if len(raw) < _SESSION_NONCE + _SESSION_TAG + 2:
+            return None
+        nonce, ct, tag = raw[:_SESSION_NONCE], raw[_SESSION_NONCE:-_SESSION_TAG], raw[-_SESSION_TAG:]
+        want = hmac.new(_skey(secret, "mac"), nonce + ct, hashlib.sha256).digest()[:_SESSION_TAG]
+        if not hmac.compare_digest(tag, want):
+            return None
+        data = _json.loads(bytes(a ^ b for a, b in zip(ct, _stream(_skey(secret, "enc"), nonce, len(ct)))))
+        now = now or datetime.now(timezone.utc)
+        age = int(now.timestamp()) - int(data.get("t", 0))
+        if age < -300 or age > SESSION_MAX_AGE_S:
+            return None
+        prefix = network_prefix(ip)
+        if prefix is None or data.get("p") != prefix:
+            return None
+        info = {"name": data.get("n") or "", "version": data.get("v") or ""}
+        if not (info["name"] or info["version"]):
+            return None
+        return {"client_info": info, "excluded": bool(data.get("x"))}
+    except Exception:
+        return None
