@@ -110,6 +110,9 @@ def fixture_server(server, monkeypatch, tmp_path):
     path.write_text(json.dumps(feed), encoding="utf-8")
     monkeypatch.setattr(server.gpu_loader, "file", str(path))
     monkeypatch.setattr(server.gpu_loader, "_cache", None)
+    # The captured Dec 15 rows are read at their own feed clock, as the gate pins LW_AVAIL_NOW to feed_updated_at;
+    # against today's clock every Dec 15 rate is older than 168 h and estimate ranks nothing.
+    monkeypatch.setenv("LW_AVAIL_NOW", feed["feed_updated_at"])
     return server
 
 
@@ -132,9 +135,10 @@ def _check_no_receipt_keys(server):
     assert checked > 10 and with_lists > 0
 
 
-def _check_brief_lists(server):
+def _check_brief_lists(server, gpu_source=None, require_both=True):
     seen_full = seen_partial = 0
-    for gpu in _gpus():
+    # gpu_source: the fixture path lists the GPUs of the feed the server reads (captured Dec 15); live uses the committed feed.
+    for gpu in (gpu_source or _gpus)():
         brief = server.estimate_job_cost(gpu_family=gpu, job_hours=8, top_n=25, mode="brief")
         full = server.estimate_job_cost(gpu_family=gpu, job_hours=8, top_n=25, mode="full")
         if not brief.get("ok"):
@@ -145,7 +149,9 @@ def _check_brief_lists(server):
             assert [o.get("id") for o in brief[key]] == [o.get("id") for o in full[key]], (gpu, key)
         seen_full += bool(brief["provider_outages"])
         seen_partial += bool(brief["provider_partial_outages"])
-    assert seen_full > 0 and seen_partial > 0
+    if require_both:
+        assert seen_full > 0 and seen_partial > 0
+    return seen_full, seen_partial
 
 
 def _skip_live_when_no_outages():
@@ -164,12 +170,21 @@ def test_estimate_brief_outage_lists_carry_no_receipt_keys_across_gpus_live_feed
 
 
 def test_estimate_brief_still_has_the_top_level_outage_lists(fixture_server):
-    _check_brief_lists(fixture_server)
+    from tests.outage_fixture import fixture_gpus
+    _check_brief_lists(fixture_server, fixture_gpus)
 
 
 def test_estimate_brief_still_has_the_top_level_outage_lists_live_feed(server):
+    """Live path: every GPU's brief lists exist and match full mode (minus receipts). Each kind of outage must be
+    seen when the committed feed lists it; a feed with full outages but no partial outage (Dec 24, 13:44Z collection)
+    is not required to show a partial one. The historical full + partial check stays on the captured fixture."""
     _skip_live_when_no_outages()
-    _check_brief_lists(server)
+    feed = json.loads(FEED.read_text(encoding="utf-8"))
+    seen_full, seen_partial = _check_brief_lists(server, require_both=False)
+    if feed["provider_outages"]:
+        assert seen_full > 0
+    if feed["provider_partial_outages"]:
+        assert seen_partial > 0
 
 
 def test_estimate_full_mode_keeps_its_receipt_fields(server):
