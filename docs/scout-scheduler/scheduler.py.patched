@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+"""Tiny cron replacement for the box (no cron daemon exists here). Times are UTC, same as the GitHub workflows.
+Start:  /workspace/lanternworks/ops/start-scheduler.sh     (idempotent; safe to call from a routine every few minutes)
+Writes ops/logs/scheduler.heartbeat every 20 s. Jobs run via ops/lw_job.sh (own log per run) or ops/watchdog.py.
+
+Catch-up (2026-12-04, Bjorn-approved): the minute matcher alone loses a slot whenever the VM is frozen/forked/starved at that
+minute. Each loop we also compare <job>.last_ok with a per-job max age and start a missed job once, with persisted backoff
+(ops/logs/<job>.catchup). See CATCHUP below and run_catchup().
+
+Scout collector (Brain #2026, 2026-12-24): cron/crontab is not installed on the box image, so Scout's 4x/day collector cycle
+(/workspace/lantern-scout/cron_run_cycle.sh, formerly ops/crontab.paused.2026-12-21) runs from this scheduler instead.
+Slots (UTC): 03:45, 09:15, 15:45, 21:15 = 22:45, 04:15, 10:45, 16:15 EST, the historical crontab times. Each slot is spawned as
+`scheduler.py --run-scout-collect <why>` in its own session; that runner holds its own lock ops/locks/scout-collect.lock
+(never ops/locks/pipeline.lock), enforces a bounded timeout with a process-group kill, writes ops/logs/scout-collect-<stamp>.log,
+updates ops/logs/scout-collect.last_ok only on a real successful cycle, and writes/clears ops/logs/ALERT-scout-collect.txt.
+Paths can be overridden for tests with LW_SCHED_OPS, LW_SCOUT_CYCLE, LW_SCOUT_LOG_DIR, LW_SCOUT_COLLECT_TIMEOUT_S."""
+import fcntl, json, os, subprocess, sys, time, signal
+from datetime import datetime, timezone, timedelta
+OPS = os.environ.get("LW_SCHED_OPS") or "/workspace/lanternworks/ops"
+SCOUT_JOB = "scout-collect"
+SCOUT_CYCLE = os.environ.get("LW_SCOUT_CYCLE") or "/workspace/lantern-scout/cron_run_cycle.sh"
+SCOUT_LOG_DIR = os.environ.get("LW_SCOUT_LOG_DIR") or "/workspace/lantern-scout/logs"   # wrapper's own cron-run-cycle-<ET date>.log
+SCOUT_TIMEOUT_S = int(os.environ.get("LW_SCOUT_COLLECT_TIMEOUT_S") or 90 * 60)   # observed cycles 7-58 min (Dec 13-24 logs)
+SCOUT_KILL_GRACE_S = 20
+SCOUT_CATCHUP_H = 8          # last_ok older than this (slots are 6 h apart) -> one catch-up run, with persisted backoff
+SCOUT_SLOTS = [(45, 3), (15, 9), (45, 15), (15, 21)]   # (minute, hour) UTC
+# (name, command, minute, hour, dow)  -- fields: int | list | "*" | "*/n" ; dow 0=Mon
+J = [
+ ("gpu-refresh-primary", [f"{OPS}/lw_job.sh", "gpu-refresh", "primary"], 23, 10, "*"),
+ ("gpu-refresh-fallback", [f"{OPS}/lw_job.sh", "gpu-refresh", "fallback"], 47, 14, "*"),
+ ("verda-recite", [f"{OPS}/lw_job.sh", "verda-recite"], 30, 10, "*"),
+ ("lium-collect", [f"{OPS}/lw_job.sh", "lium-collect"], 40, "*/2", "*"),
+ ("scout-import", [f"{OPS}/lw_job.sh", "scout-import"], "*/10", "*", "*"),
+ ("site-stats", [f"{OPS}/lw_job.sh", "site-stats"], 41, 9, 0),
+ ("backup", [f"{OPS}/lw_job.sh", "backup"], 37, 6, "*"),
+ ("validate-daily", [f"{OPS}/lw_job.sh", "validate-daily"], 17, 11, "*"),
+ ("watchdog", ["python3", f"{OPS}/watchdog.py"], 11, "*/4", "*"),
+ # Scout collector, 4x/day (Brain #2026). Same argv for every slot so the "still running" check below covers all slots.
+ *[(f"scout-collect-{h:02d}{m:02d}", [sys.executable or "python3", os.path.abspath(__file__), "--run-scout-collect", "scheduled"],
+    m, h, "*") for m, h in SCOUT_SLOTS],
+]
+# Catch-up: lw_job job name -> (max age of <job>.last_ok in hours, argv after lw_job.sh). A job whose last_ok is older than
+# this, that is not running, is started again (gpu-refresh as a full "primary" refresh).
+CATCHUP = {
+ "gpu-refresh": (26, ["gpu-refresh", "primary"]),
+ "lium-collect": (3, ["lium-collect"]),
+ "backup": (26, ["backup"]),
+ "verda-recite": (26, ["verda-recite"]),
+}
+RETRY_MIN = 30      # minutes between any two starts (scheduled or catch-up) before another catch-up
+ALERT_RETRY_MIN = 60  # same, while ALERT-<job>.txt is open (a deterministic gate failure must not be hammered)
+
+def match(f, v):
+    if f == "*": return True
+    if isinstance(f, int): return v == f
+    if isinstance(f, str) and f.startswith("*/"): return v % int(f[2:]) == 0
+    return v in f
+
+def parse_ts(s):
+    try:
+        return datetime.fromisoformat(s.strip().replace("Z", "+00:00")).astimezone(timezone.utc)
+    except Exception:
+        return None
+
+def iso(t): return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+def job_of(cmd):
+    """lw_job name for a command list, or None (watchdog.py etc.)."""
+    return cmd[1] if len(cmd) > 1 and os.path.basename(cmd[0]) == "lw_job.sh" else None
+
+def read_last_ok(ops, job):
+    try: return parse_ts(open(f"{ops}/logs/{job}.last_ok").read())
+    except OSError: return None
+
+def read_catchup(ops, job):
+    try:
+        d = json.load(open(f"{ops}/logs/{job}.catchup")); return d if isinstance(d, dict) else {}
+    except (OSError, ValueError): return {}
+
+def record_attempt(ops, job, now, why):
+    """Persist the start time of any run of `job` (scheduled or catch-up) so a restart does not re-fire it."""
+    d = read_catchup(ops, job); prev = parse_ts(d.get("last_attempt", "")) if d else None
+    lo = read_last_ok(ops, job)
+    n = d.get("attempts", 0) if (prev and not (lo and lo > prev)) else 0   # a success since the last attempt resets the counter
+    p = f"{ops}/logs/{job}.catchup"; tmp = p + ".tmp"
+    os.makedirs(f"{ops}/logs", exist_ok=True)
+    with open(tmp, "w") as f: json.dump({"last_attempt": iso(now), "attempts": n + 1, "why": why}, f)
+    os.replace(tmp, p)
+
+def proc_scan_default():
+    """argv lists of every live process (zombies have empty cmdline and are skipped)."""
+    out = []
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit(): continue
+        try: raw = open(f"/proc/{pid}/cmdline", "rb").read()
+        except OSError: continue
+        if raw: out.append(raw.rstrip(b"\0").decode("utf-8", "replace").split("\0"))
+    return out
+
+def lock_held_default(ops):
+    """True if ops/locks/pipeline.lock is held (non-blocking probe, released immediately)."""
+    fd = os.open(f"{ops}/locks/pipeline.lock", os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError: return True
+        fcntl.flock(fd, fcntl.LOCK_UN); return False
+    finally: os.close(fd)
+
+def job_running(job, running, scan):
+    """Same lw_job already running: started by this scheduler (any slot name), by a manual run, or before a scheduler restart."""
+    for name, cmd, *_ in J:
+        p = running.get(name)
+        if p and job_of(cmd) == job and p.poll() is None: return True
+    for argv in scan():
+        for i, a in enumerate(argv[:-1]):
+            if os.path.basename(a) == "lw_job.sh" and argv[i + 1] == job: return True
+    return False
+
+def run_catchup(now, ops, running, spawn, scan=proc_scan_default, lock_held=lock_held_default, log=None):
+    """Start overdue jobs at most once per backoff window, and at most one spawn per tick. Returns the list of jobs started."""
+    started = []
+    for job, (max_h, args) in CATCHUP.items():
+        lo = read_last_ok(ops, job)
+        if lo is not None and now - lo <= timedelta(hours=max_h): continue          # fresh (or last_ok in the future): nothing to do
+        alert = os.path.exists(f"{ops}/logs/ALERT-{job}.txt")
+        gap = timedelta(minutes=ALERT_RETRY_MIN if alert else RETRY_MIN)
+        last = parse_ts(read_catchup(ops, job).get("last_attempt", ""))
+        if last is not None and now - last < gap: continue                           # backoff (persisted, survives restarts)
+        if job_running(job, running, scan): continue                                 # already running (scheduled, manual or pre-restart)
+        if lock_held(ops): continue                                                  # pipeline busy: wait, do not queue a second waiter; attempt not consumed
+        age = "never" if lo is None else f"{(now - lo).total_seconds() / 3600:.1f}h"
+        record_attempt(ops, job, now, f"catch-up: last_ok age {age}" + (" (alert open)" if alert else ""))
+        running[f"catchup:{job}"] = spawn([f"{ops}/lw_job.sh", *args])
+        if log: log(f"{iso(now)} started catch-up {job} (last_ok age {age}{', alert open' if alert else ''})")
+        started.append(job)
+        break  # at most one catch-up spawn per tick; other overdue jobs wait for a later tick (and for pipeline.lock)
+    return started
+
+def tick(now, ops, running, spawn, last_key, scan=proc_scan_default, lock_held=lock_held_default, log=None):
+    """One scheduler iteration; returns the new last_key. Scheduled slots first (unchanged behaviour), then catch-up."""
+    for p in list(running.values()): p.poll()          # reap finished children (no zombies)
+    key = now.strftime("%Y%m%d%H%M")
+    if key != last_key:
+        last_key = key
+        for name, cmd, mi, hr, dw in J:
+            if match(mi, now.minute) and match(hr, now.hour) and match(dw, now.weekday()):
+                p = running.get(name)
+                if p and p.poll() is None:
+                    continue  # still running; the job lock also serializes
+                if is_scout(cmd) and (scout_running(running, scan) or scout_lock_held(ops)):
+                    if log: log(f"{iso(now)} skipped {name}: a scout-collect run is still active")
+                    continue  # another slot/catch-up/manual runner still active; its own lock would refuse anyway
+                jb = job_of(cmd)
+                c = running.get(f"catchup:{jb}") if jb else None
+                if c and c.poll() is None:
+                    continue  # a catch-up run of this same job is in flight: do not double-run it
+                running[name] = spawn(cmd)
+                if jb in CATCHUP: record_attempt(ops, jb, now, f"scheduled {name}")
+                if log: log(f"{iso(now)} started {name}")
+    try: run_catchup(now, ops, running, spawn, scan, lock_held, log)
+    except Exception as e:                              # catch-up must never take the scheduler down
+        if log: log(f"{iso(now)} catch-up error: {type(e).__name__}: {e}")
+    try: run_scout_catchup(now, ops, running, spawn, scan, log)
+    except Exception as e:                              # scout catch-up must never take the scheduler down
+        if log: log(f"{iso(now)} scout-collect catch-up error: {type(e).__name__}: {e}")
+    return last_key
+
+SCOUT_RUNNER_FLAG = "--run-scout-collect"
+
+def is_scout(cmd):
+    return SCOUT_RUNNER_FLAG in cmd
+
+def scout_paths(ops):
+    return {"lock": f"{ops}/locks/{SCOUT_JOB}.lock", "last_ok": f"{ops}/logs/{SCOUT_JOB}.last_ok",
+            "alert": f"{ops}/logs/ALERT-{SCOUT_JOB}.txt", "catchup": f"{ops}/logs/{SCOUT_JOB}.catchup"}
+
+def scout_lock_held(ops):
+    """True if ops/locks/scout-collect.lock is held (non-blocking probe, released at once). Never touches pipeline.lock."""
+    os.makedirs(f"{ops}/locks", exist_ok=True)
+    fd = os.open(scout_paths(ops)["lock"], os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError: return True
+        fcntl.flock(fd, fcntl.LOCK_UN); return False
+    finally: os.close(fd)
+
+def scout_running(running, scan):
+    """A scout-collect runner started by this scheduler (any slot), manually, or before a scheduler restart."""
+    for name, cmd, *_ in J:
+        p = running.get(name)
+        if p and is_scout(cmd) and p.poll() is None: return True
+    p = running.get(f"catchup:{SCOUT_JOB}")
+    if p and p.poll() is None: return True
+    return any(SCOUT_RUNNER_FLAG in argv for argv in scan())
+
+def _scout_alert(ops, now, reason, rc, log_path):
+    p = scout_paths(ops); tmp = p["alert"] + ".tmp"
+    tail = ""
+    try: tail = "".join(open(log_path, errors="replace").readlines()[-25:])
+    except OSError: pass
+    with open(tmp, "w") as f:
+        f.write(f"{iso(now)} {SCOUT_JOB} FAILED: {reason}\njob={SCOUT_JOB}\nexit_code={'n/a' if rc is None else rc}\nlog={log_path}\n"
+                f"last_log_lines:\n{tail}")
+    os.replace(tmp, p["alert"])
+
+def _scout_wrapper_lines_since(log_dir, started):
+    """Lines the Scout wrapper appended to its own daily logs since this run started (it logs START/SKIP/END there, not to stdout)."""
+    out = []
+    try: names = sorted(os.listdir(log_dir))
+    except OSError: return out
+    for n in names:
+        if not (n.startswith("cron-run-cycle-") and n.endswith(".log")): continue
+        fp = f"{log_dir}/{n}"
+        try:
+            if os.path.getmtime(fp) < started - 5: continue
+            out += open(fp, errors="replace").read().splitlines()[-40:]
+        except OSError: pass
+    return out
+
+def _kill_group(proc, grace=SCOUT_KILL_GRACE_S):
+    """SIGTERM the runner's whole process group, then SIGKILL anything left (no orphan browser/python workers)."""
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try: os.killpg(proc.pid, sig)
+        except (ProcessLookupError, PermissionError): pass
+        try: proc.wait(timeout=grace); 
+        except subprocess.TimeoutExpired: continue
+        if sig == signal.SIGTERM:
+            # leader exited; make sure group members that ignored SIGTERM are gone too
+            try: os.killpg(proc.pid, 0)
+            except (ProcessLookupError, PermissionError): return
+            time.sleep(1)
+    try: proc.wait(timeout=grace)
+    except subprocess.TimeoutExpired: pass
+
+def run_scout_collect(ops=None, script=None, timeout_s=None, why="manual", log_dir=None, now_fn=None):
+    """Run Scout's cron_run_cycle.sh once, isolated. Returns exit code (0 ok or skipped, 1 failed/missing, 124 timeout, 75 lock busy)."""
+    ops = ops or OPS; script = script or SCOUT_CYCLE; log_dir = log_dir or SCOUT_LOG_DIR
+    timeout_s = SCOUT_TIMEOUT_S if timeout_s is None else timeout_s
+    now_fn = now_fn or (lambda: datetime.now(timezone.utc))
+    now = now_fn()
+    os.makedirs(f"{ops}/logs", exist_ok=True); os.makedirs(f"{ops}/locks", exist_ok=True)
+    P = scout_paths(ops)
+    stamp = now.strftime("%Y%m%dT%H%M%SZ")
+    log_path = f"{ops}/logs/{SCOUT_JOB}-{stamp}.log"
+    if os.path.exists(log_path): log_path = f"{ops}/logs/{SCOUT_JOB}-{stamp}-{os.getpid()}.log"
+    lf = open(log_path, "a")
+    def w(msg): lf.write(f"{iso(now_fn())} {SCOUT_JOB}: {msg}\n"); lf.flush()
+    lock_fd = os.open(P["lock"], os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        try: fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            w(f"SKIP: another {SCOUT_JOB} run holds {P['lock']} (why={why}); exit 75, last_ok/alert unchanged")
+            return 75
+        w(f"START why={why} script={script} timeout={timeout_s}s pid={os.getpid()}")
+        record_attempt(ops, SCOUT_JOB, now, f"start {why}")
+        if not os.path.isfile(script) or not os.access(script, os.X_OK):
+            reason = "missing" if not os.path.exists(script) else "not executable"
+            w(f"FAILED: collector script {script} is {reason}")
+            _scout_alert(ops, now_fn(), f"collector script {script} is {reason}", None, log_path)
+            return 1
+        started = time.time()
+        env = dict(os.environ)
+        proc = subprocess.Popen(["/bin/bash", script, "scheduler"], stdout=lf, stderr=subprocess.STDOUT,
+                                stdin=subprocess.DEVNULL, cwd=os.path.dirname(script) or None, start_new_session=True, env=env)
+        timed_out = False
+        try: rc = proc.wait(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            w(f"TIMEOUT after {timeout_s}s: killing process group {proc.pid}")
+            _kill_group(proc)
+            rc = 124
+        if timed_out:
+            w("END timeout rc=124; last_ok not advanced")
+            _scout_alert(ops, now_fn(), f"timeout after {timeout_s}s (process group killed)", 124, log_path)
+            return 124
+        if rc != 0:
+            w(f"END rc={rc}; last_ok not advanced")
+            _scout_alert(ops, now_fn(), f"collector exited {rc}", rc, log_path)
+            return rc
+        lines = _scout_wrapper_lines_since(log_dir, started)
+        # only lines written by this invocation: after the last START
+        idx = max([i for i, l in enumerate(lines) if "START cron wrapper" in l] or [0])
+        mine = lines[idx:]
+        skipped = [l for l in mine if "SKIP:" in l]
+        if skipped:
+            w(f"SKIPPED by wrapper (exit 0 but no cycle ran): {skipped[-1].strip()}; last_ok/alert unchanged")
+            return 0
+        if mine and not any("END cron wrapper rc=0" in l for l in mine):
+            w("NOTE: wrapper END rc=0 line not found in its daily log; trusting exit code 0")
+        tmp = P["last_ok"] + ".tmp"
+        with open(tmp, "w") as f: f.write(iso(now_fn()) + "\n")
+        os.replace(tmp, P["last_ok"])
+        try: os.unlink(P["alert"])
+        except FileNotFoundError: pass
+        w("END rc=0 OK; last_ok updated, alert cleared")
+        return 0
+    except Exception as e:                                   # never raise into a caller; record the failure
+        w(f"ERROR {type(e).__name__}: {e}")
+        try: _scout_alert(ops, now_fn(), f"runner error {type(e).__name__}: {e}", None, log_path)
+        except Exception: pass
+        return 1
+    finally:
+        try: fcntl.flock(lock_fd, fcntl.LOCK_UN)
+        except OSError: pass
+        os.close(lock_fd); lf.close()
+
+def run_scout_catchup(now, ops, running, spawn, scan=proc_scan_default, log=None):
+    """Start one scout-collect catch-up if last_ok is older than SCOUT_CATCHUP_H, with the same persisted backoff as CATCHUP.
+    Independent of pipeline.lock: only the scout lock and scout runner processes matter."""
+    lo = read_last_ok(ops, SCOUT_JOB)
+    if lo is not None and now - lo <= timedelta(hours=SCOUT_CATCHUP_H): return False
+    alert = os.path.exists(scout_paths(ops)["alert"])
+    gap = timedelta(minutes=ALERT_RETRY_MIN if alert else RETRY_MIN)
+    last = parse_ts(read_catchup(ops, SCOUT_JOB).get("last_attempt", ""))
+    if last is not None and now - last < gap: return False
+    if scout_running(running, scan) or scout_lock_held(ops): return False
+    age = "never" if lo is None else f"{(now - lo).total_seconds() / 3600:.1f}h"
+    record_attempt(ops, SCOUT_JOB, now, f"catch-up: last_ok age {age}" + (" (alert open)" if alert else ""))
+    running[f"catchup:{SCOUT_JOB}"] = spawn([sys.executable or "python3", os.path.abspath(__file__), SCOUT_RUNNER_FLAG, "catch-up"])
+    if log: log(f"{iso(now)} started catch-up {SCOUT_JOB} (last_ok age {age}{', alert open' if alert else ''})")
+    return True
+
+def _spawn(cmd):
+    return subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == SCOUT_RUNNER_FLAG:
+        sys.exit(run_scout_collect(why=sys.argv[2] if len(sys.argv) > 2 else "manual"))
+    last = None; running = {}
+    open(f"{OPS}/logs/scheduler.pid", "w").write(str(os.getpid()))
+    def log(line):
+        with open(f"{OPS}/logs/scheduler.log", "a") as f: f.write(line + "\n")
+    while True:
+        now = datetime.now(timezone.utc)
+        open(f"{OPS}/logs/scheduler.heartbeat", "w").write(now.strftime("%Y-%m-%dT%H:%M:%SZ\n"))
+        last = tick(now, OPS, running, _spawn, last, log=log)
+        time.sleep(20)
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
+    main()

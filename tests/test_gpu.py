@@ -628,7 +628,7 @@ def test_availability_coverage_on_gpu_hub():
     assert c["excluded_interruptible_rows"] == sum(1 for r in rates if r.get("interruptible"))
     if c["marketplace_rows"]:
         assert all(x["label"] == "marketplace listing" for x in c["marketplace_rows"])
-        assert {x["vendor"] for x in c["marketplace_rows"]} <= {"Vast.ai", "Clore.ai", "Spheron", "Lium"}
+        assert {x["vendor"] for x in c["marketplace_rows"]} <= {"Vast.ai", "Clore.ai", "Spheron", "Lium", "EverXCloud"}
     else:
         # Marketplace vendors may be 48h-held; they must still be in the feed.
         api = json.loads((root / "api/v1/gpu-prices.json").read_text())

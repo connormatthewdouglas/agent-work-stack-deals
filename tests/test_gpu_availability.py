@@ -114,9 +114,11 @@ def test_new_held_rtx4090_vendors_not_ranked():
     held_rows = feed["held_stale"]
     held = {h["vendor"] for h in held_rows}
     assert {"SimplePod", "Beam"} <= held
-    # SDPE-50: Runcrate publishes single on-demand offers (offers[]), so the aggregated-feed hold is gone; it is ranked, not held.
+    # SDPE-50: the retired aggregator hold must not return. Every offer is ranked or explicitly held.
     assert "Runcrate" not in {h["vendor"] for h in held_rows if h.get("scope") != "record"}
-    assert any(r["advertiser"] == "Runcrate" for r in feed["rates"])
+    from tests.feed_presence import assert_runcrate_coverage
+    source = json.loads((ROOT / "data/gpu_pricing/runcrate.json").read_text())
+    assert_runcrate_coverage(feed, source)
     # A vendor-level hold (including owner_hold) is the whole vendor: none of its rows rank.
     # A record-level hold blocks that gpu/tier only, so a later refresh can hold one RTX 4090 without hiding the vendor.
     vendor_level = {h["vendor"] for h in held_rows if h.get("scope") != "record"}
@@ -125,8 +127,10 @@ def test_new_held_rtx4090_vendors_not_ranked():
         if h.get("scope") != "record":
             continue
         for rec in h.get("records") or []:
+            # Record identity includes vram_gb (Jarvislabs A100 On-demand: 80 GB held, 40 GB ranked on Dec 24).
             assert not any(r["advertiser"] == h["vendor"] and r.get("gpu") == rec.get("gpu") and r.get("tier") == rec.get("tier")
-                           for r in feed["rates"]), (h["vendor"], rec.get("gpu"), rec.get("tier"))
+                           and r.get("vram_gb") == rec.get("vram_gb")
+                           for r in feed["rates"]), (h["vendor"], rec.get("gpu"), rec.get("tier"), rec.get("vram_gb"))
     assert not {"TensorDock", "Clore.ai"} & {r["advertiser"] for r in feed["rates"] if r["tier_class"] == "on-demand"}
 
 

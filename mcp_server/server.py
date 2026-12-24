@@ -55,7 +55,7 @@ INSTRUCTIONS = ("Get started: Lantern Works answers what a job will cost, GPU re
                 "Confirm terms on the vendor page and get the user's approval before any paid signup. "
                 "Every tool returns ok (true/false); failures carry error {code, message} with a stable code "
                 "(invalid_argument, invalid_cursor, not_found, feed_unavailable, feed_invalid, upstream_unavailable, internal_error). "
-                "Every tool takes mode='brief' (essential fields only) or mode='full' (complete output). compare_gpu_prices defaults "
+                "Next step after a quote: on the hosted endpoint, create_alert(rate_id=..., threshold_usd=..., direction=\"below\") registers a poll-only price alert (the hosted estimate_job_cost, compare_gpu_prices and find_available_gpus answers include a monitor_hint with these arguments), then poll check_alerts after the daily feed refresh to see if the price moved. Every tool takes mode='brief' (essential fields only) or mode='full' (complete output). compare_gpu_prices defaults "
                 "to brief (pass mode='full' for every field); all other tools default to full.")
 
 
@@ -715,7 +715,8 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
                       allow_interruptible: bool = False, min_vram_gb: int | None = None, runs_per_month: float | None = None,
                       top_n: int = 5, max_data_age_hours: float | None = None, region: str | None = None,
                       gpu: str | None = None, checkpoint_interval_hours: float | None = None,
-                      acceptable_restarts: int | None = None, cost_cap_usd: float | None = None) -> dict:
+                      acceptable_restarts: int | None = None, cost_cap_usd: float | None = None,
+                      egress_gb: float | None = None, storage_gb: float | None = None) -> dict:
     """Recommended first call. Cost of one GPU job (not cost per hour) among tracked providers, cheapest current compute subtotal first. Example call: estimate_job_cost(gpu_family=\"A100\", job_hours=8). The top in-stock results include a short Rent here label (`rent_here`) and `rent_url` (the counted /go/?src=mcp booking link; same target as `tracked_url`); show `rent_url` to the user and keep the top-level `referral_disclosure` visible.
 
     gpu_family (e.g. 'H100', 'A100 80GB') or its alias gpu (same name compare_gpu_prices uses) is required; if both
@@ -745,6 +746,17 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
     cost_cap_usd flags within_cost_cap against the worst case when that model was given, otherwise against the
     floor. Ranking still uses the zero-interruption floor. missing_costs items that make quotes non-comparable
     are listed in non_comparable_costs; budget_verdict stays unresolved while those extras are not in the feed.
+    Optional egress_gb and storage_gb (GB, >= 0; omitted = 0) add egress and persistent-storage cost for the job.
+    Each full-mode row then carries true_cost: billed_seconds (job seconds rounded up to the provider's verified
+    billing_increment_seconds, then raised to min_billing_seconds), compute_billed_usd (also raised to
+    min_billing_usd), egress_cost_usd, storage_cost_usd (storage_gb x $/GB-month x job_hours / 730) and
+    all_in_total_usd. Verified provider fields come from the feed's vendors[].extras.true_cost, with a row-level
+    rate overriding the vendor value. A field the provider has not verified is never treated as 0: a requested
+    egress or storage cost without a verified rate, or compute without a verified billing increment, is null with
+    a reason, and all_in_total_usd is null. Monthly free egress allowances are not subtracted.
+    With cost_cap_usd, budget_verdict judges the top-ranked row's all-in total (its worst case when the
+    interruption model was given): "within" when at or below cost_cap_usd, "over" when above, and null with
+    budget_verdict_null_reason when that total is not fully known. Without cost_cap_usd it stays "unresolved".
     newest_row_checked_at and feed_lag_minutes (P89) are the newest price-row checked_at in gpu-prices.json and the minutes from that stamp to feed_updated_at.
     served_at and feed_age_seconds / feed_age_minutes (P93) are the age at read time on the reader's clock: served_at is this server's clock when the response was built (served_at_basis reader_clock) and feed_age_seconds = served_at - feed_updated_at. Separate from build lag feed_lag_minutes, which is static in gpu-prices.json. Null with feed_age_null_reason when feed_updated_at is missing; never 0.
     """
@@ -758,7 +770,8 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
                                              runs_per_month=runs_per_month, top_n=top_n, max_data_age_hours=max_data_age_hours,
                                              region=region or None, gpu=alias,
                                              checkpoint_interval_hours=checkpoint_interval_hours,
-                                             acceptable_restarts=acceptable_restarts, cost_cap_usd=cost_cap_usd)
+                                             acceptable_restarts=acceptable_restarts, cost_cap_usd=cost_cap_usd,
+                                             egress_gb=egress_gb, storage_gb=storage_gb)
     except cost_per_job.JobCostError as e:
         return DealError(e.code, e.message).to_dict()
     except DealError as e:

@@ -54,6 +54,8 @@ import watch_store  # noqa: E402
 import alerts  # noqa: E402  (F1 poll-only price alerts; hashed token, no PII)
 import callers  # noqa: E402  (anonymized distinct callers: daily-salted hash only)
 import weekly_callers  # noqa: E402  (weekly HMAC repeat-caller id; no-op without CALLER_ID_SECRET)
+import monitor_hint  # noqa: E402  (CMEE-66: hosted create_alert follow-up hint)
+import smoke_sweep  # noqa: E402  (CMEE-66: read-time tag for the untagged 26-call smoke sweep)
 import demand  # noqa: E402  (P8: daily aggregate demand counters, bucketed; no raw arguments)
 import house_net  # noqa: E402  (HOUSE_IPS secret + Actions CIDR classify; IP never stored)
 import price_reports  # noqa: E402  (POST /report-price; D1; no IP or email stored)
@@ -260,7 +262,8 @@ def _resolve_client_info(body, ip, ua, now=None):
     return weekly_callers.recall_client(ip, now, ua) or {}
 
 
-async def _handle(msg, env, ref, bearer=None, cls=("other", "other"), ip="", client_info=None, ua=""):
+async def _handle(msg, env, ref, bearer=None, cls=("other", "other"), ip="", client_info=None, ua="",
+                  session_excluded=False):
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or "method" not in msg:
         return _err(msg.get("id") if isinstance(msg, dict) else None, -32600, "Invalid Request")
     i, m, p = msg.get("id"), msg["method"], msg.get("params") or {}
@@ -282,7 +285,7 @@ async def _handle(msg, env, ref, bearer=None, cls=("other", "other"), ip="", cli
         return _ok(i, {"tools": _tool_list()})
     if m == "tools/call":
         name, args = p.get("name"), p.get("arguments") or {}
-        await weekly_callers.record(env, info, ip, ref, *cls, tool_call=True, ua=ua)
+        await weekly_callers.record(env, info, ip, ref, *cls, tool_call=True, ua=ua, session_excluded=session_excluded)
         count_stats = not weekly_callers.excluded(ref, cls[0] if cls else "other", cls[1] if cls and len(cls) > 1 else "other", info)
         if name in watch_store.NAMES:
             try:
@@ -398,7 +401,8 @@ class Default(WorkerEntrypoint):
                                         "price_reports_note": "aggregate counts of retained external price-correction reports by reason only; notes, row fields, hashes and IPs are never published",
                                         "price_reports": await price_reports.stats(self.env.DB),
                                         "weekly_callers_note": "per ISO week: distinct_callers and callers_3plus_days (hashes seen on 3 or more distinct UTC days that also made a tools/call that week; initialize-only hashes are omitted from callers_3plus_days). callers_3plus_days is null with null_reason tools_call_evidence_not_recorded for weeks that began before tools/call marks were being recorded (the first week that has a +call mark, and every earlier week); those rows also carry callers_3plus_days_unfiltered_legacy, the old any-request 3+ day count. A 0 is used only on a covered week when evidence was recorded and no hash qualified. id is a 16-hex HMAC-SHA256 of clientInfo.name|version|IPv4 /24 or IPv6 /48 prefix, keyed by CALLER_ID_SECRET + the ISO week; raw IP, prefix and client name are never stored or logged; house, CI, known bots, GitHub Actions, MCP Registry health checks (ref=mcp-registry or registry-install, or a registry-like client name) and the Trial bot (ref=house-dogfood or clientInfo.name lw-house-dogfood-trial) are not counted; missing secret is a no-op",
-                                        **await weekly_callers.stats(self.env.DB)}), headers={"content-type": "application/json", **CORS})
+                                        **await weekly_callers.stats(self.env.DB),
+                                        **smoke_sweep.summarize(await _hits(self.env))}), headers={"content-type": "application/json", **CORS})
         if path == "/internal/watch-canary":
             # Signed-alert canary: POST verifies x-lantern-signature and records event_id + watch_id hash + time only.
             # GET returns counts and last-received-at (no ids or payloads).
@@ -439,16 +443,34 @@ class Default(WorkerEntrypoint):
             cip = request.headers.get("cf-connecting-ip") or ""
             ua = request.headers.get("user-agent")
             info = _resolve_client_info(body, cip, ua)
+            sess = None
+            if not (info.get("name") or info.get("version")):
+                # CMEE-66: no clientInfo on this request and no same-isolate cache hit: use the encrypted
+                # Mcp-Session-Id minted at initialize, which any isolate can open.
+                sess = weekly_callers.open_session(self.env, request.headers.get("mcp-session-id"), cip)
+                if sess:
+                    info = sess["client_info"]
+            sess_excluded = bool(sess and sess["excluded"])
             await callers.record(self.env.DB, "mcp", ref, *cls, cip, ua, client_info=info)
             auth = request.headers.get("authorization") or ""
             bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else None
             if isinstance(body, list):
                 out = [r for r in [await _handle(x, self.env, ref, bearer, cls, cip, client_info=info, ua=ua) for x in body] if r is not None]
                 return Response(json.dumps(out) if out else "", status=200 if out else 202, headers={"content-type": "application/json", **CORS})
-            r = await _handle(body, self.env, ref, bearer, cls, cip, client_info=info, ua=ua)
+            r = await _handle(body, self.env, ref, bearer, cls, cip, client_info=info, ua=ua,
+                              session_excluded=sess_excluded)
             if r is None:
                 return Response("", status=202, headers=CORS)
-            return Response(json.dumps(r), headers={"content-type": "application/json", **CORS})
+            hdrs = {"content-type": "application/json", **CORS}
+            if isinstance(body, dict) and body.get("method") == "initialize" and isinstance(r, dict) and "result" in r:
+                prm = body.get("params") if isinstance(body.get("params"), dict) else {}
+                tok = weekly_callers.mint_session(self.env, prm.get("clientInfo"), cip, ref, *cls)
+                if tok:
+                    hdrs["mcp-session-id"] = tok
+                    hdrs["access-control-expose-headers"] = "mcp-session-id"
+            if isinstance(r, dict) and isinstance(r.get("result"), dict):
+                monitor_hint.add(body, r["result"])
+            return Response(json.dumps(r), headers=hdrs)
         if path == "/":
             return Response("Lantern Works hosted MCP endpoint. POST JSON-RPC to /mcp (streamable HTTP). Public counts: /stats. Docs: https://thelanternworks.com/install/\n",
                             headers={"content-type": "text/plain; charset=utf-8", **CORS})

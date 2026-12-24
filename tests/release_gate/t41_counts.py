@@ -25,3 +25,41 @@ def lead_pool(pool: list, degraded) -> list:
 def lead_order_key(x: dict) -> tuple:
     """Result order under the lead rule, then E5 (out-of-stock last), then price ascending."""
     return (bool(x.get("degraded")), x.get("in_stock") is False, x["hourly_usd"])
+
+
+def on_demand_order(rows, now):
+    """Reference order for a one-GPU, no-region, on-demand query (T41-04).
+
+    Work from source rates and elapsed time. Do not call compare, lead_key,
+    or use the tested tool's exclusion counts to decide which rows qualify.
+    """
+    from datetime import datetime, timedelta, timezone
+    from core.deals import tier_class
+    from core.gpu_availability import request_availability
+    from core.owner_hold import is_held
+    from core.serverless import rate_reason
+
+    expected, non_od = [], 0
+    for row in rows:
+        if is_held(row["advertiser"]):
+            continue
+        stamp = row.get("verified_at") or row.get("checked_at")
+        if not stamp:
+            continue
+        verified = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        if verified.tzinfo is None:
+            verified = verified.replace(tzinfo=timezone.utc)
+        age = now - verified
+        if age > timedelta(days=7):
+            continue
+        if tier_class(row) != "on-demand":
+            non_od += 1
+            continue
+        if rate_reason(row) or (row.get("min_gpus") or 1) > 1:
+            continue
+        av = request_availability(row.get("availability"), now) or {}
+        key = (age > timedelta(hours=48), av.get("in_stock") is False,
+               row["hourly_equiv_usd"], row["advertiser"], row["gpu"])
+        expected.append((key, row))
+    expected.sort(key=lambda item: item[0])
+    return [row for key, row in expected], non_od, bool(expected and expected[0][0][0])

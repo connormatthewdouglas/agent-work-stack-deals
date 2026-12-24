@@ -8,12 +8,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import checked_dates  # noqa: E402
+import spec_pages  # noqa: E402
 import check_internal_links  # noqa: E402
 import stale_feed_banner as sfb  # noqa: E402
 
 FEED = json.loads((ROOT / "api/v1/gpu-prices.json").read_text(encoding="utf-8"))
 RENTAL = sorted((ROOT / "gpu").glob("*-rental-price/index.html"))
 DATE = r"[A-Z][a-z]{2} \d{1,2}(?:\u2013\d{1,2}| \u2013 [A-Z][a-z]{2} \d{1,2})?"
+# Smallest rental-page set seen (Dec 15, 2026). The live set grows as models are added (21 on Dec 24), so the
+# exact set is derived from the generator below; this floor only stops the checks from passing on an empty set.
+MIN_RENTAL_PAGES = 19
+
+
+def _generator_rental_pages() -> set[Path]:
+    """The /gpu/<model>-rental-price/ pages scripts/spec_pages.py builds for the committed feed."""
+    feeds = spec_pages.load_feeds()
+    quals = spec_pages.qualifying_families(spec_pages.rankable(feeds["prices"]), feeds["prices"])
+    return {ROOT / "gpu" / f"{spec_pages.slug(fam)}-rental-price" / "index.html" for fam in quals}
 
 
 def _read(p) -> str:
@@ -35,7 +46,10 @@ def test_checked_range_formats():
 
 
 def test_no_today_in_home_or_rental_titles_h1_descriptions():
-    assert len(RENTAL) == 19
+    assert len(RENTAL) >= MIN_RENTAL_PAGES, len(RENTAL)
+    # Every rental page the generator builds is on disk, and no stray rental page is left behind.
+    assert set(RENTAL) == _generator_rental_pages()
+    assert len(_generator_rental_pages()) >= MIN_RENTAL_PAGES
     for p in [ROOT / "index.html", *RENTAL]:
         t = _read(p)
         title, desc, h1 = _head(t)
