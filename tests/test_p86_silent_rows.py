@@ -234,19 +234,37 @@ def test_never_read_and_stale_keep_distinct_labels(monkeypatch):
 
 
 def test_generated_pages_mark_runc_silent_and_include_legend():
-    """After regen, live pages that list RunC.AI use the silent class, badge, and legend."""
+    """Check the ranked state against the page, and check that a held row is absent."""
+    import json
+    import re
+    feed = json.loads((ROOT / "api/v1/gpu-prices.json").read_text(encoding="utf-8"))
+    active = [r for r in feed["rates"] if r["advertiser"] == "RunC.AI" and r["gpu"] == "RTX 4090"]
+    held = [h for h in feed["held_stale"] if h["vendor"] == "RunC.AI" and h["reason"]
+            and any(r["gpu"] == "RTX 4090" for r in h["records"])]
+    assert active or held, "RunC.AI 4090 disappeared without a documented hold"
     pages = [
         ROOT / "gpu" / "rtx-4090-rental-price" / "index.html",
         ROOT / "reports" / "vendors" / "runc-ai" / "index.html",
     ]
+    assert pages[0].is_file()
     found = False
     for path in pages:
         if not path.exists():
             continue
         html = path.read_text(encoding="utf-8")
-        if "RunC.AI" not in html:
+        price_rows = [tr for tr in re.findall(r'<tr class="(?:stock-checked|stock-silent|stock-stale|no-stock-reading)".*?</tr>', html, re.S)
+                      if ("RunC.AI" in tr or "runc.ai/" in tr) and (path == pages[0] or "4090" in tr)]
+        if not active:
+            assert not price_rows, (path, "held RunC.AI rate leaked into a stock table")
             continue
+        assert price_rows, path
         found = True
+        states = {gp.stock_row_state(r) for r in active}
+        for state in states:
+            assert any(f'class="{gp._STOCK_ROW_CLASSES[state]}"' in tr for tr in price_rows), (path, state)
+        if gp.STOCK_STATE_SILENT not in states:
+            assert not any('class="stock-silent"' in tr for tr in price_rows), path
+            continue
         assert "stock-silent" in html, path
         assert "No stock signal" in html, path
         assert "stock-status-legend" in html, path
@@ -262,7 +280,6 @@ def test_generated_pages_mark_runc_silent_and_include_legend():
         assert "stock-status-badge--silent" in runc_tr, path
         assert "No stock signal" in runc_tr, path
         assert "last read " in runc_tr, path
-        import re
         ids = re.findall(r'id="(stock-status-legend[^"]*)"', html)
         assert ids and len(ids) == len(set(ids)), (path, ids)
         if "Nova Cloud" in html:
@@ -272,7 +289,7 @@ def test_generated_pages_mark_runc_silent_and_include_legend():
             assert "stock-status-badge--silent" in nova_tr, path
             assert "No stock signal" in nova_tr, path
             assert 'class="stock-checked"' not in nova_tr, path
-    assert found, "expected generated RunC.AI pages after regen"
+    assert found == bool(active), "generated price rows must track RunC.AI eligibility"
 
 
 def test_vendor_labelled_unknown_row_is_silent_with_badge(monkeypatch):
@@ -333,3 +350,24 @@ def test_methodology_documents_the_four_states():
         assert "last-read date" in s
         assert "BUILD_HORIZON_MIN" in (ROOT / "scripts" / "methodology_page.py").read_text(encoding="utf-8")
         assert "Frosty" not in s
+
+
+def test_generated_pages_distinguish_an_expired_price_from_a_dropped_row(tmp_path, monkeypatch):
+    import json
+    import pytest
+    pages = tmp_path / "gpu/rtx-4090-rental-price"
+    pages.mkdir(parents=True)
+    page = pages / "index.html"
+    page.write_text("<table></table>")
+    target = tmp_path / "api/v1/gpu-prices.json"
+    target.parent.mkdir(parents=True)
+    held = dict(vendor="RunC.AI", reason="stale price (2 days old)", records=[dict(gpu="RTX 4090")])
+    target.write_text(json.dumps(dict(rates=[], held_stale=[held])))
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
+    test_generated_pages_mark_runc_silent_and_include_legend()
+    page.write_text('<tr class="stock-silent"><td>RunC.AI</td></tr>')
+    with pytest.raises(AssertionError, match="leaked"):
+        test_generated_pages_mark_runc_silent_and_include_legend()
+    target.write_text(json.dumps(dict(rates=[], held_stale=[])))
+    with pytest.raises(AssertionError, match="disappeared"):
+        test_generated_pages_mark_runc_silent_and_include_legend()

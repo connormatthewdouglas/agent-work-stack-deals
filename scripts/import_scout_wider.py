@@ -214,6 +214,16 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
         # T41-01 / credibility: published price must appear as a $ amount in evidence.quote
         quote, kind = f"{basis}: ${raw}", "api_field"
     quote = quote[:200]
+    if v == "Runcrate" and n > 1 and unit == "hourly":
+        # SDPE-61: for a multi-GPU Runcrate offer the published price_usd is the whole N-GPU instance total
+        # (per-GPU price_per_gpu_hour x gpu_count), while Scout's verbatim quote states only the offer's own per-GPU price.
+        # check_gpu_changes requires the NEW price_usd as a $ amount in evidence.quote, so every real multi-GPU price change
+        # was rejected. Append the instance total, derived from the same offer's per-GPU price and gpu_count and labelled as
+        # importer-derived (not source text), in the Lium multi-GPU style "(... N GPUs = $total/hr ...)". The verbatim source
+        # text, including its per-GPU $ amount (T41-01), is kept unchanged in front. Nothing is restamped.
+        suffix = f" ({n} GPUs = ${price}/hr, importer-derived: price_per_gpu_hour x {n})"
+        if len(quote) + len(suffix) <= 200:
+            quote += suffix
     tier = r.get("tier")
     intr = bool(INTERRUPTIBLE_TIER_RE.search(tier or ""))
     # A known API citation suffix is the canonical source. The human pricing page is not a substitute

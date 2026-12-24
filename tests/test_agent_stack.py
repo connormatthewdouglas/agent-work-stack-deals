@@ -198,7 +198,13 @@ def test_gpu_branch_honours_manual_signup_exclusion():
         require_in_feed(GPU, "RunPod")
         gpu = copy.deepcopy(GPU)
         extra = [r for r in fresh_rates("RunPod") if "H100" in (r.get("gpu") or "")]
-        assert extra, "RunPod H100 missing from last-sourced rebuild"
+        if not extra:
+            # Dec 24 unfreeze: every RunPod H100 record is held (not re-verified since Dec 14, > 7 days), so the
+            # last-sourced rebuild has none either. The manual-signup exclusion regression then runs on the captured
+            # Dec 15 RunPod H100 rows (tests only); the live plan above is still built from the live feed.
+            dec15 = json.loads((ROOT / "tests" / "fixtures" / "dec15_price_gate" / "gpu-prices.json").read_text())
+            extra = [r for r in dec15["rates"] if r.get("advertiser") == "RunPod" and "H100" in (r.get("gpu") or "")]
+        assert extra, "RunPod H100 missing from last-sourced rebuild and from the captured Dec 15 feed"
         for r in extra:
             r.setdefault("deal_id", "deal-runpod-001")
         gpu["rates"] = list(gpu["rates"]) + extra

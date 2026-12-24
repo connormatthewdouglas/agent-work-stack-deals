@@ -76,6 +76,10 @@ import mcp_server.server as SRV  # noqa: E402  (tools load the same live URLs vi
 NOW = datetime.now(timezone.utc)
 if os.environ.get("LW_AVAIL_NOW"):  # injected clock (same variable as core.gpu_availability.now_utc)
     NOW = datetime.fromisoformat(os.environ["LW_AVAIL_NOW"].replace("Z", "+00:00"))
+if LOCAL:
+    # The candidate and the in-process tools must see the same validation instant.
+    # Keep NOW at actual run time unless the caller explicitly replayed a clock.
+    os.environ["LW_AVAIL_NOW"] = NOW.isoformat()
 cases = {c["id"]: c for c in json.loads((HERE / "cases.json").read_text())["cases"]}
 results = []
 
@@ -233,15 +237,30 @@ def _(f, ev):
     out = tool(SRV.compare_gpu_prices, "L40S", limit=25, on_demand_only=True)
     res = out.get("results") or []
     l40s = [r for r in RATES if "l40s" in toks(r["gpu"])]
-    od = [r for r in l40s if D.tier_class(r) == "on-demand"]
-    exp = min(r["hourly_equiv_usd"] for r in od)
-    bad = [x for x in res if x["tier_class"] != "on-demand"]
-    if bad: f.append(f"non-on-demand results: {[rid(x) for x in bad]}")
-    if not res or abs(res[0]["hourly_usd"] - exp) > 1e-9: f.append(f"cheapest on-demand {res and res[0]['hourly_usd']} != feed {exp}")
-    exp_ex = len(l40s) - len(od)
-    if out.get("excluded_non_on_demand") != exp_ex: f.append(f"excluded_non_on_demand {out.get('excluded_non_on_demand')} != {exp_ex}")
-    ev.update(cheapest=res and {k: res[0][k] for k in ("advertiser", "tier", "hourly_usd")}, feed_on_demand_min=exp,
-              on_demand_rows=len(od), all_l40s_rows=len(l40s))
+    from core.ids import rate_id
+    from t41_counts import on_demand_order
+    ordered, exp_ex, fallback = on_demand_order(l40s, NOW)
+    bad = [x for x in res if x["tier_class"] != "on-demand" or (x.get("min_gpus") or 1) > 1]
+    if bad: f.append(f"ineligible on-demand results: {[rid(x) for x in bad]}")
+    if out.get("excluded_non_on_demand") != exp_ex:
+        f.append(f"excluded_non_on_demand {out.get('excluded_non_on_demand')} != {exp_ex}")
+    if not ordered:
+        f.append("no eligible L40S rows to prove T41-04 on this candidate")
+        return
+    expected = ordered[:25]
+    if out.get("total") != len(ordered) or out.get("count") != len(expected) or len(res) != len(expected):
+        f.append(f"L40S count/total {len(res)}/{out.get('total')} != {len(expected)}/{len(ordered)}")
+    for pos, (got, want) in enumerate(zip(res, expected), 1):
+        if got.get("rate_id") != rate_id(want) or not math.isclose(
+                got["hourly_usd"], want["hourly_equiv_usd"], rel_tol=0, abs_tol=1e-9):
+            f.append(f"rank {pos}: {rid(got)} {got.get('hourly_usd')} != {rid(want)} {want['hourly_equiv_usd']}")
+    if ("STALE FALLBACK" in (out.get("summary") or "")) != fallback:
+        f.append("L40S stale fallback disclosure disagrees with eligible rows")
+    ev.update(cheapest=res and {k: res[0][k] for k in ("advertiser", "tier", "hourly_usd")},
+              feed_on_demand_min=ordered[0]["hourly_equiv_usd"], eligible_rows=len(ordered),
+              on_demand_rows=sum(D.tier_class(r) == "on-demand" for r in l40s),
+              all_l40s_rows=len(l40s), stale_fallback=fallback)
+
 
 
 @case("T41-05")

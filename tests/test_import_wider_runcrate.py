@@ -17,6 +17,8 @@ import import_scout_wider as imp  # noqa: E402
 import wider_gpu as w  # noqa: E402
 from core.gpu import load_vendor_files, record_problems  # noqa: E402
 
+from tests.feed_presence import assert_runcrate_coverage  # noqa: E402
+
 RAW = json.loads((ROOT / "scout" / "fixtures" / "runcrate_gpu_pricing_20261214.json").read_text())
 FETCHED = datetime.fromisoformat(RAW["fetched_at"].replace("Z", "+00:00"))
 SEEN = "2026-12-14T14:23:05Z"
@@ -56,7 +58,15 @@ def test_batch_rows_import_as_single_on_demand_offers_with_evidence():
         assert r["checked_at"] == r["verified_at"] == r["evidence"]["checked_at"] == SEEN  # the feed's own time, not the import time
         assert r["source_url"] == r["evidence"]["source_url"] == "https://www.runcrate.ai/api/gpu-pricing"
         assert r["evidence_kind"] == "verbatim" and r["quote"] == r["evidence"]["quote"]
-        assert r["quote"] == f"Runcrate offers[]: {o['gpu']} {o['gpu_count']}x, region {o['region']}, on_demand, " + "$" + f"{o['price_per_gpu_hour']}/GPU-hr"
+        verbatim = f"Runcrate offers[]: {o['gpu']} {o['gpu_count']}x, region {o['region']}, on_demand, " + "$" + f"{o['price_per_gpu_hour']}/GPU-hr"
+        if n == 1:
+            assert r["quote"] == verbatim  # 1x: the verbatim per-GPU quote, ending "/GPU-hr"
+        else:
+            # SDPE-61 (Bjorn OK 2026-12-24): multi-GPU rows keep the unchanged verbatim per-GPU quote, immediately followed by the
+            # labelled importer-derived instance total (= published price_usd), so check_gpu_changes can see the new price
+            assert verbatim.endswith("/GPU-hr")
+            assert r["quote"] == verbatim + f" ({n} GPUs = $" + f"{r['price_usd']}" + f"/hr, importer-derived: price_per_gpu_hour x {n})"
+            assert r["price_usd"] == round(o["price_per_gpu_hour"] * n, 6)
         assert len(r["quote"]) <= 200
         amts = {float(x) for x in re.findall(r"\$\s*([0-9][0-9,]*\.?[0-9]*)", r["evidence"]["quote"])}
         assert r["hourly_usd"] in amts  # T41-01: the published per-GPU price is a $ amount in evidence.quote
@@ -103,14 +113,41 @@ def test_published_runcrate_file_has_no_aggregator_hold():
     assert record_problems(d) == []
     assert d["records"] and all(r["batch"] == "wider-gpu" and not r.get("stale") for r in d["records"])
     assert not any("Aggregated" in str(r.get("tier")) for r in d["records"])
-    assert all(r["quote"].endswith("/GPU-hr") and ", on_demand, $" in r["quote"] for r in d["records"])
+    # SDPE-61 (Bjorn OK 2026-12-24): 1x quotes end "/GPU-hr"; multi-GPU quotes are the verbatim per-GPU quote (ending "/GPU-hr")
+    # immediately followed by the labelled importer-derived instance total. Pre-fix committed multi-GPU quotes are still bare verbatim.
+    def _quote_ok(r):
+        q, n = r["quote"], r.get("gpu_count") or 1
+        if ", on_demand, $" not in q:
+            return False
+        if n == 1:
+            return q.endswith("/GPU-hr")
+        suffix = f" ({n} GPUs = $" + f"{r['price_usd']}" + f"/hr, importer-derived: price_per_gpu_hour x {n})"
+        return q.endswith("/GPU-hr") or (q.endswith(suffix) and q[:-len(suffix)].endswith("/GPU-hr"))
+    assert all(_quote_ok(r) for r in d["records"])
     # the extras (egress/storage/interruption) are untouched by this change: unknown stays unknown
     assert d["extras"]["egress"]["status"] == "unknown" and d["extras"]["storage"]["status"] == "unknown"
 
 
 def test_published_feed_ranks_runcrate_instead_of_holding_it():
     feed = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text())
-    assert "Runcrate" not in {h["vendor"] for h in feed["held_stale"] if h.get("scope") != "record"}
-    mine = [r for r in feed["rates"] if r["advertiser"] == "Runcrate"]
-    assert mine and all(r["tier_class"] == "on-demand" and r["region"] and r["evidence"]["quote"] for r in mine)
-    assert all(r["last_read"] == r["verified_at"] for r in mine)
+    assert_runcrate_coverage(feed, next(d for d in load_vendor_files() if d["vendor"] == "Runcrate"))
+
+
+def test_each_of_73_runcrate_offers_is_accounted_for_at_expiry(monkeypatch):
+    from core.gpu import build_rates
+    docs, _, _ = imp.apply({"Runcrate": _doc()}, _batch())
+    doc = docs["Runcrate"]
+    boundary = datetime.fromisoformat(SEEN.replace("Z", "+00:00")) + timedelta(hours=48)
+    for offset, expected_count in [(0, 73), (1, 0)]:
+        clock = boundary + timedelta(seconds=offset)
+        monkeypatch.setenv("LW_AVAIL_NOW", clock.isoformat())
+        built = build_rates([], vendor_docs=[doc], now=clock)
+        assert not built["problems"] and len(built["rates"]) == expected_count
+        built["feed_updated_at"] = clock.isoformat()
+        assert_runcrate_coverage(built, doc)
+        if expected_count:
+            built["rates"].pop()
+        else:
+            built["held_stale"].pop()
+        with pytest.raises(AssertionError):
+            assert_runcrate_coverage(built, doc)

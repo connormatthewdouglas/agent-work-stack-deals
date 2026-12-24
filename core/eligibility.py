@@ -96,7 +96,7 @@ def facts(rate: dict, now: datetime | None = None) -> dict:
     return {"gpu": rate.get("gpu"), "vram_gb": rate.get("vram_gb"), "tier_class": tier_class(rate),
             "in_stock": a.get("in_stock") if a.get("in_stock") in (True, False) else None,
             "availability_age_hours": age_hours(a.get("checked_at"), now) if a.get("checked_at") else None,
-            "regions": regs or None, "price_age_hours": data_age.age_fields(rate, now)["data_age_hours"]}
+            "regions": regs or None, "price_age_hours": data_age.exact_age_hours(rate, now)}
 
 
 def check(f: dict, c: dict) -> dict:

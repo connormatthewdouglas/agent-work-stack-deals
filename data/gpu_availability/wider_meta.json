@@ -1,7 +1,7 @@
 {
-  "wider_generation_id": "20261215T212216Z-3a723684",
-  "wider_collected_at": "2026-12-15T21:22:28Z",
-  "wider_records": 35,
+  "wider_generation_id": "20261224T111500Z-15cfd1ca",
+  "wider_collected_at": "2026-12-24T11:15:11Z",
+  "wider_records": 112,
   "unresolved": [
     {
       "vendor": "Vast.ai",
@@ -25,7 +25,7 @@
       "vendor": "Vast.ai",
       "gpu_model": "B300",
       "tier": "Marketplace on-demand (verified)",
-      "reason": "thin market: below the minimum offer count"
+      "reason": "allocation missing: the source does not state the GPUs per price (gpu_count/min_gpus)"
     },
     {
       "vendor": "Vast.ai",
@@ -42,6 +42,12 @@
     {
       "vendor": "Vast.ai",
       "gpu_model": "L4",
+      "tier": "Marketplace on-demand (verified)",
+      "reason": "thin market: below the minimum offer count"
+    },
+    {
+      "vendor": "Vast.ai",
+      "gpu_model": "Quadro RTX 6000",
       "tier": "Marketplace on-demand (verified)",
       "reason": "thin market: below the minimum offer count"
     },
@@ -73,13 +79,19 @@
       "vendor": "Vast.ai",
       "gpu_model": "RTX PRO 6000 Max-Q",
       "tier": "Marketplace on-demand (verified)",
-      "reason": "allocation missing: the source does not state the GPUs per price (gpu_count/min_gpus)"
+      "reason": "thin market: below the minimum offer count"
     },
     {
       "vendor": "Vast.ai",
       "gpu_model": "RTX PRO 6000 Server",
       "tier": "Marketplace on-demand (verified)",
       "reason": "allocation missing: the source does not state the GPUs per price (gpu_count/min_gpus)"
+    },
+    {
+      "vendor": "Vast.ai",
+      "gpu_model": "RTX PRO 6000 Workstation",
+      "tier": "Marketplace on-demand (verified)",
+      "reason": "thin market: below the minimum offer count"
     },
     {
       "vendor": "Vast.ai",
@@ -107,9 +119,27 @@
     },
     {
       "vendor": "Runcrate",
-      "gpu_model": null,
-      "tier": null,
-      "reason": "no importable rows in this batch; vendor file left unchanged (existing records keep their original check times)"
+      "gpu_model": "GAUDI2",
+      "tier": "On-demand instance (8x GPU)",
+      "reason": "unsupported GPU 'GAUDI2'"
+    },
+    {
+      "vendor": "Runcrate",
+      "gpu_model": "MI350X",
+      "tier": "On-demand instance (1x GPU)",
+      "reason": "unsupported GPU 'MI350X'"
+    },
+    {
+      "vendor": "Runcrate",
+      "gpu_model": "MI350X",
+      "tier": "On-demand instance (2x GPU)",
+      "reason": "unsupported GPU 'MI350X'"
+    },
+    {
+      "vendor": "Runcrate",
+      "gpu_model": "RTX 4000 Ada",
+      "tier": "On-demand instance (1x GPU)",
+      "reason": "unsupported GPU 'RTX 4000 Ada'"
     }
   ],
   "owner_hold_skipped": 0

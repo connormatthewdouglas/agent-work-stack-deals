@@ -39,13 +39,24 @@ def _clock(now: datetime | None = None) -> datetime:
     return datetime.now(timezone.utc)
 
 
-def age_fields(row: dict, now: datetime | None = None) -> dict:
+def exact_age_hours(row: dict, now: datetime | None = None) -> float | None:
+    """Unrounded age in hours (None when the row has no parseable timestamp). Every threshold comparison
+    (degraded > 48 h, stale > 7 d, max_data_age_hours, the 168 h cut) uses this, matching the page JavaScript,
+    which compares (now - verified_at) / 3600000 directly. Comparing the 0.1 h rounded display value instead
+    moved each cutoff by up to 0.05 h (3 min)."""
     now = _clock(now)
     ts = _ts(row)
     if ts is None:
+        return None
+    return max(0.0, (now - ts).total_seconds() / 3600)
+
+
+def age_fields(row: dict, now: datetime | None = None) -> dict:
+    exact = exact_age_hours(row, now)
+    if exact is None:
         return {"data_age_hours": None, "degraded": True, "stale": True}
-    h = round(max(0.0, (now - ts).total_seconds() / 3600), 1)
-    return {"data_age_hours": h, "degraded": h > DEGRADED_HOURS, "stale": h > STALE_HOURS}
+    h = round(exact, 1)  # display only
+    return {"data_age_hours": h, "degraded": exact > DEGRADED_HOURS, "stale": exact > STALE_HOURS}
 
 
 def validate_max_age(max_data_age_hours) -> float | None:
@@ -59,7 +70,7 @@ def validate_max_age(max_data_age_hours) -> float | None:
 def too_old(row: dict, max_h: float | None, now: datetime | None = None) -> bool:
     if max_h is None:
         return False
-    a = age_fields(row, now)["data_age_hours"]
+    a = exact_age_hours(row, now)
     return a is None or a > max_h
 
 
