@@ -33,8 +33,56 @@ CLEARED_KEY = "cleared_provider_outages"
 HISTORY_KEY = "provider_outage_history"
 
 # Availability stock checks run on the scout-import schedule (every 4 h); same constant family as core.batch_ledger.
-EXPECTED_CADENCE_HOURS = 4
-EXPECTED_CADENCE_BASIS = "scout_import_schedule_every_4h"
+# P119 (gervais, Moltbook d2bc2f9a comment 3296f9d2, Brain #2122): this is OUR check schedule, not a cadence the
+# source declared, so it is published only as check_schedule_cadence_hours. expected_cadence_hours carries a cadence
+# only when the source declared one; otherwise it is null with expected_cadence_hours_null_reason.
+CHECK_SCHEDULE_CADENCE_HOURS = 4
+CHECK_SCHEDULE_CADENCE_BASIS = "scout_import_schedule_every_4h"
+EXPECTED_CADENCE_HOURS = CHECK_SCHEDULE_CADENCE_HOURS  # kept for compatibility; no longer published as expected cadence
+EXPECTED_CADENCE_BASIS = CHECK_SCHEDULE_CADENCE_BASIS
+
+# Keys under which an outage record would carry a cadence declared by the source itself. No source declares one
+# today, so these are normally absent and expected_cadence_hours is null.
+SOURCE_DECLARED_CADENCE_KEYS = ("source_declared_cadence_hours", "declared_cadence_hours")
+NULL_NO_SOURCE_CADENCE = "source_declared_no_cadence"
+NULL_SOURCE_CADENCE_INVALID = "source_declared_cadence_invalid"
+
+
+def _declared_number(v):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    if v != v or v in (float("inf"), float("-inf")) or v <= 0:
+        return None
+    return v
+
+
+def cadence_fields(rec: dict | None) -> dict:
+    """P119: separate a cadence declared by the source from our own check schedule.
+
+    expected_cadence_hours is the source-declared cadence, or null with a reason when the source declared none.
+    Our scout-import schedule is never published as the expected cadence; it is disclosed separately as
+    check_schedule_cadence_hours / check_schedule_cadence_basis."""
+    rec = rec if isinstance(rec, dict) else {}
+    declared, declared_key, invalid = None, None, False
+    for k in SOURCE_DECLARED_CADENCE_KEYS:
+        if k in rec and rec.get(k) is not None:
+            n = _declared_number(rec.get(k))
+            if n is None:
+                invalid = True
+            else:
+                declared, declared_key = n, k
+            break
+    out = {
+        "expected_cadence_hours": declared,
+        "expected_cadence_basis": "source_declared" if declared is not None else None,
+        "expected_cadence_declared_by_source": declared is not None,
+        "expected_cadence_source_field": declared_key,
+        "expected_cadence_hours_null_reason": (
+            None if declared is not None else (NULL_SOURCE_CADENCE_INVALID if invalid else NULL_NO_SOURCE_CADENCE)),
+        "check_schedule_cadence_hours": CHECK_SCHEDULE_CADENCE_HOURS,
+        "check_schedule_cadence_basis": CHECK_SCHEDULE_CADENCE_BASIS,
+    }
+    return out
 
 REASON_RECOVERED = "recovered"
 REASON_EXPIRED = "expired"
@@ -309,8 +357,7 @@ def cleared_record(ep: dict) -> dict:
         "last_seen_to_cleared_hours": obs_gap,
         "last_failed_attempt_at": rec.get("last_failed_attempt_at") or rec.get("last_attempt_at"),
         "last_usable_read_at": rec.get("last_usable_read_at"),
-        "expected_cadence_hours": EXPECTED_CADENCE_HOURS,
-        "expected_cadence_basis": EXPECTED_CADENCE_BASIS,
+        **cadence_fields(rec),  # P119
         "clearing_feed_rows": ep.get("clearing_feed_rows") or [],
     }
     return out
@@ -337,7 +384,10 @@ def history_block(store: dict | None, null_reason: str | None, feed: dict | None
         "note": ("Cleared provider-outage episodes, newest first. cleared_at is the feed_updated_at of the first "
                  "published feed that no longer lists the record, so the record stopped being published between "
                  "last_seen_at and cleared_at. cleared_reason is inferred from the clearing feed's rows unless "
-                 "cleared_reason_inferred is false. detected_at is the record's since / first_failure_at when recorded."),
+                 "cleared_reason_inferred is false. detected_at is the record's since / first_failure_at when recorded. "
+                 "expected_cadence_hours is a cadence declared by the source, null with expected_cadence_hours_null_reason "
+                 "when the source declared none; check_schedule_cadence_hours is our own stock-check schedule, not a "
+                 "source declaration."),
     }
     return block
 
@@ -368,11 +418,53 @@ def attach_to_feed(payload: dict, prev_feed: dict | None, store: dict | None = N
 
 MCP_OMITTED_KEYS = ("clearing_feed_rows",)
 
+NOTE_P119_SENTENCE = (" expected_cadence_hours is a cadence declared by the source, null with "
+                      "expected_cadence_hours_null_reason when the source declared none; check_schedule_cadence_hours "
+                      "is our own stock-check schedule, not a source declaration.")
+
+
+def normalize_cadence(block: dict) -> dict:
+    """P119 read-side: a history block published before P119 carries our schedule (4,
+    scout_import_schedule_every_4h) as expected_cadence_hours. Re-derive the cadence fields of every cleared episode
+    from its stored record, so such a block never presents our schedule as a source-declared expected cadence.
+    Episodes are matched to the store by episode_id; without a stored record no source declaration is assumed."""
+    if not isinstance(block, dict) or not isinstance(block.get(CLEARED_KEY), list):
+        return block
+    note = block.get("note")
+    if isinstance(note, str) and NOTE_P119_SENTENCE not in note:
+        block["note"] = note + NOTE_P119_SENTENCE
+    recs = {}
+    store, _why = load_store()
+    if isinstance(store, dict):
+        for e in store.get("episodes") or []:
+            if isinstance(e, dict) and e.get("episode_id"):
+                recs[e["episode_id"]] = e.get("last_record")
+    for c in block[CLEARED_KEY]:
+        if not isinstance(c, dict):
+            continue
+        rec = recs.get(c.get("episode_id"))
+        fields = cadence_fields(rec if isinstance(rec, dict) else None)
+        # keep key order: replace the old cadence keys in place
+        new = {}
+        inserted = False
+        for k, v in c.items():
+            if k in fields or k in ("expected_cadence_hours", "expected_cadence_basis"):
+                if not inserted:
+                    new.update(fields)
+                    inserted = True
+                continue
+            new[k] = v
+        if not inserted:
+            new.update(fields)
+        c.clear()
+        c.update(new)
+    return block
+
 
 def mcp_view(block: dict) -> dict:
     """MCP responses: same history block without the per-episode clearing_feed_rows evidence, which stays in
     data/provider_outage_history.json and api/v1/gpu-prices.json. Every other field is unchanged."""
-    out = copy.deepcopy(block)
+    out = normalize_cadence(copy.deepcopy(block))
     cleared = out.get(CLEARED_KEY)
     if isinstance(cleared, list):
         for c in cleared:

@@ -87,7 +87,11 @@ def test_active_then_cleared_records_real_timestamps_and_expired_reason():
                                             - __import__("datetime").datetime(2026, 12, 15, 3, 50, 39)).total_seconds()) / 3600, 2)
     assert pub["duration_basis"] == "record_first_failure_at_to_cleared_at"
     assert pub["observed_at"] != pub["resolved_at"]
-    assert pub["expected_cadence_hours"] == 4
+    # P119 (gervais, Brain #2122) supersedes P114 here: 4 was our scout-import schedule, not a cadence the
+    # source declared, so expected_cadence_hours is null with a reason and the schedule is disclosed separately.
+    assert pub["expected_cadence_hours"] is None
+    assert pub["expected_cadence_hours_null_reason"] == "source_declared_no_cadence"
+    assert pub["check_schedule_cadence_hours"] == 4
     assert pub["affected_keys"] == HK
 
 

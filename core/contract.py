@@ -572,6 +572,22 @@ for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):
     SPEC[_t] = (SPEC[_t][0], SPEC[_t][1], SPEC[_t][2], list(SPEC[_t][3]) + ["provider_outages", "provider_partial_outages"], SPEC[_t][4])  # P110: estimate_job_cost too
     EXTRA_PROPS.setdefault(_t, {}).update(_PROVIDER_OUTAGES)
 
+# P119 (gervais, Moltbook d2bc2f9a comment 3296f9d2, Brain #2122): cadence provenance on cleared outage episodes.
+# Full mode only (brief never carries provider_outage_history). The block stays an open object; the description
+# documents the new per-episode fields.
+_OUTAGE_HISTORY_P119 = {"provider_outage_history": {
+    "type": "object",
+    "description": ("Cleared provider-outage history (full mode). Each cleared_provider_outages[] episode carries "
+                     "expected_cadence_hours: a cadence declared by the source, or null with "
+                     "expected_cadence_hours_null_reason (source_declared_no_cadence or source_declared_cadence_invalid) "
+                     "when the source declared none; expected_cadence_basis (source_declared or null), "
+                     "expected_cadence_declared_by_source, expected_cadence_source_field; and "
+                     "check_schedule_cadence_hours / check_schedule_cadence_basis, our own stock-check schedule, "
+                     "which is never published as the expected cadence."),
+}}
+for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):
+    EXTRA_PROPS.setdefault(_t, {}).update(_OUTAGE_HISTORY_P119)
+
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):  # P7: top-N Rent here line stays in brief
     SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + ["rent_url", "rent_here"],)
 # P81 (Brain #1442): node identity, collection presence, and min_bill stay in brief
