@@ -201,7 +201,7 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
     stale_extra = {"stale_prices": stale_view, "excluded_stale": len(stale_view),
                    "current_max_age_hours": data_age.CURRENT_MAX_HOURS if max_h is None else max_h}
     if not rows and stale:
-        return {"gpu_family": gpu_l, "requested_gpus": gpus_per_job, "job_hours": round(job_hours, 4),
+        out = {"gpu_family": gpu_l, "requested_gpus": gpus_per_job, "job_hours": round(job_hours, 4),
                 "job_days": _job_days(job_hours), "count": 0,
                 "results": [], "label": LABEL, "ok_current": False,
                 "summary": (f"No current price for '{gpu_l}': all {len(stale)} matching tracked rates are older than "
@@ -211,6 +211,17 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
                 "throughput_basis": basis, "throughput_source": source,
                 "budget_verdict": "unresolved", "excluded_too_old": too_old, **stale_extra, **held_extra,
                 **comparable_fields()}
+        # P114: the all-stale answer (today's default for H100) carries the cleared provider-outage history in full
+        # mode, so a caller can see why an outage record disappeared. Active outage lists are not added here (brief
+        # keeps provider_outages, and brief output must stay byte-identical).
+        try:
+            from .outage_history import HISTORY_KEY, published_history
+            out[HISTORY_KEY] = published_history(data)
+        except Exception as e:  # noqa: BLE001
+            out["provider_outage_history"] = {"available": False, "null_reason": "outage_history_unavailable: " + type(e).__name__,
+                                              "cleared_count": None, "active_tracked_count": None,
+                                              "cleared_provider_outages": None, "tracking_started_at": None}
+        return out
     if not rows:
         from .deals import gpu_models
         _msg = f"No rankable hourly rate tracked for '{gpu_l}'" + (f" ({too_old} older rates excluded by max_data_age_hours)" if too_old else "")
