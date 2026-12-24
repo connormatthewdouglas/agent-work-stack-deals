@@ -1,0 +1,203 @@
+--- scheduler.py.orig	2026-12-24 12:50:28.442084017 -0500
++++ scheduler.py.patched	2026-12-24 15:45:04.954084017 -0500
+@@ -13,7 +13,17 @@
+ `scheduler.py --run-scout-collect <why>` in its own session; that runner holds its own lock ops/locks/scout-collect.lock
+ (never ops/locks/pipeline.lock), enforces a bounded timeout with a process-group kill, writes ops/logs/scout-collect-<stamp>.log,
+ updates ops/logs/scout-collect.last_ok only on a real successful cycle, and writes/clears ops/logs/ALERT-scout-collect.txt.
+-Paths can be overridden for tests with LW_SCHED_OPS, LW_SCOUT_CYCLE, LW_SCOUT_LOG_DIR, LW_SCOUT_COLLECT_TIMEOUT_S."""
++Paths can be overridden for tests with LW_SCHED_OPS, LW_SCOUT_CYCLE, LW_SCOUT_LOG_DIR, LW_SCOUT_COLLECT_TIMEOUT_S.
++
++Scout multi-refresh (Trial Session 5 bug #2, 2026-12-24): the fast multi-vendor refresh /workspace/lantern-scout/run_multi_refresh.sh
++(keeps the 1h region-derived stock claims of Lambda/Oblivus/Thunder/Vast/Verda/... fresh between the 4x/day cycles) was not scheduled
++anywhere, so those claims expired ~1h after each full cycle. It now runs every 20 min at minutes 05, 25, 45 (UTC) as
++scheduler.py --run-scout-multi-refresh <why>: own lock ops/locks/scout-multi-refresh.lock (never pipeline.lock, never
++scout-collect.lock), 15 min process-group timeout, ops/logs/scout-multi-refresh-<stamp>.log, ops/logs/scout-multi-refresh.last_ok only
++on a real exit-0 completion, ops/logs/ALERT-scout-multi-refresh.txt on failure/timeout/missing script, catch-up with backoff when
++last_ok is missing or older than 50 min. The script's own out/.scout.lock wait is bounded with LOCK_WAIT=60; its exit 75 (lock busy)
++is a clean skip: no alert, last_ok unchanged.
++Test overrides: LW_SCOUT_MULTI_REFRESH, LW_SCOUT_MULTI_TIMEOUT_S, LW_SCOUT_MULTI_LOCK_WAIT."""
+ import fcntl, json, os, subprocess, sys, time, signal
+ from datetime import datetime, timezone, timedelta
+ OPS = os.environ.get("LW_SCHED_OPS") or "/workspace/lanternworks/ops"
+@@ -24,6 +34,12 @@
+ SCOUT_KILL_GRACE_S = 20
+ SCOUT_CATCHUP_H = 8          # last_ok older than this (slots are 6 h apart) -> one catch-up run, with persisted backoff
+ SCOUT_SLOTS = [(45, 3), (15, 9), (45, 15), (15, 21)]   # (minute, hour) UTC
++MULTI_JOB = "scout-multi-refresh"
++MULTI_SCRIPT = os.environ.get("LW_SCOUT_MULTI_REFRESH") or "/workspace/lantern-scout/run_multi_refresh.sh"
++MULTI_TIMEOUT_S = int(os.environ.get("LW_SCOUT_MULTI_TIMEOUT_S") or 15 * 60)
++MULTI_LOCK_WAIT_S = os.environ.get("LW_SCOUT_MULTI_LOCK_WAIT") or "60"   # script default is 900 s: never block a 20 min slot for 15 min
++MULTI_CATCHUP_MIN = 50       # last_ok missing or older than this (slots are 20 min apart) -> one catch-up run, with persisted backoff
++MULTI_MINUTES = [5, 25, 45]  # UTC minutes; scout-import runs at :00/:10/:20/:30/:40/:50 and picks each refresh up ~5 min later
+ # (name, command, minute, hour, dow)  -- fields: int | list | "*" | "*/n" ; dow 0=Mon
+ J = [
+  ("gpu-refresh-primary", [f"{OPS}/lw_job.sh", "gpu-refresh", "primary"], 23, 10, "*"),
+@@ -38,6 +54,9 @@
+  # Scout collector, 4x/day (Brain #2026). Same argv for every slot so the "still running" check below covers all slots.
+  *[(f"scout-collect-{h:02d}{m:02d}", [sys.executable or "python3", os.path.abspath(__file__), "--run-scout-collect", "scheduled"],
+     m, h, "*") for m, h in SCOUT_SLOTS],
++ # Scout multi-refresh every 20 min (Trial Session 5 bug #2). One entry; same argv as catch-up so "still running" covers both.
++ ("scout-multi-refresh", [sys.executable or "python3", os.path.abspath(__file__), "--run-scout-multi-refresh", "scheduled"],
++  MULTI_MINUTES, "*", "*"),
+ ]
+ # Catch-up: lw_job job name -> (max age of <job>.last_ok in hours, argv after lw_job.sh). A job whose last_ok is older than
+ # this, that is not running, is started again (gpu-refresh as a full "primary" refresh).
+@@ -147,6 +166,9 @@
+                 p = running.get(name)
+                 if p and p.poll() is None:
+                     continue  # still running; the job lock also serializes
++                if is_multi(cmd) and (multi_running(running, scan) or multi_lock_held(ops)):
++                    if log: log(f"{iso(now)} skipped {name}: a scout-multi-refresh run is still active")
++                    continue
+                 if is_scout(cmd) and (scout_running(running, scan) or scout_lock_held(ops)):
+                     if log: log(f"{iso(now)} skipped {name}: a scout-collect run is still active")
+                     continue  # another slot/catch-up/manual runner still active; its own lock would refuse anyway
+@@ -163,6 +185,9 @@
+     try: run_scout_catchup(now, ops, running, spawn, scan, log)
+     except Exception as e:                              # scout catch-up must never take the scheduler down
+         if log: log(f"{iso(now)} scout-collect catch-up error: {type(e).__name__}: {e}")
++    try: run_multi_catchup(now, ops, running, spawn, scan, log)
++    except Exception as e:                              # multi-refresh catch-up must never take the scheduler down
++        if log: log(f"{iso(now)} scout-multi-refresh catch-up error: {type(e).__name__}: {e}")
+     return last_key
+ 
+ SCOUT_RUNNER_FLAG = "--run-scout-collect"
+@@ -320,12 +345,138 @@
+     if log: log(f"{iso(now)} started catch-up {SCOUT_JOB} (last_ok age {age}{', alert open' if alert else ''})")
+     return True
+ 
++# ---------------------------------------------------------------- Scout multi-refresh (every 20 min)
++MULTI_RUNNER_FLAG = "--run-scout-multi-refresh"
++
++def is_multi(cmd):
++    return MULTI_RUNNER_FLAG in cmd
++
++def multi_paths(ops):
++    return {"lock": f"{ops}/locks/{MULTI_JOB}.lock", "last_ok": f"{ops}/logs/{MULTI_JOB}.last_ok",
++            "alert": f"{ops}/logs/ALERT-{MULTI_JOB}.txt", "catchup": f"{ops}/logs/{MULTI_JOB}.catchup"}
++
++def multi_lock_held(ops):
++    # True if ops/locks/scout-multi-refresh.lock is held (non-blocking probe, released at once). Never touches pipeline.lock.
++    os.makedirs(f"{ops}/locks", exist_ok=True)
++    fd = os.open(multi_paths(ops)["lock"], os.O_RDWR | os.O_CREAT, 0o644)
++    try:
++        try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        except BlockingIOError: return True
++        fcntl.flock(fd, fcntl.LOCK_UN); return False
++    finally: os.close(fd)
++
++def multi_running(running, scan):
++    # A scout-multi-refresh runner started by this scheduler (slot or catch-up), manually, or before a scheduler restart.
++    for name, cmd, *_ in J:
++        p = running.get(name)
++        if p and is_multi(cmd) and p.poll() is None: return True
++    p = running.get(f"catchup:{MULTI_JOB}")
++    if p and p.poll() is None: return True
++    return any(MULTI_RUNNER_FLAG in argv for argv in scan())
++
++def _multi_alert(ops, now, reason, rc, log_path):
++    p = multi_paths(ops); tmp = p["alert"] + ".tmp"
++    tail = ""
++    try: tail = "".join(open(log_path, errors="replace").readlines()[-25:])
++    except OSError: pass
++    with open(tmp, "w") as f:
++        f.write(f"{iso(now)} {MULTI_JOB} FAILED: {reason}\njob={MULTI_JOB}\nexit_code={'n/a' if rc is None else rc}\nlog={log_path}\n"
++                f"last_log_lines:\n{tail}")
++    os.replace(tmp, p["alert"])
++
++def run_scout_multi_refresh(ops=None, script=None, timeout_s=None, why="manual", now_fn=None, lock_wait_s=None):
++    # Run Scout's run_multi_refresh.sh once, isolated. Returns exit code:
++    # 0 ok, 75 skipped (own lock or the script's out/.scout.lock busy), 1 failed/missing, 124 timeout.
++    ops = ops or OPS; script = script or MULTI_SCRIPT
++    timeout_s = MULTI_TIMEOUT_S if timeout_s is None else timeout_s
++    lock_wait_s = MULTI_LOCK_WAIT_S if lock_wait_s is None else lock_wait_s
++    now_fn = now_fn or (lambda: datetime.now(timezone.utc))
++    now = now_fn()
++    os.makedirs(f"{ops}/logs", exist_ok=True); os.makedirs(f"{ops}/locks", exist_ok=True)
++    P = multi_paths(ops)
++    stamp = now.strftime("%Y%m%dT%H%M%SZ")
++    log_path = f"{ops}/logs/{MULTI_JOB}-{stamp}.log"
++    if os.path.exists(log_path): log_path = f"{ops}/logs/{MULTI_JOB}-{stamp}-{os.getpid()}.log"
++    lf = open(log_path, "a")
++    def w(msg): lf.write(f"{iso(now_fn())} {MULTI_JOB}: {msg}\n"); lf.flush()
++    lock_fd = os.open(P["lock"], os.O_RDWR | os.O_CREAT, 0o644)
++    try:
++        try: fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        except BlockingIOError:
++            w(f"SKIP: another {MULTI_JOB} run holds {P['lock']} (why={why}); exit 75, last_ok/alert unchanged")
++            return 75
++        w(f"START why={why} script={script} timeout={timeout_s}s lock_wait={lock_wait_s}s pid={os.getpid()}")
++        record_attempt(ops, MULTI_JOB, now, f"start {why}")
++        if not os.path.isfile(script) or not os.access(script, os.X_OK):
++            reason = "missing" if not os.path.exists(script) else "not executable"
++            w(f"FAILED: refresh script {script} is {reason}")
++            _multi_alert(ops, now_fn(), f"refresh script {script} is {reason}", None, log_path)
++            return 1
++        env = dict(os.environ)
++        env["LOCK_WAIT"] = str(lock_wait_s)     # bound the script's wait on out/.scout.lock (default 900 s)
++        proc = subprocess.Popen(["/bin/bash", script], stdout=lf, stderr=subprocess.STDOUT,
++                                stdin=subprocess.DEVNULL, cwd=os.path.dirname(script) or None, start_new_session=True, env=env)
++        timed_out = False
++        try: rc = proc.wait(timeout=timeout_s)
++        except subprocess.TimeoutExpired:
++            timed_out = True
++            w(f"TIMEOUT after {timeout_s}s: killing process group {proc.pid}")
++            _kill_group(proc)
++            rc = 124
++        if timed_out:
++            w("END timeout rc=124; last_ok not advanced")
++            _multi_alert(ops, now_fn(), f"timeout after {timeout_s}s (process group killed)", 124, log_path)
++            return 124
++        if rc == 75:
++            w("SKIP: run_multi_refresh.sh exit 75 (Scout out/.scout.lock busy, e.g. full cycle running); "
++              "clean skip, last_ok/alert unchanged")
++            return 75
++        if rc != 0:
++            w(f"END rc={rc}; last_ok not advanced")
++            _multi_alert(ops, now_fn(), f"refresh exited {rc}", rc, log_path)
++            return rc
++        tmp = P["last_ok"] + ".tmp"
++        with open(tmp, "w") as f: f.write(iso(now_fn()) + "\n")
++        os.replace(tmp, P["last_ok"])
++        try: os.unlink(P["alert"])
++        except FileNotFoundError: pass
++        w("END rc=0 OK; last_ok updated, alert cleared")
++        return 0
++    except Exception as e:                                   # never raise into a caller; record the failure
++        w(f"ERROR {type(e).__name__}: {e}")
++        try: _multi_alert(ops, now_fn(), f"runner error {type(e).__name__}: {e}", None, log_path)
++        except Exception: pass
++        return 1
++    finally:
++        try: fcntl.flock(lock_fd, fcntl.LOCK_UN)
++        except OSError: pass
++        os.close(lock_fd); lf.close()
++
++def run_multi_catchup(now, ops, running, spawn, scan=proc_scan_default, log=None):
++    # Start one scout-multi-refresh catch-up if last_ok is missing or older than MULTI_CATCHUP_MIN, with persisted backoff.
++    # Independent of pipeline.lock and of scout-collect: only the multi-refresh lock and runner processes matter.
++    lo = read_last_ok(ops, MULTI_JOB)
++    if lo is not None and now - lo <= timedelta(minutes=MULTI_CATCHUP_MIN): return False
++    alert = os.path.exists(multi_paths(ops)["alert"])
++    gap = timedelta(minutes=ALERT_RETRY_MIN if alert else RETRY_MIN)
++    last = parse_ts(read_catchup(ops, MULTI_JOB).get("last_attempt", ""))
++    if last is not None and now - last < gap: return False
++    if multi_running(running, scan) or multi_lock_held(ops): return False
++    age = "never" if lo is None else f"{(now - lo).total_seconds() / 60:.0f}m"
++    record_attempt(ops, MULTI_JOB, now, f"catch-up: last_ok age {age}" + (" (alert open)" if alert else ""))
++    running[f"catchup:{MULTI_JOB}"] = spawn([sys.executable or "python3", os.path.abspath(__file__), MULTI_RUNNER_FLAG, "catch-up"])
++    if log: log(f"{iso(now)} started catch-up {MULTI_JOB} (last_ok age {age}{', alert open' if alert else ''})")
++    return True
++
++
+ def _spawn(cmd):
+     return subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+ 
+ def main():
+     if len(sys.argv) > 1 and sys.argv[1] == SCOUT_RUNNER_FLAG:
+         sys.exit(run_scout_collect(why=sys.argv[2] if len(sys.argv) > 2 else "manual"))
++    if len(sys.argv) > 1 and sys.argv[1] == MULTI_RUNNER_FLAG:
++        sys.exit(run_scout_multi_refresh(why=sys.argv[2] if len(sys.argv) > 2 else "manual"))
+     last = None; running = {}
+     open(f"{OPS}/logs/scheduler.pid", "w").write(str(os.getpid()))
+     def log(line):

@@ -416,4 +416,9 @@ def test_patch_applies_to_orig_and_reproduces_patched(tmp_path):
 
 @pytest.mark.skipif(not LIVE.exists(), reason="live scheduler.py not on this machine")
 def test_live_scheduler_matches_orig_or_patched():
-    assert sha(LIVE) in {sha(ORIG), sha(PATCHED)}
+    # docs/scout-multi-refresh stages a further scheduler.py patch on top of this one (Trial Session 5 bug #2);
+    # once Mart applies it the live file equals that package's .patched, which is still a legitimate state.
+    allowed = {sha(ORIG), sha(PATCHED)}
+    nxt = ROOT / "docs" / "scout-multi-refresh" / "scheduler.py.patched"
+    if nxt.exists(): allowed.add(sha(nxt))
+    assert sha(LIVE) in allowed
