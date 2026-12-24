@@ -77,11 +77,14 @@ def test_massed_compute_file_is_listed_on_demand_not_a_manual_snapshot():
     assert len(row_stamps) == 1
 
 
-def test_massed_refresh_run_start_precedes_row_fetch_stamps():
-    """refresh() on a scratch Massed copy: file checked_at is the run start; rows use fetched_at."""
-    src = json.loads(MASSED.read_text())
+# Last committed Massed Compute file before the Dec 24 vendor-health hold (b5ee106d3f^, byte-identical to the
+# live file except the added "stale" block). Tests only.
+MASSED_PRE_HOLD = ROOT / "tests/fixtures/pre_vendor_health_1224/massed-compute.json"
+
+
+def _refresh_massed(src: dict):
+    """refresh() on a scratch copy with the evidence quotes as the page body (no data/ writes, no network)."""
     doc = copy.deepcopy(src)
-    # Body is the current evidence quotes so parse succeeds without writing data/ or hitting the network.
     body = "\n".join((r.get("evidence") or {}).get("quote") or r.get("quote") or "" for r in doc["records"])
     assert body.strip(), "scratch copy has no evidence quotes to re-read"
     now = datetime(2026, 11, 30, 21, 0, 0, tzinfo=timezone.utc)
@@ -100,7 +103,25 @@ def test_massed_refresh_run_start_precedes_row_fetch_stamps():
     )
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    report = m.refresh([doc], F(), now)
+    return m.refresh([doc], F(), now), doc, now, fetched
+
+
+def test_massed_refresh_run_start_precedes_row_fetch_stamps():
+    """refresh() on a scratch Massed copy: file checked_at is the run start; rows use fetched_at.
+
+    Dec 24: the live Massed file carries a vendor-health hold ("vendor-health check failed; last-good
+    retained, not re-stamped"), and refresh() leaves a vendor-level held doc untouched by design, so the
+    stamp check is pinned to the captured pre-hold file. When the live file is held, the hold itself is
+    checked: refresh() must leave it untouched and not re-stamp it.
+    """
+    live = json.loads(MASSED.read_text())
+    if live.get("stale"):
+        report, held_doc, _, _ = _refresh_massed(live)
+        assert report and all(row.get("result") == "held (vendor-level, untouched)" for row in report), report
+        assert held_doc == live, "vendor-level held Massed doc was modified by refresh()"
+    src = live if not live.get("stale") else json.loads(MASSED_PRE_HOLD.read_text())
+    assert not src.get("stale"), "captured pre-hold Massed fixture must not be vendor-held"
+    report, doc, now, fetched = _refresh_massed(src)
     results = {row.get("result") for row in report}
     assert report and all("unreadable" not in str(row.get("result") or "") for row in report), report
     assert not any(str(row.get("result") or "").startswith("unreachable") for row in report), report
