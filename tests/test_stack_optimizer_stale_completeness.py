@@ -50,6 +50,44 @@ def _choice_bad(o, now):
     return age["stale"] or expired
 
 
+def _feed_row_for(gpu_data, choice):
+    """The one feed row the chosen GPU option was priced from (matched by stable rate_id)."""
+    from core.ids import rate_id
+    rows = [x for x in gpu_data["rates"] if rate_id(x) == choice["rate_id"]]
+    assert len(rows) == 1, f"chosen GPU rate_id {choice['rate_id']} matches {len(rows)} feed rows"
+    return rows[0]
+
+
+def _expected_gpu_cost(row, line, gpu_data):
+    """core/stack.py _gpu_options cost formula, recomputed from the feed row (never a hardcoded vendor price)."""
+    import math
+    hours = line["hours_per_gpu"]
+    mg = line["choice"]["gpus_billed"]
+    if row.get("unit") == "hour":
+        return round(row["price_usd"] * hours * mg, 2)
+    hpm = gpu_data.get("hours_per_month") or 730
+    return round(row["price_usd"] * max(1, math.ceil(hours / hpm)) * mg, 2)
+
+
+def _assert_gpu_line_is_exactly_its_feed_row(r, gpu_data):
+    """The GPU line's monthly_cost_usd is exactly the chosen feed row's own price x hours x billed GPUs, and the
+    estimate total is exactly the sum of its priced lines, so the stale free-tier lines add nothing to it."""
+    gpu = _line(r, "gpu")
+    assert gpu["status"] == "priced" and gpu["choice"] is not None
+    row = _feed_row_for(gpu_data, gpu["choice"])
+    assert row.get("advertiser") == gpu["choice"]["vendor"]
+    price = row["price_usd"]
+    assert isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0
+    if row.get("unit") == "hour":
+        assert isinstance(row.get("hourly_equiv_usd", price), (int, float)) and row.get("hourly_equiv_usd", price) > 0
+    expected = _expected_gpu_cost(row, gpu, gpu_data)
+    assert gpu["monthly_cost_usd"] == expected
+    assert gpu["choice"]["monthly_cost_usd"] == expected
+    assert _line(r, "llm_api")["monthly_cost_usd"] == 0.0  # stale Groq free tier contributes $0, never a bogus cost
+    assert r["monthly_estimate_usd"] == round(sum(l["monthly_cost_usd"] for l in _priced(r)), 2)
+    return expected
+
+
 # --- real data ---------------------------------------------------------------------------------------------------
 def test_real_groq_free_tier_line_is_stale_and_estimate_not_complete():
     groq = next(d for d in DEALS if d["id"] == "deal-groq-free-001")
@@ -65,8 +103,52 @@ def test_real_groq_free_tier_line_is_stale_and_estimate_not_complete():
     assert r["estimate_is_complete"] is False
     assert r["missing_components"] == []  # every component has a figure; incompleteness is about staleness
     gpu = _line(r, "gpu")
-    assert gpu["choice"]["vendor"] == "Lium" and gpu["monthly_cost_usd"] == 3.6
+    assert gpu["choice"]["vendor"] == "Lium"
+    _assert_gpu_line_is_exactly_its_feed_row(r, GPU)
     assert "gpu" not in r["stale_components"] and gpu["choice"]["stale_for_estimate"] is False
+
+
+def _assert_real_stale_disclosure(r, groq):
+    llm = _line(r, "llm_api")
+    assert llm["choice"]["vendor"] == "Groq" and llm["choice"]["deal_id"] == "deal-groq-free-001"
+    assert llm["choice"]["verified_at"] == groq["verified_at"]  # never re-stamped
+    assert llm["choice"]["stale"] is True and llm["choice"]["stale_for_estimate"] is True
+    assert "2026-10-27" in llm["stale_note"] and "not a confirmed current price" in llm["stale_note"]
+    assert "llm_api" in r["stale_components"]
+    assert any(x.startswith("llm_api: last verified 2026-10-27") for x in r["incomplete_reasons"])
+    assert r["estimate_is_complete"] is False
+    assert r["missing_components"] == []  # every component has a figure; incompleteness is about staleness
+
+
+def test_real_stale_completeness_holds_after_live_gpu_price_change():
+    # Simulates a live vendor price move (the chosen GPU row price + $0.60/hr): the GPU line must follow the
+    # feed row's new price exactly, and the stale-completeness disclosure must be unchanged.
+    groq = next(d for d in DEALS if d["id"] == "deal-groq-free-001")
+    base = a.plan(SESSION_DESC, DEALS, STACK, GPU, now=FEED_NOW)
+    base_gpu = _line(base, "gpu")
+    g = copy.deepcopy(GPU)
+    row = _feed_row_for(g, base_gpu["choice"])
+    assert row.get("unit") == "hour"
+    old_price = row["price_usd"]
+    row["price_usd"] = round(old_price + 0.60, 6)
+    for k in ("hourly_equiv_usd", "min_bill_usd_per_hour"):
+        if row.get(k) == old_price:
+            row[k] = row["price_usd"]
+    before = copy.deepcopy(GPU)
+    r = a.plan(SESSION_DESC, DEALS, STACK, g, now=FEED_NOW)
+    assert GPU == before  # the real feed is never mutated by the copy
+    _assert_real_stale_disclosure(r, groq)
+    expected = _assert_gpu_line_is_exactly_its_feed_row(r, g)
+    gpu = _line(r, "gpu")
+    assert "gpu" not in r["stale_components"] and gpu["choice"]["stale_for_estimate"] is False
+    if gpu["choice"]["rate_id"] == base_gpu["choice"]["rate_id"]:
+        bumped = round(row["price_usd"] * gpu["hours_per_gpu"] * gpu["choice"]["gpus_billed"], 2)
+        assert expected == bumped
+        assert gpu["monthly_cost_usd"] > base_gpu["monthly_cost_usd"]
+    else:
+        # The bumped row lost the lead: it is never shown at its old price, and the new lead is no dearer than it.
+        bumped = round(row["price_usd"] * base_gpu["hours_per_gpu"] * base_gpu["choice"]["gpus_billed"], 2)
+        assert gpu["monthly_cost_usd"] <= bumped
 
 
 def test_real_data_complete_iff_every_priced_choice_is_fresh_and_unexpired():
