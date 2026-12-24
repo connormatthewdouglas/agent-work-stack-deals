@@ -216,6 +216,10 @@ def main() -> None:
         rov, rreg = _raw_for(row, raw_rows)
         _carry_reads(row, rov, rreg)
         _carry_held_state(row, rov)  # P95: enriched rows carry no feed_status / probe_error; take them from the snapshot twin
+        if row["vendor"] == "RunPod" and row["in_stock"] is False and row.get("stock_level") is None:
+            row["in_stock"] = None
+            row["availability_expires_at"] = None
+            row["availability_note"] = "unknown: RunPod API returned null stockStatus (never treated as out of stock)"
         if row["in_stock"] is True and row["vendor"] == "RunPod":
             if not row.get("available_regions"):  # N2: a GPU-type-wide lowestPrice hint with no confirmed region is not a stock claim
                 row["in_stock"] = None
