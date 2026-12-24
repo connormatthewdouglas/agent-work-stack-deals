@@ -24,16 +24,16 @@
     }
   },
   "latest": {
-    "events_total": 198,
-    "old_node_id_missing_total": 122,
+    "events_total": 183,
+    "old_node_id_missing_total": 107,
     "old_node_id_missing_by_cause": {
-      "structural": 122,
+      "structural": 107,
       "collector_gap": 0,
       "unknowable": 0
     },
     "old_node_id_missing_by_basis": {
       "aggregate_row_no_single_node": 2,
-      "provider_never_recorded_node_id": 120
+      "provider_never_recorded_node_id": 105
     },
     "old_node_id_missing_by_vendor": {
       "Civo": {
@@ -48,16 +48,6 @@
       },
       "Lyceum": {
         "structural": 2,
-        "collector_gap": 0,
-        "unknowable": 0
-      },
-      "Massed Compute": {
-        "structural": 12,
-        "collector_gap": 0,
-        "unknowable": 0
-      },
-      "Oblivus": {
-        "structural": 3,
         "collector_gap": 0,
         "unknowable": 0
       },
@@ -300,17 +290,6 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Vast.ai|A100 SXM|Marketplace on-demand (verified; median per GPU)|80|1",
-        "change": "down",
-        "vendor": "Vast.ai",
-        "gpu": "A100 SXM",
-        "tier": "Marketplace on-demand (verified; median per GPU)",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "aggregate_row_no_single_node"
-      },
-      {
         "key": "Verda (formerly DataCrunch)|H200 SXM|Spot instance (1x GPU)|141|1",
         "change": "down",
         "vendor": "Verda (formerly DataCrunch)",
@@ -430,6 +409,17 @@
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
         "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Vast.ai|A100 SXM|Marketplace on-demand (verified; median per GPU)|80|1",
+        "change": "down",
+        "vendor": "Vast.ai",
+        "gpu": "A100 SXM",
+        "tier": "Marketplace on-demand (verified; median per GPU)",
+        "old_snapshot_date": "2026-12-16",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
       },
       {
         "key": "Runcrate|A100 SXM|On-demand instance (1x GPU)|40|1",
@@ -762,28 +752,6 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Massed Compute|A100|On-demand|80|1",
-        "change": "removed",
-        "vendor": "Massed Compute",
-        "gpu": "A100",
-        "tier": "On-demand",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Oblivus|A100 PCIe|On-demand|80|1",
-        "change": "removed",
-        "vendor": "Oblivus",
-        "gpu": "A100 PCIe",
-        "tier": "On-demand",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
         "key": "RunPod|A100 PCIe|On-demand (Community Cloud)|80|1",
         "change": "removed",
         "vendor": "RunPod",
@@ -811,17 +779,6 @@
         "vendor": "Runcrate",
         "gpu": "A100 PCIe",
         "tier": "On-demand instance (1x GPU)",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Massed Compute|A100 SXM|On-demand|80|1",
-        "change": "removed",
-        "vendor": "Massed Compute",
-        "gpu": "A100 SXM",
-        "tier": "On-demand",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -883,17 +840,6 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Massed Compute|H100|On-demand|80|1",
-        "change": "removed",
-        "vendor": "Massed Compute",
-        "gpu": "H100",
-        "tier": "On-demand",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
         "key": "RunPod|H100 NVL|On-demand (Community Cloud)|94|1",
         "change": "removed",
         "vendor": "RunPod",
@@ -910,17 +856,6 @@
         "vendor": "RunPod",
         "gpu": "H100 NVL",
         "tier": "On-demand (Secure Cloud)",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Oblivus|H100 PCIe|On-demand|80|1",
-        "change": "removed",
-        "vendor": "Oblivus",
-        "gpu": "H100 PCIe",
-        "tier": "On-demand",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -985,17 +920,6 @@
         "key": "Jarvislabs|H100 SXM|On-demand|80|1",
         "change": "removed",
         "vendor": "Jarvislabs",
-        "gpu": "H100 SXM",
-        "tier": "On-demand",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Massed Compute|H100 SXM|On-demand|80|1",
-        "change": "removed",
-        "vendor": "Massed Compute",
         "gpu": "H100 SXM",
         "tier": "On-demand",
         "old_snapshot_date": "2026-12-16",
@@ -1070,17 +994,6 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Massed Compute|H200 NVL|On-demand|141|1",
-        "change": "removed",
-        "vendor": "Massed Compute",
-        "gpu": "H200 NVL",
-        "tier": "On-demand",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
         "key": "Runcrate|H200 NVL|On-demand instance (4x GPU)|141|4",
         "change": "removed",
         "vendor": "Runcrate",
@@ -1114,33 +1027,11 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Massed Compute|L40|On-demand|48|1",
-        "change": "removed",
-        "vendor": "Massed Compute",
-        "gpu": "L40",
-        "tier": "On-demand",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
         "key": "RunPod|L40|On-demand (Secure Cloud)|48|1",
         "change": "removed",
         "vendor": "RunPod",
         "gpu": "L40",
         "tier": "On-demand (Secure Cloud)",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Massed Compute|L40S|On-demand|48|1",
-        "change": "removed",
-        "vendor": "Massed Compute",
-        "gpu": "L40S",
-        "tier": "On-demand",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -1202,17 +1093,6 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Oblivus|RTX 4090|On-demand|24|1",
-        "change": "removed",
-        "vendor": "Oblivus",
-        "gpu": "RTX 4090",
-        "tier": "On-demand",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
         "key": "RunPod|RTX 4090|On-demand (Community Cloud)|24|1",
         "change": "removed",
         "vendor": "RunPod",
@@ -1251,28 +1131,6 @@
         "vendor": "RunPod",
         "gpu": "RTX 5090",
         "tier": "On-demand (Secure Cloud)",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Massed Compute|RTX 6000 Ada|On-demand|48|1",
-        "change": "removed",
-        "vendor": "Massed Compute",
-        "gpu": "RTX 6000 Ada",
-        "tier": "On-demand",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Massed Compute|RTX A5000|On-demand|24|1",
-        "change": "removed",
-        "vendor": "Massed Compute",
-        "gpu": "RTX A5000",
-        "tier": "On-demand",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -1323,17 +1181,6 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Massed Compute|RTX A6000|On-demand|48|1",
-        "change": "removed",
-        "vendor": "Massed Compute",
-        "gpu": "RTX A6000",
-        "tier": "On-demand",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
         "key": "RunPod|RTX A6000|On-demand (Community Cloud)|48|1",
         "change": "removed",
         "vendor": "RunPod",
@@ -1350,28 +1197,6 @@
         "vendor": "RunPod",
         "gpu": "RTX A6000",
         "tier": "On-demand (Secure Cloud)",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Massed Compute|RTX PRO 4500|On-demand|32|1",
-        "change": "removed",
-        "vendor": "Massed Compute",
-        "gpu": "RTX PRO 4500",
-        "tier": "On-demand",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Massed Compute|RTX PRO 6000|On-demand|96|1",
-        "change": "removed",
-        "vendor": "Massed Compute",
-        "gpu": "RTX PRO 6000",
-        "tier": "On-demand",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -2047,16 +1872,16 @@
     },
     "2026-12-24": {
       "previous_date": "2026-12-16",
-      "events_total": 198,
-      "old_node_id_missing_total": 122,
+      "events_total": 183,
+      "old_node_id_missing_total": 107,
       "old_node_id_missing_by_cause": {
-        "structural": 122,
+        "structural": 107,
         "collector_gap": 0,
         "unknowable": 0
       },
       "old_node_id_missing_by_basis": {
         "aggregate_row_no_single_node": 2,
-        "provider_never_recorded_node_id": 120
+        "provider_never_recorded_node_id": 105
       }
     }
   },

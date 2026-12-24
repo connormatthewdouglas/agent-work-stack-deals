@@ -3,7 +3,7 @@
   "source": "Lantern Scout availability collector v3.2 (public no-auth APIs; Verda and Lambda via authenticated vendor APIs, labelled per row)",
   "generation_id": "20261224T150945Z-08d20ed6",
   "collected_at": "2026-12-24T15:08:40Z",
-  "imported_rows": 53,
+  "imported_rows": 51,
   "owner_hold_carried": 0,
   "rows": [
     {
@@ -3809,136 +3809,6 @@
           "zone": "FIN-01",
           "country": "FI",
           "group": "EU"
-        }
-      ]
-    },
-    {
-      "vendor": "Oblivus",
-      "gpu": "A100 PCIe",
-      "vram_gb": 80,
-      "tier": "On-demand",
-      "region": "all",
-      "available_regions": [
-        "MON1 (CANADA, MONTREAL)"
-      ],
-      "in_stock": true,
-      "offer_count": null,
-      "unrented_servers": null,
-      "stock_level": null,
-      "availability_source": "https://oblivus.com/availability/ (GPU Availability table)",
-      "availability_source_type": "public vendor web page",
-      "availability_checked_at": "2026-12-16T03:07:39Z",
-      "availability_note": "available_gpus = GPUs available per location on Oblivus' public availability page",
-      "available_regions_detail": [
-        {
-          "region": "MON1 (CANADA, MONTREAL)",
-          "stock_level": null,
-          "checked_at": "2026-12-16T03:07:39Z",
-          "availability_expires_at": "2026-12-16T04:07:39Z",
-          "confirmed": true,
-          "confirmation": "two_reads",
-          "second_read_stock_level": null,
-          "available_gpus": 3,
-          "second_read_available_gpus": 3,
-          "first_read_at": "2026-12-16T03:07:39Z",
-          "second_read_at": "2026-12-16T03:08:42Z",
-          "second_read_gap_s": 63.0
-        }
-      ],
-      "available_regions_label": "seen in stock at check time; available_regions lists only regions confirmed in stock by two reads; available_regions_detail also lists single-read and unconfirmed regions (see confirmation/confirmed)",
-      "feed_status": null,
-      "feed_min_offers": null,
-      "derived_from_regions": true,
-      "availability_expires_at": "2026-12-16T04:07:39Z",
-      "availability_status": "in_stock",
-      "availability_reason": "in_stock",
-      "availability_reason_detail": null,
-      "machine_ids": null,
-      "listing_ids": null,
-      "max_age_hours": null,
-      "max_age_source": null,
-      "max_age_reason": null,
-      "probe_error": null,
-      "probe_attempted_at": null,
-      "check_request_id": "oblivus-20261216T030736Z-e6f09ce0",
-      "check_attempted_at": "2026-12-16T03:07:36Z",
-      "check_attempt_outcome": "ok",
-      "collected_at": null,
-      "first_read_at": "2026-12-16T03:07:39Z",
-      "second_read_at": "2026-12-16T03:08:42Z",
-      "second_read_gap_s": 63.0,
-      "second_read_basis": "region MON1 (CANADA, MONTREAL)",
-      "available_regions_normalized": [
-        {
-          "label": "MON1 (CANADA, MONTREAL)",
-          "zone": "MON1",
-          "country": "CA",
-          "group": "NA"
-        }
-      ]
-    },
-    {
-      "vendor": "Oblivus",
-      "gpu": "H100 PCIe",
-      "vram_gb": 80,
-      "tier": "On-demand",
-      "region": "all",
-      "available_regions": [
-        "MON1 (CANADA, MONTREAL)"
-      ],
-      "in_stock": true,
-      "offer_count": null,
-      "unrented_servers": null,
-      "stock_level": null,
-      "availability_source": "https://oblivus.com/availability/ (GPU Availability table)",
-      "availability_source_type": "public vendor web page",
-      "availability_checked_at": "2026-12-16T03:07:39Z",
-      "availability_note": "available_gpus = GPUs available per location on Oblivus' public availability page",
-      "available_regions_detail": [
-        {
-          "region": "MON1 (CANADA, MONTREAL)",
-          "stock_level": null,
-          "checked_at": "2026-12-16T03:07:39Z",
-          "availability_expires_at": "2026-12-16T04:07:39Z",
-          "confirmed": true,
-          "confirmation": "two_reads",
-          "second_read_stock_level": null,
-          "available_gpus": 1,
-          "second_read_available_gpus": 1,
-          "first_read_at": "2026-12-16T03:07:39Z",
-          "second_read_at": "2026-12-16T03:08:42Z",
-          "second_read_gap_s": 63.0
-        }
-      ],
-      "available_regions_label": "seen in stock at check time; available_regions lists only regions confirmed in stock by two reads; available_regions_detail also lists single-read and unconfirmed regions (see confirmation/confirmed)",
-      "feed_status": null,
-      "feed_min_offers": null,
-      "derived_from_regions": true,
-      "availability_expires_at": "2026-12-16T04:07:39Z",
-      "availability_status": "in_stock",
-      "availability_reason": "in_stock",
-      "availability_reason_detail": null,
-      "machine_ids": null,
-      "listing_ids": null,
-      "max_age_hours": null,
-      "max_age_source": null,
-      "max_age_reason": null,
-      "probe_error": null,
-      "probe_attempted_at": null,
-      "check_request_id": "oblivus-20261216T030736Z-e6f09ce0",
-      "check_attempted_at": "2026-12-16T03:07:36Z",
-      "check_attempt_outcome": "ok",
-      "collected_at": null,
-      "first_read_at": "2026-12-16T03:07:39Z",
-      "second_read_at": "2026-12-16T03:08:42Z",
-      "second_read_gap_s": 63.0,
-      "second_read_basis": "region MON1 (CANADA, MONTREAL)",
-      "available_regions_normalized": [
-        {
-          "label": "MON1 (CANADA, MONTREAL)",
-          "zone": "MON1",
-          "country": "CA",
-          "group": "NA"
         }
       ]
     }
