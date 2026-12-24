@@ -233,15 +233,21 @@ def _assert_empty_reason(out):
     assert "no ranked price move" in out["empty_reason"]
 
 
-def test_trial_moves_stale_window_with_zero_moves_has_nonempty_empty_reason():
-    from mcp_server import server
+def test_trial_moves_stale_window_with_zero_moves_has_nonempty_empty_reason(tmp_path, monkeypatch):
+    # The moves window follows the read date, not the feed date, so on a feed read the same day the
+    # committed window is current (window_stale False) and is honestly not a stale window. Use the
+    # controlled zero-move fixture whose window ends 10 days before the read, so this exercises the
+    # stale-window zero-moves empty_reason regardless of how fresh the committed data is.
+    server = _moves_fixture(tmp_path, monkeypatch, 10)
     seen = 0
-    for args in ({"period": "daily", "gpu": "MI300X"}, {"period": "weekly", "gpu": "MI300X"}):
+    for args in ({"period": "daily"}, {"period": "weekly"}, {"period": "daily", "gpu": "H100"},
+                 {"period": "weekly", "gpu": "H100"}):
         out = server.get_price_moves(**args)
         _assert_empty_reason(out)
+        assert out["window_age_hours"] > 48, out["window_age_hours"]
         assert out["window_stale"] is True and "not a current-day result" in out["empty_reason"]
         seen += 1
-    assert seen == 2
+    assert seen == 4
 
 
 def test_trial_moves_fixture_zero_moves_has_nonempty_empty_reason_stale_and_current(tmp_path, monkeypatch):
