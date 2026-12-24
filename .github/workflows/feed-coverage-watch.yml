@@ -1,0 +1,38 @@
+name: Feed coverage watch
+
+# Recovery step 5 (Dec 24 QA handoff): a separate alert for publication age and
+# eligible coverage, with a forecast for the next collection/deploy slots, that
+# keeps running even if the box scheduler stops. Reads the live public feed only;
+# never commits, deploys or changes data. Keeps one open issue labelled
+# feed-coverage-watch while WARN/PAGE and closes it when the feed is OK again.
+# The job exits non-zero on WARN/PAGE so the run itself shows the alert.
+on:
+  schedule:
+    - cron: "41 */6 * * *"   # every 6 hours, offset from github-data-push-watch
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: feed-coverage-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: main
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Check live feed publication age and eligible coverage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 scripts/check_feed_coverage_forecast.py --from-url "https://thelanternworks.com/api/v1/gpu-prices.json" --sync-issue
