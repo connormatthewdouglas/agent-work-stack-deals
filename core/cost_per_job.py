@@ -358,7 +358,9 @@ def _attach_true_cost(out: dict, out_rows: list, priced: list, data: dict, *, jo
         attached.append(vtc is not None or has_row)
     if egress_gb == 0 and storage_gb == 0 and not any(attached):
         # No verified true-cost data on any ranked row and no egress/storage requested: nothing can be verified,
-        # so the response (including budget_verdict "unresolved") is left exactly as before.
+        # so the response (including budget_verdict "unresolved") is left exactly as before, except that a budget
+        # every returned option's compute alone already exceeds is "over" (see _lower_bound_over).
+        _lower_bound_over(out, out_rows, budget)
         return
     monthly = data.get("hours_per_month")
     monthly = float(monthly) if isinstance(monthly, (int, float)) and not isinstance(monthly, bool) and monthly > 0 \
@@ -392,3 +394,24 @@ def _attach_true_cost(out: dict, out_rows: list, priced: list, data: dict, *, jo
         out["budget_verdict_missing_fields"] = list(lead["true_cost"]["missing_fields"])
     else:
         out["budget_verdict"] = v
+    if out["budget_verdict"] is None:
+        # Fail closed to null only while the answer is unknown: if every returned option's compute alone already
+        # exceeds the budget, the unknown extras (all >= 0) cannot bring any of them within it.
+        _lower_bound_over(out, out_rows, budget)
+
+
+def _lower_bound_over(out: dict, out_rows: list, budget) -> None:
+    """Compute lower-bound rule: when the top-level budget_verdict is still "unresolved" or null (fail closed) and
+    every returned option's compute subtotal alone strictly exceeds cost_cap_usd, the verdict is "over".
+    A decided "within" / "over" is never changed, and with no budget or no returned rows nothing changes.
+    Only the verdict value changes (no new keys), so brief output keeps its key set and size budget. missing_costs
+    stays as published. When a null verdict becomes "over", its null reason and missing-field list no longer apply.
+    """
+    from . import true_cost as TC
+    if budget is None or not out_rows or out.get("budget_verdict") not in ("unresolved", None):
+        return
+    if not TC.compute_lower_bound_over(out_rows, budget):
+        return
+    out["budget_verdict"] = "over"
+    out.pop("budget_verdict_null_reason", None)
+    out.pop("budget_verdict_missing_fields", None)

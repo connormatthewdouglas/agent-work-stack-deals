@@ -233,3 +233,23 @@ def verdict(total: float | None, budget: float) -> str | None:
     if total is None:
         return None
     return "within" if _cents(total) <= _cents(budget) else "over"
+
+
+def compute_lower_bound_over(rows: list, budget) -> bool:
+    """True only when a budget is given, at least one option is returned, and EVERY returned option's compute-only
+    subtotal (the zero-interruption floor, rounded to cents like verdict()) is strictly above the budget in cents.
+    Storage, egress, tax, add-ons and billing minimums are never negative, and billed compute is never below the
+    floor, so such a job is over budget whatever the missing costs turn out to be. Equal to the budget in cents is
+    NOT over: missing costs above 0 could still push it over, or not, so it stays unresolved."""
+    if budget is None or isinstance(budget, bool) or not isinstance(budget, (int, float)) or not math.isfinite(budget):
+        return False
+    if not rows:
+        return False
+    cap = _cents(budget)
+    for row in rows:
+        floor = row.get("compute_subtotal_usd") if isinstance(row, dict) else None
+        if isinstance(floor, bool) or not isinstance(floor, (int, float)) or not math.isfinite(floor):
+            return False
+        if _cents(floor) <= cap:
+            return False
+    return True
