@@ -23,13 +23,21 @@ def server(monkeypatch):
     return s
 
 
+# estimate_job_cost returns top_n rows (default 5, max 25). P112 ranks confirmed rentable_now rows ahead of
+# outaged price references, so once 5+ healthy rentable H100 rows exist the demoted outaged Hyperstack row falls
+# outside the default 5 even though it is still ranked and still carries its ref. The live-feed checks below read
+# the same window compare_gpu_prices(limit=25) reads, so they judge the outage invariants on every ranked row
+# instead of on the default page. No assertion is relaxed.
+FULL_TOP_N = 25
+
+
 def _compare_refs(server, gpu):
     full = server.compare_gpu_prices(gpu=gpu, limit=25, mode="full")
     return full, {r["rate_id"]: r.get("provider_outage_ref") for r in full["results"]}
 
 
 def test_hyperstack_h100_case_carries_the_same_outage_ref_as_compare(server):
-    est = server.estimate_job_cost(gpu_family="H100", job_hours=8, mode="full")
+    est = server.estimate_job_cost(gpu_family="H100", job_hours=8, top_n=FULL_TOP_N, mode="full")
     full, refs = _compare_refs(server, "H100")
     if not full["provider_outages"]:
         pytest.skip("committed feed has no full provider outage for H100 right now")
@@ -65,7 +73,7 @@ def test_outage_handling_demotes_outaged_row_from_rank1_while_keeping_ref_and_co
     """P112 supersedes P110's unchanged-ranking note: when a healthy rentable_now row exists, estimate_job_cost
     demotes outaged rows below rentable_now (never recommending them) while keeping them visible with their
     provider_outage_ref, outage_marker, and unchanged compute_subtotal_usd."""
-    est = server.estimate_job_cost(gpu_family="H100", job_hours=8, mode="full")
+    est = server.estimate_job_cost(gpu_family="H100", job_hours=8, top_n=FULL_TOP_N, mode="full")
     assert [r["rank"] for r in est["results"]] == list(range(1, len(est["results"]) + 1))
     full, _ = _compare_refs(server, "H100")
     if full["results"] and full["results"][0].get("provider_outage_ref"):
@@ -195,6 +203,93 @@ def test_estimate_brief_still_has_the_top_level_outage_lists_live_feed(server):
 
 
 def test_estimate_full_mode_keeps_its_receipt_fields(server):
-    full = server.estimate_job_cost(gpu_family="H100", job_hours=8, mode="full")
+    full = server.estimate_job_cost(gpu_family="H100", job_hours=8, top_n=FULL_TOP_N, mode="full")
     cmp_ = server.compare_gpu_prices(gpu="H100", limit=25, mode="full")
     assert bool(_receipt_keys(full["provider_outages"], [])) == bool(_receipt_keys(cmp_["provider_outages"], []))
+
+
+OUTAGED_H100 = "r_ef5b6c0b4300"  # Hyperstack H100 PCIe On-demand, $2.70/GPU-h in the captured Dec 15 feed
+
+
+def _many_rentable_outage_feed() -> dict:
+    """The captured outage fixture with 6 more on-demand H100 rows given Civo's confirmed in-stock read, so that
+    7 healthy rentable_now H100 rows sit ahead of the cheaper outaged Hyperstack row. Outage records are still
+    derived by the feed's own stock-read and outage code."""
+    import copy
+    from core.provider_outage import apply_to_feed
+    from core.stock_read_state import apply_to_feed as apply_stock
+    from tests.outage_fixture import build_outage_feed
+
+    feed = build_outage_feed()
+    civo = next(r for r in feed["rates"]
+                if r.get("advertiser") == "Civo" and r.get("gpu") == "H100 SXM" and r.get("tier") == "On-demand")
+    made = 0
+    for r in feed["rates"]:
+        if made >= 6:
+            break
+        tier = str(r.get("tier") or "")
+        if not (r.get("gpu") and "H100" in r["gpu"]) or r.get("advertiser") in ("Hyperstack", "Civo"):
+            continue
+        if not tier.startswith("On-demand") or any(w in tier.lower() for w in ("interruptible", "spot", "commitment")):
+            continue
+        r["availability"] = copy.deepcopy(civo["availability"])
+        for k in ("stock_read_outcome", "stock_read_state", "availability_status"):
+            if k in civo:
+                r[k] = civo[k]
+        made += 1
+    assert made == 6, made
+    apply_stock(feed)
+    apply_to_feed(feed, history=[])
+    return feed
+
+
+def test_fixture_cheaper_outaged_h100_is_demoted_behind_more_than_five_rentable_rows(server, monkeypatch, tmp_path):
+    """Deterministic offline regression: with >5 healthy rentable_now H100 rows and a cheaper outaged H100 row,
+    the default top_n=5 page holds only rentable rows, and the full top_n=25 window still shows the outaged row
+    behind every rentable_now row, never recommended, with its provider_outage_ref, outage_marker, unchanged
+    compute_subtotal_usd, and full-mode receipt fields matching compare_gpu_prices."""
+    feed = _many_rentable_outage_feed()
+    assert "Hyperstack|On-demand" in {o["id"] for o in feed["provider_outages"]}
+    path = tmp_path / "gpu-prices-many-rentable-outage.json"
+    path.write_text(json.dumps(feed), encoding="utf-8")
+    monkeypatch.setattr(server.gpu_loader, "file", str(path))
+    monkeypatch.setattr(server.gpu_loader, "_cache", None)
+    monkeypatch.setenv("LW_AVAIL_NOW", feed["feed_updated_at"])
+
+    est = server.estimate_job_cost(gpu_family="H100", job_hours=8, top_n=FULL_TOP_N, mode="full")
+    assert est["ok"]
+    assert [r["rank"] for r in est["results"]] == list(range(1, len(est["results"]) + 1))
+    rentable = est["rentable_now"]
+    assert len(rentable) > 5, [(x["rank"], x["vendor"]) for x in rentable]
+    rentable_ids = {x["rate_id"] for x in rentable}
+    assert OUTAGED_H100 not in rentable_ids
+
+    by_id = {r["rate_id"]: r for r in est["results"]}
+    assert OUTAGED_H100 in by_id, "outaged price reference stays visible, never silently hidden"
+    row = by_id[OUTAGED_H100]
+    cmp_ = server.compare_gpu_prices(gpu="H100", limit=25, mode="full")
+    cmp_row = next(r for r in cmp_["results"] if r["rate_id"] == OUTAGED_H100)
+    assert cmp_row["provider_outage_ref"] == "Hyperstack|On-demand"
+    assert row["provider_outage_ref"] == cmp_row["provider_outage_ref"]
+    assert row["outage_marker"]["ref"] == cmp_row["provider_outage_ref"]
+    # demoted behind every rentable_now row, and never recommended
+    assert row["rank"] > max(x["rank"] for x in rentable)
+    assert all(by_id[i]["rank"] < row["rank"] for i in rentable_ids)
+    assert est["results"][0]["rate_id"] != OUTAGED_H100
+    assert est["recommended_rate"] == est["results"][0]["rate_id"]
+    assert est["recommended_rate"] != OUTAGED_H100
+    # cheaper than the recommended rentable row, yet ranked lower; cost unchanged (price x 8 h x 1 GPU)
+    assert row["compute_subtotal_usd"] < est["results"][0]["compute_subtotal_usd"]
+    assert row["hourly_usd_per_gpu"] == cmp_row["price_usd"]
+    assert row["compute_subtotal_usd"] == round(cmp_row["price_usd"] * 8, 2)
+    # full-mode receipt fields on the outage record match compare
+    assert {o["id"] for o in est["provider_outages"]} <= {o["id"] for o in cmp_["provider_outages"]}
+    assert "Hyperstack|On-demand" in {o["id"] for o in est["provider_outages"]}
+    assert _receipt_keys(est["provider_outages"], []), "full mode keeps the outage receipt fields"
+    assert bool(_receipt_keys(est["provider_outages"], [])) == bool(_receipt_keys(cmp_["provider_outages"], []))
+
+    # the scenario itself: the default page is filled by rentable rows, which is why the live checks read top_n=25
+    default = server.estimate_job_cost(gpu_family="H100", job_hours=8, mode="full")
+    assert len(default["results"]) == 5
+    assert {r["rate_id"] for r in default["results"]} <= rentable_ids
+    assert OUTAGED_H100 not in {r["rate_id"] for r in default["results"]}
