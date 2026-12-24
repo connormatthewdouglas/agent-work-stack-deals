@@ -624,6 +624,19 @@ def output_schema(tool: str) -> dict:
         props[list_key] = {"type": "array", "items": {"type": "object", "required": row_req}}
     props.update(EXTRA_PROPS.get(tool, {}))
     props["referral_disclosure"] = REFERRAL_DISCLOSURE_SCHEMA  # T136: one line whenever the result names a provider
+    success = {"required": ["ok", "mode"] + req, "not": {"required": ["error"]}}
+    omitted = BRIEF_OMITTED_REQUIRED.get(tool)
+    if omitted:
+        # estimate_job_cost brief mode deliberately drops gpu_family, requested_gpus and citations (they stay in
+        # mode=full), so a brief success is only required to carry the full-mode required keys that brief keeps.
+        # Full mode keeps every required key; the brief output itself is unchanged.
+        brief_req = [k for k in req if k not in omitted]
+        success = {
+            "not": {"required": ["error"]},
+            "if": {"required": ["mode"], "properties": {"mode": {"const": "brief"}}},
+            "then": {"required": ["ok", "mode"] + brief_req},
+            "else": {"required": ["ok", "mode"] + req},
+        }
     return {
         "type": "object",
         "required": ["ok"],
@@ -631,8 +644,12 @@ def output_schema(tool: str) -> dict:
         "additionalProperties": True,
         "if": {"properties": {"ok": {"const": False}}},
         "then": {"required": ["ok", "error"]},
-        "else": {"required": ["ok", "mode"] + req, "not": {"required": ["error"]}},
+        "else": success,
     }
+
+
+# Tools whose brief success omits some full-mode required top-level keys (by design, to keep brief small).
+BRIEF_OMITTED_REQUIRED = {"estimate_job_cost": ("gpu_family", "requested_gpus", "citations")}
 
 
 def is_error(out) -> bool:
