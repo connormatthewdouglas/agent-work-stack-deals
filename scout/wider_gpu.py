@@ -446,12 +446,21 @@ def everxcloud_rows(payload, ts, now=None):
         if o.get("price_basis") != "listed": st["not_listed"] += 1; continue
         oid, model = o.get("offer_id"), o.get("model")
         tier_key = o.get("tier")
-        ptype = o.get("pricing_type") or payload.get("pricing_type")
+        raw_ptype = o.get("pricing_type")
+        ptype = raw_ptype if raw_ptype is not None else payload.get("pricing_type")
+        rmode = o.get("rental_mode")
         p = o.get("price_usd_per_gpu_hour")
         vram_raw = o.get("vram_gb")
         vram = vram_raw if isinstance(vram_raw, int) and not isinstance(vram_raw, bool) and vram_raw > 0 else None
-        if (not isinstance(oid, str) or not oid.strip() or not isinstance(model, str) or not model.strip()
+        # SDPE-69: never allow spot/interruptible offers into on-demand rows (or contradictory mode/id pairs).
+        oid_l = oid.strip().lower() if isinstance(oid, str) else ""
+        mode_conflict = (
+            (ptype == "on-demand" and ((rmode is not None and rmode != "on-demand") or oid_l.endswith("-spot")))
+            or (ptype == "spot" and rmode is not None and rmode not in ("interruptible", "spot"))
+        )
+        if (not oid_l or not isinstance(model, str) or not model.strip()
                 or (tier_key, ptype) not in EVERXCLOUD_TIERS
+                or mode_conflict
                 or isinstance(p, bool) or not isinstance(p, (int, float)) or not p > 0):
             st["invalid"] += 1; continue
         raw_reg = o.get("region").strip() if isinstance(o.get("region"), str) and o.get("region").strip() else None
