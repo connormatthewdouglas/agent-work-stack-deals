@@ -55,11 +55,26 @@ def _row(gen, l: dict) -> str:
             f'<td><a href="{esc(c["source_url"])}" rel="noopener">source</a><br><small>checked {esc(str(c.get("verified_at") or "")[:10])}</small></td></tr>')
 
 
+def incomplete_note(esc, r: dict) -> str:
+    """Why the estimate is incomplete: components with no monthly figure, and/or priced components whose chosen
+    price is stale, expired or unverified (never described as 'no monthly figure' when a figure is shown)."""
+    if r["estimate_is_complete"]:
+        return ""
+    parts = []
+    if r["missing_components"]:
+        parts.append(f'no monthly figure for {esc(", ".join(r["missing_components"]))}')
+    if stale := r.get("stale_components"):
+        reasons = r.get("incomplete_reasons") or []
+        items = [f"{c} ({why.split(': ', 1)[-1]})" for c, why in zip(stale, reasons)] if len(reasons) == len(stale) else list(stale)
+        parts.append("stale, expired or unverified price for " + esc(", ".join(items)))
+    return " Incomplete: " + "; ".join(parts) + "." if parts else " Incomplete."
+
+
 def render_plan(gen, r: dict) -> str:
     esc = gen.esc
     rows = "".join(_row(gen, l) for l in r["lines"])
     total = (f'<p><strong>Estimate: {esc(r["estimate_math"])}</strong>' if r["estimate_math"] else "<p><strong>No cited prices for these components.</strong>") + \
-            ("" if r["estimate_is_complete"] else f' Incomplete: no monthly figure for {esc(", ".join(r["missing_components"]))}.') + "</p>"
+            incomplete_note(esc, r) + "</p>"
     return (f'<div class="tscroll"><table class="sticky1"><thead><tr><th>Component</th><th>Monthly</th><th>Cheapest cited option</th><th>Source</th></tr></thead>'
             f'<tbody>{rows}</tbody></table></div>{total}')
 

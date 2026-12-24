@@ -106,8 +106,11 @@ SPEC = {
     "optimize_agent_stack": (["lines", "monthly_estimate_usd", "estimate_is_complete", "quote_id", "issued_at"], "lines",
                              ["component", "status"],
                              ["lines", "monthly_estimate_usd", "estimate_is_complete", "missing_components", "budget",
-                              "quote_id", "issued_at"],
-                             ["component", "status", "monthly_cost_usd", "choice", "excluded_serverless"]),
+                              "quote_id", "issued_at",
+                              # stale-completeness (additive): why estimate_is_complete is false for a stale/expired/
+                              # unverified chosen price stays visible in brief
+                              "stale_components", "incomplete_reasons"],
+                             ["component", "status", "monthly_cost_usd", "choice", "excluded_serverless", "stale_note"]),
     "search_deals": (["total", "count", "results"], "results",
                      ["id"],
                      ["total", "count", "results", "next_cursor"],
