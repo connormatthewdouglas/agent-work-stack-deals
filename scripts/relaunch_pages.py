@@ -546,6 +546,258 @@ def fill_template(template: str, kind: str, d: dict, now: datetime) -> str:
     return out
 
 
+# --------------------------------------------------------------------------- EverXCloud comparison (Pulse 03), built from the live feed
+# Ported from the comparison builder behind the cleared 2026-12-24 copy, so the page matches that copy for the
+# same feed snapshot and is rebuilt from api/v1/gpu-prices.json on every generate_seo_pages.py run.
+
+# (display name, canonical_model, LW gpu names allowed (None = any), vram)
+EX_COMP = [
+ ("H100 PCIe", "H100", ["H100 PCIe"], 80), ("H100 SXM", "H100", ["H100 SXM"], 80),
+ ("H200", "H200", None, 141), ("H200 NVL", "H200 NVL", None, 141),
+ ("B200", "B200", None, 180), ("B300", "B300", None, 288),
+ ("A100 PCIe", "A100", ["A100 PCIe"], 80), ("A100 SXM", "A100", ["A100 SXM"], 80),
+ ("A100 PCIe", "A100", ["A100 PCIe"], 40), ("A100 SXM", "A100", ["A100 SXM"], 40),
+ ("L40S", "L40S", None, 48), ("L40", "L40", None, 48), ("L4", "L4", None, 24),
+ ("RTX 3090", "RTX 3090", None, 24), ("RTX 4090", "RTX 4090", None, 24),
+ ("RTX A6000", "RTX A6000", None, 48), ("RTX PRO 6000 Blackwell", "RTX PRO 6000", None, 96),
+ ("RTX 6000 Ada", "RTX 6000 Ada", None, 48), ("A10", "A10", None, 24), ("A40", "A40", None, 48),
+ ("GH200", "GH200", None, 96), ("RTX A4000", "RTX A4000", None, 16), ("Quadro RTX 6000", "Quadro RTX 6000", None, 24),
+]
+EX_NAME = {"RTX PRO 6000 Blackwell": ["RTX PRO 6000", "RTX PRO 6000 Blackwell"]}
+
+
+
+
+def _ex_matches(r, name, canon, gpus, vram, everx):
+    if r.get("hourly_equiv_usd") is None or r.get("gpu_count") != 1:
+        return False
+    if everx:
+        names = EX_NAME.get(name, [name])
+        if r.get("gpu") not in names:
+            return False
+    else:
+        if r.get("canonical_model") != canon:
+            return False
+        if gpus is not None and r.get("gpu") not in gpus:
+            return False
+    return r.get("vram_gb") == vram
+
+
+def _ex_label(r):
+    v = r["advertiser"]
+    return f"{v} (referral)" if r.get("affiliate") and not is_everx(r.get("advertiser")) else v
+
+
+def _ex_peer_cell(rows):
+    if not rows:
+        return "no ranked row"
+    rows = sorted(rows, key=lambda r: (dec(r["hourly_equiv_usd"]), r["advertiser"]))
+    c = rows[0]
+    ties = sorted({_ex_label(x) for x in rows if dec(x["hourly_equiv_usd"]) == dec(c["hourly_equiv_usd"])})
+    n = len(rows)
+    return f"{usd(c['hourly_equiv_usd'])} {' / '.join(ties)} ({c['gpu']}, {c['vram_gb']} GB); {n} row" + ("s" if n != 1 else "")
+
+
+def _ex_cell(rows, region=False):
+    if not rows:
+        return "not listed"
+    rows = sorted(rows, key=lambda r: dec(r["hourly_equiv_usd"]))
+    c = rows[0]
+    s = usd(c["hourly_equiv_usd"])
+    if region and c.get("region") and c.get("region") != "unknown":
+        s += f" ({c['region']})"
+    return s
+
+
+def build_everx_compare_md(d: dict) -> str:
+    fu = d["feed_updated_at"]
+    rates = d["rates"]
+    ex_all = [r for r in rates if is_everx(r.get("advertiser"))]
+    peers = [r for r in rates if not is_everx(r.get("advertiser"))]
+    ex_checked = sorted({r.get("last_verified") for r in ex_all if r.get("last_verified")})
+    ex_ref = any(r.get("affiliate") for r in ex_all)
+    ref_vendors = sorted({r["advertiser"] for r in rates if r.get("affiliate") and not is_everx(r.get("advertiser"))})
+
+    od_rows, spot_rows, used_ref = [], [], set()
+    lower = {"EverXCloud Premium on-demand": [], "EverXCloud Marketplace on-demand": [], "EverXCloud Marketplace spot": []}
+    for name, canon, gpus, vram in EX_COMP:
+        exm = [r for r in ex_all if _ex_matches(r, name, canon, gpus, vram, True)]
+        if not exm:
+            continue  # only compare GPUs that EverXCloud has in this snapshot
+        prem = [r for r in exm if r["tier_class"] == "on-demand" and "premium" in (r.get("tier") or "").lower()]
+        mk = [r for r in exm if r["tier_class"] == "marketplace"]
+        pm = [r for r in peers if _ex_matches(r, name, canon, gpus, vram, False)]
+        p_od = [r for r in pm if r["tier_class"] == "on-demand"]
+        p_cm = [r for r in pm if r["tier_class"] in ("community", "marketplace")]
+        cm_txt = _ex_peer_cell(p_cm)
+        if p_cm:
+            lo = min(p_cm, key=lambda r: dec(r["hourly_equiv_usd"]))
+            cm_txt += f" [{lo['tier_class']}]"
+        for grp in p_od + p_cm:
+            if grp.get("affiliate"):
+                used_ref.add(grp["advertiser"])
+        od_rows.append(f"| {name} {vram} GB | {_ex_cell(prem)} | {_ex_cell(mk, True)} | {_ex_peer_cell(p_od)} | {cm_txt} |")
+        if prem and p_od:
+            a = min(dec(r["hourly_equiv_usd"]) for r in prem); b = min(dec(r["hourly_equiv_usd"]) for r in p_od)
+            if a < b:
+                lower["EverXCloud Premium on-demand"].append(f"{name} {vram} GB")
+        if mk and p_cm:
+            a = min(dec(r["hourly_equiv_usd"]) for r in mk); b = min(dec(r["hourly_equiv_usd"]) for r in p_cm)
+            if a < b:
+                lower["EverXCloud Marketplace on-demand"].append(f"{name} {vram} GB")
+        sp = [r for r in exm if r["tier_class"] == "interruptible"]
+        if sp:
+            p_sp = [r for r in pm if r["tier_class"] == "interruptible"]
+            for grp in p_sp:
+                if grp.get("affiliate"):
+                    used_ref.add(grp["advertiser"])
+            spot_rows.append(f"| {name} {vram} GB | {_ex_cell(sp, True)} | {_ex_peer_cell(p_sp)} |")
+            if p_sp:
+                a = min(dec(r["hourly_equiv_usd"]) for r in sp); b = min(dec(r["hourly_equiv_usd"]) for r in p_sp)
+                if a < b:
+                    lower["EverXCloud Marketplace spot"].append(f"{name} {vram} GB")
+
+    # fees table from vendors[].extras (same snapshot)
+    fee_names = ["EverXCloud"] + sorted({r["advertiser"] for r in rates if r["advertiser"] in ("RunPod", "Lambda", "Hyperstack", "Thunder Compute", "Massed Compute")})
+    fee_lines = ["| Provider | Data transfer (egress) | Storage notes | Source date |", "|---|---|---|---|"]
+    vmap = {v["vendor"]: v for v in d.get("vendors", [])}
+    for vn in fee_names:
+        v = vmap.get(vn)
+        if not v:
+            continue
+        ex = v.get("extras") or {}
+        eg, st = ex.get("egress") or {}, ex.get("storage") or {}
+        nm = vn + (" (referral)" if vn in ref_vendors else "") + (" (no referral)" if vn == "EverXCloud" else "")
+        dates = sorted({(x.get("checked_at") or "")[:10] for x in (eg, st) if x.get("checked_at")})
+        fee_lines.append(f"| {nm} | {(eg.get('text') or 'Not recorded').replace('|', '/')} | {(st.get('text') or 'Not recorded').replace('|', '/')} | Lantern Works feed vendor extras, checked {', '.join(dates) if dates else 'date not recorded'} |")
+
+    n_ex = len(ex_all)
+    ex_checked_txt = ", ".join(f"{c} ({et(c)})" for c in ex_checked) if ex_checked else "not recorded"
+    lower_txt = []
+    for k, v in lower.items():
+        lower_txt.append(f"- **{k}:** " + (f"lower listed price than the lowest other tracked provider in the same bucket for {', '.join(v)}." if v else "not lower than the lowest other tracked provider in any matched bucket."))
+
+    # notes computed from this snapshot (same wording as the cleared 2026-12-24 copy when the feed matches it)
+    notes = []
+    listed = set()
+    matched_ex = set()
+    for name, canon, gpus, vram in EX_COMP:
+        exm = [r for r in ex_all if _ex_matches(r, name, canon, gpus, vram, True)]
+        if exm:
+            listed.add(name)
+            matched_ex.update(id(r) for r in exm)
+    b300_other = sorted({(r["advertiser"], r.get("vram_gb")) for r in peers
+                         if r.get("canonical_model") == "B300" and r.get("vram_gb") not in (None, 288)
+                         and r.get("hourly_equiv_usd") is not None})
+    for vend in sorted({v for v, _ in b300_other}):
+        sizes = sorted({g for v, g in b300_other if v == vend})
+        size_txt = " and ".join(f"{g} GB" for g in sizes) if len(sizes) < 3 else ", ".join(f"{g} GB" for g in sizes[:-1]) + f" and {sizes[-1]} GB"
+        vend_short = vend.split(" (")[0]
+        notes.append(f"- B300: {vend_short} lists a B300 row at {size_txt}, which is not matched to the 288 GB rows here.")
+    if "RTX PRO 6000 Blackwell" in listed:
+        notes.append('- RTX PRO 6000: other providers list "RTX PRO 6000", "RTX PRO 6000 Workstation", "RTX PRO 6000 Max-Q" and '
+                     '"RTX PRO 6000 Server" rows (all 96 GB). The cell shows the lowest row and its feed GPU name.')
+    mk_names = {r.get("gpu") for r in ex_all if r.get("tier_class") in ("marketplace", "interruptible")}
+    absent = [g for g in ("RTX 4090", "RTX 5090") if g not in mk_names]
+    if len(absent) == 2:
+        notes.append("- EverXCloud Marketplace RTX 4090 and RTX 5090 are not in this snapshot.")
+    elif absent:
+        notes.append(f"- EverXCloud Marketplace {absent[0]} is not in this snapshot.")
+    unmatched = sorted({f"{r.get('gpu')} ({r.get('vram_gb')} GB)" for r in ex_all
+                        if id(r) not in matched_ex and r.get("hourly_equiv_usd") is not None and r.get("gpu_count") == 1})
+    if unmatched:
+        notes.append(f"- EverXCloud rows not matched to a comparison row on this page: {', '.join(unmatched)}.")
+    notes.append("- Only GPUs that EverXCloud has in this snapshot are listed.")
+    prem_spot = [r for r in ex_all if r.get("tier_class") == "interruptible" and "premium" in (r.get("tier") or "").lower()]
+    prem_spot_note = ("EverXCloud Premium has no spot rows in this snapshot." if not prem_spot
+                      else "EverXCloud Premium spot rows are not compared in this table.")
+
+    spot_section = ("| GPU | EverXCloud Marketplace spot (no referral) | Other providers: cheapest single-GPU interruptible (spot) |\n|---|---|---|\n" + "\n".join(spot_rows)) if spot_rows else "No EverXCloud spot rows are in this snapshot."
+
+    out = f'''---
+title: "EverXCloud vs other GPU cloud providers: prices compared (Lantern Works feed, {parse_ts(fu).strftime("%b %-d, %Y")})"
+meta_description: "EverXCloud Premium and Marketplace GPU prices compared with other tracked providers' on-demand, spot and community/marketplace rates, all from the Lantern Works GPU price feed dated {fu}."
+h1: "EverXCloud vs other GPU cloud providers"
+---
+
+# EverXCloud vs other GPU cloud providers
+
+**Price data:** all prices on this page, for EverXCloud and for the other providers, come from one snapshot of the Lantern Works GPU price feed ([gpu-prices.json](https://thelanternworks.com/api/v1/gpu-prices.json)), `feed_updated_at` **{fu}** ({et(fu)}). The EverXCloud rows in that snapshot were last verified {ex_checked_txt}. Because every price comes from the same snapshot, the columns can be compared directly. Prices change, so check the vendor page before you buy.
+
+## How to read the tables
+
+- Prices are USD per GPU-hour for a single GPU. Multi-GPU rows are excluded.
+- **On-demand, spot/interruptible, and community/marketplace rows are never compared with each other.** EverXCloud Premium and EverXCloud Marketplace are also kept separate, as EverXCloud's own feed asks.
+- EverXCloud listed prices include tax where applicable. Other providers' feed rates are GPU-hour price only and exclude taxes, so for some buyers the tax treatment differs.
+- Matching: same GPU model and same VRAM. For H100 and A100, only rows whose GPU name states PCIe or SXM are matched to the PCIe or SXM row. Rows named just "H100" or "A100" (form factor not stated) are not assigned to either.
+- The other-provider columns exclude EverXCloud and show the lowest ranked single-GPU row in that bucket, the provider, and how many ranked rows were in that cell.
+- "Cheapest" on this page means cheapest among tracked providers, not the whole market.
+- EverXCloud rows in the feed: {n_ex}. EverXCloud is covered independently: Lantern Works has no affiliate or referral link with EverXCloud.
+
+## On-demand
+
+| GPU (VRAM) | EverXCloud Premium on-demand (no referral) | EverXCloud Marketplace on-demand (no referral) | Other providers: cheapest single-GPU on-demand | Other providers: cheapest community / marketplace row (not on-demand) |
+|---|---|---|---|---|
+''' + "\n".join(od_rows) + f'''
+
+Notes:
+
+''' + "\n".join(notes) + f'''
+
+**Lower listed price in the same snapshot, bucket by bucket:**
+
+''' + "\n".join(lower_txt) + f'''
+
+A lower listed hourly price does not include storage, egress, taxes or interruption risk. See the fees table below.
+
+## Spot / interruptible
+
+{spot_section}
+''' + f'''
+
+EverXCloud spot rows are Marketplace interruptible offers, which can be stopped at any time without notice and are billed until stopped (Lantern Works feed vendor extras for EverXCloud, checked {ex_checked[0][:10] if ex_checked else 'date not recorded'}). {prem_spot_note}
+
+## Fees and terms side by side
+
+''' + "\n".join(fee_lines) + f'''
+
+These statements come from the `vendors[].extras` records in the same Lantern Works feed snapshot (`feed_updated_at` {fu}), each with its own checked date. EverXCloud's own FAQ (read 2026-12-24) says there is "no charge for data transfer into or out of your instances", that local disk is included, and that optional persistent volumes are billed separately at the price shown in the Portal.
+
+## Referral disclosure
+
+Some providers in the Lantern Works feed have referral links ({', '.join(ref_vendors)}), and Lantern Works may earn a commission if you sign up through them. Referral status never affects ranking. Rows from those providers are marked "(referral)" above. **EverXCloud:** Lantern Works has no affiliate or referral link with EverXCloud. EverXCloud is covered independently, and Lantern Works earns no commission on clicks or sign-ups; EverXCloud links are direct links{"" if not ex_ref else " (feed flag differs: check)"}. See the [affiliate disclosure](https://thelanternworks.com/disclosure/).
+
+## Sources
+
+- Lantern Works GPU price feed: [https://thelanternworks.com/api/v1/gpu-prices.json](https://thelanternworks.com/api/v1/gpu-prices.json), `feed_updated_at` {fu}, snapshot date {parse_ts(fu).strftime("%Y-%m-%d")}. Licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); attribution: Lantern Works (https://thelanternworks.com).
+- EverXCloud terms: [FAQ](https://everxcloud.ai/en/faq), [Interruptible terms](https://everxcloud.ai/en/legal/interruptible), [SLA](https://everxcloud.ai/en/legal/sla), read 2026-12-24.
+- Found a wrong price? [Report it](https://thelanternworks.com/report-price/).
+'''
+    return out
+
+
+def everx_vendor_feed_values(d: dict) -> dict:
+    """Live Lantern Works feed figures for the {{LW_*}} / {{EVERX_*}} tokens in the cleared EverXCloud vendor copy."""
+    rates = d.get("rates") or []
+    ex = [r for r in rates if is_everx(r.get("advertiser"))]
+    counts: dict = {}
+    for r in ex:
+        counts[r.get("tier_class")] = counts.get(r.get("tier_class"), 0) + 1
+    known = (("on-demand", "on-demand"), ("marketplace", "marketplace"), ("interruptible", "interruptible"))
+    parts = [f"{counts[k]} {label}" for k, label in known if counts.get(k)]
+    other = sum(v for k, v in counts.items() if k not in {k for k, _ in known})
+    if other:
+        parts.append(f"{other} other")
+    return {
+        "LW_FEED_UPDATED_AT": d["feed_updated_at"],
+        "LW_FEED_UPDATED_AT_ET": et(d["feed_updated_at"]),
+        "LW_RANKED_ROWS": str(len(rates)),
+        "LW_VENDOR_COUNT": str(len({r.get("advertiser") for r in rates})),
+        "EVERX_FEED_ROWS": str(len(ex)),
+        "EVERX_FEED_TIER_BREAKDOWN": ", ".join(parts) if parts else "no tier breakdown",
+    }
+
+
 # --------------------------------------------------------------------------- markdown -> HTML
 
 
@@ -721,8 +973,33 @@ def render_page_html(gen, page: dict, h1: str, title: str, desc: str, body_md: s
     return out
 
 
-def copy_page_parts(page: dict, path: Path) -> tuple[str, str, str, str]:
+def check_cleared_copy_source(page: dict, path: Path) -> None:
+    """Refuse draft markers or internal bot names in a cleared copy file, even when the page body is rebuilt from the feed."""
+    _, raw = split_front_matter(path.read_text(encoding="utf-8"))  # front matter carries Pulse's draft status line
+    raw = strip_draft_header(raw)[1]
+    if DRAFT_RE.search(raw):
+        raise ScaffoldError(f"draft marker left in {page['path']} copy; refusing to publish unreviewed copy")
+    hit = BOT_RE.search(raw)
+    if hit:
+        raise ScaffoldError(f"internal bot name {hit.group(0)!r} in {page['path']} copy; refusing to publish")
+
+
+def copy_page_parts(page: dict, path: Path, feed: dict | None = None) -> tuple[str, str, str, str]:
+    if (page["id"] == "everxcloud-compare" and feed is not None
+            and "lantern_works_feed_updated_at" in split_front_matter(path.read_text(encoding="utf-8"))[0]):
+        # Rebuilt from the live feed on every build; the cleared copy file stays the publication gate.
+        check_cleared_copy_source(page, path)
+        meta, md = split_front_matter(build_everx_compare_md(feed))
+        h1, body = strip_draft_header(md)
+        return meta.get("h1") or h1, meta["title"], meta["meta_description"], body
     meta, md = split_front_matter(path.read_text(encoding="utf-8"))
+    if page["id"] == "everxcloud-vendor" and feed is not None:
+        vals = everx_vendor_feed_values(feed)
+
+        def fill(t: str) -> str:
+            return TOKEN_RE.sub(lambda m: vals.get(m.group(1), m.group(0)), t)
+        meta = {k: fill(v) for k, v in meta.items()}
+        md = fill(md)
     h1, body = strip_draft_header(md)
     h1 = meta.get("h1") or h1 or page["h1"]
     title = page.get("title") or meta.get("title") or h1
@@ -768,7 +1045,7 @@ def write_all(gen, root: Path | None = None, registry_path: Path | None = None, 
             paths.append(page["path"])  # already in the sitemap via vendor_sample_reports; harmless duplicate avoided below
             continue
         if state in ("copy", "vendor_copy"):
-            h1, title, desc, body = copy_page_parts(page, _cleared_copy(page, root))
+            h1, title, desc, body = copy_page_parts(page, _cleared_copy(page, root), feed)
         else:
             h1, title, desc, body = template_page_parts(page, root, feed, now)
         dest.mkdir(parents=True, exist_ok=True)

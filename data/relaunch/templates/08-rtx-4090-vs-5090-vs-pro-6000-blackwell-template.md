@@ -43,7 +43,7 @@ All prices are per GPU-hour in USD, from the Lantern Works feed [gpu-prices.json
 - **Not included:** "RTX 6000 Ada" (48 GB), "RTX A6000" (48 GB) and "Quadro RTX 6000" (24 GB) are different GPUs and never enter these tables.
 - Shared-GPU rows (MIG slices or fractional shares), multi-GPU instance rows, and reserved or dedicated-monthly plans are left out of the tier tables and counted in the separated-rows section.
 - **$/GB VRAM-hr** = hourly price ÷ the row's `vram_gb`. **100-hour** and **730-hour** costs = hourly price × 100 and × 730. These are **compute-only** estimates: they exclude storage, egress, taxes, idle time and interruption. 730 hours is 24/7 for a 30.4-day month.
-- Vendors marked **(referral)** have a Lantern Works referral link (feed `affiliate: true`). EverXCloud rows, once in the feed, are marked **(no referral)**.
+- Vendors marked **(referral)** have a Lantern Works referral link (feed `affiliate: true`). EverXCloud rows are marked **(no referral)**.
 
 {{SUMMARY_TABLE}}
 

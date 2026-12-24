@@ -2,17 +2,17 @@
 title: "EverXCloud GPU pricing: Premium, Marketplace, spot and fees (checked Dec 24, 2026)"
 meta_description: "EverXCloud GPU rental prices per GPU-hour from its public price feed, checked 2026-12-24: Premium and Marketplace tiers, spot (interruptible) rates, billing, data transfer and storage terms."
 slug: /reports/vendors/everxcloud/
-slug_note: "Proposed. Vendor pages on the site use /reports/vendors/<slug>/ (e.g. /reports/vendors/thunder-compute/, /reports/vendors/vast/). EverXCloud is now live in the Lantern Works feed (26 rows as of 2026-12-24T15:31:44Z); this profile covers the full EverXCloud catalog and terms from EverXCloud's direct pricing.json (2026-12-24T11:53:03Z)."
+slug_note: "Proposed. Vendor pages on the site use /reports/vendors/<slug>/ (e.g. /reports/vendors/thunder-compute/, /reports/vendors/vast/). EverXCloud is now live in the Lantern Works feed ({{EVERX_FEED_ROWS}} rows as of {{LW_FEED_UPDATED_AT}}); this profile covers the full EverXCloud catalog and terms from EverXCloud's direct pricing.json (2026-12-24T11:53:03Z)."
 h1: "EverXCloud GPU pricing"
 vendor_pages_read: 2026-12-24
 everxcloud_pricing_feed_updated_at: 2026-12-24T11:53:03Z
-lantern_works_feed_updated_at: 2026-12-24T15:31:44Z
+lantern_works_feed_updated_at: "{{LW_FEED_UPDATED_AT}} (filled from the live feed at build time)"
 status: "DRAFT (not published)."
 ---
 
 # EverXCloud GPU pricing
 
-**Short answer:** EverXCloud sells NVIDIA GPU rentals by the hour from a prepaid USD balance. It lists two separate price tiers: **EverXCloud Premium** (capacity sold directly by EverXCloud) and the **EverXCloud Marketplace** (independent suppliers). In EverXCloud's public price feed, updated **Dec 24, 2026, 6:53 AM ET (2026-12-24T11:53:03Z)** and retrieved by Lantern Works on 2026-12-24, Premium on-demand "from" prices for full GPUs ran from **$0.12/GPU-hr** (RTX 3070 Ti, 8 GB) to **$9.11/GPU-hr** (B300, 288 GB). The Marketplace had two in-stock full-GPU on-demand offers: **B300 $7.70/GPU-hr** (US East) and **RTX PRO 6000 Blackwell $1.29/GPU-hr** (Asia-Pacific). EverXCloud is tracked in the Lantern Works GPU price feed (26 rows as of `feed_updated_at` 2026-12-24T15:31:44Z); the full-catalog tables on this profile come directly from EverXCloud's public `pricing.json` (`2026-12-24T11:53:03Z`) so unmodeled consumer GPUs and GPU slices are also documented.
+**Short answer:** EverXCloud sells NVIDIA GPU rentals by the hour from a prepaid USD balance. It lists two separate price tiers: **EverXCloud Premium** (capacity sold directly by EverXCloud) and the **EverXCloud Marketplace** (independent suppliers). In EverXCloud's public price feed, updated **Dec 24, 2026, 6:53 AM ET (2026-12-24T11:53:03Z)** and retrieved by Lantern Works on 2026-12-24, Premium on-demand "from" prices for full GPUs ran from **$0.12/GPU-hr** (RTX 3070 Ti, 8 GB) to **$9.11/GPU-hr** (B300, 288 GB). The Marketplace had two in-stock full-GPU on-demand offers: **B300 $7.70/GPU-hr** (US East) and **RTX PRO 6000 Blackwell $1.29/GPU-hr** (Asia-Pacific). EverXCloud is tracked in the Lantern Works GPU price feed ({{EVERX_FEED_ROWS}} rows as of `feed_updated_at` {{LW_FEED_UPDATED_AT}}); the full-catalog tables on this profile come directly from EverXCloud's public `pricing.json` (`2026-12-24T11:53:03Z`) so unmodeled consumer GPUs and GPU slices are also documented.
 
 ## Overview
 
@@ -204,5 +204,5 @@ Based only on the published terms and the 2026-12-24 feed read above:
 ## Data and license
 
 - EverXCloud prices on this page are EverXCloud's published list prices, read 2026-12-24 from its public feed. They are not Lantern Works feed data.
-- The Lantern Works GPU price feed is licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (attribution: Lantern Works, https://thelanternworks.com). As of `feed_updated_at` 2026-12-24T15:31:44Z, the Lantern Works feed tracks 26 EverXCloud rows (22 on-demand, 2 marketplace, 2 interruptible); cross-provider comparisons using that shared snapshot are on `/compare/everxcloud-gpu-prices/`.
+- The Lantern Works GPU price feed is licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (attribution: Lantern Works, https://thelanternworks.com). As of `feed_updated_at` {{LW_FEED_UPDATED_AT}}, the Lantern Works feed tracks {{EVERX_FEED_ROWS}} EverXCloud rows ({{EVERX_FEED_TIER_BREAKDOWN}}); cross-provider comparisons using that shared snapshot are on `/compare/everxcloud-gpu-prices/`.
 - Found a wrong statement or price? [Report it](https://thelanternworks.com/report-price/).

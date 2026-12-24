@@ -272,6 +272,8 @@ def test_evergreen_tables_match_pulse_refreshed_drafts_on_same_feed():
                                 pid, feed, rp.parse_ts(feed["feed_updated_at"]))
         _, ours_body = rp.strip_draft_header(ours)
         _, their_body = rp.strip_draft_header(filled.read_text(encoding="utf-8"))
+        # Requested wording fix (2026-12-24): "EverXCloud rows, once in the feed, are marked" -> "EverXCloud rows are marked".
+        their_body = their_body.replace("EverXCloud rows, once in the feed, are marked", "EverXCloud rows are marked")
         norm = lambda x: [l.rstrip() for l in x.splitlines() if l.strip()]
         assert norm(ours_body) == norm(their_body), pid
 
@@ -597,3 +599,101 @@ def test_template_pages_use_48h_wording(site, pid):
     assert "Refresh after the feed unfreezes" not in t
     assert "Stale price data" not in t
     assert "frozen / stale" not in t
+
+
+# ------------------------------------------------------------------ EverXCloud pages regenerate from the live feed
+
+EVERX_PAGES = ("everxcloud-compare", "everxcloud-vendor")
+
+
+def _live_everx_feed() -> dict:
+    feed = _feed()
+    assert rp.everx_in_feed(feed), "committed feed must carry EverXCloud rows for this check"
+    return feed
+
+
+def _drop_one_everx_row(feed: dict, new_ts: str) -> dict:
+    feed = copy.deepcopy(feed)
+    idx = [i for i, r in enumerate(feed["rates"]) if rp.is_everx(r.get("advertiser"))]
+    # drop one EverXCloud on-demand row whose GPU is also listed by another provider, so tables change visibly
+    drop = next(i for i in idx if feed["rates"][i].get("tier_class") == "on-demand")
+    del feed["rates"][drop]
+    feed["feed_updated_at"] = new_ts
+    return feed
+
+
+def _visible(t: str) -> str:
+    return unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>", "", t, flags=re.S)))
+
+
+def test_everxcloud_pages_regenerate_when_feed_changes(site):
+    base = _live_everx_feed()
+    n0 = sum(1 for r in base["rates"] if rp.is_everx(r.get("advertiser")))
+    _activate(site, list(SLUGS), copies=False)
+    _set_feed(site, base)
+    _vendor_report(site)
+    rp.write_all(gen, site, now=rp.parse_ts(base["feed_updated_at"]))
+    before = {pid: _visible(_page(site, pid)) for pid in EVERX_PAGES}
+    assert f"EverXCloud rows in the feed: {n0}" in before["everxcloud-compare"]
+
+    new_ts = "2026-12-25T03:15:00Z"
+    changed = _drop_one_everx_row(base, new_ts)
+    n1 = sum(1 for r in changed["rates"] if rp.is_everx(r.get("advertiser")))
+    assert n1 == n0 - 1
+    _set_feed(site, changed)
+    _vendor_report(site)
+    rp.write_all(gen, site, now=rp.parse_ts(new_ts))
+    for pid in EVERX_PAGES:
+        t = _page(site, pid)
+        vis = _visible(t)
+        assert new_ts in t, pid
+        assert base["feed_updated_at"] not in t, pid
+        assert "15:31:44Z" not in t, pid
+        assert "10:31 AM ET" not in vis, pid
+    cmp_vis = _visible(_page(site, "everxcloud-compare"))
+    assert f"EverXCloud rows in the feed: {n1}" in cmp_vis
+    assert f"EverXCloud rows in the feed: {n0}" not in cmp_vis
+    ven_vis = re.sub(r"\s+", " ", _visible(_page(site, "everxcloud-vendor")))
+    assert f"price feed ({n1} rows as of feed_updated_at {new_ts})" in ven_vis
+    assert f"tracks {n1} EverXCloud rows" in ven_vis
+    assert f"tracks {n0} EverXCloud rows" not in ven_vis
+    assert f"({n0} rows as of" not in ven_vis
+
+
+def test_committed_everxcloud_pages_match_committed_feed():
+    feed = _live_everx_feed()
+    fu = feed["feed_updated_at"]
+    n = sum(1 for r in feed["rates"] if rp.is_everx(r.get("advertiser")))
+    for pid in EVERX_PAGES:
+        t = (ROOT / SLUGS[pid] / "index.html").read_text(encoding="utf-8")
+        assert fu in t, pid
+        if fu != "2026-12-24T15:31:44Z":
+            assert "15:31:44Z" not in t, pid
+    assert f"EverXCloud rows in the feed: {n}" in _visible((ROOT / SLUGS["everxcloud-compare"] / "index.html").read_text(encoding="utf-8"))
+    assert f"tracks {n} EverXCloud rows" in re.sub(r"\s+", " ", _visible(
+        (ROOT / SLUGS["everxcloud-vendor"] / "index.html").read_text(encoding="utf-8")))
+
+
+def test_everxcloud_compare_matches_cleared_copy_on_its_snapshot():
+    """On the snapshot the cleared copy was built from, the live render must reproduce that copy."""
+    snap = Path("/workspace/pulse/reports/relaunch-2026-12-24/raw/live-1224/gpu-prices.json")
+    cleared = ROOT / "data/relaunch/copy/everxcloud-compare.md"
+    if not snap.is_file():
+        pytest.skip("snapshot not on this machine")
+    feed = json.loads(snap.read_text(encoding="utf-8"), parse_float=Decimal)
+    ref = cleared.read_text(encoding="utf-8")
+    if feed["feed_updated_at"] not in ref:
+        pytest.skip("cleared copy was built from a different snapshot")
+    norm = lambda x: [l.rstrip() for l in rp.strip_draft_header(rp.split_front_matter(x)[1])[1].splitlines() if l.strip()]
+    ours = norm(rp.build_everx_compare_md(feed))
+    theirs = [l.replace(", retrieved 2026-12-24.", ", snapshot date 2026-12-24.") for l in norm(ref)]
+    assert ours == theirs
+
+
+def test_no_once_in_the_feed_wording():
+    files = list((ROOT / "data/relaunch").rglob("*.md")) + [ROOT / SLUGS[p] / "index.html" for p in SLUGS]
+    for f in files:
+        if f.is_file():
+            assert "once in the feed" not in f.read_text(encoding="utf-8").lower(), f
+    for pid in ("p07", "p08"):
+        assert "EverXCloud rows are marked" in (ROOT / SLUGS[pid] / "index.html").read_text(encoding="utf-8"), pid
