@@ -67,7 +67,16 @@ def target_pages(root: Path) -> list[Path]:
     pages = [root / "index.html", root / "gpu" / "price-comparison" / "index.html"]
     pages += sorted(root.glob("gpu/*-rental-price/index.html"))
     pages += sorted(root.glob("gpu/cheapest-*-rental/index.html"))
-    return [p for p in pages if p.is_file()]
+    # SEO audit 2026-12-24 (6.2): also /gpu/, /cost/ and /cost/*, /compare/ and /compare/*.
+    pages += [root / "gpu" / "index.html"]
+    for sub in ("cost", "compare"):
+        pages += sorted((root / sub).glob("**/index.html"))
+    seen, out = set(), []
+    for p in pages:
+        if p.is_file() and p not in seen:
+            seen.add(p)
+            out.append(p)
+    return out
 
 
 def banner_html(stamp: str, stale: bool) -> str:

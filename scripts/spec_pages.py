@@ -372,10 +372,14 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
         mv = max(stamps, key=lambda s: datetime.fromisoformat(str(s).replace("Z", "+00:00")))
     day = mv[:10]
     canon = CANONICAL_OVERRIDE.get(fam, gpu_url(gen, fam))
+    import checked_dates
+    _checked = checked_dates.checked_phrase(rows, mv)
+    _checked_short = checked_dates.checked_range_short(rows, mv)
+    _checked_noyear = f"checked {_checked_short}" if _checked_short else _checked
     claim = claims_cheapest(rows)
     if claim:
-        title = f"Cheapest {fam} rental today among tracked providers"
-        desc = (f"Cheapest {fam} rental today among tracked providers. "
+        title = f"Cheapest {fam} among tracked providers, {_checked_short}" if _checked_short else f"Cheapest {fam} rental among tracked providers"
+        desc = (f"Cheapest {fam} rental among tracked providers ({_checked_short or _checked}). "
                 f"{len(rows)} offers from {len({r['advertiser'] for r in rows})} vendors; each price shows its age.")
     else:
         title = f"{fam} rental prices among tracked providers"
@@ -386,7 +390,7 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
     if len(desc_agents) <= 155:  # P12: keep the 155-char meta limit (tests/test_homepage_lead_key.py); drop the agent clause if a long model name would overflow
         desc = desc_agents
     body = [f'<nav class="crumbs"><a href="{gen.BASE}/">Lantern Works</a> › <a href="{gen.BASE}/gpu/">GPU prices</a> › {esc(fam)}</nav>',
-            (f"<h1>Cheapest {esc(fam)} rental today among tracked providers</h1>" if claim
+            (f"<h1>Cheapest {esc(fam)} rental among tracked providers ({esc(_checked)})</h1>" if claim
              else f"<h1>{esc(fam)} rental prices among tracked providers</h1>"),
             agent_intro(gen, fam, claim_cheapest=claim),
             (f'<p class="meta">Prices verified {ts(mv)} · {len(rows)} offers from {len({r["advertiser"] for r in rows})} vendors. Per GPU-hour, among tracked providers only.</p>'

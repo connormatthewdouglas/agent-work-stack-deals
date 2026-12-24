@@ -17,8 +17,8 @@ IDENTITY = (
     "Lantern Works tracks GPU rental prices from cloud providers, links each one to the vendor's own page, "
     "and shows how old every price is. Agents can query the same data through a free JSON API and MCP server."
 )
-TITLE = "Cheapest GPU rental prices today | Lantern Works"
-DESC = ("Cheapest H100, A100 and RTX 4090 rentals today, compared across tracked cloud providers. "
+TITLE = "Cheapest GPU prices, {checked_short} | Lantern Works"  # dated, never "today" (SEO audit 6.1)
+DESC = ("Cheapest H100, A100 and RTX 4090 rentals ({checked_short}), compared across tracked cloud providers. "
         "Each price links the vendor and shows its age.")
 SPREAD = (("h100", "H100"), ("a100", "A100"), ("rtx-4090", "RTX 4090"))
 # Canonical series memory (same figures as scripts/gpu_index.py INDEX_GPUS). When a
@@ -192,8 +192,11 @@ def write(gen, deals: list[dict], feed_updated: str) -> Path:
         moved_bits.append(f"{counts['unknown']} composition unknown (not classified as a price move)")
     moved_bits += [f"{counts['new']} newly tracked", f"{counts['removed']} no longer ranked"]
     moved_meta = ", ".join(moved_bits)
-    title = TITLE
-    desc = DESC
+    import checked_dates
+    _checked = checked_dates.checked_phrase(rates, feed_updated)
+    _cs = checked_dates.checked_range_short(rates, feed_updated)
+    title = TITLE.format(checked_short=f"checked {_cs}" if _cs else "checked dates shown")
+    desc = DESC.format(checked_short=f"checked {_cs}" if _cs else "checked dates shown")
     body = f"""  <header>
     <h1>{esc(HERO)}</h1>
     <p>{esc(IDENTITY)}</p>

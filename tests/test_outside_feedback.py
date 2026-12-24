@@ -64,7 +64,8 @@ def _rate(**kw):
 def test_read_time_html_known_and_unknown():
     html = gp.read_time_html(_rate(), now=NOW)
     assert 'datetime="2026-11-11T18:31:38Z"' in html
-    assert ">read 3h ago</time>" in html
+    assert ">read 2026-11-11 18:31 UTC</time>" in html  # absolute read time (SEO audit 6.3)
+    assert "ago" not in html
     assert gp.read_time_html({"advertiser": "X"}, now=NOW) == "read time unknown"
     assert gp.read_time_html({"checked_at": "not-a-timestamp"}, now=NOW) == "read time unknown"
 
@@ -74,7 +75,7 @@ def test_read_time_html_never_fakes_future_ago():
     html = gp.read_time_html(future, now=NOW)
     assert "ago" not in html
     assert 'datetime="2026-11-12T21:31:38Z"' in html
-    assert "read at 2026-11-12T21:31:38Z" in html
+    assert "read 2026-11-12 21:31 UTC" in html  # absolute read time, even for a stamp after the clock
 
 
 def test_table_one_includes_per_row_read_time(monkeypatch):
@@ -83,7 +84,8 @@ def test_table_one_includes_per_row_read_time(monkeypatch):
     html = gp._table_one(_gen(), [row], {gp._key(row): 1825.0})
     assert "<th>Read</th>" in html
     assert 'datetime="2026-11-11T18:31:38Z"' in html
-    assert "read 3h ago" in html
+    assert ">read 2026-11-11 18:31 UTC</time>" in html
+    assert "ago" not in html
     missing = _rate(checked_at=None, verified_at=None, evidence={"quote": "n/a"})
     html2 = gp._table_one(_gen(), [missing], {gp._key(missing): 1825.0})
     assert "read time unknown" in html2

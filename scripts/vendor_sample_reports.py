@@ -650,7 +650,8 @@ def _held_age_html(gen, rec: dict, now) -> str:
     if ts is None:
         return f'{stale} · last verified {_esc(gen, _fmt_ts(raw))} · age unknown'
     date_txt = ts.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-    ago = gp.format_read_ago(ts, now) if now is not None else None
+    # SEO audit 2026-12-24 (6.3): no relative "read Nd ago" in static HTML; the absolute last-verified time is already shown.
+    ago = None
     if ago:
         return f'{stale} · last verified {_esc(gen, date_txt)} · {_esc(gen, ago)}'
     iso = ts.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")

@@ -289,7 +289,8 @@ def test_held_only_vendor_gets_a_stale_labelled_page(tmp_path):
     assert "Currently unranked (stale)" in page
     assert "Stale" in page
     assert "last verified 2026-10-29 23:14:39 UTC" in page
-    assert "read 19d ago" in page  # 2026-10-29 to 2026-11-18
+    assert "read 19d ago" not in page  # no relative age baked into static HTML (SEO audit 6.3)
+    assert "ago" not in page.split("last verified 2026-10-29 23:14:39 UTC", 1)[1][:40]
     assert "$0.44" in page
     assert "RTX 4090 from $0.44/hr" in page
     assert "https://www.beam.cloud/pricing" in page

@@ -700,7 +700,7 @@ cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd
   <p>Report a wrong price: <a href="{BASE}/report-price/">/report-price/</a> ({rl.issue_form_html()}{"the form posts to the hosted worker; no GitHub account or email is required; " if rl.is_self() and _report_form_live() else ""}agents see <a href="{rl.file_url('docs/REPORT-WRONG-PRICE.md')}">docs/REPORT-WRONG-PRICE.md</a>). Feeds carry the same links in <code>report_issue</code>; MCP results carry a prefilled <code>report_issue_url</code>{" that opens this page with the public row fields filled in" if _report_form_live() else ""}.</p>
   <h2>Skill and MCP</h2>
   <ul>
-    <li>Agent skill: raw <a href="{BASE}/SKILL.md">{BASE}/SKILL.md</a> (also rendered at <a href="{BASE}/skills/lantern-works-deals/SKILL.html">SKILL.html</a>{skill_src_note}). Copy it into your agent's skills folder.</li>
+    <li>Agent skill: raw <a href="{BASE}/SKILL.md">{BASE}/SKILL.md</a> (also rendered at <a href="{BASE}/skills/lantern-works-deals/SKILL">SKILL</a>{skill_src_note}). Copy it into your agent's skills folder.</li>
     <li>MCP: a read-only <strong>local (stdio)</strong> server with tools <code>search_deals</code>, <code>compare_deals</code> and <code>get_deal</code> (plus GPU price tools). The same tools are also served at a hosted endpoint, <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=for-agents</code>, which adds opt-in <a href="#price-watch">price-watch</a> tools. Results are ranked by customer value, never by affiliate status.</li>
   </ul>
 

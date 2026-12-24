@@ -49,7 +49,11 @@ def resolve(path: str) -> bool:
     # Jekyll renders a .md with front matter to .html (e.g. /skills/<name>/SKILL.html)
     md = p.with_suffix(".md")
     jekyll = p.suffix == ".html" and md.is_file() and md.read_text(encoding="utf-8").startswith("---")
-    return p.is_file() or (p / "index.html").exists() or p.with_suffix(".html").is_file() or jekyll
+    # The extensionless /skills/<name>/SKILL is the URL Cloudflare Pages serves for that rendered page
+    # (SKILL.html 308-redirects to it), so it resolves to the same front-matter .md.
+    pretty = (p.suffix == "" and p.with_suffix(".md").is_file()
+              and p.with_suffix(".md").read_text(encoding="utf-8").startswith("---"))
+    return p.is_file() or (p / "index.html").exists() or p.with_suffix(".html").is_file() or jekyll or pretty
 
 
 def internal_path(url: str, page_rel: str) -> str | None:
