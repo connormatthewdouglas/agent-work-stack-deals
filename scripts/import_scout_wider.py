@@ -5,6 +5,7 @@ held_below_min_offers rows skipped; Clore and TensorDock never imported; pulled 
 B300 keeps the vendor's own memory figure; rows with missing allocation/evidence are held (listed as unresolved in wider_meta.json); Vast A40/L4/RTX A4000 = 48/24/16 GB with the vendor's own figure kept in vram_note.
 Usage: import_scout_wider.py <wider_gpu_prices_latest.json> [--dry-run]"""
 import json
+import math
 import os
 import re
 import sys
@@ -18,6 +19,7 @@ from core.gpu import INTERRUPTIBLE_TIER_RE, family_of, form_factor_of  # noqa: E
 from core.owner_hold import hold_names, is_held  # noqa: E402
 from core.source_urls import split_source, valid_source_url  # noqa: E402
 from core import serverless  # noqa: E402  (T63: one shared serverless/per-second rule)
+from scripts.true_cost import provider_extras_true_cost, record_true_cost_fields  # noqa: E402
 
 PRICING = ROOT / "data" / "gpu_pricing"
 META = ROOT / "data" / "gpu_availability" / "wider_meta.json"
@@ -274,6 +276,17 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
             rec.update(price_status="marketplace", lowest_offer_usd=lo, offer_count=offers, price_basis=basis or "median")
         else:
             rec.update(price_status="listed", price_basis=f"{basis} ({offers} verified offers)")
+        # Per-offer Vast.ai marketplace costs from /api/v0/bundles/ (unknown stays absent, never fabricated).
+        for raw_key, norm_key in (("storage_cost", "storage_usd_per_gb_month"), ("inet_up_cost", "egress_usd_per_gb"), ("inet_down_cost", None)):
+            val = r.get(raw_key)
+            if not isinstance(val, bool) and isinstance(val, (int, float)) and math.isfinite(val) and val >= 0:
+                rounded = round(float(val), 6)
+                rec[raw_key] = rounded
+                if norm_key:
+                    rec[norm_key] = rounded
+    tc_rec = record_true_cost_fields(v)
+    if tc_rec:
+        rec.update(tc_rec)
     return rec, None
 
 
@@ -335,6 +348,13 @@ def apply(docs: dict, rows: list[dict], names: list[str] | None = None) -> tuple
             unresolved.append({"vendor": v, "gpu_model": None, "tier": None,
                                "reason": "no importable rows in this batch; vendor file left unchanged (existing records keep their original check times)"})
             continue
+        if new:
+            tc_extras = provider_extras_true_cost(doc.get("vendor") or v)
+            if tc_extras is not None:
+                doc.setdefault("extras", {})["true_cost"] = tc_extras
+                tc_rec = record_true_cost_fields(doc.get("vendor") or v)
+                for x in new:
+                    x.update(tc_rec)
         doc["records"] = merged
         total += len(new)
         out[v] = doc

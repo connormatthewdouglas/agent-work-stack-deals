@@ -22,6 +22,38 @@
       "text": "See vendor page.",
       "source_url": "https://www.runcrate.ai/api/gpu-pricing",
       "checked_at": "2026-10-29T23:14:39+00:00"
+    },
+    "true_cost": {
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free",
+      "storage_usd_per_gb_month": 0.06,
+      "ephemeral_storage_included": true,
+      "billing_increment_seconds": 1,
+      "min_billing_seconds": 0,
+      "min_billing_usd": 0,
+      "source_url": "https://www.runcrate.ai/pricing",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://www.runcrate.ai/pricing",
+          "quote": "All-in hourly rates with $0 egress fees and no quota requests for full 8-GPU machines.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://www.runcrate.ai/pricing",
+          "quote": "$0.06/ GB a month — Runcrate Volumes, egress free. Prepaid a week at a time while it exists. $0.03 a GB a month on your own storage account",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://www.runcrate.ai/pricing",
+          "quote": "Billed by the second on most GPUs; a few bill by the minute. Booting is never billed.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ]
     }
   },
   "records": [
@@ -49,7 +81,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[268] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[268] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -75,7 +110,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[78] pricing=on_demand country_code=GB; lowest of 7 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[78] pricing=on_demand country_code=GB; lowest of 7 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -104,7 +142,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[85] pricing=on_demand country_code=GB; lowest of 7 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 3.16,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -133,7 +174,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[92] pricing=on_demand country_code=FI; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 14.92,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -162,7 +206,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[124] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 22.8,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -188,7 +235,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[93] pricing=on_demand country_code=CA; lowest of 2 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[93] pricing=on_demand country_code=CA; lowest of 2 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -217,7 +267,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[95] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 5.72,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -246,7 +299,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[96] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 11.44,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -275,7 +331,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[97] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 18.72,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -301,7 +360,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[126] pricing=on_demand country_code=US; lowest of 5 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[126] pricing=on_demand country_code=US; lowest of 5 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -330,7 +392,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[131] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 3.7,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -359,7 +424,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[132] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 7.4,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -388,7 +456,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[133] pricing=on_demand country_code=CA; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 15.52,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -414,7 +485,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[98] pricing=on_demand country_code=US; lowest of 10 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[98] pricing=on_demand country_code=US; lowest of 10 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -443,7 +517,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[108] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 4.22,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -472,7 +549,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[110] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 8.44,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -501,7 +581,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[112] pricing=on_demand country_code=JP; lowest of 12 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 13.84,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -527,7 +610,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[247] pricing=on_demand country_code=GB; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[247] pricing=on_demand country_code=GB; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -553,7 +639,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[262] pricing=on_demand country_code=US; lowest of 3 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[262] pricing=on_demand country_code=US; lowest of 3 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -582,7 +671,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[265] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 0.44,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -611,7 +703,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[266] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 0.88,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -637,7 +732,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[222] pricing=on_demand country_code=CA; lowest of 11 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[222] pricing=on_demand country_code=CA; lowest of 11 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -666,7 +764,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[233] pricing=on_demand country_code=US; lowest of 8 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 1.52,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -695,7 +796,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[241] pricing=on_demand country_code=US; lowest of 5 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 3.04,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -724,7 +828,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[246] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 6.48,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -751,7 +858,10 @@
       "batch": "wider-gpu",
       "price_check": "batch",
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[18] pricing=on_demand country_code=FI; lowest of 2 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
-      "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB"
+      "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -781,7 +891,10 @@
       "gpu_count": 2,
       "server_hourly_usd": 29.1,
       "min_gpus": 2,
-      "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB"
+      "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -811,7 +924,10 @@
       "gpu_count": 4,
       "server_hourly_usd": 58.16,
       "min_gpus": 4,
-      "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB"
+      "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -841,7 +957,10 @@
       "gpu_count": 8,
       "server_hourly_usd": 84.8,
       "min_gpus": 8,
-      "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB"
+      "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -867,7 +986,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[0] pricing=on_demand country_code=FI; lowest of 3 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[0] pricing=on_demand country_code=FI; lowest of 3 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -896,7 +1018,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[3] pricing=on_demand country_code=FI; lowest of 3 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 40.1,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -925,7 +1050,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[6] pricing=on_demand country_code=FI; lowest of 2 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 80.12,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -954,7 +1082,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[8] pricing=on_demand country_code=US; lowest of 10 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 97.28,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -980,7 +1111,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[73] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[73] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1006,7 +1140,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[49] pricing=on_demand country_code=FI; lowest of 1 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[49] pricing=on_demand country_code=FI; lowest of 1 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1035,7 +1172,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[50] pricing=on_demand country_code=FI; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 16.54,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1064,7 +1204,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[51] pricing=on_demand country_code=FI; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 33.0,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1090,7 +1233,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[52] pricing=on_demand country_code=FR; lowest of 4 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[52] pricing=on_demand country_code=FR; lowest of 4 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1119,7 +1265,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[56] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 9.5,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1148,7 +1297,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[57] pricing=on_demand country_code=CA; lowest of 2 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 30.96,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1174,7 +1326,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[59] pricing=on_demand country_code=US; lowest of 4 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[59] pricing=on_demand country_code=US; lowest of 4 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1203,7 +1358,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[63] pricing=on_demand country_code=US; lowest of 4 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 12.0,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1232,7 +1390,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[67] pricing=on_demand country_code=US; lowest of 3 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 23.4,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1261,7 +1422,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[70] pricing=on_demand country_code=US; lowest of 3 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 45.68,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1287,7 +1451,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[28] pricing=on_demand country_code=SG; lowest of 5 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[28] pricing=on_demand country_code=SG; lowest of 5 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1316,7 +1483,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[33] pricing=on_demand country_code=US; lowest of 4 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 12.14,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1345,7 +1515,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[37] pricing=on_demand country_code=US; lowest of 3 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 24.28,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1374,7 +1547,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[40] pricing=on_demand country_code=US; lowest of 5 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 41.04,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1400,7 +1576,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[45] pricing=on_demand country_code=DE; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[45] pricing=on_demand country_code=DE; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1429,7 +1608,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[47] pricing=on_demand country_code=DE; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 9.34,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1455,7 +1637,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[258] pricing=on_demand country_code=IT; lowest of 3 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[258] pricing=on_demand country_code=IT; lowest of 3 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1484,7 +1669,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[261] pricing=on_demand country_code=PL; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 2.72,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1510,7 +1698,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[153] pricing=on_demand country_code=US; lowest of 4 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[153] pricing=on_demand country_code=US; lowest of 4 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1539,7 +1730,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[157] pricing=on_demand country_code=US; lowest of 4 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 2.56,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1568,7 +1762,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[161] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 5.12,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1594,7 +1791,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[134] pricing=on_demand country_code=TW; lowest of 7 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[134] pricing=on_demand country_code=TW; lowest of 7 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1623,7 +1823,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[141] pricing=on_demand country_code=TW; lowest of 5 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 1.86,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1652,7 +1855,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[146] pricing=on_demand country_code=US; lowest of 4 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 5.64,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1681,7 +1887,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[150] pricing=on_demand country_code=US; lowest of 3 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 17.2,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1707,7 +1916,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[74] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[74] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1736,7 +1948,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[76] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 38.8,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1762,7 +1977,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[249] pricing=on_demand country_code=PL; lowest of 5 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[249] pricing=on_demand country_code=PL; lowest of 5 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1791,7 +2009,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[254] pricing=on_demand country_code=CA; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 0.46,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1820,7 +2041,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[255] pricing=on_demand country_code=JP; lowest of 3 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 1.84,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1846,7 +2070,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[168] pricing=on_demand country_code=GR; lowest of 8 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[168] pricing=on_demand country_code=GR; lowest of 8 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1875,7 +2102,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[176] pricing=on_demand country_code=GR; lowest of 5 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 0.86,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1904,7 +2134,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[181] pricing=on_demand country_code=SK; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 2.88,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1933,7 +2166,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[182] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 6.96,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1959,7 +2195,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[163] pricing=on_demand country_code=ES; lowest of 2 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[163] pricing=on_demand country_code=ES; lowest of 2 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -1988,7 +2227,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[165] pricing=on_demand country_code=PL; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 2.16,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2017,7 +2259,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[166] pricing=on_demand country_code=JP; lowest of 2 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 5.76,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2043,7 +2288,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[183] pricing=on_demand country_code=GR; lowest of 6 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[183] pricing=on_demand country_code=GR; lowest of 6 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2072,7 +2320,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[189] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 2.5,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2101,7 +2352,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[190] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 9.04,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2127,7 +2381,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[192] pricing=on_demand country_code=SE; lowest of 12 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[192] pricing=on_demand country_code=SE; lowest of 12 on-demand offer(s) for this gpu and gpu_count; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2156,7 +2413,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[204] pricing=on_demand country_code=US; lowest of 5 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 5.7,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2185,7 +2445,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[209] pricing=on_demand country_code=US; lowest of 5 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 11.4,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2214,7 +2477,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[214] pricing=on_demand country_code=JP; lowest of 8 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 17.2,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2240,7 +2506,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[279] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[279] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2269,7 +2538,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[281] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 0.72,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2298,7 +2570,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[283] pricing=on_demand country_code=US; lowest of 1 on-demand offer(s) for this gpu and gpu_count; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 1.44,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2324,7 +2599,10 @@
       "verified_at": "2026-12-24T17:57:50Z",
       "batch": "wider-gpu",
       "price_check": "batch",
-      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[271] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z"
+      "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[271] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2353,7 +2631,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[273] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 2,
       "server_hourly_usd": 0.84,
-      "min_gpus": 2
+      "min_gpus": 2,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2382,7 +2663,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[275] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 4,
       "server_hourly_usd": 1.68,
-      "min_gpus": 4
+      "min_gpus": 4,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     },
     {
       "vendor": "Runcrate",
@@ -2411,7 +2695,10 @@
       "source_detail": "https://www.runcrate.ai/api/gpu-pricing offers[277] pricing=on_demand country_code=US; lowest of 2 on-demand offer(s) for this gpu and gpu_count; ties broken by region name (alphabetical), then feed position; min_gpus = gpu_count is an inference: the feed lists this fixed-size configuration, it does not state a minimum rental size; payload sha256 41857f02ca3e47f6; feed fetched_at 2026-12-24T17:57:50.281Z",
       "gpu_count": 8,
       "server_hourly_usd": 3.36,
-      "min_gpus": 8
+      "min_gpus": 8,
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.06,
+      "billing_increment_seconds": 1
     }
   ]
 }

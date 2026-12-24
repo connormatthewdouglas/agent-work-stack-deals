@@ -1,0 +1,450 @@
+{
+  "schema_version": "1.0.0",
+  "checked_at": "2026-12-24T12:15:00Z",
+  "monthly_hours_convention": 730,
+  "source_audit": "2026-12-24-true-cost-fields.md",
+  "providers": {
+    "Runcrate": {
+      "vendor": "Runcrate",
+      "completeness": "3/3",
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free",
+      "storage_usd_per_gb_month": 0.06,
+      "ephemeral_storage_included": true,
+      "storage_notes": "Runcrate Volumes $0.06/GB/mo (egress free, prepaid weekly, 10–10,000 GB); BYO storage account option $0.03/GB/mo.",
+      "billing_increment_seconds": 1,
+      "min_billing_seconds": 0,
+      "min_billing_usd": 0,
+      "billing_notes": "Per-second on most GPUs; select SKUs (e.g. H200 NVL) bill per-minute (60s). Booting is never billed. Prepaid balance.",
+      "source_url": "https://www.runcrate.ai/pricing",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://www.runcrate.ai/pricing",
+          "quote": "All-in hourly rates with $0 egress fees and no quota requests for full 8-GPU machines.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://www.runcrate.ai/pricing",
+          "quote": "$0.06/ GB a month — Runcrate Volumes, egress free. Prepaid a week at a time while it exists. $0.03 a GB a month on your own storage account",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://www.runcrate.ai/pricing",
+          "quote": "Billed by the second on most GPUs; a few bill by the minute. Booting is never billed.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ],
+      "caveats": [
+        "Select SKUs like H200 NVL bill by the minute (60s) rather than by the second.",
+        "Runcrate Volumes are prepaid a week at a time while the volume exists."
+      ]
+    },
+    "RunPod": {
+      "vendor": "RunPod",
+      "completeness": "3/3",
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free",
+      "storage_usd_per_gb_month": 0.1,
+      "ephemeral_storage_included": false,
+      "storage_notes": "Container Disk $0.10/GB/mo; Volume Disk $0.10/GB/mo running, $0.20/GB/mo idle; Network Storage Standard $0.09/GB/mo, High-Performance $0.14/GB/mo.",
+      "billing_increment_seconds": 1,
+      "min_billing_seconds": 0,
+      "min_billing_usd": 0,
+      "billing_notes": "All compute and storage charges billed per second from prepaid credits; billing ledger runs every 5 minutes.",
+      "source_url": "https://docs.runpod.io/references/billing-information",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://docs.runpod.io/references/billing-information",
+          "quote": "All compute and storage charges are billed per second, with no fees for data transfer.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://www.runpod.io/pricing",
+          "quote": "Container Disk $0.10/GB/mo; Volume Disk Running - $0.10/GB/mo Idle - $0.20/GB/mo; Network Storage (Standard) $0.09/GB/mo; Network Storage (High-Performance) $0.14/GB/mo.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://docs.runpod.io/references/billing-information",
+          "quote": "All compute and storage charges are billed per second, with no fees for data transfer.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ],
+      "caveats": [
+        "Stopped/idle Pod Volume Disks double to $0.20/GB/mo; use $0.09/GB/mo for Standard Network Volumes.",
+        "Container Disk is billed separately at $0.10/GB/mo rather than bundled into GPU rate."
+      ]
+    },
+    "Hyperstack": {
+      "vendor": "Hyperstack",
+      "completeness": "3/3",
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free",
+      "storage_usd_per_gb_month": 0.0706,
+      "ephemeral_storage_included": true,
+      "storage_notes": "Shared Storage Volume published as $0.000096774/GB/hr (~$0.0706/GB/mo at 730 h/mo); Object Storage $0.000019397/GB/hr (~$0.0142/GB/mo). Root + ephemeral disk included on GPU flavors.",
+      "billing_increment_seconds": 60,
+      "min_billing_seconds": 60,
+      "min_billing_usd": 0,
+      "billing_notes": "On-demand accounts billed per minute of actual usage. SHUTOFF VMs continue full billing; HIBERNATED bills root disk + public IP only.",
+      "source_url": "https://www.hyperstack.cloud/gpu-pricing",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://www.hyperstack.cloud/gpu-pricing",
+          "quote": "Do you charge for bandwidth or data transfer? No. Ingress and egress traffic are completely free.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://www.hyperstack.cloud/gpu-pricing",
+          "quote": "Shared Storage Volume: $0.000096774 per GB/hr (~$0.10 per TB/hr); Object Storage: $0.000019397/hr per GB.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://docs.hyperstack.cloud/docs/billing/pricebook",
+          "quote": "Hyperstack bills virtual machines, Kubernetes clusters, storage, and public IP addresses at hourly rates, charged per minute.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ],
+      "caveats": [
+        "Monthly storage rate ($0.0706/GB/mo) is derived from the exact published hourly rate ($0.000096774/GB/hr × 730 h).",
+        "Public IPv4 billed separately at $0.00672043/hr (~$4.91/mo)."
+      ]
+    },
+    "Lambda": {
+      "vendor": "Lambda",
+      "completeness": "3/3",
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free",
+      "storage_usd_per_gb_month": 0.2,
+      "ephemeral_storage_included": true,
+      "storage_notes": "Persistent Filesystems billed at $0.20/GiB/mo in 1-hour increments (720 h/mo example on docs). Local instance storage included in hourly GPU rate.",
+      "billing_increment_seconds": 60,
+      "min_billing_seconds": 60,
+      "min_billing_usd": 0,
+      "billing_notes": "On-demand instances priced hourly and billed in 1-minute increments from health-check pass to termination. 1-Click Clusters (1CCs) billed in weekly increments.",
+      "source_url": "https://docs.lambda.ai/public-cloud/billing/",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://docs.lambda.ai/public-cloud/billing/",
+          "quote": "There is no minimum storage period, and you are not charged for ingress or egress.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://docs.lambda.ai/public-cloud/billing/",
+          "quote": "Filesystems are billed per GiB used per month in one-hour increments. For example, at a rate of $0.20 per GiB per month",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://docs.lambda.ai/public-cloud/billing/",
+          "quote": "Lambda Cloud prices on-demand instances by hourly usage and bills in one-minute increments.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ],
+      "caveats": [
+        "Filesystems continue billing even when unmounted.",
+        "1-Click Clusters (1CCs) have weekly billing increments, unlike on-demand instances."
+      ]
+    },
+    "Massed Compute": {
+      "vendor": "Massed Compute",
+      "completeness": "3/3",
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free_vm_network",
+      "storage_usd_per_gb_month": 0.085,
+      "ephemeral_storage_included": true,
+      "storage_notes": "Persistent Storage (Backblaze Beta) $0.085/GB/mo metered every minute; reads/downloads from persistent storage beyond 3× average monthly stored GB cost $0.05/GB. Local VM storage included.",
+      "billing_increment_seconds": 60,
+      "min_billing_seconds": 60,
+      "min_billing_usd": 0,
+      "billing_notes": "Active VM hourly rate divided by 60 and debited every minute from account balance. Auto-recharge minimum balance threshold is $5 (account rule, not per-job minimum).",
+      "source_url": "https://massedcompute.com/pricing/",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://massedcompute.com/pricing/",
+          "quote": "On-Demand GPU Pricing · No Contracts · No Bandwidth Charges — No bandwidth overcharges",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://vm-docs.massedcompute.com/docs/persistent-storage/pricing-and-billing",
+          "quote": "Storage: $0.085 per GB per month. Downloads, including reads from the mounted storage on your instance, beyond 3x your average stored data per month are $0.05/GB.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://vm-docs.massedcompute.com/docs/billing/overview",
+          "quote": "We sum the cost per hour for all your active virtual machines and divide by 60 to get a cost per minute of active virtual machines. Every minute we do this calculation and debit your account balance.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ],
+      "caveats": [
+        "VM network bandwidth is $0/GB, but Persistent Storage (Beta) charges $0.05/GB for reads/downloads exceeding 3× average monthly stored data—including local reads from /persistent."
+      ]
+    },
+    "Civo": {
+      "vendor": "Civo",
+      "completeness": "3/3",
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free",
+      "storage_usd_per_gb_month": 0.1088,
+      "ephemeral_storage_included": true,
+      "storage_notes": "Persistent Volume published at $0.000149/GB/hr (~$0.1088/GB/mo at 730 h; $0.1001/GB/mo at 672 h). Object Store $0.000015/GB/hr in 500 GB blocks (~$0.011/GB/mo). Local NVMe included.",
+      "billing_increment_seconds": 3600,
+      "min_billing_seconds": 3600,
+      "min_billing_usd": 0,
+      "billing_notes": "All resource usage calculated hourly, rounding up to the next full hour.",
+      "source_url": "https://www.civo.com/pricing",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://www.civo.com/pricing",
+          "quote": "Egress and ingress are free and unlimited. At Civo, we do not apply egress or ingress fees or limits",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://www.civo.com/pricing",
+          "quote": "Persistent Volume | Per GB | $0.000149 per hour",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://www.civo.com/pricing",
+          "quote": "All resource usage is calculated hourly, rounding up to the next full hour.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ],
+      "caveats": [
+        "Hourly rounding means a 10-minute job is billed for a full 1 hour (3,600s).",
+        "Monthly volume rate derived from published $0.000149/GB/hr × 730 h."
+      ]
+    },
+    "Modal": {
+      "vendor": "Modal",
+      "completeness": "3/3",
+      "egress_usd_per_gb": 0.04,
+      "egress_free_gb": 1024,
+      "egress_unit_note": "GiB",
+      "storage_usd_per_gb_month": 0.09,
+      "ephemeral_storage_included": true,
+      "storage_notes": "Volumes $0.09/GiB/mo (includes 1 TiB/mo free).",
+      "billing_increment_seconds": 1,
+      "min_billing_seconds": 0,
+      "min_billing_usd": 0,
+      "billing_notes": "Serverless per-second compute billing (Starter plan includes $30/mo compute credit; 1 TiB/mo egress Starter, 10 TiB Team, 100 TiB Enterprise).",
+      "source_url": "https://modal.com/pricing",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://modal.com/pricing",
+          "quote": "Egress $0.04 / GiB *see plan for included usage / mo — Included network egress: 1 TiB / month [Starter], 10 TiB / month [Team], 100 TiB / month [Enterprise]",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://modal.com/pricing",
+          "quote": "Volumes $0.09 / GiB / mo *includes 1 TiB / mo free",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://modal.com/pricing",
+          "quote": "Pricing: Pay per second for GPUs and CPUs | Modal",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ],
+      "caveats": [
+        "Modal is serverless per-second (currently held in held_serverless by estimate_job_cost).",
+        "Egress and Volume storage are priced in binary GiB/TiB with generous free tiers (1 TiB/mo each on Starter)."
+      ]
+    },
+    "DigitalOcean GPU Droplets": {
+      "vendor": "DigitalOcean GPU Droplets",
+      "completeness": "3/3",
+      "egress_usd_per_gb": 0.01,
+      "egress_free_gb": null,
+      "egress_unit_note": "GiB_overage_after_plan_pool",
+      "storage_usd_per_gb_month": 0.1,
+      "ephemeral_storage_included": true,
+      "storage_notes": "Standard Volumes $0.10/GiB/mo (1 GiB–16 TiB, accrued hourly). GPU Droplets include local NVMe Boot Disk (500–720 GiB) + Scratch Disk (up to 5 TiB).",
+      "billing_increment_seconds": 1,
+      "min_billing_seconds": 60,
+      "min_billing_usd": 0.01,
+      "billing_notes": "Billed per second with a genuine per-job minimum charge of 60 seconds or $0.01, whichever is higher. Powered-off Droplets continue billing until destroyed.",
+      "source_url": "https://docs.digitalocean.com/products/billing/bandwidth/",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://docs.digitalocean.com/products/billing/bandwidth/",
+          "quote": "Each Droplet plan includes an amount of free outbound data transfer. Additional outbound transfer is billed at $0.01 per GiB. Inbound transfer to Droplets is free.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://docs.digitalocean.com/products/volumes/details/pricing/",
+          "quote": "Standard volumes cost $0.10 per GiB per month and range from 1 GiB to 16384 GiB (16 TiB). Charges accrue hourly for as long as the volume exists.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://docs.digitalocean.com/products/droplets/details/pricing/",
+          "quote": "GPU Droplets are billed per second with a minimum charge of 60 seconds or $0.01, whichever is higher.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ],
+      "caveats": [
+        "Free outbound transfer pool varies by Droplet plan and accrues per second (1/2,419,200 of monthly allowance per second); overage is $0.01/GiB."
+      ]
+    },
+    "Thunder Compute": {
+      "vendor": "Thunder Compute",
+      "completeness": "3/3",
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free",
+      "storage_usd_per_gb_month": 0.219,
+      "ephemeral_storage_included": true,
+      "storage_notes": "Instance disk $0.219/GB/mo (first 100 GB per GPU included; billed only while running; metered hourly at 730 h/mo). Snapshots $0.05/GB/mo. Sandbox storage $0.00012/GiB-hr (~$0.0876/GiB/mo).",
+      "billing_increment_seconds": 60,
+      "min_billing_seconds": 60,
+      "min_billing_usd": 0,
+      "billing_notes": "Persistent GPU Instances billed per minute; Sandboxes billed per second (1s).",
+      "source_url": "https://www.thundercompute.com/pricing",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://www.thundercompute.com/pricing",
+          "quote": "Data egress | No egress fees | $0.00/GB",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://www.thundercompute.com/pricing",
+          "quote": "Instance disk | First 100 GB per GPU included; billed only while running | $0.219/GB/mo. Snapshots | $0.05/GB/mo.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://www.thundercompute.com/pricing",
+          "quote": "Instances for persistent GPU machines, billed per minute. Sandboxes for short, isolated jobs with or without a GPU, billed per second.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ],
+      "caveats": [
+        "First 100 GB per GPU of Instance disk is included free; excess is $0.219/GB/mo only while running, whereas Snapshots are $0.05/GB/mo persistently."
+      ]
+    },
+    "Nebius": {
+      "vendor": "Nebius",
+      "completeness": "3/3",
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free_compute_vpc",
+      "storage_usd_per_gb_month": 0.071,
+      "ephemeral_storage_included": true,
+      "storage_notes": "Network SSD block volume (erasure coding) $0.071/GiB/mo; non-replicated $0.053/GiB/mo; IO M3 $0.118/GiB/mo; Shared Filesystem $0.080/GiB/mo; WEKA $0.100/GiB/mo; Object Standard $0.0147/GiB/mo.",
+      "billing_increment_seconds": 1,
+      "min_billing_seconds": 1,
+      "min_billing_usd": 0,
+      "billing_notes": "Compute billing unit is 1 second; stopped VMs are not charged for GPU/vCPU/RAM (volumes still bill per byte-second).",
+      "source_url": "https://nebius.com/prices",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://nebius.com/prices",
+          "quote": "Networking: Egress/Ingress traffic — Free",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://nebius.com/prices",
+          "quote": "Block volumes with erasure coding $0.0710 GiB/month; Block volumes without data replication $0.0530 GiB/month; Shared Filesystem (by Nebius) $0.0800 GiB/month.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://docs.nebius.com/compute/resources/pricing.md",
+          "quote": "For example, for GPUs on running VMs, the billing unit is 1 second, and the pricing unit is 1 hour (3600 seconds).",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ],
+      "caveats": [
+        "Compute/VPC networking egress is Free, but Object Storage Standard egress is $0.0150/GiB (Intelligent/Enhanced tiers have Free egress)."
+      ]
+    },
+    "Amazon Web Services": {
+      "vendor": "Amazon Web Services",
+      "completeness": "3/3",
+      "egress_usd_per_gb": 0.09,
+      "egress_free_gb": 100,
+      "egress_unit_note": "GB_tiered_us_east_1",
+      "storage_usd_per_gb_month": 0.08,
+      "ephemeral_storage_included": true,
+      "storage_notes": "EBS gp3 General Purpose SSD $0.08/GB-mo (us-east-1, includes 3,000 IOPS + 125 MB/s; billed per second, 60s min); gp2 $0.10/GB-mo. Local NVMe included on p4d/p5 GPU instances.",
+      "billing_increment_seconds": 1,
+      "min_billing_seconds": 60,
+      "min_billing_usd": 0,
+      "billing_notes": "Linux On-Demand EC2 instances billed per second with a 60-second minimum.",
+      "source_url": "https://aws.amazon.com/ec2/pricing/on-demand/",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://aws.amazon.com/ec2/pricing/on-demand/",
+          "quote": "AWS customers receive 100 GB of free data transfer out to the internet free each month, aggregated across all AWS Services and Regions",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "egress_rate",
+          "url": "https://docs.aws.amazon.com/solutions/latest/data-transfer-hub/cost.html",
+          "quote": "Data Transfer Out | $0.09 per GB",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://aws.amazon.com/ebs/pricing/",
+          "quote": "gp3 volume charge: In a region that charges $0.08 per GB-month ... Provisioned storage, provisioned IOPS, and provisioned throughput for gp3 volumes will be billed in per-second increments, with a 60-second minimum.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://aws.amazon.com/ec2/pricing/on-demand/",
+          "quote": "On-Demand Instances let you pay for compute capacity by the hour or second (minimum of 60 seconds) with no long-term commitments.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ],
+      "caveats": [
+        "$0.09/GB applies to first 10 TB/mo after the 100 GB/mo free tier in US East (N. Virginia); tiers drop at 10 TB/50 TB/150 TB and vary by region.",
+        "Public IPv4 addresses are billed separately."
+      ]
+    }
+  }
+}

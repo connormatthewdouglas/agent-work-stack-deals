@@ -9,7 +9,7 @@ Per-vendor isolation (Bjorn 2026-12-14, Dec 1 feed rule): one failing source (e.
 carried over from the last good file with their ORIGINAL collected_at/verified_at/checked_at, marked feed_status=held_probe_error + probe_error
 (scout_nonfatal.mark_kept_stale), dropped once older than KEEP_CEILING_H, and the other sources' rows are fresh. An ALERT line is logged per failed
 source. All sources failing, no fresh rows, or any structural error keep the old reject behaviour (rc 1, file moved aside)."""
-import json, os, sys, time, statistics, urllib.request, urllib.parse, base64, hashlib
+import json, math, os, sys, time, statistics, urllib.request, urllib.parse, base64, hashlib
 from collections import defaultdict
 from datetime import datetime, timezone
 import re
@@ -101,12 +101,26 @@ VAST_NEW = {"B200": ("B200", None), "B300": ("B300", None), "RTX 6000Ada": ("RTX
             "A40": ("A40", None), "L4": ("L4", None), "Tesla T4": ("T4", None), "Tesla V100": ("V100", None), "A10": ("A10", None),
             "RTX A4000": ("RTX A4000", None), "GH200": ("GH200", None), "MI300X": ("MI300X", None), "Q RTX 6000": ("Quadro RTX 6000", None),
             "RTX 5090": ("RTX 5090", None), "H100 SXM": ("H100", "SXM"), "H100 PCIE": ("H100", "PCIe")}  # T65: focus cells (same min-machines hold applies)
+VAST_COST_FIELDS = ("storage_cost", "inet_up_cost", "inet_down_cost")
+def _vast_offer_costs(offers):
+    """Pure median of valid finite non-negative per-offer Vast.ai cost fields (storage_cost USD/GB-mo, inet_*_cost USD/GB)."""
+    out = {}
+    for k in VAST_COST_FIELDS:
+        vals = []
+        for o in offers or ():
+            if not isinstance(o, dict): continue
+            v = o.get(k)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0: continue
+            vals.append(float(v))
+        if vals:
+            out[k] = round(statistics.median(vals), 6)
+    return out
 def _vast_url(gpu_name):
     q = {"gpu_name": {"eq": gpu_name}, "rentable": {"eq": True}, "rented": {"eq": False}, "verified": {"eq": True}, "type": "on-demand", "limit": 1000}
     return "https://console.vast.ai/api/v0/bundles/?q=" + urllib.parse.quote(json.dumps(q, separators=(",", ":")))
 def vast_rows(offers_by_gpu, ts, min_machines=None):
     """Pure transform: {gpu_name: (url, offers)} -> wider-gpu rows grouped by (family, form, vram, num_gpus)."""
-    grp = defaultdict(lambda: {"p": [], "s": [], "m": set(), "raw": defaultdict(int), "nomid": 0, "url": None})
+    grp = defaultdict(lambda: {"p": [], "s": [], "m": set(), "raw": defaultdict(int), "nomid": 0, "url": None, "offers": []})
     for gn, (url, offers) in sorted(offers_by_gpu.items()):
         if gn not in VAST_NEW: continue
         fam, form = VAST_NEW[gn]
@@ -119,7 +133,7 @@ def vast_rows(offers_by_gpu, ts, min_machines=None):
             vr = round(gram / 1024)
             _model, vram, _ = canon(fam, form, vr)
             g = grp[(fam, form, vram, ng)]
-            g["p"].append(dph / ng); g["s"].append(float(dph)); g["raw"][vr] += 1; g["url"] = url
+            g["p"].append(dph / ng); g["s"].append(float(dph)); g["raw"][vr] += 1; g["url"] = url; g["offers"].append(o)
             if o.get("machine_id") is not None: g["m"].add(o["machine_id"])
             else: g["nomid"] += 1
     rows = []
@@ -149,6 +163,7 @@ def vast_rows(offers_by_gpu, ts, min_machines=None):
                 availability_note=f"{cnt}; " + (f"held: fewer than {min_machines} distinct machines, price withheld" if held else "in_stock not asserted (single read)"),
                 **extra)
         r["vram_note"] = "; ".join(x for x in (vn, VRAM_EXCEPTIONS.get(fam) if VRAM_MODE == "official" else None) if x) or None
+        if not held: r.update(_vast_offer_costs(g["offers"]))  # SDPE-66: per-offer costs; withheld on held rows
         rows.append(r)
     return rows
 def vast(min_machines=None):

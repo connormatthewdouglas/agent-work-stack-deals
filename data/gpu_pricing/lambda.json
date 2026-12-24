@@ -22,6 +22,38 @@
       "text": "On-demand self-serve instances; price per GPU/hr plus sales tax.",
       "source_url": "https://lambda.com/pricing",
       "checked_at": "2026-10-27T09:05:01-04:00"
+    },
+    "true_cost": {
+      "egress_usd_per_gb": 0,
+      "egress_free_gb": null,
+      "egress_unit_note": "unlimited_free",
+      "storage_usd_per_gb_month": 0.2,
+      "ephemeral_storage_included": true,
+      "billing_increment_seconds": 60,
+      "min_billing_seconds": 60,
+      "min_billing_usd": 0,
+      "source_url": "https://docs.lambda.ai/public-cloud/billing/",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://docs.lambda.ai/public-cloud/billing/",
+          "quote": "There is no minimum storage period, and you are not charged for ingress or egress.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://docs.lambda.ai/public-cloud/billing/",
+          "quote": "Filesystems are billed per GiB used per month in one-hour increments. For example, at a rate of $0.20 per GiB per month",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://docs.lambda.ai/public-cloud/billing/",
+          "quote": "Lambda Cloud prices on-demand instances by hourly usage and bills in one-minute increments.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ]
     }
   },
   "records": [
@@ -45,7 +77,10 @@
         "checked_at": "2026-12-24T17:06:16+00:00"
       },
       "verified_at": "2026-12-24T17:06:16+00:00",
-      "price_effective_at": "2026-11-16T00:00:00+00:00"
+      "price_effective_at": "2026-11-16T00:00:00+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.2,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Lambda",
@@ -66,7 +101,10 @@
         "checked_at": "2026-12-24T17:06:16+00:00"
       },
       "verified_at": "2026-12-24T17:06:16+00:00",
-      "price_effective_at": "2026-11-16T00:00:00+00:00"
+      "price_effective_at": "2026-11-16T00:00:00+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.2,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Lambda",
@@ -87,7 +125,10 @@
         "checked_at": "2026-12-24T17:06:16+00:00"
       },
       "verified_at": "2026-12-24T17:06:16+00:00",
-      "price_effective_at": "2026-11-16T00:00:00+00:00"
+      "price_effective_at": "2026-11-16T00:00:00+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.2,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Lambda",
@@ -108,7 +149,10 @@
         "checked_at": "2026-12-24T17:06:16+00:00"
       },
       "verified_at": "2026-12-24T17:06:16+00:00",
-      "price_effective_at": "2026-11-16T00:00:00+00:00"
+      "price_effective_at": "2026-11-16T00:00:00+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.2,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Lambda",
@@ -129,7 +173,10 @@
         "checked_at": "2026-12-24T17:06:16+00:00"
       },
       "verified_at": "2026-12-24T17:06:16+00:00",
-      "price_effective_at": "2026-11-16T00:00:00+00:00"
+      "price_effective_at": "2026-11-16T00:00:00+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.2,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Lambda",
@@ -150,7 +197,10 @@
         "checked_at": "2026-12-24T17:06:16+00:00"
       },
       "verified_at": "2026-12-24T17:06:16+00:00",
-      "price_effective_at": "2026-11-16T00:00:00+00:00"
+      "price_effective_at": "2026-11-16T00:00:00+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.2,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Lambda",
@@ -171,7 +221,10 @@
         "checked_at": "2026-12-24T17:06:16+00:00"
       },
       "verified_at": "2026-12-24T17:06:16+00:00",
-      "price_effective_at": "2026-11-16T00:00:00+00:00"
+      "price_effective_at": "2026-11-16T00:00:00+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.2,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Lambda",
@@ -192,7 +245,10 @@
         "checked_at": "2026-12-24T17:06:16+00:00"
       },
       "verified_at": "2026-12-24T17:06:16+00:00",
-      "price_effective_at": "2026-11-16T00:00:00+00:00"
+      "price_effective_at": "2026-11-16T00:00:00+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.2,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Lambda",
@@ -213,7 +269,10 @@
         "checked_at": "2026-12-24T17:06:16+00:00"
       },
       "verified_at": "2026-12-24T17:06:16+00:00",
-      "price_effective_at": "2026-11-16T00:00:00+00:00"
+      "price_effective_at": "2026-11-16T00:00:00+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.2,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Lambda",
@@ -243,7 +302,10 @@
         "reason": "Changed per-GPU vendor quote cannot substantiate the whole-instance total under the current evidence contract; held until re-sourced with supported evidence.",
         "auto": true
       },
-      "price_effective_at": "2026-11-16T00:00:00+00:00"
+      "price_effective_at": "2026-11-16T00:00:00+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.2,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Lambda",
@@ -272,7 +334,10 @@
         "reason": "Changed per-GPU vendor quote cannot substantiate the whole-instance total under the current evidence contract; held until re-sourced with supported evidence.",
         "auto": true
       },
-      "price_effective_at": "2026-11-16T00:00:00+00:00"
+      "price_effective_at": "2026-11-16T00:00:00+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.2,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Lambda",
@@ -301,7 +366,10 @@
         "reason": "Changed per-GPU vendor quote cannot substantiate the whole-instance total under the current evidence contract; held until re-sourced with supported evidence.",
         "auto": true
       },
-      "price_effective_at": "2026-11-16T00:00:00+00:00"
+      "price_effective_at": "2026-11-16T00:00:00+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.2,
+      "billing_increment_seconds": 60
     },
     {
       "vendor": "Lambda",
@@ -325,7 +393,10 @@
       "verified_at": "2026-12-24T17:06:16+00:00",
       "gpu_count": 8,
       "server_hourly_usd": 6.32,
-      "price_effective_at": "2026-11-16T00:00:00+00:00"
+      "price_effective_at": "2026-11-16T00:00:00+00:00",
+      "egress_usd_per_gb": 0,
+      "storage_usd_per_gb_month": 0.2,
+      "billing_increment_seconds": 60
     }
   ]
 }

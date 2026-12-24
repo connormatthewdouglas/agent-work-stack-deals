@@ -23,6 +23,44 @@
       "text": "Linux on-demand (shared tenancy, no license) meter; Spot and Savings Plans excluded.",
       "source_url": "https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/US%20East%20(N.%20Virginia)/Linux/index.json",
       "checked_at": "2026-11-04T16:11:55+00:00"
+    },
+    "true_cost": {
+      "egress_usd_per_gb": 0.09,
+      "egress_free_gb": 100,
+      "egress_unit_note": "GB_tiered_us_east_1",
+      "storage_usd_per_gb_month": 0.08,
+      "ephemeral_storage_included": true,
+      "billing_increment_seconds": 1,
+      "min_billing_seconds": 60,
+      "min_billing_usd": 0,
+      "source_url": "https://aws.amazon.com/ec2/pricing/on-demand/",
+      "checked_at": "2026-12-24T12:15:00Z",
+      "evidence": [
+        {
+          "field": "egress",
+          "url": "https://aws.amazon.com/ec2/pricing/on-demand/",
+          "quote": "AWS customers receive 100 GB of free data transfer out to the internet free each month, aggregated across all AWS Services and Regions",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "egress_rate",
+          "url": "https://docs.aws.amazon.com/solutions/latest/data-transfer-hub/cost.html",
+          "quote": "Data Transfer Out | $0.09 per GB",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "storage",
+          "url": "https://aws.amazon.com/ebs/pricing/",
+          "quote": "gp3 volume charge: In a region that charges $0.08 per GB-month ... Provisioned storage, provisioned IOPS, and provisioned throughput for gp3 volumes will be billed in per-second increments, with a 60-second minimum.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        },
+        {
+          "field": "billing",
+          "url": "https://aws.amazon.com/ec2/pricing/on-demand/",
+          "quote": "On-Demand Instances let you pay for compute capacity by the hour or second (minimum of 60 seconds) with no long-term commitments.",
+          "checked_at": "2026-12-24T12:15:00Z"
+        }
+      ]
     }
   },
   "records": [
@@ -46,7 +84,10 @@
       },
       "verified_at": "2026-12-24T17:05:03+00:00",
       "region": "us-east-1",
-      "instance_type": "g5.xlarge"
+      "instance_type": "g5.xlarge",
+      "egress_usd_per_gb": 0.09,
+      "storage_usd_per_gb_month": 0.08,
+      "billing_increment_seconds": 1
     }
   ]
 }
