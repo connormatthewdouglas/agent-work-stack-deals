@@ -67,6 +67,31 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
                       checkpoint_interval_hours: float | None = None,
                       acceptable_restarts: int | None = None,
                       cost_cap_usd: float | None = None,
+                      egress_gb: float | None = None, storage_gb: float | None = None,
+                      history: dict | None = None) -> dict:
+    from . import quantity_pricing as _qp
+    out = _estimate_job_cost(data, gpu_family, gpus_per_job, job_hours, work_units, throughput_units_per_gpu_hour,
+                             workload, allow_interruptible, min_vram_gb, runs_per_month, top_n, max_data_age_hours, now,
+                             region, gpu, job_days, checkpoint_interval_hours, acceptable_restarts, cost_cap_usd,
+                             egress_gb, storage_gb)
+    try:
+        _qp.annotate_estimate(out, data, history, gpus_per_job)
+    except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
+        pass
+    if isinstance(out, dict):
+        out.pop("_p116_priced", None)
+    return out
+
+
+def _estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: int = 1, job_hours: float | None = None,
+                      work_units: float | None = None, throughput_units_per_gpu_hour: float | None = None,
+                      workload: str | None = None, allow_interruptible: bool = False, min_vram_gb: int | None = None,
+                      runs_per_month: float | None = None, top_n: int = 5, max_data_age_hours: float | None = None,
+                      now=None, region: str | None = None, gpu: str | None = None,
+                      job_days: float | None = None,
+                      checkpoint_interval_hours: float | None = None,
+                      acceptable_restarts: int | None = None,
+                      cost_cap_usd: float | None = None,
                       egress_gb: float | None = None, storage_gb: float | None = None) -> dict:
     egress_gb = _num("egress_gb", egress_gb, positive=False)
     storage_gb = _num("storage_gb", storage_gb, positive=False)
@@ -227,6 +252,7 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
         _msg = f"No rankable hourly rate tracked for '{gpu_l}'" + (f" ({too_old} older rates excluded by max_data_age_hours)" if too_old else "")
         raise JobCostError("not_found", arg_hints.unknown_gpu(_msg, gpu_l, gpu_models(data), "estimate_job_cost"))
     priced = estimate(rows, job_hours, gpus_per_job, min_vram_gb=min_vram_gb)
+    _p116_priced = priced  # P116: every priced candidate before top_n
     from .deals import oos_note, sold_out_for_rank, tier_class
     from .stack import avail_fields
     _unres = lambda r: any(u["constraint"] == "region" for u in EL.evaluate(r, cons, now)["unknown"])
@@ -397,6 +423,7 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
                           "compute_subtotal_usd is still the zero-interruption floor.")
     _attach_true_cost(out, out_rows, priced, data, job_hours=job_hours, egress_gb=egress_gb, storage_gb=storage_gb,
                       budget=cap)
+    out["_p116_priced"] = _p116_priced
     return out
 
 

@@ -572,6 +572,47 @@ for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):
     SPEC[_t] = (SPEC[_t][0], SPEC[_t][1], SPEC[_t][2], list(SPEC[_t][3]) + ["provider_outages", "provider_partial_outages"], SPEC[_t][4])  # P110: estimate_job_cost too
     EXTRA_PROPS.setdefault(_t, {}).update(_PROVIDER_OUTAGES)
 
+# P116: the node tier flag sits beside same_node on brief change rows too (small; only when computed)
+SPEC["get_price_changes"] = SPEC["get_price_changes"][:4] + (list(SPEC["get_price_changes"][4]) + [
+    "node_tier_changed", "node_previous_tier", "node_tier_changed_null_reason"],)
+# P116 (Brain #2013, route-cedar-23584): quantity-aware lowest bill stays in brief at the top level (rows unchanged)
+for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):
+    SPEC[_t] = SPEC[_t][:3] + (list(SPEC[_t][3]) + ["quantity_pricing"],) + SPEC[_t][4:]
+_P116_QP_SCHEMA = {"type": ["object", "null"], "description": (
+    "P116: quantity-aware pricing for the requested GPU count, computed at read time. requested_gpus (1 when none was "
+    "given; requested_gpus_given says which); lowest_bill_for_requested_gpus_usd_per_hour and "
+    "lowest_bill_for_requested_gpus {rate_id, vendor, gpu, tier, allocated_gpus_for_requested, instances_for_requested, "
+    "over_allocation, ...}: the lowest hourly bill among considered rows that serve the requested count "
+    "(min_gpus <= requested), where the bill = allocated GPUs x per-GPU hourly price and allocated GPUs = "
+    "ceil(max(requested, min_gpus) / gpus_per_instance) x gpus_per_instance. "
+    "lowest_rentable_now_bill_for_requested_gpus(_usd_per_hour) is the same among rows confirmed rentable now. "
+    "Null with a *_null_reason when no considered row serves the count or none is confirmed rentable now. "
+    "A price reference: ranking, recommended_rate and availability are unchanged. min_bill_usd_per_hour stays the "
+    "hourly bill at each row's own minimum quantity. Full-mode rows also carry requested_gpus, "
+    "allocated_gpus_for_requested, instances_for_requested, bill_for_requested_gpus_usd_per_hour, serves_requested_gpus, "
+    "serves_requested_gpus_reason and over_allocation beside min_bill_usd_per_hour.")}
+for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):
+    EXTRA_PROPS.setdefault(_t, {})["quantity_pricing"] = _P116_QP_SCHEMA
+_P116_TIER_SCHEMA = {
+    "node_tier_changed": {"type": ["boolean", "null"], "description": (
+        "P116: true when this row's node_id was recorded under a different tier class (spot/interruptible vs secure) "
+        "in the committed daily history; false when every recorded observation has the same class; null with "
+        "node_tier_changed_null_reason when it cannot be told. From recorded history only, never inferred from price.")},
+    "node_tier_class": {"type": ["string", "null"]},
+    "node_previous_tier": {"type": ["string", "null"]},
+    "node_previous_tier_class": {"type": ["string", "null"]},
+    "node_previous_tier_snapshot": {"type": ["string", "null"]},
+    "node_tier_changed_null_reason": {"type": ["string", "null"]},
+}
+for _t in ("compare_gpu_prices", "estimate_job_cost"):
+    EXTRA_PROPS.setdefault(_t, {}).setdefault("results", {"type": "array", "items": {"type": "object"}})
+    EXTRA_PROPS[_t]["results"].setdefault("items", {"type": "object"}).setdefault("properties", {}).update(_P116_TIER_SCHEMA)
+for _l in ("available", "sold_out", "unknown"):
+    EXTRA_PROPS.setdefault("find_available_gpus", {}).setdefault(_l, {"type": "array", "items": {"type": "object"}})
+    EXTRA_PROPS["find_available_gpus"][_l].setdefault("items", {"type": "object"}).setdefault("properties", {}).update(_P116_TIER_SCHEMA)
+EXTRA_PROPS.setdefault("get_price_changes", {}).setdefault("changes", {"type": "array", "items": {"type": "object"}})
+EXTRA_PROPS["get_price_changes"]["changes"].setdefault("items", {"type": "object"}).setdefault("properties", {}).update(_P116_TIER_SCHEMA)
+
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):  # P7: top-N Rent here line stays in brief
     SPEC[_t] = SPEC[_t][:4] + (list(SPEC[_t][4]) + ["rent_url", "rent_here"],)
 # P81 (Brain #1442): node identity, collection presence, and min_bill stay in brief

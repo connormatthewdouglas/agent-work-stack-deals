@@ -339,6 +339,18 @@ def _history_row(c: dict) -> dict:
 
 
 def price_changes(latest: dict | None, history: dict | None, since: str | None = None, gpu: str | None = None,
+                  limit: int = 50, cursor: str | None = None, kinds: list[str] | None = None,
+                  tier_history: dict | None = None) -> dict:
+    from . import quantity_pricing as _qp
+    out = _price_changes(latest, history, since, gpu, limit, cursor, kinds)
+    try:
+        _qp.annotate_changes(out, history if isinstance(history, dict) and history.get("series") else tier_history)
+    except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
+        pass
+    return out
+
+
+def _price_changes(latest: dict | None, history: dict | None, since: str | None = None, gpu: str | None = None,
                   limit: int = 50, cursor: str | None = None, kinds: list[str] | None = None) -> dict:
     """GPU price moves among tracked providers. since=None: the latest daily move (/api/v1/gpu-price-changes.json);
     since='YYYY-MM-DD': every move on or after that date (/api/v1/gpu-prices/history.json), newest first.
@@ -791,6 +803,22 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
                        on_demand_only: bool = False, include_reserved: bool = False,
                        max_data_age_hours: float | None = None, now: datetime | None = None, region: str | None = None,
                        usable_filter=None, gpus: int | None = None, include_history: bool | None = None) -> dict:
+    from . import quantity_pricing as _qp
+    out = _compare_gpu_prices(data, gpu, limit, history, on_demand_only, include_reserved, max_data_age_hours, now,
+                              region, usable_filter, gpus, include_history)
+    try:
+        _qp.annotate_compare(out, data, history, gpus)
+    except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
+        pass
+    if isinstance(out, dict):
+        out.pop("_p116_rows", None)
+    return out
+
+
+def _compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | None = None,
+                       on_demand_only: bool = False, include_reserved: bool = False,
+                       max_data_age_hours: float | None = None, now: datetime | None = None, region: str | None = None,
+                       usable_filter=None, gpus: int | None = None, include_history: bool | None = None) -> dict:
     """Filter gpu-prices.json rates by model (all query tokens must be tokens of the model name, so
     'H100' matches 'H100 SXM' but 'L40' does not match 'L40S') and sort by hourly price ascending."""
     from .ids import rate_id
@@ -972,6 +1000,7 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
             f"{v} GB from {usd(r['hourly_equiv_usd'])}/hr ({r['advertiser']})" for v, r in sorted(by_vram.items(), key=lambda x: (x[0] is None, x[0] or 0)))
             + f". Add the size (e.g. '{q[0].upper()} {max(v for v in by_vram if v)}GB') to filter.")
     results = []
+    _p116_rows = rows  # P116: every ranked row before limit, for the quantity-aware lowest bill
     for i, r in enumerate(rows[:limit], 1):
         out = {k: r.get(k) for k in RATE_FIELDS}
         out["hourly_usd"] = out.pop("hourly_equiv_usd")
@@ -1097,6 +1126,7 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
         "tier_classes": TIER_NOTES,
         "scope": "cheapest among tracked providers",
         "total": len(rows), "count": len(results), "results": results,
+        "_p116_rows": _p116_rows,
         "sorted_by": ("fresh rows first (degraded > 48 h never ranked first), then " if max_h is None else "")
                      + "hourly_usd ascending (monthly plans converted at hours_per_month)",
         "hours_per_month": data.get("hours_per_month"),
@@ -1220,6 +1250,22 @@ def _live_item(r: dict, av: dict, reason: str | None = None, now=None, from_rate
 
 
 def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
+                        on_demand_only: bool = True, region: str | None = None,
+                        vendor: str | None = None, now: datetime | None = None,
+                        needed_until: str | None = None,
+                        needed_from: str | None = None, history: dict | None = None) -> dict:
+    from . import quantity_pricing as _qp
+    out = _find_available_gpus(data, gpu, gpus, limit, on_demand_only, region, vendor, now, needed_until, needed_from)
+    try:
+        _qp.annotate_find(out, data, history, gpus)
+    except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
+        pass
+    if isinstance(out, dict):
+        out.pop("_p116_available", None)
+    return out
+
+
+def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
                         on_demand_only: bool = True, region: str | None = None,
                         vendor: str | None = None, now: datetime | None = None,
                         needed_until: str | None = None,
@@ -1384,6 +1430,7 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         "available_total": len(available),
         "sold_out_total": len(sold_out),
         "unknown_total": len(unknown),
+        "_p116_available": available,  # P116: every confirmed-available row before limit
         "available": available[:limit],
         "sold_out": sold_out,
         "unknown": unknown,
