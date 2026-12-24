@@ -24,6 +24,7 @@ try:  # installed wheel: core is vendored as a subpackage
     from lantern_works_deals_mcp.core import agent_stack
     from lantern_works_deals_mcp.core import contract, quote, cost_per_job, gpu_identity, arg_hints
     from lantern_works_deals_mcp.core import reader_clock_age  # P93: reader-clock feed age
+    from lantern_works_deals_mcp.core import stale_planning, data_age  # P117/P118
     from lantern_works_deals_mcp.core import gpu_history as H
     from lantern_works_deals_mcp.core.ids import rate_id as _rid
     from lantern_works_deals_mcp.core import gpu_digest as D
@@ -36,6 +37,7 @@ except ImportError:  # repo checkout: shared top-level core/
     from core import agent_stack  # noqa: E402
     from core import contract, quote, cost_per_job, gpu_identity, arg_hints  # noqa: E402
     from core import reader_clock_age  # noqa: E402  P93: reader-clock feed age
+    from core import stale_planning, data_age  # noqa: E402  P117/P118
     from core import gpu_history as H  # noqa: E402
     from core.ids import rate_id as _rid  # noqa: E402
     from core import gpu_digest as D  # noqa: E402
@@ -533,14 +535,48 @@ def get_price_moves(period: str = "daily", limit: int = 10, gpu: str | None = No
             rates = (gpu_loader.load() or {}).get("rates")
         except DealError:
             rates = None
-        return D.price_moves(history=hist, changes=ch, period=period or "daily", limit=limit,
-                             gpu=gpu, vendor=vendor, direction=direction, live_rates=rates)
+        out = D.price_moves(history=hist, changes=ch, period=period or "daily", limit=limit,
+                            gpu=gpu, vendor=vendor, direction=direction, live_rates=rates)
+        if isinstance(out, dict) and not isinstance(out.get("error"), dict):
+            # Trial live dogfood (Dec 24): moves carried no read-time clock, so an old window (and an empty result)
+            # read as current. Same P93 fields as compare / changes / estimate, plus the window's own age.
+            try:
+                feed = gpu_loader.load()
+            except DealError:
+                feed = None
+            _with_reader_clock_age(out, feed)
+            _moves_window_age(out, feed)
+        return out
     except DealError as e:
         return e.to_dict()
     except Exception as e:
         if isinstance(e, DigestError):
             return DealError(e.code, e.message).to_dict()
         raise
+
+
+def _moves_window_age(out: dict, feed) -> None:
+    """window_age_hours = served_at - end of window_end (UTC day end is not assumed: window_end 12:00Z as as_of);
+    window_stale is True when that is over data_age.DEGRADED_HOURS. Null with a reason when undatable."""
+    _parse = reader_clock_age._parse
+    end = out.get("window_end")
+    served = _parse(out.get("served_at"))
+    stamp = _parse(f"{end}T12:00:00Z") if isinstance(end, str) and "T" not in end else _parse(end)
+    out["window_age_hours"] = None
+    out["window_stale"] = None
+    out["window_age_null_reason"] = None
+    if stamp is None or served is None:
+        out["window_age_null_reason"] = "no_window_end" if stamp is None else "no_served_at"
+    elif (served - stamp).total_seconds() < 0:
+        out["window_age_null_reason"] = "served_at_before_window_end"
+    else:
+        h = (served - stamp).total_seconds() / 3600.0
+        out["window_age_hours"] = round(h, 1)
+        out["window_stale"] = h > data_age.DEGRADED_HOURS
+    if out.get("count") == 0:
+        out["empty_reason"] = ("no ranked price move of at least 2% in this window among the rows considered"
+                               + ("; the window ended " + f"{out['window_age_hours']:.1f} h before this read, so it is not a current-day result"
+                                  if out.get("window_stale") else ""))
 
 
 @mcp.tool(annotations={"readOnlyHint": True, "openWorldHint": True})
@@ -792,6 +828,10 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
                                         None, out.get("missing_costs"))
     out.update(core.freshness(_gpu_checked_at(gpu), feed=gpu))
     _with_reader_clock_age(out, gpu)
+    try:  # P117/P118 (Brain #2027, #2028): additive decision + clock fields, after quote_id/receipt
+        stale_planning.annotate_estimate(out, job_hours=out.get("job_hours"), gpus=gpus_per_job, feed=gpu)
+    except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
+        pass
     return out
 
 

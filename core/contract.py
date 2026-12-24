@@ -82,7 +82,10 @@ SPEC = {
                            "from_checked_at_basis", "to_checked_at_basis", "same_offer"]),
     "get_price_moves": (["period", "as_of", "count", "results"], "results",
                         ["rank", "vendor", "gpu", "direction", "pct"],
-                        ["ok", "period", "as_of", "window_start", "window_end", "count", "considered", "results", "label"],
+                        # Trial live dogfood (additive): brief moves keep the read-time clock and window age
+                        ["ok", "period", "as_of", "window_start", "window_end", "count", "considered", "results", "label",
+                         "served_at", "served_at_basis", "feed_age_seconds", "feed_age_minutes", "feed_age_basis",
+                         "feed_age_null_reason", "window_age_hours", "window_stale", "window_age_null_reason", "empty_reason"],
                         ["rank", "rate_id", "vendor", "gpu", "tier", "change", "direction", "start_usd", "end_usd",
                          "pct", "ranked_days", "start_at", "end_at", "source_url", "verified_at",
                          "in_stock", "availability_stale", "last_known_in_stock", "last_known_at"]),
@@ -1019,4 +1022,32 @@ def finalize(tool: str, out, mode: str = "full") -> dict:
         _trim_brief_tail(b)
     brief = {"ok": True, "mode": "brief", **b}
     strip_raw_collector_fields(brief)  # P95 B1
+    if tool == "estimate_job_cost":  # P117/P118 (additive): decision fields + compact planning band stay in brief
+        from . import stale_planning
+        stale_planning.brief_estimate(brief, out)
+    if tool in _STALE_POINTER_TOOLS:
+        _brief_stale_pointer(tool, brief, out)
     return brief
+
+
+# Trial live dogfood (Dec 24): brief compare/estimate said the stale rows "are in stale_prices" / "See stale_prices",
+# but brief drops stale_prices, so the summary pointed at a field the caller cannot see. Brief now says where they are.
+_STALE_POINTER_TOOLS = ("compare_gpu_prices", "estimate_job_cost")
+
+
+def _brief_stale_pointer(tool: str, brief: dict, full: dict) -> None:
+    s = brief.get("summary")
+    stale = full.get("stale_prices")
+    if not isinstance(s, str) or "stale_prices" in brief or not isinstance(stale, list) or not stale:
+        return
+    n = len(stale)
+    if "Stale rows are in stale_prices;" in s:
+        brief["summary"] = s.replace(
+            "Stale rows are in stale_prices;",
+            f"The {n} stale row(s) are in stale_prices in mode=full (brief omits them);")
+    elif "See stale_prices, or pass" in s:
+        brief["summary"] = s.replace(
+            "See stale_prices, or pass",
+            f"See stale_prices with mode=full (brief omits them), or pass")
+    brief["stale_prices_in"] = "full"
+    brief.setdefault("excluded_stale", n)

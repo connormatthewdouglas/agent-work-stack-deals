@@ -264,7 +264,10 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
     )
     best = out_rows[0]
     od_note = ""
-    fresh_cheaper = [r for r in priced if not _deg(r) and not sold_out_for_rank(r) and not _unres(r)
+    # P117 (Brain #2027): "fresh" is the row's own age, not the lead key. With an explicit max_data_age_hours the lead
+    # key ignores age, so a degraded row used to be named a "fresh" rate in this note.
+    fresh_cheaper = [r for r in priced if not data_age.age_fields(r, now)["degraded"] and not sold_out_for_rank(r)
+                     and not _unres(r)
                      and r["monthly_cost_usd"] < priced[0]["monthly_cost_usd"]]
     if fresh_cheaper:  # never hide a cheaper current price: name it with its tier class
         c = min(fresh_cheaper, key=lambda r: r["monthly_cost_usd"])
