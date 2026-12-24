@@ -488,7 +488,8 @@ EXTRA_PROPS["estimate_job_cost"] = {**_QUOTE, "job_days": _num, "results": {"typ
                    "min_bill_basis": {"type": ["string", "null"], "enum": ["hourly_rate", "per_second_rate", "monthly_equivalent", None]},
                    "interruptible": _bool, "worst_case_compute_usd": _num, "worst_case_job_hours": _num,
                    "worst_case_extra_hours": _num, "within_cost_cap": _bool, "cost_cap_basis": _str}}},
-    "budget_verdict": {"type": "string", "enum": ["unresolved", "within", "over"]},
+    # null (with budget_verdict_null_reason) when a budget was given but the judged all-in total is not fully known
+    "budget_verdict": {"type": ["string", "null"], "enum": ["unresolved", "within", "over", None]},
     "checkpoint_interval_hours": _num, "acceptable_restarts": {"type": "integer"}, "cost_cap_usd": _num,
     "worst_case_extra_hours": _num, "worst_case_job_hours": _num, "worst_case_note": _str,
     "non_comparable_costs": {"type": "array", "items": _str}, "quotes_comparable": _bool,
