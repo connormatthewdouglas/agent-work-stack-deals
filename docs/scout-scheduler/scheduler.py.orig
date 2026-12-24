@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Tiny cron replacement for the box (no cron daemon exists here). Times are UTC, same as the GitHub workflows.
+Start:  /workspace/lanternworks/ops/start-scheduler.sh     (idempotent; safe to call from a routine every few minutes)
+Writes ops/logs/scheduler.heartbeat every 20 s. Jobs run via ops/lw_job.sh (own log per run) or ops/watchdog.py.
+
+Catch-up (2026-12-04, Bjorn-approved): the minute matcher alone loses a slot whenever the VM is frozen/forked/starved at that
+minute. Each loop we also compare <job>.last_ok with a per-job max age and start a missed job once, with persisted backoff
+(ops/logs/<job>.catchup). See CATCHUP below and run_catchup()."""
+import fcntl, json, os, subprocess, sys, time, signal
+from datetime import datetime, timezone, timedelta
+OPS = "/workspace/lanternworks/ops"
+# (name, command, minute, hour, dow)  -- fields: int | list | "*" | "*/n" ; dow 0=Mon
+J = [
+ ("gpu-refresh-primary", [f"{OPS}/lw_job.sh", "gpu-refresh", "primary"], 23, 10, "*"),
+ ("gpu-refresh-fallback", [f"{OPS}/lw_job.sh", "gpu-refresh", "fallback"], 47, 14, "*"),
+ ("verda-recite", [f"{OPS}/lw_job.sh", "verda-recite"], 30, 10, "*"),
+ ("lium-collect", [f"{OPS}/lw_job.sh", "lium-collect"], 40, "*/2", "*"),
+ ("scout-import", [f"{OPS}/lw_job.sh", "scout-import"], "*/10", "*", "*"),
+ ("site-stats", [f"{OPS}/lw_job.sh", "site-stats"], 41, 9, 0),
+ ("backup", [f"{OPS}/lw_job.sh", "backup"], 37, 6, "*"),
+ ("validate-daily", [f"{OPS}/lw_job.sh", "validate-daily"], 17, 11, "*"),
+ ("watchdog", ["python3", f"{OPS}/watchdog.py"], 11, "*/4", "*"),
+]
+# Catch-up: lw_job job name -> (max age of <job>.last_ok in hours, argv after lw_job.sh). A job whose last_ok is older than
+# this, that is not running, is started again (gpu-refresh as a full "primary" refresh).
+CATCHUP = {
+ "gpu-refresh": (26, ["gpu-refresh", "primary"]),
+ "lium-collect": (3, ["lium-collect"]),
+ "backup": (26, ["backup"]),
+ "verda-recite": (26, ["verda-recite"]),
+}
+RETRY_MIN = 30      # minutes between any two starts (scheduled or catch-up) before another catch-up
+ALERT_RETRY_MIN = 60  # same, while ALERT-<job>.txt is open (a deterministic gate failure must not be hammered)
+
+def match(f, v):
+    if f == "*": return True
+    if isinstance(f, int): return v == f
+    if isinstance(f, str) and f.startswith("*/"): return v % int(f[2:]) == 0
+    return v in f
+
+def parse_ts(s):
+    try:
+        return datetime.fromisoformat(s.strip().replace("Z", "+00:00")).astimezone(timezone.utc)
+    except Exception:
+        return None
+
+def iso(t): return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+def job_of(cmd):
+    """lw_job name for a command list, or None (watchdog.py etc.)."""
+    return cmd[1] if len(cmd) > 1 and os.path.basename(cmd[0]) == "lw_job.sh" else None
+
+def read_last_ok(ops, job):
+    try: return parse_ts(open(f"{ops}/logs/{job}.last_ok").read())
+    except OSError: return None
+
+def read_catchup(ops, job):
+    try:
+        d = json.load(open(f"{ops}/logs/{job}.catchup")); return d if isinstance(d, dict) else {}
+    except (OSError, ValueError): return {}
+
+def record_attempt(ops, job, now, why):
+    """Persist the start time of any run of `job` (scheduled or catch-up) so a restart does not re-fire it."""
+    d = read_catchup(ops, job); prev = parse_ts(d.get("last_attempt", "")) if d else None
+    lo = read_last_ok(ops, job)
+    n = d.get("attempts", 0) if (prev and not (lo and lo > prev)) else 0   # a success since the last attempt resets the counter
+    p = f"{ops}/logs/{job}.catchup"; tmp = p + ".tmp"
+    os.makedirs(f"{ops}/logs", exist_ok=True)
+    with open(tmp, "w") as f: json.dump({"last_attempt": iso(now), "attempts": n + 1, "why": why}, f)
+    os.replace(tmp, p)
+
+def proc_scan_default():
+    """argv lists of every live process (zombies have empty cmdline and are skipped)."""
+    out = []
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit(): continue
+        try: raw = open(f"/proc/{pid}/cmdline", "rb").read()
+        except OSError: continue
+        if raw: out.append(raw.rstrip(b"\0").decode("utf-8", "replace").split("\0"))
+    return out
+
+def lock_held_default(ops):
+    """True if ops/locks/pipeline.lock is held (non-blocking probe, released immediately)."""
+    fd = os.open(f"{ops}/locks/pipeline.lock", os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        try: fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError: return True
+        fcntl.flock(fd, fcntl.LOCK_UN); return False
+    finally: os.close(fd)
+
+def job_running(job, running, scan):
+    """Same lw_job already running: started by this scheduler (any slot name), by a manual run, or before a scheduler restart."""
+    for name, cmd, *_ in J:
+        p = running.get(name)
+        if p and job_of(cmd) == job and p.poll() is None: return True
+    for argv in scan():
+        for i, a in enumerate(argv[:-1]):
+            if os.path.basename(a) == "lw_job.sh" and argv[i + 1] == job: return True
+    return False
+
+def run_catchup(now, ops, running, spawn, scan=proc_scan_default, lock_held=lock_held_default, log=None):
+    """Start overdue jobs at most once per backoff window, and at most one spawn per tick. Returns the list of jobs started."""
+    started = []
+    for job, (max_h, args) in CATCHUP.items():
+        lo = read_last_ok(ops, job)
+        if lo is not None and now - lo <= timedelta(hours=max_h): continue          # fresh (or last_ok in the future): nothing to do
+        alert = os.path.exists(f"{ops}/logs/ALERT-{job}.txt")
+        gap = timedelta(minutes=ALERT_RETRY_MIN if alert else RETRY_MIN)
+        last = parse_ts(read_catchup(ops, job).get("last_attempt", ""))
+        if last is not None and now - last < gap: continue                           # backoff (persisted, survives restarts)
+        if job_running(job, running, scan): continue                                 # already running (scheduled, manual or pre-restart)
+        if lock_held(ops): continue                                                  # pipeline busy: wait, do not queue a second waiter; attempt not consumed
+        age = "never" if lo is None else f"{(now - lo).total_seconds() / 3600:.1f}h"
+        record_attempt(ops, job, now, f"catch-up: last_ok age {age}" + (" (alert open)" if alert else ""))
+        running[f"catchup:{job}"] = spawn([f"{ops}/lw_job.sh", *args])
+        if log: log(f"{iso(now)} started catch-up {job} (last_ok age {age}{', alert open' if alert else ''})")
+        started.append(job)
+        break  # at most one catch-up spawn per tick; other overdue jobs wait for a later tick (and for pipeline.lock)
+    return started
+
+def tick(now, ops, running, spawn, last_key, scan=proc_scan_default, lock_held=lock_held_default, log=None):
+    """One scheduler iteration; returns the new last_key. Scheduled slots first (unchanged behaviour), then catch-up."""
+    for p in list(running.values()): p.poll()          # reap finished children (no zombies)
+    key = now.strftime("%Y%m%d%H%M")
+    if key != last_key:
+        last_key = key
+        for name, cmd, mi, hr, dw in J:
+            if match(mi, now.minute) and match(hr, now.hour) and match(dw, now.weekday()):
+                p = running.get(name)
+                if p and p.poll() is None:
+                    continue  # still running; the job lock also serializes
+                jb = job_of(cmd)
+                c = running.get(f"catchup:{jb}") if jb else None
+                if c and c.poll() is None:
+                    continue  # a catch-up run of this same job is in flight: do not double-run it
+                running[name] = spawn(cmd)
+                if jb in CATCHUP: record_attempt(ops, jb, now, f"scheduled {name}")
+                if log: log(f"{iso(now)} started {name}")
+    try: run_catchup(now, ops, running, spawn, scan, lock_held, log)
+    except Exception as e:                              # catch-up must never take the scheduler down
+        if log: log(f"{iso(now)} catch-up error: {type(e).__name__}: {e}")
+    return last_key
+
+def _spawn(cmd):
+    return subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+def main():
+    last = None; running = {}
+    open(f"{OPS}/logs/scheduler.pid", "w").write(str(os.getpid()))
+    def log(line):
+        with open(f"{OPS}/logs/scheduler.log", "a") as f: f.write(line + "\n")
+    while True:
+        now = datetime.now(timezone.utc)
+        open(f"{OPS}/logs/scheduler.heartbeat", "w").write(now.strftime("%Y-%m-%dT%H:%M:%SZ\n"))
+        last = tick(now, OPS, running, _spawn, last, log=log)
+        time.sleep(20)
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
+    main()

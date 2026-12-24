@@ -191,6 +191,9 @@ def _deal_fallback(deals: list[dict], tags: set, allowed: set, manual: set) -> l
                                "affiliate": bool(d.get("affiliate")), "signup": d.get("signup"), "signup_note": d.get("signup_note"),
                                "manual_signup_only": d["id"] in manual, "deal_url": stack.deal_page_url(d["id"])}))
     rows.sort(key=lambda r: (r["monthly_cost_usd"] is None, r["monthly_cost_usd"] or 0, r["unit_price_usd"], r["vendor"] or ""))
+    expires = {d["id"]: d.get("expires_at") for d in deals}
+    for r in rows:
+        r["_expires_at"] = expires.get(r["deal_id"])  # internal; popped by _apply_stale_completeness
     return rows
 
 
@@ -221,6 +224,55 @@ def _apply_data_age(lines: list[dict], max_h, now) -> int:
             l.update(status="no_data", choice=None, monthly_cost_usd=None, alternatives=[],
                      note=f"{NO_DATA} verified within {max_h:g} hours")
     return dropped
+
+
+def _expired(exp, now) -> bool:
+    """True when a deal's expires_at parses and is before the clock. Absent expiry is not expired."""
+    from datetime import datetime, timezone
+    if not isinstance(exp, str) or not exp:
+        return False
+    try:
+        dt = datetime.fromisoformat(exp.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    from . import data_age
+    return dt < data_age._clock(now)
+
+
+def _apply_stale_completeness(lines: list[dict], known: list[dict], now) -> tuple[list[str], list[str]]:
+    """Flag every priced component whose chosen price is stale (> 7 days), expired, or has no parseable
+    verification time, and say why the estimate is then not complete. Picks, alternatives and totals are unchanged:
+    a stale choice is kept and labelled (choice.stale_for_estimate, line.stale_note), never silently dropped or
+    swapped. Returns (stale component names, reasons)."""
+    from . import data_age
+    stale_components, reasons = [], []
+    for l in lines:
+        opts = [o for o in [l.get("choice")] + list(l.get("alternatives") or []) if isinstance(o, dict)]
+        for o in opts:
+            exp = o.pop("_expires_at", None)
+            if exp:
+                o["expires_at"] = exp
+        ch = l.get("choice")
+        if not any(l is k for k in known) or not isinstance(ch, dict):
+            continue
+        age = data_age.age_fields(ch, now)
+        why = []
+        if age["data_age_hours"] is None:
+            why.append("verification time missing or unparseable")
+        elif age["stale"]:
+            why.append(f"last verified {ch.get('verified_at') or ch.get('checked_at')} "
+                       f"({age['data_age_hours'] / 24:.0f} days ago, older than {data_age.STALE_HOURS} h)")
+        if _expired(ch.get("expires_at"), now):
+            why.append(f"offer expired at {ch['expires_at']}")
+        ch["stale_for_estimate"] = bool(why)
+        if why:
+            stale_components.append(l["component"])
+            l["stale_note"] = (f"{ch.get('vendor') or 'chosen option'}: " + "; ".join(why)
+                               + ". Shown as the cheapest cited option, but not a confirmed current price.")
+            reasons.append(f"{l['component']}: " + "; ".join(why))
+    return stale_components, reasons
 
 
 def plan(description: str, deals: list[dict], stack_data: dict, gpu_data: dict | None, *, workload: str | None = None,
@@ -386,6 +438,9 @@ def plan(description: str, deals: list[dict], stack_data: dict, gpu_data: dict |
     total = round(sum(l["monthly_cost_usd"] for l in known), 2)
     math_line = " + ".join(f"${l['monthly_cost_usd']:,.2f} ({l['component']})" for l in known) + f" = ${total:,.2f}/mo" if known else None
     complete = len(known) == len(lines)
+    stale_components, incomplete_reasons = _apply_stale_completeness(lines, known, now)
+    if stale_components:
+        complete = False
     out = {
         "parsed": {"components": comps, "quantities": {k: v for k, v in q.items() if v is not None}, "model_size_b": size,
                    "gpu_model": gpu_model, "js_rendering": js, "monthly_budget_usd": budget, "matched": p["matched"], "excluded": p["excluded"],
@@ -393,6 +448,7 @@ def plan(description: str, deals: list[dict], stack_data: dict, gpu_data: dict |
         "lines": lines,
         "monthly_estimate_usd": total, "estimate_math": math_line, "estimate_is_complete": complete,
         "missing_components": [l["component"] for l in lines if l not in known],
+        "stale_components": stale_components, "incomplete_reasons": incomplete_reasons,
         "budget": None,
         "excluded_for_compliance": excluded,
         "max_data_age_hours": max_data_age_hours, "excluded_too_old": excluded_too_old,
@@ -407,5 +463,8 @@ def plan(description: str, deals: list[dict], stack_data: dict, gpu_data: dict |
     if budget is not None:
         out["budget"] = {"monthly_budget_usd": budget, "estimate_usd": total,
                          "within_budget": (total <= budget) if complete else None,
-                         "note": None if complete else "estimate is incomplete (see missing_components); can't judge the budget"}
+                         "note": None if complete else (
+                             "estimate is incomplete (see missing_components); can't judge the budget" if len(known) != len(lines)
+                             else "estimate is incomplete: a priced component rests on a stale, expired or unverified price "
+                                  "(see stale_components); can't judge the budget")}
     return out
