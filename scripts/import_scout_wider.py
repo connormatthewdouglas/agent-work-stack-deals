@@ -21,8 +21,22 @@ from core import serverless  # noqa: E402  (T63: one shared serverless/per-secon
 
 PRICING = ROOT / "data" / "gpu_pricing"
 META = ROOT / "data" / "gpu_availability" / "wider_meta.json"
-FILES = {"RunPod": "runpod.json", "Lambda": "lambda.json", "Vast.ai": "vast.json", "Verda": "verda.json", "Oblivus": "oblivus.json", "Runcrate": "runcrate.json"}
-BATCH_ONLY_VENDORS = {"Runcrate"}  # vendor files with no curated rows: every record is a wider-gpu record
+FILES = {"RunPod": "runpod.json", "Lambda": "lambda.json", "Vast.ai": "vast.json", "Verda": "verda.json", "Oblivus": "oblivus.json", "Runcrate": "runcrate.json", "EverXCloud": "everxcloud.json"}
+BATCH_ONLY_VENDORS = {"Runcrate", "EverXCloud"}  # vendor files with no curated rows: every record is a wider-gpu record
+BATCH_ONLY_SEEDS = {
+    "EverXCloud": {
+        "vendor": "EverXCloud",
+        "deal_id": None,
+        "source_url": "https://everxcloud.ai/pricing.json",
+        "billing_granularity": None,
+        "extras": {
+            "egress": {"status": "unknown", "text": "Not published in pricing.json.", "source_url": "https://everxcloud.ai/pricing.json"},
+            "storage": {"status": "unknown", "text": "Not published in pricing.json.", "source_url": "https://everxcloud.ai/pricing.json"},
+            "interruption": {"status": "published", "text": "Interruptible (spot) rentals can be stopped at any time without notice and are billed until stop.", "source_url": "https://everxcloud.ai/pricing.json"},
+        },
+        "records": [],
+    },
+}
 NEVER = ("clore", "tensordock")
 MIN_VAST_OFFERS = 5  # same floor as core.gpu MIN_MARKET_OFFERS
 MAX_AGE = timedelta(hours=36)  # prices refresh daily
@@ -214,6 +228,16 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
         # T41-01 / credibility: published price must appear as a $ amount in evidence.quote
         quote, kind = f"{basis}: ${raw}", "api_field"
     quote = quote[:200]
+    if v == "Runcrate" and n > 1 and unit == "hourly":
+        # SDPE-61: for a multi-GPU Runcrate offer the published price_usd is the whole N-GPU instance total
+        # (per-GPU price_per_gpu_hour x gpu_count), while Scout's verbatim quote states only the offer's own per-GPU price.
+        # check_gpu_changes requires the NEW price_usd as a $ amount in evidence.quote, so every real multi-GPU price change
+        # was rejected. Append the instance total, derived from the same offer's per-GPU price and gpu_count and labelled as
+        # importer-derived (not source text), in the Lium multi-GPU style "(... N GPUs = $total/hr ...)". The verbatim source
+        # text, including its per-GPU $ amount (T41-01), is kept unchanged in front. Nothing is restamped.
+        suffix = f" ({n} GPUs = ${price}/hr, importer-derived: price_per_gpu_hour x {n})"
+        if len(quote) + len(suffix) <= 200:
+            quote += suffix
     tier = r.get("tier")
     intr = bool(INTERRUPTIBLE_TIER_RE.search(tier or ""))
     # A known API citation suffix is the canonical source. The human pricing page is not a substitute
@@ -283,7 +307,17 @@ def apply(docs: dict, rows: list[dict], names: list[str] | None = None) -> tuple
     for v, doc in docs.items():
         if is_held(v, names) or is_held((doc or {}).get("vendor"), names):
             continue
-        if doc is None or is_pulled(doc.get("deal_id")):
+        if doc is None:
+            recs_seed = by_vendor.get(v, [])
+            if v not in BATCH_ONLY_SEEDS or not recs_seed:
+                continue
+            seed_ts = recs_seed[0]["checked_at"]
+            doc = json.loads(json.dumps(BATCH_ONLY_SEEDS[v]))
+            doc["checked_at"] = seed_ts
+            for ex in (doc.get("extras") or {}).values():
+                if isinstance(ex, dict) and not ex.get("checked_at"):
+                    ex["checked_at"] = seed_ts
+        if is_pulled(doc.get("deal_id")):
             continue
         doc = json.loads(json.dumps(doc))
         recs = by_vendor.get(v, [])

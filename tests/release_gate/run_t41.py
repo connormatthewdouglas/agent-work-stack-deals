@@ -453,12 +453,21 @@ def _(f, ev):
     def same_tier(a, b):
         x, y = nt(a), nt(b)
         return bool(x) and bool(y) and (x <= y or y <= x)
+    # Record identity includes vram_gb: Jarvislabs lists A100 On-demand twice (80 GB held, 40 GB ranked on Dec 24).
+    # A record hold only matches a ranked row with the same vram_gb; a missing vram_gb on either side still matches
+    # (fail closed). Vendor-level holds are unchanged.
+    def same_vram(a, b):
+        return a is None or b is None or a == b
     def held_hit(r):
         for h in held:
             for rec in h["records"]:
                 if h["vendor"] != r["advertiser"] or rec["gpu"] != r["gpu"]:
                     continue
-                if h.get("scope") != "record" or same_tier(rec.get("tier"), r.get("tier")):
+                if h.get("scope") != "record":
+                    return "held_stale vendor/gpu is ranked"
+                if not same_vram(rec.get("vram_gb"), r.get("vram_gb")):
+                    continue
+                if same_tier(rec.get("tier"), r.get("tier")):
                     return "held_stale vendor/gpu is ranked"
                 hp = rec.get("hourly_usd", rec.get("price_usd"))
                 if isinstance(hp, (int, float)) and abs(hp - (r.get("hourly_equiv_usd") or -1)) < 1e-9:
@@ -473,7 +482,8 @@ def _(f, ev):
             try:
                 out = tool(SRV.compare_gpu_prices, rec["gpu"], limit=25, on_demand_only=False)
                 hits = [x for x in out.get("results") or [] if x["advertiser"] == h["vendor"] and x.get("gpu") == rec["gpu"]
-                        and (h.get("scope") != "record" or same_tier(x.get("tier"), rec.get("tier")))]
+                        and (h.get("scope") != "record" or (same_tier(x.get("tier"), rec.get("tier"))
+                                                            and same_vram(x.get("vram_gb"), rec.get("vram_gb"))))]
                 if hits: f.append(f"compare {rec['gpu']} returns held {h['vendor']}")
             except Exception:
                 pass

@@ -51,12 +51,13 @@ def test_twelve_pages_in_sitemap():
 
 def test_eligibility_fails_closed():
     held = {h["vendor"] for h in FEED["held_stale"] if h.get("scope") != "record"} | {"TensorDock", "Clore.ai"}
-    held_recs = {(h["vendor"], x["gpu"], x["tier"]) for h in FEED["held_stale"] for x in h["records"]}
+    # Record identity includes vram_gb: Jarvislabs lists A100 On-demand twice (80 GB held, 40 GB ranked on Dec 24).
+    held_recs = {(h["vendor"], x["gpu"], x["tier"], x.get("vram_gb")) for h in FEED["held_stale"] for x in h["records"]}
     for fam in cost_pages.GPUS.values():
         for (gpu, vram), rows in cost_pages.eligible(FEED, fam).items():
             for r in rows:
                 assert r["tier_class"] == "on-demand" and not r["interruptible"] and (r.get("min_gpus") or 1) == 1
-                assert (r["advertiser"], r["gpu"], r["tier"]) not in held_recs
+                assert (r["advertiser"], r["gpu"], r["tier"], r.get("vram_gb")) not in held_recs
                 assert r["advertiser"] not in held and r["billing_unit"] in ("hourly", "per-second")
                 assert r["gpu"] == gpu and r["vram_gb"] == vram
 
@@ -321,7 +322,12 @@ def test_0327_new_h100_a100_rows_live_and_sourced():
                 else:
                     assert a["in_stock"] is not None
     ob = [r for r in feed["rates"] if r["advertiser"] == "Oblivus"]
-    assert ob
+    # Dec 24: Oblivus is under a vendor-health hold (last-good retained, not ranked). With no ranked Oblivus
+    # row, require every Oblivus H100/A100 record to be held with a reason instead of requiring live rows.
+    ob_held = [h for h in feed["held_stale"] if h["vendor"] == "Oblivus"]
+    if not ob:
+        assert ob_held and all(str(h.get("reason") or "").strip() for h in ob_held), "Oblivus neither ranked nor held with a reason"
+        assert {("Oblivus", "H100"), ("Oblivus", "A100")} <= held
     for r in ob:  # J6: quote and stock count from the same capture
         a = r["availability"]
         if a.get("availability_stale"):  # expired same-capture stock: unknown, never an old in-stock claim
@@ -336,7 +342,11 @@ def test_0327_new_h100_a100_rows_live_and_sourced():
         s = _page(slug, 100)
         for v in ("Jarvislabs", "Civo", "Oblivus", "E2E Networks"):
             assert v in s or (v, slug.upper()) in held
-    assert "Massed Compute" in _page("h100", 100)  # SDPE-30: re-added from official vm.massedcompute.com/pricing (was pulled 2026-10-29)
+    # SDPE-30: re-added from official vm.massedcompute.com/pricing (was pulled 2026-10-29).
+    # Dec 24: Massed Compute is under a vendor-health hold; held with a reason is accepted, a silent drop is not.
+    massed_held = any(h["vendor"] == "Massed Compute" and str(h.get("reason") or "").strip()
+                      and any(x["gpu"].split()[0] == "H100" for x in h["records"]) for h in feed["held_stale"])
+    assert "Massed Compute" in _page("h100", 100) or massed_held
 
 
 def test_0327_old_note_cleared_and_tie_rule_shared():

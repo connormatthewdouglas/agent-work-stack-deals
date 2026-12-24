@@ -12,6 +12,7 @@ from __future__ import annotations
 import copy
 
 FIXTURE_NODE_ID = "fixture-departed-node-swap"
+FIXTURE_BASE_DAY = "2026-12-15"
 
 
 def build_departed_docs() -> tuple[dict, dict]:
@@ -19,7 +20,9 @@ def build_departed_docs() -> tuple[dict, dict]:
     from core import gpu_changes, gpu_history
 
     snaps = sorted(gpu_history.load_snapshots(), key=lambda s: s["date"])
-    base = copy.deepcopy(snaps[-1])
+    # Base on the captured Dec 15 snapshot (Lium node rows ranked), not the newest daily snapshot: the Dec 24
+    # snapshot holds every Lium row (manual snapshots > 7 days), and held rows produce no change events.
+    base = copy.deepcopy(next(s for s in snaps if s["date"] == FIXTURE_BASE_DAY))
     nxt = copy.deepcopy(base)
     nxt["date"] = "2099-01-02"  # in-memory only; never written
     rows = nxt["rows"]
