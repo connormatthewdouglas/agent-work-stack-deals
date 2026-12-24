@@ -643,6 +643,12 @@ def _build_rates_uncached(deals: list[dict], vendor_docs: list[dict] | None = No
                 # publishes the allowance per GPU (DigitalOcean); it replaces the doc-level egress on that rate only.
                 **({"egress": {k: r["egress"].get(k) for k in ("text", "source_url", "checked_at")}} if isinstance(r.get("egress"), dict) and r["egress"].get("text") and r["egress"].get("source_url") else {}),
                 **({k: r[k] for k in ("provider", "availability_note", "platform_fee_note", "region", "vram_note", "price_rotates", "vendor_confirmed", "vendor_confirmed_by", "vendor_confirmed_at", "price_effective_at") if r.get(k)}),
+                # Per-rate true-cost fields (e.g. Vast.ai per-offer storage_cost / inet_up_cost / inet_down_cost medians and
+                # verified record-level rates). Copied only when the record carries a finite number >= 0; absent stays absent.
+                **{k: r[k] for k in ("storage_cost", "inet_up_cost", "inet_down_cost", "egress_usd_per_gb",
+                                     "storage_usd_per_gb_month", "billing_increment_seconds")
+                   if isinstance(r.get(k), (int, float)) and not isinstance(r.get(k), bool)
+                   and math.isfinite(r[k]) and r[k] >= 0},
                 # P81 (Brain #1442): always emit node identity + collection presence; null when the vendor did not supply them
                 **identity_fields(r),
                 **({"cancellation": r["cancellation"]} if r.get("cancellation") else {}),
