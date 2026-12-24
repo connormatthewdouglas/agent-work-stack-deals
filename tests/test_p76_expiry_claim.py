@@ -125,8 +125,9 @@ def test_publish_matches_marxsignal_runpod_example():
             ),
             None,
         )
-    assert row, "expected the RunPod H100 PCIe Secure Cloud row in rates or last-sourced rebuild"
-    av = row.get("availability") or {}
+    # Dec 24 unfreeze: the RunPod H100 PCIe Secure Cloud record is held (> 7 days unverified), so neither rates nor
+    # the last-sourced rebuild has it. The pinned marxsignal fixture below is then the contract for the claim label.
+    av = (row.get("availability") or {}) if row else {}
     # The live row only stands in for marxsignal's example when it still has that shape.
     # After a 48h hold the last-sourced record often has no expiry, which must not KeyError;
     # the pinned fixture is the contract for the claim label.

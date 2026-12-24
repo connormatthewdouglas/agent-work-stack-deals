@@ -18,8 +18,11 @@ CLORE = {"servers": [{"rented": False, "specs": {"gpu": "4x NVIDIA L4", "gpuram"
                      {"rented": False, "specs": {"gpu": "1x NVIDIA L4", "gpuram": 48}}]}
 RC_OFFER = {"gpu": "RTX 4090 24GB", "form_factor": None, "interconnect": None, "gpu_count": 1, "vram_gb": 24, "price_per_gpu_hour": 0.56, "pricing": "on_demand", "region": "Frankfurt, Germany", "country_code": "DE"}
 def rc_feed(): return {"gpus": [{"gpu_type": "RTX4090", "min_price_hr": 0.01, "max_price_hr": 99.0}], "offers": [RC_OFFER], "fetched_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}
+EX_OFFER = {"offer_id": "b300-288gb-marketplace-us", "model": "B300", "kind": "full_gpu", "rental_type": "dedicated_gpu", "vram_gb": 288, "region": "US East", "country": "US", "price_usd_per_gpu_hour": 7.7, "availability": "in_stock", "pricing_type": "on-demand", "price_basis": "listed", "tier": "marketplace", "url": "https://everxcloud.ai/en/gpu/b300-288gb"}
+def ex_feed(): return {"provider": "EverXCloud", "currency": "USD", "pricing_type": "on-demand", "updated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), "offers": [EX_OFFER]}
 def fake_get(url, data=None):
     if "runcrate" in url: return rc_feed()
+    if "everxcloud" in url: return ex_feed()
     for k, v in (("runpod", RP), ("vast", VAST), ("clore", CLORE), ("oauth2", {"access_token": "x"})):
         if k in url: return v
     raise AssertionError(url)
