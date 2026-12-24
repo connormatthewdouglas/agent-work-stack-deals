@@ -366,9 +366,26 @@ def attach_to_feed(payload: dict, prev_feed: dict | None, store: dict | None = N
     return payload
 
 
+MCP_OMITTED_KEYS = ("clearing_feed_rows",)
+
+
+def mcp_view(block: dict) -> dict:
+    """MCP responses: same history block without the per-episode clearing_feed_rows evidence, which stays in
+    data/provider_outage_history.json and api/v1/gpu-prices.json. Every other field is unchanged."""
+    out = copy.deepcopy(block)
+    cleared = out.get(CLEARED_KEY)
+    if isinstance(cleared, list):
+        for c in cleared:
+            if isinstance(c, dict):
+                for k in MCP_OMITTED_KEYS:
+                    c.pop(k, None)
+    return out
+
+
 def published_history(feed: dict | None) -> dict:
-    """Read-side: the history block for MCP responses, from the loaded feed, else from the repo store."""
+    """Read-side: the history block for MCP responses, from the loaded feed, else from the repo store.
+    clearing_feed_rows is omitted here (see mcp_view); the feed and store keep it."""
     if isinstance(feed, dict) and isinstance(feed.get(HISTORY_KEY), dict):
-        return copy.deepcopy(feed[HISTORY_KEY])
+        return mcp_view(feed[HISTORY_KEY])
     store, why = load_store()
-    return history_block(store, why)
+    return mcp_view(history_block(store, why))

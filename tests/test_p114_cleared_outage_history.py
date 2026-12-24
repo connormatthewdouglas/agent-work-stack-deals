@@ -307,7 +307,7 @@ def test_full_mode_exposes_history_and_brief_does_not():
              ("estimate_job_cost", dict(gpu_family="H100", job_hours=8, max_data_age_hours=400))]
     for name, kw in calls:
         full = getattr(S, name)(**kw, mode="full")
-        assert full["provider_outage_history"] == feed_block, name
+        assert full["provider_outage_history"] == OH.mcp_view(feed_block), name  # follow-up: MCP omits clearing_feed_rows
         brief = getattr(S, name)(**kw, mode="brief")
         assert "provider_outage_history" not in brief, name
 
@@ -347,3 +347,105 @@ def test_wheel_layout_imports_outage_history():
     assert "from .outage_history import" in src
     for p in (ROOT / "mcp_server").glob("*.py"):
         assert "from core.outage_history" not in p.read_text()
+
+
+# ---------------------------------------------------------------- follow-up: MCP responses omit clearing_feed_rows
+
+STORE = ROOT / "data" / "provider_outage_history.json"
+FULL_CALLS = [("compare_gpu_prices", dict(gpu="H100", limit=8)), ("find_available_gpus", dict(gpu="H100")),
+              ("estimate_job_cost", dict(gpu_family="H100", job_hours=8)),  # all-stale path (N2)
+              ("estimate_job_cost", dict(gpu_family="H100", job_hours=8, max_data_age_hours=400))]
+
+
+def _compact(o):
+    return len(json.dumps(o, ensure_ascii=False, separators=(",", ":")).encode())
+
+
+def test_clearing_feed_rows_kept_in_store_and_feed():
+    store = json.loads(STORE.read_text())
+    cleared_store = [e for e in store["episodes"] if e.get("status") == "cleared"]
+    assert cleared_store
+    assert all(isinstance(e.get("clearing_feed_rows"), list) and e["clearing_feed_rows"] for e in cleared_store)
+    feed = json.loads(FEED.read_text())["provider_outage_history"]
+    cleared_feed = feed["cleared_provider_outages"]
+    assert cleared_feed
+    assert all(isinstance(c.get("clearing_feed_rows"), list) and c["clearing_feed_rows"] for c in cleared_feed)
+    assert feed == OH.history_block(store, None)
+
+
+def test_mcp_full_responses_omit_clearing_feed_rows_and_keep_everything_else():
+    S = _srv()
+    feed = json.loads(FEED.read_text())["provider_outage_history"]
+    for name, kw in FULL_CALLS:
+        full = getattr(S, name)(**kw, mode="full")
+        h = full["provider_outage_history"]
+        cleared = h["cleared_provider_outages"]
+        assert len(cleared) == feed["cleared_count"] == 13, name
+        assert all("clearing_feed_rows" not in c for c in cleared), name
+        assert "clearing_feed_rows" not in json.dumps(h), name
+        for got, src in zip(cleared, feed["cleared_provider_outages"]):
+            expected = {k: v for k, v in src.items() if k != "clearing_feed_rows"}
+            assert got == expected, (name, src["episode_id"])
+            for k in ("episode_id", "record_id", "provider", "tier", "detected_at", "first_seen_at", "last_seen_at",
+                      "observed_at", "cleared_at", "resolved_at", "duration_hours", "expected_cadence_hours",
+                      "cleared_reason", "cleared_reason_inferred", "cleared_reason_basis", "affected_keys"):
+                assert k in got, (name, k)
+        for k, v in feed.items():
+            if k != "cleared_provider_outages":
+                assert h[k] == v, (name, k)
+
+
+def test_mcp_payload_reduction_from_omitting_clearing_feed_rows():
+    S = _srv()
+    feed = json.loads(FEED.read_text())["provider_outage_history"]
+    full_block = _compact(feed)
+    slim_block = _compact(OH.mcp_view(feed))
+    assert slim_block < full_block
+    assert full_block - slim_block > 0.4 * full_block  # clearing_feed_rows were about half the block
+    for name, kw in FULL_CALLS:
+        h = getattr(S, name)(**kw, mode="full")["provider_outage_history"]
+        assert _compact(h) == slim_block, name
+
+
+def test_all_stale_estimate_full_has_history_without_rows_and_brief_omits_history(monkeypatch):
+    S = _srv()
+    # Read clock well after the feed, so every H100 rate is older than 168 h and the all-stale answer is returned.
+    monkeypatch.setenv("LW_AVAIL_NOW", "2026-12-24T14:00:00Z")
+    full = S.estimate_job_cost(gpu_family="H100", job_hours=8, mode="full")
+    assert full["count"] == 0 and full.get("ok_current") is False  # the all-stale path
+    assert full["summary"].startswith("No current price for 'H100'")
+    h = full["provider_outage_history"]
+    assert h["available"] is True and h["cleared_count"] == 13
+    assert all("clearing_feed_rows" not in c for c in h["cleared_provider_outages"])
+    brief = S.estimate_job_cost(gpu_family="H100", job_hours=8, mode="brief")
+    assert "provider_outage_history" not in brief
+
+
+def test_mcp_view_handles_unavailable_and_empty_history():
+    unavailable = OH.history_block(None, "outage_history_store_missing")
+    assert OH.mcp_view(unavailable) == unavailable  # null list stays null; no pointer invented
+    empty = OH.history_block(OH.empty_store(), None)
+    v = OH.mcp_view(empty)
+    assert v["cleared_provider_outages"] == [] and v["available"] is True
+
+
+def test_mcp_store_fallback_also_omits_clearing_feed_rows():
+    feed = json.loads(FEED.read_text())
+    feed.pop("provider_outage_history")  # feed without the block: MCP falls back to the repo store
+    h = OH.published_history(feed)
+    assert h["available"] is True and h["cleared_count"] == 13
+    assert all("clearing_feed_rows" not in c for c in h["cleared_provider_outages"])
+    assert OH.published_history(None)["cleared_provider_outages"] == h["cleared_provider_outages"]
+
+
+def test_builder_publishes_clearing_feed_rows_to_feed(tmp_path, monkeypatch):
+    rec = _full("Acme", "On-demand", ["Acme|A|On-demand|80|1", "Acme|B|On-demand|80|1"])
+    monkeypatch.setattr(OH, "store_path", lambda: tmp_path / "store.json")
+    prev = _feed("2026-12-10T02:00:00Z", [rec])
+    gone = _feed("2026-12-10T04:00:00Z", [], [], [_row("Acme", "A", "On-demand", "attempt_failed", "x"),
+                                                  _row("Acme", "B", "On-demand", "attempt_failed", "y")])
+    OH.attach_to_feed(gone, prev)
+    cleared = gone["provider_outage_history"]["cleared_provider_outages"]
+    assert len(cleared) == 1 and len(cleared[0]["clearing_feed_rows"]) == 2
+    saved = json.loads((tmp_path / "store.json").read_text())
+    assert len([e for e in saved["episodes"] if e["status"] == "cleared"][0]["clearing_feed_rows"]) == 2
