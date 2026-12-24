@@ -111,19 +111,24 @@ def test_note_text_is_last_known_sold_out():
 
 
 def test_leftover_sold_out_reason_ignored_when_last_known_true():
-    """N1: a leftover failure_reason sold_out must not demote last_known_in_stock True."""
+    """N1: a leftover failure_reason sold_out must not demote last_known_in_stock True as sold-out.
+    Under P112, confirmed in_stock=True (Civo) ranks in rentable_now ahead of unverified (Oblivus), while
+    Oblivus (not sold out) still ranks ahead of a cheaper sold-out row and carries no 'last known sold out' note."""
     leftover = _job_row("Oblivus", 2.70, _av(
         in_stock=None, last_known_in_stock=True, failure_reason="sold_out",
         status="unknown",
     ), gpu="H100 PCIe")
     dear = _in_stock("Civo", 2.99, gpu="H100 SXM")
+    cheaper_sold = _hyperstack_sold_out_shape()  # $2.50 last_known_in_stock=False -> sold_out_for_rank True
     assert sold_out_for_rank(leftover) is False
     assert out_of_stock(leftover) is False
-    out = estimate_job_cost(_feed([leftover, dear]), "H100", 1, job_hours=1, now=NOW)
-    assert [r["vendor"] for r in out["results"]] == ["Oblivus", "Civo"]
-    assert out["results"][0]["in_stock"] is None
-    assert out["results"][0]["availability"]["last_known_in_stock"] is True
-    assert "last known sold out" not in (out["results"][0].get("availability_note") or "")
+    assert sold_out_for_rank(cheaper_sold) is True
+    out = estimate_job_cost(_feed([leftover, dear, cheaper_sold]), "H100", 1, job_hours=1, now=NOW)
+    assert [r["vendor"] for r in out["results"]] == ["Civo", "Oblivus", "Hyperstack"]
+    obl = out["results"][1]
+    assert obl["in_stock"] is None
+    assert obl["availability"]["last_known_in_stock"] is True
+    assert "last known sold out" not in (obl.get("availability_note") or "")
 
 
 def test_out_of_stock_early_return_demotes_firm_false_without_last_known():
