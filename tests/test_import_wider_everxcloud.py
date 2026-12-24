@@ -63,12 +63,15 @@ def test_batch_rows_import_with_provenance_and_tier_separation():
     for r in doc["records"]:
         assert r["vendor"] == "EverXCloud"
         assert r["batch"] == "wider-gpu" and r["price_check"] == "batch"
-        assert r["source_url"] == r["evidence"]["source_url"] == "https://everxcloud.ai/pricing.json"
+        # SDPE-69 (Bjorn ask-r24lnc; pin change approved by Bjorn ask-iw2wn7): citation is EverXCloud's human-readable
+        # live price list pricing.md; the machine feed pricing.json stays in source_detail with offer_id and payload sha256.
+        assert r["source_url"] == r["evidence"]["source_url"] == "https://everxcloud.ai/pricing.md"
         assert r["checked_at"] == r["verified_at"] == r["evidence"]["checked_at"] == SEEN
         assert r["evidence_kind"] == "verbatim" and r["quote"] == r["evidence"]["quote"]
         assert len(r["quote"]) <= 200
         amts = {float(x) for x in re.findall(r"\$\s*([0-9][0-9,]*\.?[0-9]*)", r["evidence"]["quote"])}
         assert r["hourly_usd"] in amts
+        assert r["source_detail"].startswith("https://everxcloud.ai/pricing.json offer_id=")
         assert "offer_id=" in r["source_detail"] and "payload sha256" in r["source_detail"]
         if r["tier"].startswith("Spot"):
             assert r["interruptible"] is True
