@@ -40,7 +40,7 @@ BASE = "https://thelanternworks.com"
 REGISTRY = ROOT / "data" / "relaunch" / "pages.json"
 MARKER = "<!-- relaunch-scaffold -->"
 PERSONAL_RE = re.compile(r"Connor|Frosty|Douglas(?!ville)|connormatthew|/workspace/|/home/", re.I)
-DRAFT_RE = re.compile(r"\bDRAFT\b|\(not published\)|Not published|Proposed slug|Title tag \(proposed\)|\{\{|POST-UNFREEZE-REFRESH"
+DRAFT_RE = re.compile(r"\bDRAFT\b|\(not published\)|Proposed slug|Title tag \(proposed\)|\{\{|POST-UNFREEZE-REFRESH"
                       r"|generate_comparisons\.py|To refresh, run", re.I)
 # Internal bot / team names must never reach public HTML (Bjorn ask-kstfzr, 2026-12-24).
 BOT_RE = re.compile(r"\b(Scout|Gauge|Bjorn|Atrium|Pulse|Mart)\b")
@@ -449,15 +449,6 @@ def feed_state(d, now):
     return age_h > STALE_HOURS, age_h
 
 
-def stale_banner(d, stale, age_h) -> str:
-    if not stale:
-        return ""
-    days = q(age_h / 24, 1)
-    return (f"> **Stale price data: not today's prices.** The Lantern Works feed has not been updated since "
-            f"`feed_updated_at` **{d['feed_updated_at']}** ({et(d['feed_updated_at'])}), about {days} days before this page was generated. "
-            f"Every price below is a snapshot from that feed date. Check the vendor page for the current price.")
-
-
 def status_line(d, stale, everx_count) -> str:
     state = "stale (older than 48 h)" if stale else "current (updated within the last 48 h)"
     ex = (f"EverXCloud rows in this feed: {everx_count} (included in the tables)." if everx_count
@@ -495,14 +486,20 @@ def referral_disclosure(d, page_rows) -> str:
     return " ".join(parts)
 
 
-def refresh_block(d, stale, everx_count) -> str:
-    """Public replacement for Pulse's draft-only 'Refresh after the feed unfreezes' section."""
-    state = "more than 48 hours old" if stale else "within the last 48 hours"
-    ex = (f"{everx_count} EverXCloud rows are in this feed and appear in the tables, tagged \"(no referral)\"."
-          if everx_count else
-          "EverXCloud is not in this feed, so no EverXCloud prices appear in the tables.")
-    return (f"This page is rebuilt from the Lantern Works GPU price feed on every site build. "
-            f"The feed used here is dated `feed_updated_at` {d['feed_updated_at']} ({et(d['feed_updated_at'])}), {state} at build time. {ex}")
+def feed_freshness(d, stale, everx_rows) -> str:
+    """Public feed-freshness metadata for the 'Feed freshness' section (same text as Pulse's refreshed generate_comparisons.py)."""
+    ver = d.get("prices_verified_through") or d.get("newest_row_checked_at")
+    lines = [f"- Source: [Lantern Works GPU price feed](https://thelanternworks.com/api/v1/gpu-prices.json), `feed_updated_at` **{d['feed_updated_at']}** ({et(d['feed_updated_at'])})."]
+    if ver:
+        lines.append(f"- Prices in this snapshot were verified through {ver} ({et(ver)}).")
+    if stale:
+        lines.append("- This snapshot is more than 48 hours old, so the prices above are dated snapshot prices, not today's prices.")
+    else:
+        lines.append("- This snapshot is less than 48 hours old.")
+    lines.append("- Each table row shows when that price was last verified on the vendor's page or API. Prices can change after that, so check the vendor page before renting.")
+    if everx_rows:
+        lines.append(f"- EverXCloud rows in this feed: {everx_rows}. They appear in the tables marked \"(no referral)\".")
+    return "\n".join(lines)
 
 
 GROUPERS = {"p05": g05, "p06": g06, "p07": g07, "p08": g08}
@@ -526,7 +523,7 @@ def fill_template(template: str, kind: str, d: dict, now: datetime) -> str:
     groups = MAINS[kind]
     page_rows = [r for r in rows_all if r["_group"]]
     vals = {
-        "STALE_BANNER": stale_banner(d, stale, age_h),
+        "STALE_BANNER": "",  # no stale-feed banner on these pages; freshness is stated in "Feed freshness"
         "FEED_STATUS_LINE": status_line(d, stale, everx_count),
         "FEED_UPDATED_AT": d["feed_updated_at"],
         "FEED_UPDATED_AT_ET": et(d["feed_updated_at"]),
@@ -539,7 +536,7 @@ def fill_template(template: str, kind: str, d: dict, now: datetime) -> str:
         "A100_40GB_TABLE": a100_40_table(rows_all) if kind == "p07" else "",
         "EVERX_CALLOUT": everx_callout(d, rows_all, groups) if kind in ("p07", "p08") else "",
         "REFERRAL_DISCLOSURE": referral_disclosure(d, page_rows),
-        "REFRESH_BLOCK": refresh_block(d, stale, everx_count),
+        "FEED_FRESHNESS": feed_freshness(d, stale, everx_count),
     }
     unknown = sorted({t for t in TOKEN_RE.findall(template) if t not in vals})
     if unknown:

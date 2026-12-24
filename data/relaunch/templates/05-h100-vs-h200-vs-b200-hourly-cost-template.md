@@ -84,18 +84,9 @@ This is a general guide based on the NVIDIA specs above. It is not a benchmark. 
 
 {{REFERRAL_DISCLOSURE}}
 
-## Refresh after the feed unfreezes
+## Feed freshness
 
-{{REFRESH_BLOCK}}
-
-To refresh, run:
-
-```
-python3 generate_comparisons.py --feed https://thelanternworks.com/api/v1/gpu-prices.json --out-dir .
-python3 generate_comparisons.py --check --out-dir .   # exit 0 = page matches the feed
-```
-
-The script refills every price, derived cost, date, banner and disclosure from the feed. It also picks up EverXCloud rows automatically once they are in the Lantern Works feed.
+{{FEED_FRESHNESS}}
 
 ## Data license
 

@@ -32,7 +32,7 @@ SLUGS = {
     "p07": "compare/a100-vs-h100-vs-l40s-hourly-cost",
     "p08": "compare/rtx-4090-vs-5090-vs-pro-6000-blackwell",
 }
-NOW = datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 27, 12, 0, tzinfo=timezone.utc)  # more than 48 h after the committed feed
 
 VENDOR_COPY = """---
 title: "EverXCloud GPU pricing: Premium, Marketplace, spot and fees"
@@ -115,6 +115,7 @@ def site(tmp_path):
     shutil.copy(ROOT / "api/v1/gpu-prices.json", tmp_path / "api/v1/gpu-prices.json")
     shutil.copytree(ROOT / "data/relaunch", tmp_path / "data/relaunch")
     (tmp_path / "compare").mkdir()
+    _draft(tmp_path)
     return tmp_path
 
 
@@ -122,8 +123,16 @@ def _set_feed(site: Path, feed: dict) -> None:
     (site / "api/v1/gpu-prices.json").write_text(json.dumps(feed), encoding="utf-8")
 
 
-def _activate(site: Path, ids, copies=True) -> None:
+def _draft(site: Path) -> None:
+    """Fixture registries start with every entry in draft, whatever the committed registry says."""
     reg = _registry()
+    for p in reg["pages"]:
+        p["copy_status"] = "draft"
+    (site / "data/relaunch/pages.json").write_text(json.dumps(reg), encoding="utf-8")
+
+
+def _activate(site: Path, ids, copies=True) -> None:
+    reg = json.loads((site / "data/relaunch/pages.json").read_text(encoding="utf-8"))
     for p in reg["pages"]:
         if p["id"] in ids:
             p["copy_status"] = "cleared"
@@ -147,31 +156,96 @@ def _vendor_report(site: Path) -> None:
 # ------------------------------------------------------------------ registry and default build
 
 
-def test_registry_lists_the_six_pulse_slugs_all_draft():
+def test_registry_lists_the_six_pulse_slugs_all_cleared():
     reg = _registry()
     assert {p["id"]: p["path"] for p in reg["pages"]} == SLUGS
-    assert all(p["copy_status"] == "draft" for p in reg["pages"])
+    assert all(p["copy_status"] == "cleared" for p in reg["pages"])
+    for name in ("everxcloud-vendor.md", "everxcloud-compare.md"):
+        assert (ROOT / "data/relaunch/copy" / name).is_file(), name
     for p in reg["pages"]:
         if p["render"] == "template":
             assert (ROOT / p["template"]).is_file()
-    assert not list((ROOT / "data/relaunch/copy").glob("*.md"))
 
 
-def test_default_build_writes_nothing_and_site_has_no_relaunch_pages(site):
-    feed = _feed()
-    assert not rp.everx_in_feed(feed)
+def test_draft_registry_writes_nothing(site):
     assert rp.write_all(gen, site, now=NOW) == []
     for path in SLUGS.values():
         assert not (site / path).exists(), path
+
+
+LIVE = {
+    "p05": "compare/h100-vs-h200-vs-b200-hourly-cost",
+    "p06": "compare/l40s-vs-rtx-5090-24-7-inference",
+    "p07": "compare/a100-vs-h100-vs-l40s-hourly-cost",
+    "p08": "compare/rtx-4090-vs-5090-vs-pro-6000-blackwell",
+}
+
+
+def test_committed_build_publishes_cleared_evergreen_pages():
     sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     hub = (ROOT / "compare/index.html").read_text(encoding="utf-8")
-    vhub = (ROOT / "reports/vendors/index.html").read_text(encoding="utf-8")
-    for path in SLUGS.values():
-        assert f"{BASE}/{path}/" not in sitemap, path
-        assert f"/{path}/" not in hub, path
-        assert not (ROOT / path).exists(), path
-    assert "everxcloud" not in vhub.lower()
-    assert "everxcloud" not in sitemap.lower()
+    for pid, path in LIVE.items():
+        assert (ROOT / path / "index.html").is_file(), pid
+        assert sitemap.count(f"<loc>{BASE}/{path}/</loc>") == 1, pid
+        assert hub.count(f'href="{BASE}/{path}/"') == 1, pid
+
+
+def test_committed_everxcloud_pages_follow_feed_presence():
+    feed = _feed()
+    present = rp.everx_in_feed(feed)
+    sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+    for pid in ("everxcloud-vendor", "everxcloud-compare"):
+        path = SLUGS[pid]
+        if present:
+            assert (ROOT / path / "index.html").is_file(), pid
+            assert sitemap.count(f"<loc>{BASE}/{path}/</loc>") == 1, pid
+        else:
+            assert not (ROOT / path).exists(), pid
+            assert f"{BASE}/{path}/" not in sitemap, pid
+    if present:
+        assert f'href="{BASE}/compare/everxcloud-gpu-prices/"' in (ROOT / "compare/index.html").read_text(encoding="utf-8")
+        assert f'href="{BASE}/reports/vendors/everxcloud/"' in (ROOT / "reports/vendors/index.html").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("pid", list(LIVE))
+def test_committed_evergreen_pages_are_clean(pid):
+    t = (ROOT / LIVE[pid] / "index.html").read_text(encoding="utf-8")
+    visible = unescape(re.sub(r"<[^>]+>", " ", t))
+    for name in ("Scout", "Gauge", "Bjorn", "Atrium", "Pulse", "Mart"):
+        assert not re.search(rf"\b{name}\b", t), (pid, name)
+    assert not rp.PERSONAL_RE.search(t)
+    assert "{{" not in t
+    assert "Refresh after the feed unfreezes" not in t
+    assert "Stale price data" not in t
+    assert "<h2>Feed freshness</h2>" in t
+    assert "48 h" in visible
+    assert not re.search(r"\b24 h(ours)?\b", visible)
+    assert rp.MARKER in t
+
+
+def test_evergreen_tables_match_pulse_refreshed_drafts_on_same_feed():
+    """When Pulse's refreshed snapshot is available locally, tables and prose must match its filled 05-08 drafts."""
+    pulse = Path("/workspace/pulse/reports/relaunch-2026-12-24")
+    snap = pulse / "raw/live-1224/gpu-prices.json"
+    if not snap.is_file():
+        pytest.skip("Pulse refreshed snapshot not on this machine")
+    feed = json.loads(snap.read_text(encoding="utf-8"), parse_float=Decimal)
+    names = {
+        "p05": "05-h100-vs-h200-vs-b200-hourly-cost",
+        "p06": "06-l40s-vs-rtx-5090-24-7-inference",
+        "p07": "07-a100-vs-h100-vs-l40s-hourly-cost",
+        "p08": "08-rtx-4090-vs-5090-vs-pro-6000-blackwell",
+    }
+    for pid, n in names.items():
+        filled = pulse / f"{n}.md"
+        if feed["feed_updated_at"] not in filled.read_text(encoding="utf-8"):
+            pytest.skip("Pulse drafts were filled from a different feed snapshot")
+        ours = rp.fill_template((ROOT / "data/relaunch/templates" / f"{n}-template.md").read_text(encoding="utf-8"),
+                                pid, feed, rp.parse_ts(feed["feed_updated_at"]))
+        _, ours_body = rp.strip_draft_header(ours)
+        _, their_body = rp.strip_draft_header(filled.read_text(encoding="utf-8"))
+        norm = lambda x: [l.rstrip() for l in x.splitlines() if l.strip()]
+        assert norm(ours_body) == norm(their_body), pid
 
 
 def test_everxcloud_in_feed_alone_does_not_publish_unreviewed_compare_copy(site):
@@ -192,6 +266,8 @@ def test_cleared_compare_copy_waits_for_everxcloud_rows(site):
 
 def test_cleared_status_without_copy_file_stays_inactive(site):
     _activate(site, ["everxcloud-vendor", "everxcloud-compare"], copies=False)
+    for f in (site / "data/relaunch/copy").glob("*.md"):
+        f.unlink()
     _set_feed(site, _with_everx(_feed()))
     _vendor_report(site)
     assert rp.write_all(gen, site, now=NOW) == []
@@ -286,13 +362,18 @@ def test_template_tables_are_filled_from_fixture_feed(active_site):
     assert "To refresh, run" not in t
 
 
-def test_stale_banner_follows_build_clock(site):
+def test_freshness_section_follows_build_clock_without_stale_banner(site):
     _activate(site, ["p06"])
-    rp.write_all(gen, site, now=datetime(2026, 12, 16, 0, 0, tzinfo=timezone.utc))
-    assert "Stale price data" not in _page(site, "p06")
+    feed = _feed()
+    rp.write_all(gen, site, now=rp.parse_ts(feed["feed_updated_at"]))
+    t = _page(site, "p06")
+    assert "Stale price data" not in t
+    assert "This snapshot is less than 48 hours old." in t
     rp.write_all(gen, site, now=NOW)
     t = _page(site, "p06")
-    assert "Stale price data: not today&#x27;s prices." in t and "<blockquote>" in t
+    assert "Stale price data" not in t
+    assert "This snapshot is more than 48 hours old" in t
+    assert "<h2>Feed freshness</h2>" in t
 
 
 def test_related_links_only_to_active_pages(site):
@@ -333,8 +414,7 @@ def test_cleared_vendor_copy_replaces_sample_report_and_is_sitemapped(site):
 
 
 def test_deactivating_removes_scaffold_pages_but_keeps_vendor_sample_report(active_site):
-    reg = _registry()
-    (active_site / "data/relaunch/pages.json").write_text(json.dumps(reg), encoding="utf-8")
+    _draft(active_site)
     assert rp.write_all(gen, active_site, now=NOW) == []
     for pid in ("everxcloud-compare", "p05", "p06", "p07", "p08"):
         assert not (active_site / SLUGS[pid]).exists(), pid
@@ -446,6 +526,9 @@ def test_template_pages_use_48h_wording(site, pid):
     _activate(site, [pid])
     rp.write_all(gen, site, now=NOW)
     t = unescape(_page(site, pid))
-    assert "older than 48 h" in t
+    assert "48 h" in t
+    assert "more than 48 hours old" in t  # fixture build clock NOW is days after the fixture feed
     assert "24 h" not in t and "24 hours" not in t
+    assert "Refresh after the feed unfreezes" not in t
+    assert "Stale price data" not in t
     assert "frozen / stale" not in t
