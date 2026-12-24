@@ -203,13 +203,20 @@ def test_missing_or_bad_store_is_unavailable_not_empty(tmp_path):
 
 # ---------------------------------------------------------------- committed data
 
-def _git_feeds():
-    log = subprocess.check_output(["git", "log", "--format=%H", "HEAD", "--", "api/v1/gpu-prices.json"], cwd=ROOT).decode().split()
+FEED_REL = "api/v1/gpu-prices.json"
+STORE_REL = "data/provider_outage_history.json"
+
+
+def _git(root, *args):
+    return subprocess.check_output(["git", *args], cwd=root, stderr=subprocess.DEVNULL)
+
+
+def _git_feeds(root=ROOT):
+    log = _git(root, "log", "--format=%H", "HEAD", "--", FEED_REL).decode().split()
     out = []
     for c in reversed(log):
         try:
-            out.append(json.loads(subprocess.check_output(["git", "show", f"{c}:api/v1/gpu-prices.json"], cwd=ROOT,
-                                                          stderr=subprocess.DEVNULL)))
+            out.append(json.loads(_git(root, "show", f"{c}:{FEED_REL}")))
         except Exception:
             pass
     return out
@@ -239,10 +246,8 @@ def test_committed_store_matches_published_feed_history_and_feed_block():
     assert hyp[-1]["last_seen_at"] == "2026-12-15T21:19:06Z" and hyp[-1]["cleared_at"] == "2026-12-15T22:30:12Z"
 
 
-def test_committed_store_is_reproduced_by_replaying_git_history():
-    feeds = [f for f in _git_feeds() if "provider_outages" in f]
-    if len(feeds) < 2:
-        pytest.skip("git history of the published feed is not available")
+def _replay_store(feeds):
+    """The store P114 builds by replaying published feeds oldest first (same steps as the original test)."""
     store = OH.empty_store()
     first = feeds[0]
     for rid, (kind, rec) in sorted(OH.active_records(first).items()):
@@ -255,8 +260,54 @@ def test_committed_store_is_reproduced_by_replaying_git_history():
         OH.advance(store, prev, f)
         prev = f
     store["source"] = "committed published api/v1/gpu-prices.json versions in git history, oldest first"
-    committed, _ = OH.load_store()
-    assert store == committed
+    return store
+
+
+def _uncommitted_rebuild(root=ROOT):
+    """(prev_feed, feed, store) of a feed rebuilt in the working tree but not committed yet, else None.
+
+    Scheduled data jobs rebuild api/v1/gpu-prices.json (and advance data/provider_outage_history.json through the
+    builder hook) and only then run the hard-gate pytest, before committing. Such a feed is a real published-feed
+    state the store was advanced to, but it is not in git history yet."""
+    try:
+        head_feed_text = _git(root, "show", f"HEAD:{FEED_REL}").decode("utf-8")
+        _git(root, "show", f"HEAD:{STORE_REL}")
+    except (subprocess.CalledProcessError, ValueError):
+        return None
+    feed_path, store_path = root / FEED_REL, root / STORE_REL
+    if not feed_path.is_file() or not store_path.is_file():
+        return None
+    if feed_path.read_text(encoding="utf-8") == head_feed_text:
+        return None  # working-tree feed is the committed one: plain committed-state check
+    feed = json.loads(feed_path.read_text(encoding="utf-8"))
+    if "provider_outages" not in feed:
+        return None
+    return json.loads(head_feed_text), feed, json.loads(store_path.read_text(encoding="utf-8"))
+
+
+def _check_store_reproduced_by_replay(root=ROOT):
+    feeds = [f for f in _git_feeds(root) if "provider_outages" in f]
+    if len(feeds) < 2:
+        pytest.skip("git history of the published feed is not available")
+    store = _replay_store(feeds)
+    committed, _ = OH.load_store(root / STORE_REL)
+    pending = _uncommitted_rebuild(root)
+    if pending is None:
+        assert store == committed
+        return
+    # Uncommitted rebuild: the committed store (HEAD) must still be exactly the git-history replay, and the
+    # working-tree store must be exactly that store advanced by the builder from the HEAD feed to the rebuilt feed.
+    head_store = json.loads(_git(root, "show", f"HEAD:{STORE_REL}"))
+    assert store == head_store, "HEAD data/provider_outage_history.json differs from the git-history replay"
+    prev_feed, feed, wt_store = pending
+    expected = copy.deepcopy(store)
+    OH.advance(expected, prev_feed, feed)
+    assert wt_store == expected, "uncommitted rebuilt data/provider_outage_history.json is not the replay advanced to it"
+    assert committed == wt_store
+
+
+def test_committed_store_is_reproduced_by_replaying_git_history():
+    _check_store_reproduced_by_replay(ROOT)
 
 
 # ---------------------------------------------------------------- builder hook
@@ -457,3 +508,166 @@ def test_builder_publishes_clearing_feed_rows_to_feed(tmp_path, monkeypatch):
     assert len(cleared) == 1 and len(cleared[0]["clearing_feed_rows"]) == 2
     saved = json.loads((tmp_path / "store.json").read_text())
     assert len([e for e in saved["episodes"] if e["status"] == "cleared"][0]["clearing_feed_rows"]) == 2
+
+
+# ---------------------------------------------------------------- uncommitted scheduled-job rebuilds
+
+_RK = "RunPod|On-demand (Community Cloud)"
+_RKEYS = ["RunPod|A|On-demand (Community Cloud)|80|1", "RunPod|B|On-demand (Community Cloud)|80|1"]
+_HKEYS = ["Hyperstack|A100 PCIe|On-demand|80|1", "Hyperstack|H100 SXM|On-demand|80|1"]
+
+
+def _rrec():
+    return _full("RunPod", "On-demand (Community Cloud)", _RKEYS, since="2026-12-10T01:00:00Z")
+
+
+def _hrec():
+    return _full("Hyperstack", "On-demand", _HKEYS, reason="check_failed_http:http_401", since="2026-12-12T01:00:00Z")
+
+
+def _rrows(outcome):
+    return [_row("RunPod", "A", "On-demand (Community Cloud)", outcome, attempt="2026-12-10T02:00:00Z"),
+            _row("RunPod", "B", "On-demand (Community Cloud)", outcome, attempt="2026-12-10T02:00:00Z")]
+
+
+def _hrows():
+    return [_row("Hyperstack", "A100 PCIe", "On-demand", "attempt_failed", attempt="2026-12-12T02:00:00Z"),
+            _row("Hyperstack", "H100 SXM", "On-demand", "attempt_failed", attempt="2026-12-12T02:00:00Z")]
+
+
+# Committed published feeds, oldest first: RunPod active, still active, cleared, Hyperstack active.
+_SEQ = [
+    _feed("2026-12-10T02:00:00Z", [_rrec()], [], _rrows("attempt_failed")),
+    _feed("2026-12-10T03:00:00Z", [_rrec()], [], _rrows("attempt_failed")),
+    _feed("2026-12-10T04:00:00Z", [], [], _rrows("attempt_failed")),
+    _feed("2026-12-10T05:00:00Z", [_hrec()], [], _rrows("attempt_failed") + _hrows()),
+]
+
+
+def _dump(doc):
+    return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+
+
+def _git_commit(root, msg):
+    env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
+    subprocess.check_call(["git", "add", "-A"], cwd=root, env=env)
+    subprocess.check_call(["git", "-c", "commit.gpgsign=false", "commit", "-qm", msg], cwd=root, env=env)
+
+
+def _history_repo(tmp_path):
+    """A repo whose committed store is exactly the replay of its committed feeds (as on a clean main checkout)."""
+    root = tmp_path / "repo"
+    (root / "api" / "v1").mkdir(parents=True)
+    (root / "data").mkdir()
+    subprocess.check_call(["git", "init", "-q"], cwd=root)
+    store = None
+    for i, f in enumerate(_SEQ):
+        store = _replay_store(_SEQ[: i + 1])
+        (root / FEED_REL).write_text(_dump(f), encoding="utf-8")
+        (root / STORE_REL).write_text(_dump(store), encoding="utf-8")
+        _git_commit(root, f"feed {i}")
+    return root
+
+
+def _rebuild(root, feed):
+    """What the builder hook does in a scheduled job: advance the store from the published feed to the rebuilt one."""
+    prev = json.loads((root / FEED_REL).read_text(encoding="utf-8"))
+    store = json.loads((root / STORE_REL).read_text(encoding="utf-8"))
+    OH.advance(store, prev, feed)
+    (root / FEED_REL).write_text(_dump(feed), encoding="utf-8")
+    (root / STORE_REL).write_text(_dump(store), encoding="utf-8")
+    return store
+
+
+def _mutate_store(root, fn):
+    store = json.loads((root / STORE_REL).read_text(encoding="utf-8"))
+    fn(store)
+    (root / STORE_REL).write_text(_dump(store), encoding="utf-8")
+
+
+def _ep(store, episode_id):
+    return next(e for e in store["episodes"] if e["episode_id"] == episode_id)
+
+
+_REBUILDS = {
+    # still-active episode seen again in a newer feed (the Dec 24 lium-collect / scout-import failure)
+    "advance_active": _feed("2026-12-10T06:00:00Z", [_hrec()], [], _rrows("attempt_failed") + _hrows()),
+    # the active episode clears
+    "clear_active": _feed("2026-12-10T06:00:00Z", [], [], _rrows("attempt_failed") + _hrows()),
+    # a new episode opens (RunPod outage returns)
+    "open_new": _feed("2026-12-10T06:00:00Z", [_hrec(), _rrec()], [], _rrows("attempt_failed") + _hrows()),
+}
+
+
+def test_replay_check_passes_on_clean_committed_history_repo(tmp_path):
+    _check_store_reproduced_by_replay(_history_repo(tmp_path))
+
+
+@pytest.mark.parametrize("case", sorted(_REBUILDS))
+def test_replay_check_accepts_uncommitted_scheduled_rebuild(tmp_path, case):
+    root = _history_repo(tmp_path)
+    _rebuild(root, _REBUILDS[case])
+    assert _uncommitted_rebuild(root) is not None
+    _check_store_reproduced_by_replay(root)
+    _git_commit(root, "scheduled job commit")  # after the commit the plain committed-state check applies
+    assert _uncommitted_rebuild(root) is None
+    _check_store_reproduced_by_replay(root)
+
+
+def _corrupt_cleared_rows(store):
+    _ep(store, f"{_RK}|episode|1")["clearing_feed_rows"][0]["stock_read_outcome"] = "in_stock"
+
+
+def _corrupt_cleared_reason(store):
+    _ep(store, f"{_RK}|episode|1")["cleared_reason"] = "recovered"
+
+
+def _corrupt_active_last_seen(store):
+    ep = store["episodes"][-1]  # the Hyperstack episode (active unless the rebuild cleared it)
+    ep["last_seen_at"] = "2026-12-10T05:30:00Z"
+
+
+def _drop_cleared(store):
+    store["episodes"] = [e for e in store["episodes"] if e["episode_id"] != f"{_RK}|episode|1"]
+
+
+_CORRUPTIONS = [_corrupt_cleared_rows, _corrupt_cleared_reason, _corrupt_active_last_seen, _drop_cleared]
+
+
+@pytest.mark.parametrize("corrupt", _CORRUPTIONS, ids=lambda f: f.__name__)
+def test_replay_check_still_fails_on_corrupted_committed_store(tmp_path, corrupt):
+    root = _history_repo(tmp_path)
+    _mutate_store(root, corrupt)
+    with pytest.raises(AssertionError):
+        _check_store_reproduced_by_replay(root)
+
+
+@pytest.mark.parametrize("case", sorted(_REBUILDS))
+@pytest.mark.parametrize("corrupt", _CORRUPTIONS, ids=lambda f: f.__name__)
+def test_replay_check_still_fails_on_corrupted_store_during_uncommitted_rebuild(tmp_path, case, corrupt):
+    root = _history_repo(tmp_path)
+    _rebuild(root, _REBUILDS[case])
+    _mutate_store(root, corrupt)
+    with pytest.raises(AssertionError):
+        _check_store_reproduced_by_replay(root)
+
+
+@pytest.mark.parametrize("case", sorted(_REBUILDS))
+def test_replay_check_fails_when_uncommitted_rebuild_did_not_advance_store(tmp_path, case):
+    root = _history_repo(tmp_path)
+    before = (root / STORE_REL).read_text(encoding="utf-8")
+    _rebuild(root, _REBUILDS[case])
+    (root / STORE_REL).write_text(before, encoding="utf-8")  # feed rebuilt, store left behind
+    with pytest.raises(AssertionError):
+        _check_store_reproduced_by_replay(root)
+
+
+@pytest.mark.parametrize("corrupt", _CORRUPTIONS, ids=lambda f: f.__name__)
+def test_replay_check_fails_when_head_store_is_corrupt_during_uncommitted_rebuild(tmp_path, corrupt):
+    root = _history_repo(tmp_path)
+    _mutate_store(root, corrupt)
+    _git_commit(root, "corrupt committed store")
+    _rebuild(root, _REBUILDS["advance_active"])
+    with pytest.raises(AssertionError):
+        _check_store_reproduced_by_replay(root)
