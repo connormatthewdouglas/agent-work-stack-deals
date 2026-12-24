@@ -44,7 +44,7 @@ All prices are per GPU-hour in USD, from the Lantern Works feed [gpu-prices.json
 - **H100 PCIe** and **H100 SXM** follow the same rules as the H100 vs H200 vs B200 page. H100 rows with no stated form factor, and H100 NVL, are listed separately.
 - Reserved and dedicated-monthly plans, multi-GPU instance rows and shared-GPU (MIG slice) rows are left out of the tier tables and counted in the separated-rows section.
 - **$/GB VRAM-hr** = hourly price ÷ the row's `vram_gb`. **100-hour** and **730-hour** costs = hourly price × 100 and × 730. These are **compute-only** estimates: they exclude storage, egress, taxes, idle time and interruption. 730 hours is 24/7 for a 30.4-day month.
-- Vendors marked **(referral)** have a Lantern Works referral link (feed `affiliate: true`). EverXCloud rows, once in the feed, are marked **(no referral)**.
+- Vendors marked **(referral)** have a Lantern Works referral link (feed `affiliate: true`). EverXCloud rows are marked **(no referral)**.
 
 {{SUMMARY_TABLE}}
 
