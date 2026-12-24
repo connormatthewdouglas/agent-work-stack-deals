@@ -35,6 +35,7 @@ VENDOR_VRAM = {"B300"}
 PAGES = {"RunPod": "https://www.runpod.io/pricing", "Vast.ai": "https://vast.ai/pricing", "Clore.ai": "https://clore.ai/marketplace",
          "Oblivus": "https://oblivus.com/availability/", "Verda": "https://verda.com/pricing", "Lambda": "https://lambda.com/pricing"}
 PAGES["Runcrate"] = "https://www.runcrate.ai/api/gpu-pricing"  # offers[] feed, on-demand rows only (runcrate() below)
+PAGES["EverXCloud"] = "https://everxcloud.ai/pricing.json"  # offers[] feed, in-stock full_gpu listed rows (everxcloud() below)
 FAMILY_SCOPE = ("B200", "B300", "GH200", "MI300X", "A40", "L4", "T4", "V100", "A10", "RTX 6000 Ada", "RTX PRO 6000", "RTX A4000", "GB300", "Quadro RTX 6000", "RTX PRO 5000", "RTX PRO 4500", "RTX PRO 4000", "RTX 5090", "H100")
 
 VRAM_EXCEPTIONS = {"B200": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB"} if OFFICIAL_VRAM["B200"] == 180 else {}
@@ -345,6 +346,98 @@ def runcrate():
     if not rows: raise ValueError("Runcrate feed has no usable on-demand offers")   # a source that yields nothing is a failed source, never a silent empty success
     return rows
 
+# ---- EverXCloud: offers[] of the public pricing.json feed, in-stock listed full_gpu rows only (SDPE-59, Bjorn 2026-12-24) ----
+# EverXCloud publishes https://everxcloud.ai/pricing.json with top-level updated_at, currency="USD", unit="per GPU per hour", and offers[].
+# Each offer has a stable unique offer_id, kind ("full_gpu" vs "gpu_share" MIG/shared slices), availability ("in_stock" vs "out_of_stock"),
+# price_basis ("listed" vs indicative), tier ("marketplace" vs "premium"), and pricing_type ("on-demand" vs "spot").
+# Rules:
+# - Only availability == "in_stock", kind == "full_gpu" (rental_type == "dedicated_gpu"), and price_basis == "listed" are emitted.
+#   Out-of-stock rows carry historical last_listed_at prices and gpu_share rows are fractional slices; neither is published as a live full-GPU rate.
+# - marketplace and premium price spaces are never merged, and on-demand and spot are never merged (distinct tier labels).
+# - For each (model, vram_gb, tier, pricing_type) group, the cheapest in-stock offer is selected (ties: region name, then offer_id, then feed position);
+#   listed_offer_count and listed_regions record the group size without averaging or blending prices.
+# - verified_at/checked_at are the feed's OWN updated_at (never later than our read, never older than EVERXCLOUD_MAX_PAYLOAD_AGE_H, never invented).
+# - Unstated regions ("Premium (location on request)", "Location not disclosed", blank/null) map to "all" (importer writes "unknown").
+EVERXCLOUD_URL = PAGES["EverXCloud"]
+EVERXCLOUD_MAX_PAYLOAD_AGE_H = 2
+EVERXCLOUD_NAMES = {"RTX PRO 6000 Blackwell": "RTX PRO 6000"}  # explicit alias to match repo vendor files; verbatim model stays in price_quote
+EVERXCLOUD_TIERS = {
+    ("marketplace", "on-demand"): "On-demand (Marketplace)",
+    ("marketplace", "spot"): "Spot (Marketplace)",
+    ("premium", "on-demand"): "On-demand (Premium)",
+    ("premium", "spot"): "Spot (Premium)",
+}
+EVERXCLOUD_UNSTATED_REGIONS = {"", "location not disclosed", "premium (location on request)"}
+def _everxcloud_time(payload, now):
+    raw = payload.get("updated_at")
+    try:
+        t = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        if t.tzinfo is None: raise ValueError("no zone")
+    except (TypeError, ValueError): raise ValueError("EverXCloud feed updated_at missing or unparseable (no check time is invented)")
+    t = t.astimezone(timezone.utc)
+    if t > now: raise ValueError("EverXCloud feed updated_at is in the future (not evidence)")
+    if (now - t).total_seconds() > EVERXCLOUD_MAX_PAYLOAD_AGE_H * 3600: raise ValueError(f"EverXCloud feed updated_at {raw} is older than {EVERXCLOUD_MAX_PAYLOAD_AGE_H}h")
+    return t.replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ"), str(raw)
+def everxcloud_rows(payload, ts, now=None):
+    """payload = parsed feed. -> (rows, stats). Raises ValueError for a structurally unusable feed. Pure: no network, no clock besides now."""
+    now = now or datetime.now(timezone.utc)
+    if not isinstance(payload, dict) or not isinstance(payload.get("offers"), list): raise ValueError("EverXCloud feed has no offers[] list")
+    cur = payload.get("currency")
+    if cur is not None and cur != "USD": raise ValueError(f"EverXCloud feed currency {cur!r} is not USD")
+    seen_at, raw_at = _everxcloud_time(payload, now)
+    sha = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+    st = {"offers": len(payload["offers"]), "not_in_stock": 0, "not_full_gpu": 0, "not_listed": 0, "invalid": 0, "region_unstated": 0, "valid": 0, "groups": 0}
+    groups = {}
+    for i, o in enumerate(payload["offers"]):
+        if not isinstance(o, dict): st["invalid"] += 1; continue
+        if o.get("availability") != "in_stock": st["not_in_stock"] += 1; continue
+        if o.get("kind") != "full_gpu" or o.get("rental_type") not in (None, "dedicated_gpu"): st["not_full_gpu"] += 1; continue
+        if o.get("price_basis") != "listed": st["not_listed"] += 1; continue
+        oid, model = o.get("offer_id"), o.get("model")
+        tier_key = o.get("tier")
+        ptype = o.get("pricing_type") or payload.get("pricing_type")
+        p = o.get("price_usd_per_gpu_hour")
+        vram_raw = o.get("vram_gb")
+        vram = vram_raw if isinstance(vram_raw, int) and not isinstance(vram_raw, bool) and vram_raw > 0 else None
+        if (not isinstance(oid, str) or not oid.strip() or not isinstance(model, str) or not model.strip()
+                or (tier_key, ptype) not in EVERXCLOUD_TIERS
+                or isinstance(p, bool) or not isinstance(p, (int, float)) or not p > 0):
+            st["invalid"] += 1; continue
+        raw_reg = o.get("region").strip() if isinstance(o.get("region"), str) and o.get("region").strip() else None
+        norm_reg = None if (raw_reg is None or raw_reg.lower() in EVERXCLOUD_UNSTATED_REGIONS) else raw_reg
+        if norm_reg is None: st["region_unstated"] += 1
+        st["valid"] += 1
+        groups.setdefault((model.strip(), vram, tier_key, ptype), []).append((p, norm_reg or "", oid.strip(), i, o, norm_reg, raw_reg))
+    rows = []
+    for (model_s, vram, tier_key, ptype), offs in sorted(groups.items(), key=lambda kv: (kv[0][0], kv[0][1] or 0, kv[0][2], kv[0][3])):
+        p, _, oid, i, o, norm_reg, raw_reg = min(offs, key=lambda t: (t[0], t[1], t[2], t[3]))
+        regions = sorted({t[5] for t in offs if t[5]})
+        fam = EVERXCLOUD_NAMES.get(model_s, model_s)
+        tier_label = EVERXCLOUD_TIERS[(tier_key, ptype)]
+        cc = o.get("country") if isinstance(o.get("country"), str) and o.get("country").strip() else None
+        offer_url = o.get("url") if isinstance(o.get("url"), str) and o.get("url").startswith("https://") else None
+        quote = (f"EverXCloud offers[]: {oid} | {model_s} ({tier_key}, {ptype}, {raw_reg or 'not stated'}), $" + f"{p}/GPU-hr")[:200]
+        detail = (f"{EVERXCLOUD_URL} offer_id={oid} offers[{i}] tier={tier_key} pricing_type={ptype} availability=in_stock price_basis=listed"
+                  + (f" country={cc}" if cc else "")
+                  + f"; lowest of {len(offs)} in-stock offer(s) for this model, tier and pricing_type"
+                  + ("; ties broken by region name (alphabetical), then offer_id, then feed position" if sum(1 for t in offs if t[0] == p) > 1 else "")
+                  + f"; payload sha256 {sha[:16]}; feed updated_at {raw_at}")
+        rows.append(row("EverXCloud", fam, None, vram, tier_label, p,
+                        "offers[].price_usd_per_gpu_hour (availability=in_stock, kind=full_gpu, price_basis=listed)",
+                        detail, ts, src="public no-auth API", region=norm_reg or "all", gpu_count=1,
+                        price_quote=quote, verified_at=seen_at, checked_at=seen_at,
+                        offer_id=oid, offer_index=i, offer_url=offer_url, tier_key=tier_key, pricing_type=ptype,
+                        listed_offer_count=len(offs), listed_regions=regions, payload_sha256=sha, payload_updated_at=raw_at,
+                        country_code=cc, vendor_availability="in_stock", availability_note="in_stock not asserted: no two-read region confirmation in this batch (vendor pricing.json reports availability=in_stock)"))
+    st["groups"] = len(rows)
+    return rows, st
+def everxcloud():
+    payload = c.get(EVERXCLOUD_URL)
+    rows, st = everxcloud_rows(payload, c.NOW())
+    print(f"wider-gpu: EverXCloud offers[] {st['offers']}: {st['valid']} valid in-stock full_gpu offers -> {len(rows)} rows; skipped not_in_stock={st['not_in_stock']} not_full_gpu={st['not_full_gpu']} not_listed={st['not_listed']} invalid={st['invalid']} region_unstated={st['region_unstated']}", file=sys.stderr)
+    if not rows: raise ValueError("EverXCloud feed has no usable in-stock full_gpu offers")
+    return rows
+
 def is_live_dupe(r): return (r["vendor"], r["gpu_model"], r["vram_gb"], r["tier"]) in LIVE_DUPES
 def counts(rows):
     pub = [r for r in rows if r["price_usd_hr"] is not None and not r.get("feed_status")]
@@ -395,7 +488,7 @@ def collect(secrets_dir="secrets"):
     rows, errs, ok_srcs, t0 = [], {}, [], time.time()
     mmo = c.feed_min_market_offers()
     srcs = [("RunPod", runpod), ("Vast.ai", lambda: vast(mmo)), ("Clore.ai", clore), ("Oblivus", oblivus), ("Oblivus listed", oblivus_listed),
-            ("Verda", lambda: verda(os.path.join(secrets_dir, "verda.env"))), ("Runcrate", runcrate)]
+            ("Verda", lambda: verda(os.path.join(secrets_dir, "verda.env"))), ("Runcrate", runcrate), ("EverXCloud", everxcloud)]
     if not DROP_LIVE_DUPES: srcs.append(("Lambda", lambda: lambda_(os.path.join(secrets_dir, "lambda.env"))))
     for name, fn in srcs:
         try: rows += fn(); ok_srcs.append(name)
