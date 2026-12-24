@@ -24,16 +24,16 @@
     }
   },
   "latest": {
-    "events_total": 167,
-    "old_node_id_missing_total": 121,
+    "events_total": 197,
+    "old_node_id_missing_total": 122,
     "old_node_id_missing_by_cause": {
-      "structural": 121,
+      "structural": 122,
       "collector_gap": 0,
       "unknowable": 0
     },
     "old_node_id_missing_by_basis": {
       "aggregate_row_no_single_node": 2,
-      "provider_never_recorded_node_id": 119
+      "provider_never_recorded_node_id": 120
     },
     "old_node_id_missing_by_vendor": {
       "Civo": {
@@ -72,7 +72,7 @@
         "unknowable": 0
       },
       "Runcrate": {
-        "structural": 41,
+        "structural": 42,
         "collector_gap": 0,
         "unknowable": 0
       },
@@ -88,7 +88,7 @@
       }
     },
     "old_node_id_recorded": 23,
-    "no_previous_side": 23,
+    "no_previous_side": 52,
     "rows": [
       {
         "key": "Runcrate|RTX A4000|On-demand instance (1x GPU)|16|1",
@@ -113,10 +113,21 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Runcrate|L40S|On-demand instance (2x GPU)|48|2",
+        "key": "Runcrate|RTX A4000|On-demand instance (4x GPU)|16|4",
         "change": "down",
         "vendor": "Runcrate",
-        "gpu": "L40S",
+        "gpu": "RTX A4000",
+        "tier": "On-demand instance (4x GPU)",
+        "old_snapshot_date": "2026-12-16",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Runcrate|RTX 3090|On-demand instance (2x GPU)|24|2",
+        "change": "down",
+        "vendor": "Runcrate",
+        "gpu": "RTX 3090",
         "tier": "On-demand instance (2x GPU)",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
@@ -173,6 +184,17 @@
         "vendor": "Verda (formerly DataCrunch)",
         "gpu": "B200",
         "tier": "Spot instance (1x GPU)",
+        "old_snapshot_date": "2026-12-16",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Runcrate|L40S|On-demand instance (2x GPU)|48|2",
+        "change": "down",
+        "vendor": "Runcrate",
+        "gpu": "L40S",
+        "tier": "On-demand instance (2x GPU)",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -300,6 +322,17 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
+        "key": "Runcrate|L40S|On-demand instance (4x GPU)|48|4",
+        "change": "down",
+        "vendor": "Runcrate",
+        "gpu": "L40S",
+        "tier": "On-demand instance (4x GPU)",
+        "old_snapshot_date": "2026-12-16",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
         "key": "Verda (formerly DataCrunch)|A100 SXM|On-demand instance (1x GPU)|40|1",
         "change": "down",
         "vendor": "Verda (formerly DataCrunch)",
@@ -399,17 +432,6 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Runcrate|RTX 5090|On-demand instance (1x GPU)|32|1",
-        "change": "down",
-        "vendor": "Runcrate",
-        "gpu": "RTX 5090",
-        "tier": "On-demand instance (1x GPU)",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
         "key": "Runcrate|A100 SXM|On-demand instance (1x GPU)|40|1",
         "change": "down",
         "vendor": "Runcrate",
@@ -441,17 +463,6 @@
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
         "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Vast.ai|RTX 4090|Marketplace on-demand (verified; median per GPU)|24|1",
-        "change": "down",
-        "vendor": "Vast.ai",
-        "gpu": "RTX 4090",
-        "tier": "Marketplace on-demand (verified; median per GPU)",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "aggregate_row_no_single_node"
       },
       {
         "key": "Verda (formerly DataCrunch)|RTX PRO 6000|On-demand instance (1x GPU)|96|1",
@@ -492,6 +503,39 @@
         "vendor": "Verda (formerly DataCrunch)",
         "gpu": "RTX A6000",
         "tier": "On-demand instance (1x GPU)",
+        "old_snapshot_date": "2026-12-16",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Runcrate|RTX A6000|On-demand instance (1x GPU)|48|1",
+        "change": "up",
+        "vendor": "Runcrate",
+        "gpu": "RTX A6000",
+        "tier": "On-demand instance (1x GPU)",
+        "old_snapshot_date": "2026-12-16",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Vast.ai|RTX 4090|Marketplace on-demand (verified; median per GPU)|24|1",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "RTX 4090",
+        "tier": "Marketplace on-demand (verified; median per GPU)",
+        "old_snapshot_date": "2026-12-16",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
+      },
+      {
+        "key": "Runcrate|H200|On-demand instance (4x GPU)|141|4",
+        "change": "up",
+        "vendor": "Runcrate",
+        "gpu": "H200",
+        "tier": "On-demand instance (4x GPU)",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -542,17 +586,6 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Runcrate|H100 SXM|On-demand instance (8x GPU)|80|8",
-        "change": "up",
-        "vendor": "Runcrate",
-        "gpu": "H100 SXM",
-        "tier": "On-demand instance (8x GPU)",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
         "key": "Runcrate|B200|On-demand instance (8x GPU)|180|8",
         "change": "up",
         "vendor": "Runcrate",
@@ -597,10 +630,10 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Runcrate|RTX A6000|On-demand instance (1x GPU)|48|1",
+        "key": "Runcrate|H100 PCIe|On-demand instance (1x GPU)|80|1",
         "change": "up",
         "vendor": "Runcrate",
-        "gpu": "RTX A6000",
+        "gpu": "H100 PCIe",
         "tier": "On-demand instance (1x GPU)",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
@@ -608,22 +641,11 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Runcrate|RTX A6000|On-demand instance (2x GPU)|48|2",
-        "change": "up",
-        "vendor": "Runcrate",
-        "gpu": "RTX A6000",
-        "tier": "On-demand instance (2x GPU)",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Runcrate|H200|On-demand instance (4x GPU)|141|4",
+        "key": "Runcrate|H200|On-demand instance (2x GPU)|141|2",
         "change": "up",
         "vendor": "Runcrate",
         "gpu": "H200",
-        "tier": "On-demand instance (4x GPU)",
+        "tier": "On-demand instance (2x GPU)",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -641,22 +663,22 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Runcrate|L40S|On-demand instance (8x GPU)|48|8",
+        "key": "Runcrate|RTX 5090|On-demand instance (1x GPU)|32|1",
         "change": "up",
         "vendor": "Runcrate",
-        "gpu": "L40S",
-        "tier": "On-demand instance (8x GPU)",
+        "gpu": "RTX 5090",
+        "tier": "On-demand instance (1x GPU)",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Runcrate|H100 SXM|On-demand instance (2x GPU)|80|2",
+        "key": "Runcrate|L40S|On-demand instance (8x GPU)|48|8",
         "change": "up",
         "vendor": "Runcrate",
-        "gpu": "H100 SXM",
-        "tier": "On-demand instance (2x GPU)",
+        "gpu": "L40S",
+        "tier": "On-demand instance (8x GPU)",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -1004,6 +1026,28 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
+        "key": "Runcrate|H100 SXM|On-demand instance (2x GPU)|80|2",
+        "change": "removed",
+        "vendor": "Runcrate",
+        "gpu": "H100 SXM",
+        "tier": "On-demand instance (2x GPU)",
+        "old_snapshot_date": "2026-12-16",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Runcrate|H100 SXM|On-demand instance (8x GPU)|80|8",
+        "change": "removed",
+        "vendor": "Runcrate",
+        "gpu": "H100 SXM",
+        "tier": "On-demand instance (8x GPU)",
+        "old_snapshot_date": "2026-12-16",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
         "key": "RunPod|H200|On-demand (Community Cloud)|141|1",
         "change": "removed",
         "vendor": "RunPod",
@@ -1147,17 +1191,6 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Runcrate|RTX 3090|On-demand instance (2x GPU)|24|2",
-        "change": "removed",
-        "vendor": "Runcrate",
-        "gpu": "RTX 3090",
-        "tier": "On-demand instance (2x GPU)",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
         "key": "Runcrate|RTX 3090|On-demand instance (4x GPU)|24|4",
         "change": "removed",
         "vendor": "Runcrate",
@@ -1229,17 +1262,6 @@
         "vendor": "Massed Compute",
         "gpu": "RTX 6000 Ada",
         "tier": "On-demand",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Runcrate|RTX A4000|On-demand instance (4x GPU)|16|4",
-        "change": "removed",
-        "vendor": "Runcrate",
-        "gpu": "RTX A4000",
-        "tier": "On-demand instance (4x GPU)",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -1328,17 +1350,6 @@
         "vendor": "RunPod",
         "gpu": "RTX A6000",
         "tier": "On-demand (Secure Cloud)",
-        "old_snapshot_date": "2026-12-16",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Runcrate|RTX A6000|On-demand instance (4x GPU)|48|4",
-        "change": "removed",
-        "vendor": "Runcrate",
-        "gpu": "RTX A6000",
-        "tier": "On-demand instance (4x GPU)",
         "old_snapshot_date": "2026-12-16",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -2036,16 +2047,16 @@
     },
     "2026-12-24": {
       "previous_date": "2026-12-16",
-      "events_total": 167,
-      "old_node_id_missing_total": 121,
+      "events_total": 197,
+      "old_node_id_missing_total": 122,
       "old_node_id_missing_by_cause": {
-        "structural": 121,
+        "structural": 122,
         "collector_gap": 0,
         "unknowable": 0
       },
       "old_node_id_missing_by_basis": {
         "aggregate_row_no_single_node": 2,
-        "provider_never_recorded_node_id": 119
+        "provider_never_recorded_node_id": 120
       }
     }
   },
@@ -2053,17 +2064,17 @@
     "scope": "history.json changes[]: price moves and rekey events",
     "first_snapshot": "2026-10-27",
     "last_snapshot": "2026-12-24",
-    "events_total": 923,
-    "old_node_id_missing_total": 831,
+    "events_total": 925,
+    "old_node_id_missing_total": 833,
     "old_node_id_missing_by_cause": {
-      "structural": 831,
+      "structural": 833,
       "collector_gap": 0,
       "unknowable": 0
     },
     "old_node_id_missing_by_basis": {
       "aggregate_row_no_single_node": 40,
       "before_provider_node_id_start": 177,
-      "provider_never_recorded_node_id": 614
+      "provider_never_recorded_node_id": 616
     },
     "old_node_id_missing_by_vendor": {
       "99Stack Cloud": {
@@ -2122,7 +2133,7 @@
         "unknowable": 0
       },
       "Runcrate": {
-        "structural": 26,
+        "structural": 28,
         "collector_gap": 0,
         "unknowable": 0
       },
@@ -2155,7 +2166,7 @@
     "old_node_id_recorded": 92,
     "no_previous_side": 0,
     "old_node_id_missing_by_event_type": {
-      "price_move": 790,
+      "price_move": 792,
       "rekey": 41
     },
     "source": "https://thelanternworks.com/api/v1/gpu-prices/history.json"
@@ -2240,6 +2251,14 @@
       "first_recorded_null_reason": "provider_never_recorded_node_id",
       "snapshots_with_node_ids": 0,
       "snapshots_total": 45
+    },
+    {
+      "vendor": "EverXCloud",
+      "first_recorded_date": null,
+      "last_recorded_date": null,
+      "first_recorded_null_reason": "provider_never_recorded_node_id",
+      "snapshots_with_node_ids": 0,
+      "snapshots_total": 1
     },
     {
       "vendor": "GPUhub",
