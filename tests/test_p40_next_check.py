@@ -69,7 +69,13 @@ def test_compare_results_brief_full_and_ranking():
         for br, fr in zip(b["results"], f["results"]):
             assert ("will_backfill" in br) == ("will_backfill" in fr) and "next_check_basis" not in br
     # every price older than the stale cut (all-stale branch) and some (mixed branch) carry their schedule
-    later = datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc)
+    # All-stale branch: 14 days after the newest ranked price read, every ranked price is past the 168 h stale cut.
+    # (The fixed 2026-12-30 clock was ~14 days after the Dec 15 feed but only ~6 days after the Dec 24 refresh,
+    # where degraded 48-168 h rows correctly stay ranked as a labelled stale fallback.)
+    from datetime import timedelta
+    newest = max(datetime.fromisoformat((r.get("verified_at") or r["checked_at"]).replace("Z", "+00:00"))
+                 for r in feed["rates"])
+    later = newest + timedelta(days=14)
     o = core.compare_gpu_prices(copy.deepcopy(feed), "H100", limit=25, now=later)
     assert o["stale_prices"] and all(s["next_check_basis"] for s in o["stale_prices"])
     mixed = copy.deepcopy(feed)

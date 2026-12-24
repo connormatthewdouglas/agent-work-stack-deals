@@ -148,10 +148,13 @@ def test_a100_median_in_runcrate_rounding_window(monkeypatch):
     import home_page
     at = datetime(2026, 12, 16, 14, 25, 3, tzinfo=timezone.utc)
     monkeypatch.setenv("LW_AVAIL_NOW", at.isoformat())
-    rc = [r for r in FEED["rates"] if r["advertiser"] == "Runcrate" and r["gpu"].startswith("A100") and r.get("vram_gb") == 80]
+    # Historical Dec 16 clock on the captured Dec 15 feed (the live feed's Runcrate rows were re-read on Dec 24).
+    dec15 = json.loads((ROOT / "tests" / "fixtures" / "dec15_price_gate" / "gpu-prices.json").read_text())
+    assert dec15["feed_updated_at"] == "2026-12-15T23:53:03Z"
+    rc = [r for r in dec15["rates"] if r["advertiser"] == "Runcrate" and r["gpu"].startswith("A100") and r.get("vram_gb") == 80]
     assert rc
     for r in rc:
         f = data_age.age_fields(r, at)
         assert f["data_age_hours"] == 48.0 and f["degraded"] is True
-    a = {s["slug"]: s for s in home_page.spread(FEED["rates"])}["a100"]
+    a = {s["slug"]: s for s in home_page.spread(dec15["rates"])}["a100"]
     assert a["n"] == 15 and round(a["median"], 2) == 1.49
