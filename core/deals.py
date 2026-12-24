@@ -735,12 +735,28 @@ def _feed_window_fields(data: dict | None) -> dict:
     return {"availability_window_summary": summary, "content_build_id": digest}
 
 
+def _outage_marker(o: dict) -> dict:
+    """P113 (Brain #2003): outage marker on the row face carrying probe denominators and check date."""
+    return {
+        "ref": o.get("id"),
+        "status": o.get("status"),
+        "reason": o.get("reason"),
+        "probed_rows_n": o.get("probed_rows_n"),
+        "failed_rows_n": o.get("failed_rows_n"),
+        "unprobed_rows_n": o.get("unprobed_rows_n"),
+        "rows_n": o.get("rows_n"),
+        "usable_rows_n": o.get("usable_rows_n"),
+        "checked_at": o.get("last_attempt_at"),
+    }
+
+
 def _attach_provider_outages(out: dict, data: dict | None, rows: list | None) -> dict:
-    """P91: top-level provider_outages for outages that intersect these result rows; row pointer when cheap."""
+    """P91/P113: top-level provider_outages for outages that intersect these result rows; row pointer + marker."""
     from .provider_outage import FEED_KEY, PARTIAL_FEED_KEY, ROW_REF_KEY, outage_id, outages_for_rows, partial_outages_for_rows, rate_key
     picked = outages_for_rows(data or {}, rows or [])
+    partial = partial_outages_for_rows(data or {}, rows or [])  # P96
     out[FEED_KEY] = picked
-    out[PARTIAL_FEED_KEY] = partial_outages_for_rows(data or {}, rows or [])  # P96
+    out[PARTIAL_FEED_KEY] = partial
     # P114: cleared provider-outage history (full mode only; brief keeps only its allowlisted top-level keys).
     try:
         from .outage_history import HISTORY_KEY, published_history
@@ -750,15 +766,24 @@ def _attach_provider_outages(out: dict, data: dict | None, rows: list | None) ->
                                           "cleared_count": None, "active_tracked_count": None,
                                           "cleared_provider_outages": None, "tracking_started_at": None}
     ids = {o["id"]: o for o in picked if isinstance(o, dict) and o.get("id")}
+    partial_by_key = {}
+    for po in partial:
+        if isinstance(po, dict):
+            for k in po.get("affected_keys") or []:
+                partial_by_key[k] = po
     for r in rows or []:
         if not isinstance(r, dict):
             continue
+        rk = rate_key(r)
         oid = outage_id((r.get("advertiser") or r.get("vendor") or "").strip(), (r.get("tier") or "").strip())
-        if oid in ids and (r.get(ROW_REF_KEY) == oid or rate_key(r) in set(ids[oid].get("affected_keys") or [])
+        if oid in ids and (r.get(ROW_REF_KEY) == oid or rk in set(ids[oid].get("affected_keys") or [])
                            or (r.get("stock_read_outcome") == "attempt_failed"
                                and (r.get("advertiser") or r.get("vendor")) == ids[oid].get("provider")
                                and (r.get("tier") or "") == ids[oid].get("tier"))):
             r[ROW_REF_KEY] = oid
+            r["outage_marker"] = _outage_marker(ids[oid])
+        elif rk in partial_by_key:
+            r["outage_marker"] = _outage_marker(partial_by_key[rk])
     return out
 
 
@@ -787,6 +812,8 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
         out["batch_due_ledger"] = _batch_ledger(data, data_age._clock(now))
         out.update(_feed_window_fields(data))
         _attach_provider_outages(out, data, out.get("results") or [])
+        from .stale_planning import AVAILABLE_DEFINITION
+        out["available_definition"] = AVAILABLE_DEFINITION
         return out
     assumptions = [] if gpus is not None else [COMPARE_NO_GPU_COUNT]
     n_gpus = gpus or 1
@@ -1374,6 +1401,8 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
     }
     out.update(horizon)
     _attach_provider_outages(out, data, (out.get("available") or []) + (out.get("sold_out") or []) + (out.get("unknown") or []))
+    from .stale_planning import AVAILABLE_DEFINITION
+    out["available_definition"] = AVAILABLE_DEFINITION
     return out
 
 

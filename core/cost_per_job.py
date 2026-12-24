@@ -236,12 +236,40 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
     from .gpu import min_gpus_unmet
     # allow_interruptible=true is the caller opting into non-on-demand capacity (compare's on_demand_only=false):
     # then the cheapest fresh row leads whatever its tier.
+    from .provider_outage import ROW_REF_KEY as _OUTAGE_REF, outage_id as _outage_id, outages_for_rows as _outages_for_rows, rate_key as _rate_key
+    from .stock_age import stock_age_fields as _stock_age_fields
+    _active_outages = {o["id"]: o for o in _outages_for_rows(data, priced) if isinstance(o, dict) and o.get("id")}
+    def _row_outage_id(r) -> str | None:
+        oid = _outage_id((r.get("advertiser") or r.get("vendor") or "").strip(), (r.get("tier") or "").strip())
+        o = _active_outages.get(oid)
+        if not o:
+            return None
+        if (r.get(_OUTAGE_REF) == oid or _rate_key(r) in set(o.get("affected_keys") or [])
+                or (r.get("stock_read_outcome") == "attempt_failed"
+                    and (r.get("advertiser") or r.get("vendor")) == o.get("provider")
+                    and (r.get("tier") or "") == o.get("tier"))):
+            return oid
+        return None
+    def _avail_tier(r) -> int:
+        # P112 (Brain #2002, #2123): separate confirmed rentable-now rows from unverified/outaged price references
+        # and sold-out rows so programs picking rank 1 / recommended_rate are not routed to outaged or unverified offers.
+        # 0 = rentable_now (confirmed in_stock=True inside freshness window, no active provider outage)
+        # 1 = unverified (outage-tagged, probe-failed, expired/stale stock, or never-probed not_checked)
+        # 2 = sold_out (sold_out_for_rank)
+        if sold_out_for_rank(r):
+            return 2
+        if _row_outage_id(r) is not None:
+            return 1
+        av = r.get("availability") if isinstance(r.get("availability"), dict) else {}
+        if av.get("in_stock") is True:
+            return 0
+        return 1
     prefer_od = not allow_interruptible
     _deg = lambda r: data_age.lead_key(r, now, max_h=max_h)[0]
     def _cheapest_rank(r):
         # Same lead tuple as the named cheapest / summary pick: degraded, region-unresolved,
-        # sold-out, and min_gpus-unmet rows never win while a better lead exists.
-        return (_deg(r), _unres(r), sold_out_for_rank(r), min_gpus_unmet(r, gpus_per_job),
+        # unverified/outaged, sold-out, and min_gpus-unmet rows never win while a better lead exists.
+        return (_deg(r), _unres(r), _avail_tier(r), min_gpus_unmet(r, gpus_per_job),
                 prefer_od and tier_class(r) != "on-demand")
     priced.sort(key=_cheapest_rank)
     stale_fallback, deg_note = data_age.degraded_note(priced, now, max_h=max_h)
@@ -252,13 +280,15 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
         from .rate_dates import min_bill as _min_bill
         from .node_identity import identity_fields
         mb, mb_basis = _min_bill(r)
+        av_f = avail_fields(r, now)
         row = {"rank": i, "rate_id": rate_id(r), "vendor": r.get("advertiser"), "gpu": r.get("gpu"), "vram_gb": r.get("vram_gb"),
                "tier": r.get("tier"), "tier_class": r.get("tier_class"), "hourly_usd_per_gpu": r["price_usd"],
                "gpus_per_instance": per, "requested_gpus": gpus_per_job, "allocated_gpus": inst * per, "instances": inst,
                "job_hours": round(job_hours, 4), "job_days": _job_days(job_hours),
                "compute_subtotal_usd": r["monthly_cost_usd"], "calc": r["calc"],
                "deal_id": r.get("deal_id"), "source_url": r.get("source_url"), "verified_at": r.get("verified_at"),
-               "checked_at": r.get("checked_at"), **data_age.age_fields(r, now), **avail_fields(r, now),
+               "checked_at": r.get("checked_at"), **data_age.age_fields(r, now), **av_f,
+               **_stock_age_fields(av_f.get("availability"), now),
                "eligibility": EL.evaluate(r, cons, now),
                "min_bill_usd_per_hour": mb, "min_bill_basis": mb_basis, **identity_fields(r)}
         if t := _go.go_link({"deal_id": r.get("deal_id"), "vendor": r.get("advertiser")}):
@@ -277,13 +307,26 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
     od_note = ""
     # P117 (Brain #2027): "fresh" is the row's own age, not the lead key. With an explicit max_data_age_hours the lead
     # key ignores age, so a degraded row used to be named a "fresh" rate in this note.
-    fresh_cheaper = [r for r in priced if not data_age.age_fields(r, now)["degraded"] and not sold_out_for_rank(r)
+    # P112 (Brain #2002, #2123): distinguish cheaper fresh rentable-now rows (ranked lower by tier) from cheaper
+    # unverified / outage-tagged price references (ranked lower because stock is unverified or outaged).
+    lead_rentable = (not data_age.age_fields(priced[0], now)["degraded"] and _avail_tier(priced[0]) == 0)
+    fresh_cheaper = [r for r in priced if not data_age.age_fields(r, now)["degraded"] and _avail_tier(r) == _avail_tier(priced[0])
                      and not _unres(r)
                      and r["monthly_cost_usd"] < priced[0]["monthly_cost_usd"]]
     if fresh_cheaper:  # never hide a cheaper current price: name it with its tier class
         c = min(fresh_cheaper, key=lambda r: r["monthly_cost_usd"])
         od_note = (f" Cheaper fresh rate ranked lower: {c.get('advertiser')} {c.get('gpu')} ({tier_class(c)}, {c.get('tier')}) at "
                    f"${c['monthly_cost_usd']:,.2f} (fresh on-demand rows rank first; pass allow_interruptible=true to rank all tiers by cost).")
+    unver_note = ""
+    if lead_rentable:
+        cheaper_unver = [r for r in priced if not data_age.age_fields(r, now)["degraded"] and _avail_tier(r) == 1
+                         and not _unres(r) and r["monthly_cost_usd"] < priced[0]["monthly_cost_usd"]]
+        if cheaper_unver:
+            c = min(cheaper_unver, key=lambda r: r["monthly_cost_usd"])
+            c_oid = _row_outage_id(c)
+            why_unver = f"active outage {c_oid}" if c_oid else "stock unverified"
+            unver_note = (f" Cheaper price reference ranked lower ({why_unver}, not in rentable_now): "
+                          f"{c.get('advertiser')} {c.get('gpu')} at ${c['monthly_cost_usd']:,.2f}.")
     oos_msg = ""
     if sold_out_for_rank(priced[0]):
         oos_msg = f" Note: this row was {oos_note(priced[0])}; no in-stock or unknown-availability row matched."
@@ -303,12 +346,28 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
                           if n_ok == 0 and n_un else "") + " ")
     whole_days = abs(job_hours / 24.0 - round(job_hours / 24.0)) < 1e-9
     days_note = (f" ({_job_days(job_hours):g} days)" if days_given or (whole_days and job_hours >= 24) else "")
+    if lead_rentable:
+        headline = (f"Cheapest{'' if best_ok else ' regardless of region'} among tracked providers: "
+                    f"{best['vendor']} {best['gpu']} at ${best['compute_subtotal_usd']:,.2f} "
+                    f"({best['instances']} instance(s), {best['allocated_gpus']} GPUs billed) for {job_hours:.4g} h{days_note}; {LABEL}."
+                    + f" Tier: {tier_class(priced[0])}.")
+    elif sold_out_for_rank(priced[0]):
+        headline = (f"No confirmed rentable-now option among tracked providers (all matching offers are sold out). "
+                    f"Lowest sold-out reference{'' if best_ok else ' regardless of region'}: "
+                    f"{best['vendor']} {best['gpu']} at ${best['compute_subtotal_usd']:,.2f} "
+                    f"({best['instances']} instance(s), {best['allocated_gpus']} GPUs billed) for {job_hours:.4g} h{days_note}; {LABEL}."
+                    + f" Tier: {tier_class(priced[0])}.")
+    else:
+        n_unver = sum(1 for r in out_rows if not sold_out_for_rank(priced_by_id[r["rate_id"]]))
+        headline = (f"No confirmed rentable-now option among tracked providers (0 confirmed in-stock; {n_unver} unverified/outaged price reference(s)). "
+                    f"Lowest unverified price reference{'' if best_ok else ' regardless of region'}: "
+                    f"{best['vendor']} {best['gpu']} at ${best['compute_subtotal_usd']:,.2f} "
+                    f"({best['instances']} instance(s), {best['allocated_gpus']} GPUs billed) for {job_hours:.4g} h{days_note}; {LABEL}."
+                    + f" Tier: {tier_class(priced[0])}.")
     out = {"gpu_family": gpu_l, "requested_gpus": gpus_per_job, "job_hours": round(job_hours, 4),
             "job_days": _job_days(job_hours), "count": len(out_rows),
             "results": out_rows, "label": LABEL,
-            "summary": region_note + (f"Cheapest{'' if best_ok else ' regardless of region'} among tracked providers: {best['vendor']} {best['gpu']} at ${best['compute_subtotal_usd']:,.2f} "
-                        f"({best['instances']} instance(s), {best['allocated_gpus']} GPUs billed) for {job_hours:.4g} h{days_note}; {LABEL}."
-                        + f" Tier: {tier_class(priced[0])}." + od_note + oos_msg + deg_note
+            "summary": region_note + (headline + od_note + unver_note + oos_msg + deg_note
                         + (f" {len(stale)} rate(s) older than {data_age.CURRENT_MAX_HOURS} h are not ranked (see stale_prices)." if stale else "")
                         + held_note),
             "assumptions": assumptions, "citations": [source["url"]] if source else [],
@@ -316,18 +375,20 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
             "budget_verdict": "unresolved", "excluded_too_old": too_old, **stale_extra, **held_extra,
             "stale_fallback": stale_fallback,
             "ranking": (("fresh rows first (degraded > %d h never ranked first); " % data_age.DEGRADED_HOURS if max_h is None else "")
+                        + "confirmed available (rentable_now, no active outage) before unverified/outaged and sold-out; "
                         + ("on-demand before other tiers; " if prefer_od else "") + "then compute subtotal ascending"),
             "region": cons.get("region"), "excluded_other_region": other_region,
             "constraints": {"applied": cons, "eligible_rate_ids": sorted({rate_id(r) for r in priced if EL.evaluate(r, cons, now)["eligible"]})}}
-    # P110 (Brain #1972): same provider-outage handling as compare_gpu_prices, through the same helper. The helper reads
-    # `advertiser` and `gpu_count`, which estimate rows carry as `vendor` and `gpus_per_instance`, so give it views with those
-    # names and copy the ref it sets back onto the estimate row. Ranking is unchanged, as compare does not demote outaged rows.
+    # P110/P113: attach top-level provider_outages / provider_partial_outages and copy provider_outage_ref + outage_marker
+    # onto the estimate rows.
     from .deals import _attach_provider_outages
     views = [{**row, "advertiser": row.get("vendor"), "gpu_count": row.get("gpus_per_instance") or 1} for row in out_rows]
     _attach_provider_outages(out, data, views)
     for row, view in zip(out_rows, views):
         if "provider_outage_ref" in view:
             row["provider_outage_ref"] = view["provider_outage_ref"]
+        if "outage_marker" in view:
+            row["outage_marker"] = view["outage_marker"]
     out.update(interruption)
     if interruption.get("worst_case_note") and interruption.get("cheapest_by_worst_case"):
         c = interruption["cheapest_by_worst_case"]

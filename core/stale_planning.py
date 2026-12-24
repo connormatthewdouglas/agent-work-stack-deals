@@ -38,6 +38,13 @@ def _known_sold_out(row: dict) -> bool:
     return row.get("in_stock") is False
 
 
+AVAILABLE_DEFINITION = (
+    "available means a passing live stock probe returned in_stock=true within the offer's claim freshness window "
+    "(max_age_hours) with no active provider outage; never-probed offers have stock_probe_state='not_checked' "
+    "(not failed and not usable), and expired or failed probes are unverified."
+)
+
+
 def availability_state(row: dict) -> str:
     """'available' / 'sold_out' only from a current claim; anything unknown reads 'unverified'."""
     av = row.get("availability")
@@ -47,6 +54,47 @@ def availability_state(row: dict) -> str:
     if v is False:
         return "sold_out"
     return "unverified"
+
+
+def stock_probe_state(row: dict) -> str:
+    """P113 (Brain #2003): distinct state separating never-probed ('not_checked') from failed, stale, and usable.
+
+    Values: 'available' | 'sold_out' | 'probe_failed' | 'stale' | 'not_checked'.
+    """
+    av = row.get("availability") if isinstance(row.get("availability"), dict) else {}
+    in_stock = av.get("in_stock") if av else row.get("in_stock")
+    if in_stock is False:
+        return "sold_out"
+    if row.get("provider_outage_ref"):
+        return "probe_failed"
+    fr = row.get("failure_reason") if row.get("failure_reason") is not None else av.get("failure_reason")
+    ar = av.get("availability_reason")
+    if fr == "sold_out":
+        return "sold_out"
+    if (isinstance(fr, str) and fr.strip()) or (isinstance(ar, str) and ar.startswith("check_failed")):
+        return "probe_failed"
+    if in_stock is True:
+        return "available"
+    if av.get("last_known_in_stock") is False:
+        return "sold_out"
+    if (av.get("availability_stale") is True
+            or av.get("last_known_outside_window") is True
+            or row.get("stock_read_state") == "read_expired"
+            or av.get("stock_read_at")
+            or av.get("checked_at")
+            or av.get("last_known_at")):
+        return "stale"
+    return "not_checked"
+
+
+def _is_rentable_now(row: dict) -> bool:
+    """P112 (Brain #2002, #2123): fresh price + confirmed live in_stock=True + no active provider outage."""
+    return (
+        _fresh(row)
+        and availability_state(row) == "available"
+        and not row.get("provider_outage_ref")
+        and not _known_sold_out(row)
+    )
 
 
 def _median(xs: list[float]):
@@ -95,17 +143,29 @@ def annotate_estimate(out: dict, *, job_hours, gpus: int = 1, feed: dict | None 
     stale = [r for r in (out.get("stale_prices") or []) if isinstance(r, dict)]
     jh = out.get("job_hours", job_hours)
 
+    from .stock_age import stock_age_fields as _stock_age_fields
     for r in results:
         r["price_age_hours"] = r.get("data_age_hours")
         r["availability_state"] = availability_state(r)
+        if "stock_age_hours" not in r:
+            r.update(_stock_age_fields(r.get("availability")))
+        r["stock_probe_state"] = stock_probe_state(r)
         r.update(_job_end(r.get("data_age_hours"), jh))
     for s in stale:
         s["price_age_hours"] = s.get("data_age_hours")
 
     fresh = [r for r in results if _fresh(r)]
+    rentable = [r for r in results if _is_rentable_now(r)]
+    unverified_rows = [r for r in results if not _is_rentable_now(r) and r.get("availability_state") != "sold_out"]
     out["fresh_count"] = len(fresh)
+    out["rentable_now"] = rentable
+    out["unverified"] = unverified_rows
+    out["rentable_now_count"] = len(rentable)
+    out["unverified_count"] = len(unverified_rows)
+    out["available_definition"] = AVAILABLE_DEFINITION
+
     top = results[0] if results else None
-    if fresh and top is not None and _fresh(top) and not _known_sold_out(top):
+    if rentable and top is not None and _is_rentable_now(top):
         out["actionable"] = True
         out["actionable_reason"] = None
         out["recommended_rate"] = top.get("rate_id")
@@ -122,10 +182,29 @@ def annotate_estimate(out: dict, *, job_hours, gpus: int = 1, feed: dict | None 
                    + (f"; newest ranked price is {min(ages):.1f} h old" if ages else "") + ")")
         elif top is not None and not _fresh(top):
             why = "the rank-1 row is degraded; fresh rows are listed in fresh_results"
-        else:
+        elif top is not None and _known_sold_out(top):
             why = "the rank-1 row is known sold out"
+        elif top is not None and top.get("provider_outage_ref"):
+            why = f"no rentable_now option: rank-1 row is under active provider outage ({top['provider_outage_ref']})"
+        else:
+            n_out = sum(1 for r in results if r.get("provider_outage_ref"))
+            n_nc = sum(1 for r in results if r.get("stock_probe_state") == "not_checked")
+            n_st = sum(1 for r in results if r.get("stock_probe_state") == "stale")
+            n_pf = sum(1 for r in results if r.get("stock_probe_state") == "probe_failed" and not r.get("provider_outage_ref"))
+            parts = []
+            if n_out:
+                parts.append(f"{n_out} active outage")
+            if n_pf:
+                parts.append(f"{n_pf} probe failed")
+            if n_st:
+                parts.append(f"{n_st} expired stock check")
+            if n_nc:
+                parts.append(f"{n_nc} not_checked")
+            detail = f" ({', '.join(parts)})" if parts else ""
+            why = (f"no rentable_now option: 0 of {len(results)} ranked row(s) have a fresh confirmed in-stock check"
+                   f"{detail}; unverified rows are price references only")
         unver = sum(1 for r in results if r.get("availability_state") == "unverified")
-        if unver:
+        if unver and "unverified" not in why:
             why += f"; availability unverified on {unver} of {len(results)} ranked row(s)"
         out["actionable_reason"] = why + ". Not a purchase quote; re-check the vendor page before committing funds."
         out["recommended_rate"] = None
@@ -171,6 +250,7 @@ BRIEF_RANGE_KEYS = ("ordered", "basis", "min_usd", "max_usd", "median_usd", "cou
 def brief_estimate(brief: dict, full: dict) -> dict:
     """Brief keeps the decision fields and the compact band (no per-row band list)."""
     for k in ("actionable", "actionable_reason", "recommended_rate", "fresh_count",
+              "rentable_now_count", "unverified_count", "available_definition",
               "feed_updated_at", "feed_age_hours", "feed_age_hours_null_reason"):
         if k in full:
             brief[k] = full[k]

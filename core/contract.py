@@ -493,7 +493,17 @@ EXTRA_PROPS["estimate_job_cost"] = {**_QUOTE, "job_days": _num, "results": {"typ
                    "min_bill_usd_per_hour": {"type": ["number", "null"], "minimum": 0},
                    "min_bill_basis": {"type": ["string", "null"], "enum": ["hourly_rate", "per_second_rate", "monthly_equivalent", None]},
                    "interruptible": _bool, "worst_case_compute_usd": _num, "worst_case_job_hours": _num,
-                   "worst_case_extra_hours": _num, "within_cost_cap": _bool, "cost_cap_basis": _str}}},
+                   "worst_case_extra_hours": _num, "within_cost_cap": _bool, "cost_cap_basis": _str,
+                   "stock_age_hours": {"type": ["number", "null"], "minimum": 0},
+                   "stock_age_basis": {"type": ["string", "null"]},
+                   "stock_read_state": {"type": ["string", "null"], "enum": ["never_read", "read", "read_expired", None]},
+                   "stock_probe_state": {"type": "string", "enum": ["available", "sold_out", "probe_failed", "stale", "not_checked"]},
+                   "outage_marker": {"type": ["object", "null"], "properties": {
+                       "ref": _str, "status": _str, "reason": _str,
+                       "probed_rows_n": {"type": ["integer", "null"]}, "failed_rows_n": {"type": ["integer", "null"]},
+                       "unprobed_rows_n": {"type": ["integer", "null"]}, "rows_n": {"type": ["integer", "null"]},
+                       "usable_rows_n": {"type": ["integer", "null"]},
+                       "checked_at": {"type": ["string", "null"]}}}}}},
     # null (with budget_verdict_null_reason) when a budget was given but the judged all-in total is not fully known
     "budget_verdict": {"type": ["string", "null"], "enum": ["unresolved", "within", "over", None]},
     "checkpoint_interval_hours": _num, "acceptable_restarts": {"type": "integer"}, "cost_cap_usd": _num,
@@ -502,7 +512,12 @@ EXTRA_PROPS["estimate_job_cost"] = {**_QUOTE, "job_days": _num, "results": {"typ
     "quotes_comparable_note": _str, "over_cost_cap_count": {"type": "integer"}, "cost_cap_basis": _str,
     "cheapest_by_worst_case": {"type": "object", "properties": {
         "vendor": _str, "gpu": _str, "rate_id": _RATE_ID, "tier_class": _str,
-        "worst_case_compute_usd": _num, "compute_subtotal_usd": _num}}}
+        "worst_case_compute_usd": _num, "compute_subtotal_usd": _num}},
+    "rentable_now": {"type": "array", "items": {"type": "object"}},
+    "unverified": {"type": "array", "items": {"type": "object"}},
+    "rentable_now_count": {"type": "integer", "minimum": 0},
+    "unverified_count": {"type": "integer", "minimum": 0},
+    "available_definition": _str}
 # T48 (0.4.0, additive): reopenable receipt on the three quoting tools.
 # daily_snapshot_url may be null: the public snapshot path is not published yet (REPO_LINKS=self, flag off).
 _FEED_REV = {"type": "object", "properties": {
