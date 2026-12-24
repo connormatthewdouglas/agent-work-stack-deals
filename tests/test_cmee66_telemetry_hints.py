@@ -123,6 +123,14 @@ def test_entry_monitor_hint_and_smoke_sweep_block():
     _sub("--run-hint")
 
 
+def test_entry_excluded_ref_session_never_marks_plus_call_cross_isolate():
+    _sub("--run-session")
+
+
+def test_initialize_instructions_mention_create_alert_and_check_alerts_follow_up():
+    _sub("--run-instructions")
+
+
 def _harness():
     import sqlite3
     import time
@@ -277,6 +285,28 @@ def _run_session():
     W._info_cache.clear()
     H.call(a4, "compare_gpu_prices", {"gpu": "H100"}, sid=s4)
     assert _weekly(e4) == [], _weekly(e4)
+    # session_excluded is enforced on its own: an initialize excluded only by its ref (house/CI ref,
+    # ordinary client name) mints an excluded session. Its later cross-isolate tools/call arrives with
+    # ref=none and the ordinary name, so only the session's excluded flag can keep it out.
+    for j, xref in enumerate(("ci", "house-dogfood", "qa")):
+        e6 = H.env()
+        a6 = H.app(e6)
+        s6 = H.init(a6, CURSOR, ip=f"198.51.100.{20 + j}", ref=xref).headers.get("mcp-session-id")
+        assert s6, xref
+        opened = W.open_session(e6, s6, f"198.51.100.{20 + j}")
+        assert opened and opened["excluded"] is True, (xref, opened)
+        W._info_cache.clear()
+        H.call(a6, "compare_gpu_prices", {"gpu": "H100"}, ip=f"198.51.100.{20 + j}", ref="none", sid=s6)
+        assert _weekly(e6) == [], (xref, _weekly(e6))
+        assert not any(x[2].endswith("+call") for x in _weekly(e6)), xref
+    # Control: the same ordinary client initialized with ref=none gets a non-excluded session and is marked.
+    e7 = H.env()
+    a7 = H.app(e7)
+    s7 = H.init(a7, CURSOR, ip="198.51.100.30", ref="none").headers.get("mcp-session-id")
+    assert W.open_session(e7, s7, "198.51.100.30")["excluded"] is False
+    W._info_cache.clear()
+    H.call(a7, "compare_gpu_prices", {"gpu": "H100"}, ip="198.51.100.30", ref="none", sid=s7)
+    assert any(x[2].endswith("+call") for x in _weekly(e7)), _weekly(e7)
     # No secret: no session header, and nothing breaks.
     e5 = H.env()
     e5.CALLER_ID_SECRET = ""
@@ -316,10 +346,31 @@ def _run_hint():
     print("OK")
 
 
+def _run_instructions():
+    H = _harness()
+    sys.path.insert(0, str(ROOT / "mcp_server"))
+    from mcp_server import server
+    text = server.INSTRUCTIONS
+    sentence = [x for x in text.split(". ") if x.startswith("Next step after a quote")]
+    assert len(sentence) == 1, sentence
+    assert "create_alert" in sentence[0] and "check_alerts" in sentence[0], sentence
+    assert "monitor_hint" in sentence[0] and "hosted endpoint" in sentence[0], sentence
+    # Existing get-started text is still present and still comes first.
+    assert text.startswith("Get started:") and text.index("Best first call:") < text.index("Next step after a quote")
+    e = H.env()
+    r = H.init(H.app(e), {"name": "cursor-mcp", "version": "1.2.3"})
+    served = json.loads(r.body)["result"]["instructions"]
+    assert served == text
+    assert "Next step after a quote" in served and "create_alert" in served and "check_alerts" in served
+    print("OK")
+
+
 if __name__ == "__main__":
     if "--run-session" in sys.argv:
         _run_session()
     elif "--run-hint" in sys.argv:
         _run_hint()
+    elif "--run-instructions" in sys.argv:
+        _run_instructions()
     else:
         raise SystemExit("usage: --run-session | --run-hint")
