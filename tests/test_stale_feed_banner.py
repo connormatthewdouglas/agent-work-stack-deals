@@ -57,15 +57,16 @@ def test_committed_fresh_build_has_hidden_banner_and_current_copy():
     home = (ROOT / "index.html").read_text(encoding="utf-8")
     assert ">Today's spread (per GPU-hour, USD)</span>" in home
     assert home.index("</nav>") < home.index(sfb.BEGIN) < home.index("<h1>")
-    h1 = re.search(r'<h1 data-feed-today="1">([^<]*)</h1>', (ROOT / "gpu/h100-rental-price/index.html").read_text(encoding="utf-8"))
-    assert h1 and " today " in h1.group(1)
+    h1 = re.search(r"<h1>([^<]*)</h1>", (ROOT / "gpu/h100-rental-price/index.html").read_text(encoding="utf-8"))
+    assert h1 and " today" not in h1.group(1) and "prices checked " in h1.group(1)
 
 
 def _copy_site(dst: Path) -> None:
     (dst / "api/v1").mkdir(parents=True)
     shutil.copy(ROOT / "api/v1/gpu-prices.json", dst / "api/v1/gpu-prices.json")
     shutil.copy(ROOT / "index.html", dst / "index.html")
-    shutil.copytree(ROOT / "gpu", dst / "gpu")
+    for sub in ("gpu", "cost", "compare"):
+        shutil.copytree(ROOT / sub, dst / sub)
 
 
 def test_build_time_stale_shows_banner_and_drops_current_claims(tmp_path):
@@ -81,7 +82,7 @@ def test_build_time_stale_shows_banner_and_drops_current_claims(tmp_path):
     assert "Today's spread" not in re.sub(r'data-feed-fresh="[^"]*"', "", home)
     assert f"Price spread at the last feed update, {STAMP} (feed stale" in home
     h100 = (tmp_path / "gpu/h100-rental-price/index.html").read_text(encoding="utf-8")
-    assert '<h1 data-feed-today="1">Cheapest H100 rental among tracked providers</h1>' in h100
+    assert "<h1>Cheapest H100 rental among tracked providers (prices checked " in h100
     stale_once = {rel: (tmp_path / rel).read_text(encoding="utf-8") for rel in _targets()}
     sfb.inject(tmp_path, now=FEED_T + LIMIT + timedelta(days=3))
     assert all((tmp_path / rel).read_text(encoding="utf-8") == v for rel, v in stale_once.items())
@@ -107,7 +108,7 @@ const banner = {hidden: /\shidden/.test(tag), getAttribute: k => k === 'data-fee
 const spans = []; let x;
 const rs = /data-feed-fresh="([^"]*)" data-feed-stale="([^"]*)">([^<]*)</g;
 while ((x = rs.exec(html))) spans.push({f: x[1], s: x[2], textContent: x[3], getAttribute(k) { return k === 'data-feed-fresh' ? this.f : this.s; }});
-const h1s = []; const rh = /<h1 data-feed-today="1">([^<]*)<\/h1>/g;
+const h1s = []; const rh = /<h1[^>]*>([^<]*)<\/h1>/g;
 while ((x = rh.exec(html))) h1s.push({textContent: x[1]});
 global.document = {getElementById: id => id === 'feed-stale-banner' ? banner : null,
   querySelectorAll: q => q === '[data-feed-fresh]' ? spans : (q === 'h1[data-feed-today]' ? h1s : [])};
@@ -143,4 +144,5 @@ def test_client_side_banner_after_48h(delta_ms, stale):
         assert any("refreshed regularly" in s for s in home["spans"])
     page = _run_node("gpu/h100-rental-price/index.html", delta_ms)
     assert page["hidden"] is (not stale)
-    assert page["h1"] == ["Cheapest H100 rental among tracked providers" if stale else "Cheapest H100 rental today among tracked providers"]
+    assert len(page["h1"]) == 1 and page["h1"][0].startswith("Cheapest H100 rental among tracked providers (prices checked ")
+    assert "today" not in page["h1"][0]

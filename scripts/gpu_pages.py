@@ -110,8 +110,10 @@ def read_time_html(r: dict, esc=None, now: datetime | None = None) -> str:
     if ts is None:
         return "read time unknown"
     iso = ts.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
-    ago = format_read_ago(ts, now if now is not None else read_clock())
-    label = ago if ago is not None else f"read at {iso}"
+    # SEO audit 2026-12-24 (6.3): static HTML never bakes a relative "read Nh ago"; show the absolute UTC read time,
+    # which stays true when a build freezes. The <time datetime> attribute is unchanged.
+    u = ts.astimezone(timezone.utc)
+    label = f"read {u:%Y-%m-%d %H:%M} UTC"
     return f'<time datetime="{esc(iso)}">{esc(label)}</time>'
 
 

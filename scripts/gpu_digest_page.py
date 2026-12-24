@@ -218,5 +218,5 @@ def write(gen, feeds: dict, quals: dict) -> str:
            "distribution": [{"@type": "DataDownload", "contentUrl": f"{gen.BASE}/api/v1/gpu-price-digest.json", "encodingFormat": "application/json"},
                             {"@type": "DataDownload", "contentUrl": f"{gen.BASE}/api/v1/gpu-price-digest.xml", "encodingFormat": "application/rss+xml"}]}]
     return sp.write(gen, PATH, "GPU price moves digest (weekly and daily) | Lantern Works",
-                    "Biggest GPU rental price drops and rises this week and today among tracked providers, with old and new per-GPU-hour prices, price age and vendor pricing pages.",
+                    f"Biggest GPU rental price drops and rises in the latest daily and 7-day windows (data through {model['digest_day'] or 'unknown'}) among tracked providers, with old and new per-GPU-hour prices, price age and vendor pricing pages.",
                     canon, render(gen, model, gp.accuracy_html(gen, sp.rankable(prices))), ld)
