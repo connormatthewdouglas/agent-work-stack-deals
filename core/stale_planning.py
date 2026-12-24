@@ -135,6 +135,53 @@ def _job_end(age, job_hours):
     return {"price_age_at_job_end_hours": end, "over_48h_by_job_end": (age + job_hours) > FRESH_H}
 
 
+NO_CONFIRMED_RENTABLE = "no_confirmed_rentable_option"
+NO_CONFIRMED_RENTABLE_WITHIN = "no_confirmed_rentable_option_within_budget"
+
+
+def _budget_verdict_actionable(out: dict, results: list) -> None:
+    """budget_verdict must not say "within" unless a confirmed rentable_now option backs it.
+
+    With cost_cap_usd given and actionable False (no confirmed rentable_now row is ranked first), a "within" or
+    legacy "unresolved" top-level verdict becomes null with budget_verdict_null_reason
+    "no_confirmed_rentable_option": unverified rows are price references only. "over" is kept only when every
+    returned option's compute subtotal alone strictly exceeds the cap (the lower bound holds for unverified rows
+    too); any other "over" also becomes null. With actionable True the verdict is judged on the rank-1 row, which
+    is rentable_now; a "within" is kept only if some rentable_now row's own judged total is within the cap,
+    otherwise it becomes null with "no_confirmed_rentable_option_within_budget". Without a budget, with no
+    returned rows, or when the verdict is already null, nothing changes. Ranking, rows and quote math are untouched.
+    """
+    from . import true_cost as TC
+    budget = out.get("cost_cap_usd")
+    if not _num(budget) or not results or "actionable" not in out:
+        return
+    verdict = out.get("budget_verdict")
+    if verdict is None:
+        return
+    if out.get("actionable") is False:
+        if verdict == "over" and TC.compute_lower_bound_over(results, budget):
+            return
+        if verdict not in ("within", "unresolved", "over"):
+            return
+        reason = NO_CONFIRMED_RENTABLE
+    elif out.get("actionable") is True and verdict == "within":
+        rentable = [r for r in results if _is_rentable_now(r)]
+        if any(r.get("budget_verdict") == "within" for r in rentable):
+            return
+        if not rentable or not any("budget_verdict" in r for r in rentable):
+            # True-cost fields were not attached (legacy path judges the compute floor of the rank-1 rentable row).
+            lead = results[0]
+            floor = lead.get("compute_subtotal_usd")
+            if _is_rentable_now(lead) and _num(floor) and TC.verdict(floor, budget) == "within":
+                return
+        reason = NO_CONFIRMED_RENTABLE_WITHIN
+    else:
+        return
+    out["budget_verdict"] = None
+    out["budget_verdict_null_reason"] = reason
+    out.pop("budget_verdict_missing_fields", None)
+
+
 def annotate_estimate(out: dict, *, job_hours, gpus: int = 1, feed: dict | None = None) -> dict:
     """Add P117/P118 fields to an estimate_job_cost result (full, pre-brief). Mutates and returns out."""
     if not isinstance(out, dict) or out.get("error"):
@@ -238,6 +285,7 @@ def annotate_estimate(out: dict, *, job_hours, gpus: int = 1, feed: dict | None 
         }
     else:
         out["planning_range"] = None
+    _budget_verdict_actionable(out, results)
     out.update(feed_clock_fields(feed, out.get("served_at")))
     out["price_age_basis"] = "price_age_hours = hours since that row's price was verified; feed_age_hours = hours since feed_updated_at"
     return out
@@ -254,6 +302,10 @@ def brief_estimate(brief: dict, full: dict) -> dict:
               "feed_updated_at", "feed_age_hours", "feed_age_hours_null_reason"):
         if k in full:
             brief[k] = full[k]
+    # The null reason travels with a null budget_verdict in brief only when no confirmed rentable_now option backs
+    # the verdict; other null reasons stay full-mode only, as before.
+    if full.get("budget_verdict_null_reason") in (NO_CONFIRMED_RENTABLE, NO_CONFIRMED_RENTABLE_WITHIN):
+        brief["budget_verdict_null_reason"] = full["budget_verdict_null_reason"]
     pr = full.get("planning_range")
     brief["planning_range"] = ({k: pr[k] for k in BRIEF_RANGE_KEYS if k != "note"} if isinstance(pr, dict) else None)
     if isinstance(pr, dict):

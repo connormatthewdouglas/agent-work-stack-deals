@@ -434,11 +434,14 @@ def get_price_changes(since: str | None = None, gpu: str | None = None, limit: i
     """
     try:
         latest = hist = None
+        tier_hist = None
         if since is None and cursor is None:
             latest = changes_loader.load()
+            tier_hist = _p116_history()  # P116: recorded node tiers (latest changes do not load history otherwise)
         else:
             hist = history_loader.load()
-        out = core.price_changes(latest, hist, since=since, gpu=gpu, limit=limit, cursor=cursor, kinds=kinds)
+        out = core.price_changes(latest, hist, since=since, gpu=gpu, limit=limit, cursor=cursor, kinds=kinds,
+                                 tier_history=tier_hist)
         # P93: measure the age against the same gpu-prices.json that supplied this result's P89 lag fields
         # (local repo copy, no network), falling back to the loader's feed when that copy is absent (hosted).
         return _with_reader_clock_age(out, core._prices_feed_for_lag())
@@ -629,7 +632,8 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
         out = core.find_available_gpus(feed, gpu, gpus=gpus, limit=limit, on_demand_only=on_demand_only,
                                         region=region, vendor=vendor,
                                         needed_until=needed_until, needed_from=needed_from,
-                                        include_unknown=include_unknown)
+                                        include_unknown=include_unknown,
+                                        history=_p116_history())  # P116: recorded node tiers
         out.update(feed_lag_fields(feed))
         _with_reader_clock_age(out, feed)
         return out
@@ -810,7 +814,8 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
                                              region=region or None, gpu=alias,
                                              checkpoint_interval_hours=checkpoint_interval_hours,
                                              acceptable_restarts=acceptable_restarts, cost_cap_usd=cost_cap_usd,
-                                             egress_gb=egress_gb, storage_gb=storage_gb)
+                                             egress_gb=egress_gb, storage_gb=storage_gb,
+                                             history=_p116_history())  # P116: recorded node tiers
     except cost_per_job.JobCostError as e:
         return DealError(e.code, e.message).to_dict()
     except DealError as e:
@@ -836,6 +841,15 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
     except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
         pass
     return out
+
+
+def _p116_history():
+    """P116: history.json for the node tier flag, or None when it cannot be read (flag is null, never an error)."""
+    try:
+        h = history_loader.load()
+    except Exception:  # noqa: BLE001
+        return None
+    return h if isinstance(h, dict) and not h.get("error") else None
 
 
 def _load_snapshot(day: str):

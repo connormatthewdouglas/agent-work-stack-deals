@@ -20405,8 +20405,8 @@
   {
    "date": "2026-12-24",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-12-24.json",
-   "snapshot_sha256": "6e4a52004dd5a3473eb655bc99717861676eddc1d8428446775abd95c6711d0a",
-   "feed_commit_for_listing_counts": "4698f2030228f3645e1b2f27bce170f3f1779160",
+   "snapshot_sha256": "3817d203d48dca0eb9f371a99cd8e7273e9f264ec59e7e9b7294917351f3c758",
+   "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
      "median_usd_per_gpu_hour": 3.83,
@@ -20744,6 +20744,10 @@
      "excluded_because": "marketplace, listing count unknown"
     },
     {
+     "key": "Lium|H200|Marketplace spot node (interruptible)|141|8",
+     "excluded_because": "spot/interruptible"
+    },
+    {
      "key": "Lium|L40S|Marketplace spot node (interruptible)|48|8",
      "excluded_because": "spot/interruptible"
     },
@@ -20764,7 +20768,11 @@
      "excluded_because": "marketplace, listing count unknown"
     },
     {
-     "key": "Lium|RTX 5090|Marketplace spot node (interruptible)|32|1",
+     "key": "Lium|RTX 5090|Marketplace spot node (interruptible)|32|8",
+     "excluded_because": "spot/interruptible"
+    },
+    {
+     "key": "Lium|RTX 5090|Marketplace spot node (interruptible; lowest minimum bill)|32|1",
      "excluded_because": "spot/interruptible"
     },
     {
