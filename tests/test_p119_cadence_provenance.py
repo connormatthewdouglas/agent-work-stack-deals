@@ -25,7 +25,7 @@ from core import outage_history as OH  # noqa: E402
 
 FEED = ROOT / "api" / "v1" / "gpu-prices.json"
 STORE = ROOT / "data" / "provider_outage_history.json"
-SCHEDULE_BASIS = "scout_import_schedule_every_4h"
+SCHEDULE_BASIS = "automated_4h_check_schedule"
 TOOLS = [("compare_gpu_prices", dict(gpu="H100", limit=8)), ("find_available_gpus", dict(gpu="H100")),
          ("estimate_job_cost", dict(gpu_family="H100", job_hours=8)),
          ("estimate_job_cost", dict(gpu_family="H100", job_hours=8, max_data_age_hours=400))]

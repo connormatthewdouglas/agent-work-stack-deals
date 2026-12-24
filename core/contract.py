@@ -627,6 +627,39 @@ SPEC["find_available_gpus"] = (
         "horizon_bucket", "valid_at_call", "valid_past_start", "valid_past_finish",
     ],
 )
+# P108 (additive): unknown counts by reason, split recoverable vs unrecoverable, stay in brief
+# (small fixed-size objects; the brief byte budget for compare_gpu_prices rows is unaffected).
+P108_BRIEF_KEYS = [
+    "unknown_by_reason", "unknown_recoverable_count", "unknown_unrecoverable_count",
+    "unknown_recoverable_by_reason", "unknown_unrecoverable_by_reason",
+    "include_unknown", "unknown_rows_included", "unknown_rows_omitted",
+]
+SPEC["find_available_gpus"] = (
+    SPEC["find_available_gpus"][0],
+    SPEC["find_available_gpus"][1],
+    SPEC["find_available_gpus"][2],
+    list(SPEC["find_available_gpus"][3]) + P108_BRIEF_KEYS,
+    SPEC["find_available_gpus"][4],
+)
+_P108_COUNTS = {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
+EXTRA_PROPS["find_available_gpus"].update({
+    "unknown_by_reason": {**_P108_COUNTS, "description": (
+        "P108: unknown rows by reason (stale, held_stale, no_signal, no_source, static_label, quota, region, "
+        "region_unresolved, owner_hold). Counted before include_unknown=false omits the unknown rows.")},
+    "unknown_recoverable_count": {"type": "integer", "minimum": 0, "description": (
+        "P108: unknown rows whose reason is recoverable (stale, held_stale): a reading that aged out or was held as stale.")},
+    "unknown_unrecoverable_count": {"type": "integer", "minimum": 0, "description": (
+        "P108: unknown rows with any other reason (no_signal, no_source, static_label, ...). "
+        "unknown_recoverable_count + unknown_unrecoverable_count = unknown_total.")},
+    "unknown_recoverable_by_reason": _P108_COUNTS,
+    "unknown_unrecoverable_by_reason": _P108_COUNTS,
+    "unknown_recoverability_rule": {"type": "string"},
+    "include_unknown": {"type": "boolean", "description": "P108: whether unknown rows are listed. Default true."},
+    "unknown_rows_included": {"type": "boolean"},
+    "unknown_rows_omitted": {"type": "integer", "minimum": 0, "description": (
+        "P108: unknown rows left out because include_unknown=false. Counts by reason are still reported.")},
+})
+
 # P75 (additive): interruption worst-case, cap flags, and non-comparable missing costs stay in brief
 SPEC["estimate_job_cost"] = (
     SPEC["estimate_job_cost"][0],
