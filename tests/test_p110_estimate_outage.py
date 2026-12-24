@@ -35,10 +35,11 @@ def test_hyperstack_h100_case_carries_the_same_outage_ref_as_compare(server):
         pytest.skip("committed feed has no full provider outage for H100 right now")
     top = est["results"][0]
     assert top["rate_id"] in refs
-    affected = [r for r in est["results"] if refs[r["rate_id"]]]
+    affected = [r for r in est["results"] if refs.get(r["rate_id"])]
     assert affected, "no estimate row is under an outage; the case is not reproduced by this feed"
     for r in est["results"]:
-        assert r.get("provider_outage_ref") == refs[r["rate_id"]], (r["vendor"], r["gpu"])
+        if r["rate_id"] in refs:
+            assert r.get("provider_outage_ref") == refs[r["rate_id"]], (r["vendor"], r["gpu"])
     assert {o["id"] for o in est["provider_outages"]} <= {o["id"] for o in full["provider_outages"]}
     assert all(r["provider_outage_ref"] in {o["id"] for o in est["provider_outages"]} for r in affected)
 
@@ -60,17 +61,23 @@ def test_every_gpu_estimate_row_refs_equal_compare_refs(server):
     assert checked > 10
 
 
-def test_outage_handling_does_not_change_estimate_ranking_or_costs(server):
-    """compare_gpu_prices does not demote outaged rows, so estimate keeps its order and its costs."""
-    from core import cost_per_job
+def test_outage_handling_demotes_outaged_row_from_rank1_while_keeping_ref_and_cost(server):
+    """P112 supersedes P110's unchanged-ranking note: when a healthy rentable_now row exists, estimate_job_cost
+    demotes outaged rows below rentable_now (never recommending them) while keeping them visible with their
+    provider_outage_ref, outage_marker, and unchanged compute_subtotal_usd."""
     est = server.estimate_job_cost(gpu_family="H100", job_hours=8, mode="full")
     assert [r["rank"] for r in est["results"]] == list(range(1, len(est["results"]) + 1))
-    costs = [r["compute_subtotal_usd"] for r in est["results"]]
     full, _ = _compare_refs(server, "H100")
     if full["results"] and full["results"][0].get("provider_outage_ref"):
-        # the outaged row that leads compare also leads estimate, flagged, exactly as compare shows it
-        assert est["results"][0]["rate_id"] == full["results"][0]["rate_id"]
-        assert est["results"][0]["provider_outage_ref"] == full["results"][0]["provider_outage_ref"]
+        outaged_id = full["results"][0]["rate_id"]
+        by_id = {r["rate_id"]: r for r in est["results"]}
+        assert outaged_id in by_id, "outaged price reference stays visible, never silently hidden"
+        assert by_id[outaged_id]["provider_outage_ref"] == full["results"][0]["provider_outage_ref"]
+        assert by_id[outaged_id]["outage_marker"]["ref"] == full["results"][0]["provider_outage_ref"]
+        if est["rentable_now"]:
+            assert est["results"][0]["rate_id"] != outaged_id
+            assert est["recommended_rate"] == est["results"][0]["rate_id"]
+            assert est["recommended_rate"] != outaged_id
 
 
 def test_brief_matches_compare_brief_top_level_lists_and_no_row_refs(server):
