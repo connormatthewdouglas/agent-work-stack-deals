@@ -27,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from scripts.job_test_classes import classify  # noqa: E402
+from scripts.job_test_classes import classify, classify_failure, failure_text_for, split_pytest_failures  # noqa: E402
 from scripts.vendor_isolation import apply_failures  # noqa: E402
 
 DESELECT = "tests/test_server.py::test_user_agent_sent"
@@ -111,10 +111,13 @@ def run_vendor_health_pytest(root: Path, extra_args: list[str] | None = None) ->
     }
 
 
-def classify_failures(nodeids: list[str]) -> list[dict]:
+def classify_failures(nodeids: list[str], pytest_text: str | None = None) -> list[dict]:
+    """Classify failed nodeids; with pytest output, narrow multi-vendor tests by failure text."""
+    blocks = split_pytest_failures(pytest_text) if pytest_text else {}
     out = []
     for n in nodeids:
-        meta = classify(n)
+        text = failure_text_for(n, blocks) if blocks else None
+        meta = classify_failure(n, text) if text else classify(n)
         out.append({
             "nodeid": n,
             "vendors": list(meta.get("vendors") or []),
@@ -209,7 +212,10 @@ def main(argv: list[str] | None = None) -> int:
         for n in pytest_result.get("failed_nodeids") or []:
             if n not in failed_nodeids:
                 failed_nodeids.append(n)
-    classified = classify_failures(failed_nodeids)
+    pytest_text = None
+    if pytest_result is not None:
+        pytest_text = (pytest_result.get("stdout") or "") + "\n" + (pytest_result.get("stderr") or "")
+    classified = classify_failures(failed_nodeids, pytest_text)
     decision = runner_decision(rc, failed_nodeids, classified)
     if decision["action"] == "reset":
         payload = {
