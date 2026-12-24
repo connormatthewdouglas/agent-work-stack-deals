@@ -94,7 +94,7 @@ def _clore_region_ok(x):
 REASONS = ("in_stock", "out_of_stock", "check_failed_timeout", "check_failed_http", "stale", "no_source")
 COLLECTED = {"Vast.ai": "vast", "RunPod": "runpod", "Verda": "verda", "Clore.ai": "clore", "Lambda": "lambda", "Oblivus": "oblivus",
              "CloudRift": "CloudRift", "Hyperstack": "Hyperstack", "Novita AI": "Novita AI", "Thunder Compute": "Thunder Compute",
-             "Lium": "Lium", "Runcrate": "Runcrate"}
+             "Lium": "Lium", "Runcrate": "Runcrate", "EverXCloud": "EverXCloud"}
 def classify_error(msg):
     m = (msg or "").lower()
     if "backoff" in m: return "stale", "backoff"

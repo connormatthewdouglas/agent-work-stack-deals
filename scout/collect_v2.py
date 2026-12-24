@@ -647,6 +647,7 @@ RUNCRATE_GPU_TYPES = {
     "A10": ("A10", 24), "V100_32G": ("V100", 32), "V100": ("V100", 16),
 }
 ONE_HOUR_VENDORS += ("Runcrate",)
+ONE_HOUR_VENDORS += ("EverXCloud",)
 def _rc_get():
     req = urllib.request.Request(RUNCRATE_URL, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=RUNCRATE_TIMEOUT) as r: return json.load(r)
@@ -722,6 +723,246 @@ def runcrate(now=None):
         ))
     return rows
 
+
+# ---- SDPE-67 Wave 2: Vast.ai per-GPU live stock for the GPUs beyond the original five (per-GPU eq queries; the bundles API
+# returns at most 64 offers per response, so one combined query starves most GPUs). c.VAST / vast() are left byte-for-byte as they
+# were (existing tests pin their positional responses); these rows are appended by the cycle entry points instead.
+# Honesty rules:
+# - a response whose offers are not a list, that is truncated, or that holds exactly VAST_PAGE_CAP offers while none of them is a
+#   usable 1..n GPU offer -> unknown (never read as empty);
+# - 0 usable rentable verified on-demand offers -> candidate out_of_stock ONLY if the same gpu_name is listed at all (an unfiltered
+#   gpu_name eq read returns >= 1 offer). An unknown/misspelt name also returns 0 offers, so an unlisted name stays unknown;
+# - second read >= 60s later per model: empty->stocked = in_stock, empty->empty listed = out_of_stock (zero_capacity_two_reads),
+#   empty->error/inconclusive = unknown. A failed model never carries a fresh collected_at.
+VAST_WAVE2 = {
+    "H100 NVL": "H100 NVL", "H200": "H200", "H200 NVL": "H200 NVL", "B200": "B200", "B300": "B300",
+    "L40S": "L40S", "L40": "L40", "L4": "L4", "RTX 5090": "RTX 5090", "RTX 3090": "RTX 3090",
+    "RTX 6000 Ada": "RTX 6000Ada", "RTX PRO 6000 Server": "RTX PRO 6000 S", "RTX PRO 6000 Workstation": "RTX PRO 6000 WS",
+    "RTX PRO 6000 Max-Q": "RTX PRO 6000 Max-Q", "RTX PRO 5000": "RTX PRO 5000", "RTX PRO 4500": "RTX PRO 4500",
+    "RTX PRO 4000": "RTX PRO 4000", "A40": "A40", "A10": "A10", "T4": "Tesla T4", "V100": "Tesla V100",
+    "RTX A4000": "RTX A4000", "RTX A5000": "RTX A5000", "RTX A6000": "RTX A6000", "Quadro RTX 6000": "Q RTX 6000",
+    "GH200": "GH200", "MI300X": "MI300X",
+}  # every model is supported by core.gpu.family_of(); the original five stay in VAST
+VAST_PAGE_CAP = 64
+VAST_W2_SRC = "VastWave2"  # second-read log source; distinct from "Vast.ai" so a failed Wave 2 re-read never drops the original Vast rows
+VAST_W2_TIER = "Marketplace on-demand (verified)"
+def _vast_w2_url(name, listed=False):
+    q = {"gpu_name": {"eq": name}, "limit": 1000} if listed else \
+        {"gpu_name": {"eq": name}, "rentable": {"eq": True}, "rented": {"eq": False}, "verified": {"eq": True}, "type": "on-demand", "limit": 1000}
+    return "https://console.vast.ai/api/v0/bundles/?q=" + urllib.parse.quote(json.dumps(q, separators=(",", ":")))
+def _vast_w2_read(name):
+    """One per-GPU read -> {"state": True|False|None, "offers": [...usable offers...], "listed": bool|None, "url": str, "why": str|None}."""
+    url = _vast_w2_url(name)
+    doc = get(url)
+    offers = doc.get("offers") if isinstance(doc, dict) else None
+    if not isinstance(offers, list):
+        return {"state": None, "offers": [], "listed": None, "url": url, "why": "response has no offers[] list"}
+    if doc.get("truncated") is True:
+        return {"state": None, "offers": [], "listed": None, "url": url, "why": "response truncated"}
+    usable = [o for o in offers if isinstance(o, dict) and o.get("gpu_name") == name
+              and isinstance(o.get("num_gpus"), int) and not isinstance(o.get("num_gpus"), bool) and o["num_gpus"] > 0
+              and isinstance(o.get("gpu_ram"), (int, float)) and not isinstance(o.get("gpu_ram"), bool) and o["gpu_ram"] > 0
+              and isinstance(o.get("dph_total"), (int, float)) and not isinstance(o.get("dph_total"), bool) and o["dph_total"] > 0]
+    if usable:
+        return {"state": True, "offers": usable, "listed": True, "url": url, "why": None}
+    if len(offers) >= VAST_PAGE_CAP:
+        return {"state": None, "offers": [], "listed": None, "url": url, "why": f"{len(offers)} offers at the {VAST_PAGE_CAP}-offer cap, none usable"}
+    time.sleep(1)
+    ldoc = get(_vast_w2_url(name, listed=True))
+    lo = ldoc.get("offers") if isinstance(ldoc, dict) else None
+    if not isinstance(lo, list):
+        return {"state": None, "offers": [], "listed": None, "url": url, "why": "listing read has no offers[] list"}
+    listed = any(isinstance(o, dict) and o.get("gpu_name") == name for o in lo)
+    if not listed:
+        return {"state": None, "offers": [], "listed": False, "url": url, "why": "0 rentable offers and gpu_name not listed on Vast (unknown, not out of stock)"}
+    return {"state": False, "offers": [], "listed": True, "url": url, "why": None}
+def vast_wave2_rows(reads, ts_by_model):
+    """Pure: {model: read} -> rows (overall region 'all' + in-stock country rows), same shape as vast()."""
+    rows = []
+    for model, rd in reads.items():
+        name = VAST_WAVE2[model]; url = rd["url"]; ts = ts_by_model.get(model)
+        base = dict(vendor="Vast.ai", gpu_model=model, tier=VAST_W2_TIER, stock_level=None, source_url=url,
+                    price_refresh="4h", availability_refresh="4h", availability_note=None, source="public no-auth API")
+        if rd["state"] is True:
+            by = defaultdict(list)
+            for o in rd["offers"]:
+                vram = round(o["gpu_ram"] / 1024)
+                reg = (o.get("geolocation") or "").split(",")[-1].strip() or None
+                p = o["dph_total"] / o["num_gpus"]
+                by[(vram, "all")].append(p)
+                if reg is not None: by[(vram, reg)].append(p)
+            for (vram, reg), ps in sorted(by.items(), key=lambda kv: (kv[0][0], kv[0][1] != "all", str(kv[0][1]))):
+                rows.append(dict(base, vram_gb=vram, region=reg, in_stock=True, offer_count=len(ps), price_usd_hr=round(statistics.median(ps), 4),
+                                 price_basis="median per-GPU dph_total, same snapshot as offer_count", collected_at=ts, vram_note=None,
+                                 observation=f"console.vast.ai/api/v0/bundles gpu_name={name}: {len(ps)} verified rentable on-demand offers"))
+        elif rd["state"] is False:
+            rows.append(dict(base, vram_gb=None, region="all", in_stock=False, offer_count=0, price_usd_hr=None, price_basis=None, collected_at=ts,
+                             vram_note="0 verified rentable offers in this snapshot; VRAM not readable from API and no feed row to verify it, so left null",
+                             observation=f"console.vast.ai/api/v0/bundles gpu_name={name}: 0 verified rentable on-demand offers (gpu_name is listed on Vast)"))
+        else:
+            rows.append(dict(base, vram_gb=None, region="all", in_stock=None, offer_count=None, price_usd_hr=None, price_basis=None, collected_at=None,
+                             vram_note=None, observation=None, availability_note=f"unknown: {rd['why']}"))
+    return rows
+def vast_wave2(models=None, sleep=None):
+    """Per-GPU Vast.ai reads for VAST_WAVE2. A failing model yields one unknown row (no timestamp); other models continue."""
+    sleep = time.sleep if sleep is None else sleep
+    reads, tss, errors = {}, {}, {}
+    for i, (model, name) in enumerate((models or VAST_WAVE2).items()):
+        if _core_family_of(model) is None: continue
+        if i: sleep(2)
+        try:
+            reads[model] = _vast_w2_read(name); tss[model] = NOW()
+        except Exception as ex:
+            errors[model] = type(ex).__name__ + ": " + str(ex)[:120]
+            reads[model] = {"state": None, "offers": [], "listed": None, "url": _vast_w2_url(name), "why": "read failed (" + type(ex).__name__ + ")"}
+        FIRST_READ[VAST_W2_SRC + "|" + model] = time.time()
+    return vast_wave2_rows(reads, tss), errors
+def vast_wave2_second(rows, sleep=time.sleep, clock=time.time):
+    """Second read (>= 60s after each model's own first read) for Wave 2 Vast rows. Returns log entries (source VastWave2)."""
+    log = []
+    models = []
+    for r in rows:
+        if r.get("vendor") == "Vast.ai" and r.get("gpu_model") in VAST_WAVE2 and r["gpu_model"] not in models: models.append(r["gpu_model"])
+    for model in models:
+        name = VAST_WAVE2[model]
+        t0 = FIRST_READ.get(VAST_W2_SRC + "|" + model, clock())
+        w = SECOND_READ_MIN_GAP - (clock() - t0)
+        if w > 0: sleep(w)
+        mine = [r for r in rows if r.get("vendor") == "Vast.ai" and r.get("gpu_model") == model]
+        try:
+            rd = _vast_w2_read(name); ts = NOW()
+        except Exception as ex:
+            log.append({"source": VAST_W2_SRC, "key": VAST_W2_SRC + "|" + model, "error": type(ex).__name__})
+            for r in mine:
+                if r.get("in_stock") is False:
+                    r.update(in_stock=None, offer_count=None, price_usd_hr=None, collected_at=None, confirmed=False, zero_capacity_two_reads=False,
+                             observation=None, availability_note=f"unknown: Vast.ai second read failed ({type(ex).__name__})")
+            continue
+        SECOND_READ_GAPS[VAST_W2_SRC + "|" + model] = round(clock() - t0, 1)
+        have = defaultdict(int)
+        for o in rd["offers"]:
+            reg = (o.get("geolocation") or "").split(",")[-1].strip() or None
+            if reg: have[(round(o["gpu_ram"] / 1024), reg)] += 1
+        s2 = rd["state"]
+        for r in mine:
+            if r["region"] != "all":
+                n2 = have.get((r["vram_gb"], r["region"]), 0) if s2 is True else 0
+                r.update(confirmation="two_reads", confirmed=bool(r["in_stock"]) and s2 is True and n2 > 0, second_read_offer_count=n2, second_read_at=ts)
+            elif r.get("in_stock") is False:
+                if s2 is False:
+                    r.update(confirmation="two_reads", second_read_offer_count=0, second_read_at=ts, second_read_in_stock=False,
+                             confirmed=True, zero_capacity_two_reads=True)
+                elif s2 is True:
+                    # overall rows are re-derived from region rows (scout_io.rederive_overall): add the 2nd read's country rows per VRAM,
+                    # confirmed by the model-level two-read (empty -> stocked); the vram-null placeholder is dropped.
+                    byv = defaultdict(lambda: defaultdict(list))
+                    for o in rd["offers"]:
+                        reg = (o.get("geolocation") or "").split(",")[-1].strip() or None
+                        if reg: byv[round(o["gpu_ram"] / 1024)][reg].append(o["dph_total"] / o["num_gpus"])
+                    obs = f"Vast.ai {model}: 1st read empty, 2nd read stocked -> in_stock"
+                    for vram, regs in sorted(byv.items()):
+                        allp = [x for ps in regs.values() for x in ps]
+                        rows.append(dict(r, vram_gb=vram, region="all", in_stock=True, offer_count=sum(len(ps) for ps in regs.values()),
+                                         collected_at=r.get("collected_at") or ts, price_usd_hr=round(statistics.median(allp), 4),
+                                         price_basis="median per-GPU dph_total, second read", vram_note=None,
+                                         confirmation="two_reads", second_read_at=ts, second_read_in_stock=True, confirmed=False,
+                                         zero_capacity_two_reads=False, observation=obs))
+                        for reg, ps in sorted(regs.items()):
+                            rows.append(dict(r, vram_gb=vram, region=reg, in_stock=True, offer_count=len(ps), collected_at=ts, vram_note=None,
+                                             price_usd_hr=round(statistics.median(ps), 4), price_basis="median per-GPU dph_total, second read",
+                                             confirmation="two_reads", confirmed=True, second_read_offer_count=len(ps), second_read_at=ts,
+                                             observation=obs))
+                    if byv:
+                        r["_drop"] = True
+                    else:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=True, in_stock=True,
+                                 offer_count=len(rd["offers"]), confirmed=False, zero_capacity_two_reads=False, observation=obs)
+                else:
+                    r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=None, in_stock=None, offer_count=None,
+                             collected_at=None, confirmed=False, zero_capacity_two_reads=False, observation=None,
+                             availability_note=f"unknown: Vast.ai second read inconclusive ({rd['why']})")
+            elif r.get("in_stock") is True:
+                r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=s2)
+    rows[:] = [r for r in rows if not r.get("_drop")]
+    return log
+
+# ---- SDPE-67 Wave 2: EverXCloud GET https://everxcloud.ai/pricing.json (public no-auth JSON) ----
+# Live marketplace rows (tier == "marketplace", kind == "full_gpu", pricing_type == "on-demand") carry a countable offer_count and
+# availability in_stock/out_of_stock. tier == "premium" rows (H100/A100/L40S ...) are on-request capacity with no offer_count and are
+# always labelled in_stock by the vendor -> never a stock signal (unknown). gpu_share (MIG / shared slices) rows are not full GPUs.
+EVERX_URL = "https://everxcloud.ai/pricing.json"
+EVERX_TIMEOUT = 20
+EVERX_MAX_AGE_H = 2
+EVERX_NAMES = {"RTX PRO 6000 Blackwell": "RTX PRO 6000"}
+EVERX_TIER = "On-demand (Marketplace)"
+def _everx_get():
+    req = urllib.request.Request(EVERX_URL, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=EVERX_TIMEOUT) as r: return json.load(r)
+def _everx_updated_at(doc, now=None):
+    now = now or datetime.now(timezone.utc)
+    raw = doc.get("updated_at") if isinstance(doc, dict) else None
+    try:
+        t = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        if t.tzinfo is None: raise ValueError("no tz")
+    except (TypeError, ValueError):
+        raise ValueError("EverXCloud updated_at missing or unparseable")
+    t = t.astimezone(timezone.utc)
+    if t > now + timedelta(seconds=60): raise ValueError("EverXCloud updated_at is in the future")
+    if (now - t).total_seconds() > EVERX_MAX_AGE_H * 3600: raise ValueError(f"EverXCloud updated_at {raw} older than {EVERX_MAX_AGE_H}h")
+    return t.replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
+def _everx_state(doc, now=None):
+    """-> (updated_at, {(gpu_model, vram): {in_stock, offer_count, regions, min_price, obs}}). Raises ValueError on stale/bad feed."""
+    if not isinstance(doc, dict) or not isinstance(doc.get("offers"), list): raise ValueError("EverXCloud payload has no offers[] list")
+    if doc.get("currency") not in (None, "USD"): raise ValueError("EverXCloud currency is not USD")
+    updated = _everx_updated_at(doc, now=now)
+    groups = defaultdict(lambda: {"in": 0, "out": 0, "bad": 0, "count": 0, "regions_in": set(), "prices": [], "seen": set()})
+    for o in doc["offers"]:
+        if not isinstance(o, dict): continue
+        if o.get("tier") != "marketplace" or o.get("kind") != "full_gpu" or o.get("pricing_type") != "on-demand": continue
+        if o.get("rental_type") not in (None, "dedicated_gpu"): continue
+        model, vram, oid = o.get("model"), o.get("vram_gb"), o.get("offer_id")
+        if not isinstance(model, str) or not model.strip() or not isinstance(oid, str) or not oid.strip(): continue
+        if not (isinstance(vram, int) and not isinstance(vram, bool) and vram > 0): continue
+        fam = EVERX_NAMES.get(model.strip(), model.strip())
+        if _core_family_of(fam) is None: continue
+        g = groups[(fam, vram)]
+        if oid in g["seen"]: continue
+        g["seen"].add(oid)
+        av, oc = o.get("availability"), o.get("offer_count")
+        ok_oc = isinstance(oc, int) and not isinstance(oc, bool) and oc >= 0
+        reg = o.get("region") if isinstance(o.get("region"), str) else None
+        if av == "in_stock" and ok_oc and oc > 0:
+            g["in"] += 1; g["count"] += oc
+            if reg: g["regions_in"].add(reg)
+            p = o.get("price_usd_per_gpu_hour")
+            if isinstance(p, (int, float)) and not isinstance(p, bool) and p > 0: g["prices"].append(round(float(p), 4))
+        elif av == "out_of_stock" and ok_oc and oc == 0:
+            g["out"] += 1
+        else:
+            g["bad"] += 1  # availability/offer_count missing or contradictory -> never guessed
+    out = {}
+    for k, g in groups.items():
+        if g["in"] > 0:
+            st = True; obs = f"pricing.json marketplace full_gpu on-demand: offer_count={g['count']} in stock across {len(g['regions_in'])} region(s)"
+        elif g["out"] > 0 and g["bad"] == 0:
+            st = False; obs = f"pricing.json marketplace full_gpu on-demand: offer_count=0 in all {g['out']} listed region(s)"
+        else:
+            st = None; obs = "pricing.json: marketplace availability/offer_count missing or contradictory -> unknown"
+        out[k] = {"in_stock": st, "offer_count": g["count"] if st is True else (0 if st is False else None),
+                  "min_price": min(g["prices"]) if (st is True and g["prices"]) else None, "obs": obs}
+    return updated, out
+def everxcloud(now=None):
+    doc = _everx_get(); FIRST_READ["EverXCloud"] = time.time()
+    updated, data = _everx_state(doc, now=now); rows = []
+    for (model, vram), d in sorted(data.items()):
+        st = d["in_stock"]
+        rows.append(dict(vendor="EverXCloud", gpu_model=model, vram_gb=vram, tier=EVERX_TIER, region="all", in_stock=st,
+                         offer_count=d["offer_count"], unrented_servers=None, stock_level=None, available_gpus=None,
+                         price_usd_hr=d["min_price"], price_basis="pricing.json lowest in-stock marketplace on-demand price" if d["min_price"] is not None else None,
+                         source_url=EVERX_URL, collected_at=updated if st is not None else None, price_refresh="4h", availability_refresh="4h",
+                         vram_note=None, availability_note=None if st is not None else d["obs"], source="public no-auth API", observation=d["obs"]))
+    return rows
+
 def parse_oblivus(page):
     """-> {(gpu_model, vram): {location: count}} from the 'GPU Availability' table; only cells that parse as ints."""
     import re, html as H
@@ -792,6 +1033,7 @@ def second_reads(rows, first_read_at=None, sleep=time.sleep, clock=time.time, fi
     if any(r["vendor"] == "Thunder Compute" for r in rows): jobs.append(("Thunder Compute", "thunder", None))  # T73
     if any(r["vendor"] == "Lium" for r in rows): jobs.append(("Lium", "lium", None))  # SDPE-65
     if any(r["vendor"] == "Runcrate" for r in rows): jobs.append(("Runcrate", "runcrate", None))  # SDPE-65
+    if any(r["vendor"] == "EverXCloud" for r in rows): jobs.append(("EverXCloud", "everxcloud", None))  # SDPE-67
     jobs.sort(key=lambda j: first.get(j[0], 0))  # earliest first read first -> least waiting
     for key, kind, arg in jobs:
         t0 = wait_for(key)
@@ -915,6 +1157,30 @@ def second_reads(rows, first_read_at=None, sleep=time.sleep, clock=time.time, fi
                         r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=s2,
                                  in_stock=None, offer_count=None, price_usd_hr=None, confirmed=False, zero_capacity_two_reads=False,
                                  observation="Runcrate: reads disagreed -> unknown")
+            elif kind == "everxcloud":  # SDPE-67: two-read confirmation for EverXCloud marketplace rows
+                _, d2 = _everx_state(_everx_get()); ts = NOW(); gap(key, t0)
+                for r in rows:
+                    if r["vendor"] != "EverXCloud": continue
+                    g2 = d2.get((r["gpu_model"], r["vram_gb"]))
+                    s2 = None if g2 is None else g2.get("in_stock")
+                    s1 = r["in_stock"]
+                    if s1 is False and s2 is False:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=False,
+                                 second_read_offer_count=0, confirmed=True, zero_capacity_two_reads=True)
+                    elif s1 is False and s2 is True:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=True,
+                                 second_read_offer_count=g2.get("offer_count"), in_stock=True, offer_count=g2.get("offer_count"),
+                                 confirmed=False, zero_capacity_two_reads=False,
+                                 observation="EverXCloud: 1st read empty, 2nd read stocked -> in_stock")
+                    elif s1 is True and s2 is True:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=True,
+                                 second_read_offer_count=g2.get("offer_count"), confirmed=True, zero_capacity_two_reads=False)
+                    elif s1 is None:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=s2)
+                    else:
+                        r.update(confirmation="two_reads", second_read_at=ts, second_read_in_stock=s2,
+                                 in_stock=None, offer_count=None, price_usd_hr=None, collected_at=None, confirmed=False, zero_capacity_two_reads=False,
+                                 observation="EverXCloud: reads disagreed or 2nd read inconclusive -> unknown")
             else:
                 data, _ = parse_oblivus(_get_text(OBL_URL)); ts = NOW(); gap(key, t0)
                 for r in rows:
@@ -924,7 +1190,7 @@ def second_reads(rows, first_read_at=None, sleep=time.sleep, clock=time.time, fi
         except Exception as ex:
             src_name = key.split("|")[0]
             log.append({"source": src_name, "key": key, "error": type(ex).__name__})
-            if src_name in ("Lium", "Runcrate", "CloudRift"):
+            if src_name in ("Lium", "Runcrate", "CloudRift", "EverXCloud"):
                 for r in rows:
                     if r["vendor"] == src_name and r.get("in_stock") is False:
                         r.update(in_stock=None, offer_count=None, available_gpus=None, price_usd_hr=None,
@@ -986,7 +1252,7 @@ def after_second_reads(rows, meta, log):
     """T73 (Gauge fix 1): gap meta is ALWAYS written; only the CloudRift drop is conditional on its second read failing."""
     meta["second_read_log"] = log
     meta["second_read_gap_s"] = dict(SECOND_READ_GAPS); meta["runpod_second_read_gap_s"] = {"min": min(RP_GAPS, default=None), "max": max(RP_GAPS, default=None), "n": len(RP_GAPS)}
-    for v in ("CloudRift", "Hyperstack", "Novita AI", "Thunder Compute", "Lium", "Runcrate"):
+    for v in ("CloudRift", "Hyperstack", "Novita AI", "Thunder Compute", "Lium", "Runcrate", "EverXCloud"):
         if any(x["source"] == v for x in log):  # unconfirmed claims are dropped, not kept
             rows = [r for r in rows if r["vendor"] != v]; meta["nonfatal_errors"] = dict(meta.get("nonfatal_errors") or {}, **{v: "second read failed"})
     return rows
@@ -1037,7 +1303,16 @@ if __name__ == "__main__":
     except Exception as e: meta["nonfatal_errors"] = dict(meta.get("nonfatal_errors") or {}, Lium=type(e).__name__ + ": " + str(e)[:200])
     try: r = with_backoff("Runcrate", runcrate); rows += r; print("runcrate", len(r))  # SDPE-65: non-fatal; 20s timeout
     except Exception as e: meta["nonfatal_errors"] = dict(meta.get("nonfatal_errors") or {}, Runcrate=type(e).__name__ + ": " + str(e)[:200])
+    if "vast" not in errs:  # SDPE-67: Wave 2 Vast per-GPU rows only beside a successful original Vast read
+        try:
+            r, w2err = vast_wave2(); rows += r; print("vast wave2", len(r))
+            if w2err: meta["vast_wave2_errors"] = w2err
+        except Exception as e: meta["nonfatal_errors"] = dict(meta.get("nonfatal_errors") or {}, VastWave2=type(e).__name__ + ": " + str(e)[:200])
+    try: r = with_backoff("EverXCloud", everxcloud); rows += r; print("everxcloud", len(r))  # SDPE-67: non-fatal; 20s timeout
+    except Exception as e: meta["nonfatal_errors"] = dict(meta.get("nonfatal_errors") or {}, EverXCloud=type(e).__name__ + ": " + str(e)[:200])
     rows = after_second_reads(rows, meta, second_reads(rows, t_first))
+    try: meta["second_read_log"] = list(meta.get("second_read_log") or []) + vast_wave2_second(rows)  # SDPE-67
+    except Exception as e: meta["nonfatal_errors"] = dict(meta.get("nonfatal_errors") or {}, VastWave2=type(e).__name__ + ": " + str(e)[:200])
     if _lam is not None and "lambda" not in errs:
         try: meta["second_read_gap_s"]["Lambda"] = _lam.lambda_second(rows)
         except Exception as e:  # T113: unconfirmed Lambda claims are dropped (unknown), never kept; non-fatal
