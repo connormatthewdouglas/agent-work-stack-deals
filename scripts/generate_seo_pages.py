@@ -2609,6 +2609,8 @@ def main() -> None:
     ensure_robots()
     write_404()
     write_for_agents(deals, feed)
+    import stale_feed_banner
+    print(f"feed_stale_banner_pages={stale_feed_banner.inject(ROOT)}")
     write_held_stubs()
     print(f"brand_pages={brand_heads()}")
     api_path = write_api_v1()
