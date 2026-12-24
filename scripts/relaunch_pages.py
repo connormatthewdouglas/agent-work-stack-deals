@@ -663,7 +663,38 @@ def related_html(base: str, page: dict, active: dict[str, dict]) -> str:
     return "  <h2>Related pages</h2>\n  <ul>" + "".join(links) + hub + "</ul>\n"
 
 
-def render_page_html(gen, page: dict, h1: str, title: str, desc: str, body_md: str, active: dict) -> str:
+def price_block(page: dict, feed: dict) -> str:
+    """Machine-readable lw-price-block (price-block/1) for compare pages, same shape as the vendor-vs-vendor pages.
+    Only rows with both source_url and checked_at are listed."""
+    kind = page.get("kind")
+    items = []
+    for r in feed.get("rates") or []:
+        if r.get("hourly_equiv_usd") is None:
+            continue
+        if kind:
+            if not GROUPERS[kind](r):
+                continue
+        elif not is_everx(r.get("advertiser")) and page["id"] == "everxcloud-compare":
+            pass  # comparison page lists EverXCloud rows and the other providers' rows for the same GPUs
+        checked = r.get("checked_at") or r.get("verified_at")
+        if not r.get("source_url") or not checked:
+            continue
+        item = {"model": r.get("gpu"), "vendor": r.get("advertiser"), "tier": r.get("tier"),
+                "form_factor": r.get("form_factor") or "not stated", "usd_per_hr": float(dec(r["hourly_equiv_usd"])),
+                "quote_currency": r.get("quote_currency") or "USD", "checked_at": checked, "source_url": r["source_url"]}
+        items.append(item)
+    if page["id"] == "everxcloud-compare":
+        models = {i["model"] for i in items if is_everx(i["vendor"])}
+        base = lambda m: str(m or "").split(" ")[0]
+        keep = {base(m) for m in models}
+        items = [i for i in items if is_everx(i["vendor"]) or base(i["model"]) in keep]
+    items.sort(key=lambda i: (str(i["model"]), i["usd_per_hr"], str(i["vendor"])))
+    data = {"schema": "lantern-works-price-block/1", "feeds": [f"{BASE}/api/v1/gpu-prices.json"],
+            "mcp": "compare_gpu_prices (brief mode)", "items": items}
+    return '<script type="application/json" id="lw-price-block">' + json.dumps(data, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+
+
+def render_page_html(gen, page: dict, h1: str, title: str, desc: str, body_md: str, active: dict, feed: dict | None = None) -> str:
     base = gen.BASE
     url = f"{base}/{page['path']}/"
     if page["path"].startswith("compare/"):
@@ -675,7 +706,9 @@ def render_page_html(gen, page: dict, h1: str, title: str, desc: str, body_md: s
         crumb_html = (f'  <p class="crumbs"><a href="{base}/">Home</a> · <a href="{base}/reports/">Reports</a> · '
                       f'<a href="{base}/reports/vendors/">Vendor sample reports</a> · {gen.esc(h1)}</p>\n')
     body = (MARKER + "\n" + crumb_html + "  <main>\n" + f"  <h1>{gen.esc(h1)}</h1>\n  " + md_to_html(gen, body_md) + "\n"
-            + related_html(base, page, active) + "  </main>\n  " + breadcrumb_ld(crumbs) + "\n")
+            + related_html(base, page, active) + "  </main>\n  "
+            + ((price_block(page, feed) + "\n  ") if feed is not None and page["path"].startswith("compare/") else "")
+            + breadcrumb_ld(crumbs) + "\n")
     out = gen.page_shell(title, desc, url, body)
     if PERSONAL_RE.search(out):
         raise ScaffoldError(f"personal or private path leaked into {page['path']}")
@@ -739,10 +772,49 @@ def write_all(gen, root: Path | None = None, registry_path: Path | None = None, 
         else:
             h1, title, desc, body = template_page_parts(page, root, feed, now)
         dest.mkdir(parents=True, exist_ok=True)
-        (dest / "index.html").write_text(render_page_html(gen, page, h1, title, desc, body, active), encoding="utf-8")
+        (dest / "index.html").write_text(render_page_html(gen, page, h1, title, desc, body, active, feed), encoding="utf-8")
         paths.append(page["path"])
+    llms_update(root, registry, active)
     # /reports/vendors/everxcloud/ is already listed by vendor_sample_reports.write_all (sample report or cleared copy).
     return [p for p in paths if p != "reports/vendors/everxcloud"]
+
+
+def llms_update(root: Path, registry: dict, active: dict) -> None:
+    """List active relaunch compare pages in llms.txt (GPU section when the page has a GPU price block).
+    A relaunch entry is removed when its page is inactive, so the list matches the pages on disk."""
+    path = root / "llms.txt"
+    if not path.is_file():
+        return
+    text = path.read_text(encoding="utf-8")
+    pages = [p for p in registry["pages"] if p["path"].startswith("compare/")]
+    for p in pages:
+        slug = p["path"].split("/", 1)[1]
+        text = re.sub(rf"^- \[{re.escape(slug)}\]\({re.escape(BASE)}/{re.escape(p['path'])}/\)[^\n]*\n", "", text, flags=re.M)
+    for p in pages:
+        if p["id"] not in active or not (root / p["path"] / "index.html").is_file():
+            continue
+        page_html = (root / p["path"] / "index.html").read_text(encoding="utf-8")
+        gpu = ('id="lw-price-block">' in page_html
+               and "compare_gpu_prices" in page_html.split('id="lw-price-block">', 1)[1].split("</script>", 1)[0])
+        slug = p["path"].split("/", 1)[1]
+        if gpu:
+            line = f"- [{slug}]({BASE}/{p['path']}/): GPU price block (model, vendor, usd_per_hr, checked_at, source_url)\n"
+            head = "## GPU comparison pages\n"
+        else:
+            line = f"- [{slug}]({BASE}/{p['path']}/)\n"
+            head = "## Tool and API comparison pages\n"
+        if head not in text:
+            continue
+        pos = text.index(head) + len(head)
+        while True:
+            nl = text.find("\n", pos)
+            cur = text[pos:nl + 1] if nl != -1 else ""
+            m = re.match(r"- \[([^\]]+)\]", cur)
+            if not m or m.group(1).lower() > slug:
+                break
+            pos = nl + 1
+        text = text[:pos] + line + text[pos:]
+    path.write_text(text, encoding="utf-8")
 
 
 def vendor_hub_extra(root: Path | None = None) -> str:
