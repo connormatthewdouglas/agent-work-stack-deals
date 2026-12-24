@@ -25,11 +25,19 @@ PRICING = ROOT / "data" / "gpu_pricing"
 META = ROOT / "data" / "gpu_availability" / "wider_meta.json"
 FILES = {"RunPod": "runpod.json", "Lambda": "lambda.json", "Vast.ai": "vast.json", "Verda": "verda.json", "Oblivus": "oblivus.json", "Runcrate": "runcrate.json", "EverXCloud": "everxcloud.json"}
 BATCH_ONLY_VENDORS = {"Runcrate", "EverXCloud"}  # vendor files with no curated rows: every record is a wider-gpu record
+# SDPE-69 (Bjorn ask-r24lnc, Dec 24 2026): EverXCloud rows are read from the machine feed pricing.json, but the citation
+# (source_url / evidence.source_url, which the site links as the vendor quote and "Direct link") is EverXCloud's own
+# human-readable rendering of that same live list, https://everxcloud.ai/pricing.md (same updated_at, same prices,
+# listed in EverXCloud's llms.txt as "Live GPU rental prices"). The machine feed stays in source_detail.
+# EverXCloud's per-model pages (/en/gpu/<slug>) are served from a CDN/prerender cache that was observed stale
+# (L40S $0.98 vs live $0.91), so they are not used as the citation.
+EVERXCLOUD_FEED_URL = "https://everxcloud.ai/pricing.json"
+EVERXCLOUD_CITATION_URL = "https://everxcloud.ai/pricing.md"
 BATCH_ONLY_SEEDS = {
     "EverXCloud": {
         "vendor": "EverXCloud",
         "deal_id": None,
-        "source_url": "https://everxcloud.ai/pricing.json",
+        "source_url": EVERXCLOUD_CITATION_URL,
         "billing_granularity": None,
         "extras": {
             "egress": {"status": "unknown", "text": "Not published in pricing.json.", "source_url": "https://everxcloud.ai/pricing.json"},
@@ -249,6 +257,8 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
     # for the endpoint, method, operation and record id Scout put on source_detail.
     if req:
         page = split_source(detail.strip())[0]
+    if v == "EverXCloud" and page == EVERXCLOUD_FEED_URL:
+        page = EVERXCLOUD_CITATION_URL  # SDPE-69: cite the human-readable live price list; pricing.json stays in source_detail
     evidence = {"source_url": page, "quote": quote, "checked_at": when, **req}
     rec = {"vendor": v, "gpu": gpu, "vram_gb": vram, "price_usd": price, "billing_unit": unit, "hourly_usd": hourly,
            "interruptible": intr, "tier": tier, "region": region_of(r.get("region")), "form_factor": form,
@@ -357,6 +367,8 @@ def apply(docs: dict, rows: list[dict], names: list[str] | None = None) -> tuple
                 tc_rec = record_true_cost_fields(doc.get("vendor") or v)
                 for x in new:
                     x.update(tc_rec)
+        if v == "EverXCloud" and doc.get("source_url") == EVERXCLOUD_FEED_URL:
+            doc["source_url"] = EVERXCLOUD_CITATION_URL  # SDPE-69: vendor-level citation follows the rows (URL only, no stamp change)
         doc["records"] = merged
         total += len(new)
         out[v] = doc
