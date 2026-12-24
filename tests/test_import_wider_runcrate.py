@@ -56,7 +56,15 @@ def test_batch_rows_import_as_single_on_demand_offers_with_evidence():
         assert r["checked_at"] == r["verified_at"] == r["evidence"]["checked_at"] == SEEN  # the feed's own time, not the import time
         assert r["source_url"] == r["evidence"]["source_url"] == "https://www.runcrate.ai/api/gpu-pricing"
         assert r["evidence_kind"] == "verbatim" and r["quote"] == r["evidence"]["quote"]
-        assert r["quote"] == f"Runcrate offers[]: {o['gpu']} {o['gpu_count']}x, region {o['region']}, on_demand, " + "$" + f"{o['price_per_gpu_hour']}/GPU-hr"
+        verbatim = f"Runcrate offers[]: {o['gpu']} {o['gpu_count']}x, region {o['region']}, on_demand, " + "$" + f"{o['price_per_gpu_hour']}/GPU-hr"
+        if n == 1:
+            assert r["quote"] == verbatim  # 1x: the verbatim per-GPU quote, ending "/GPU-hr"
+        else:
+            # SDPE-61 (Bjorn OK 2026-12-24): multi-GPU rows keep the unchanged verbatim per-GPU quote, immediately followed by the
+            # labelled importer-derived instance total (= published price_usd), so check_gpu_changes can see the new price
+            assert verbatim.endswith("/GPU-hr")
+            assert r["quote"] == verbatim + f" ({n} GPUs = $" + f"{r['price_usd']}" + f"/hr, importer-derived: price_per_gpu_hour x {n})"
+            assert r["price_usd"] == round(o["price_per_gpu_hour"] * n, 6)
         assert len(r["quote"]) <= 200
         amts = {float(x) for x in re.findall(r"\$\s*([0-9][0-9,]*\.?[0-9]*)", r["evidence"]["quote"])}
         assert r["hourly_usd"] in amts  # T41-01: the published per-GPU price is a $ amount in evidence.quote
@@ -103,7 +111,17 @@ def test_published_runcrate_file_has_no_aggregator_hold():
     assert record_problems(d) == []
     assert d["records"] and all(r["batch"] == "wider-gpu" and not r.get("stale") for r in d["records"])
     assert not any("Aggregated" in str(r.get("tier")) for r in d["records"])
-    assert all(r["quote"].endswith("/GPU-hr") and ", on_demand, $" in r["quote"] for r in d["records"])
+    # SDPE-61 (Bjorn OK 2026-12-24): 1x quotes end "/GPU-hr"; multi-GPU quotes are the verbatim per-GPU quote (ending "/GPU-hr")
+    # immediately followed by the labelled importer-derived instance total. Pre-fix committed multi-GPU quotes are still bare verbatim.
+    def _quote_ok(r):
+        q, n = r["quote"], r.get("gpu_count") or 1
+        if ", on_demand, $" not in q:
+            return False
+        if n == 1:
+            return q.endswith("/GPU-hr")
+        suffix = f" ({n} GPUs = $" + f"{r['price_usd']}" + f"/hr, importer-derived: price_per_gpu_hour x {n})"
+        return q.endswith("/GPU-hr") or (q.endswith(suffix) and q[:-len(suffix)].endswith("/GPU-hr"))
+    assert all(_quote_ok(r) for r in d["records"])
     # the extras (egress/storage/interruption) are untouched by this change: unknown stays unknown
     assert d["extras"]["egress"]["status"] == "unknown" and d["extras"]["storage"]["status"] == "unknown"
 
