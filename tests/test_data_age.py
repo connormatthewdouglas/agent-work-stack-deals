@@ -60,3 +60,49 @@ def test_optimize_agent_stack_flags_and_filter():
     l2 = next(l for l in r2["lines"] if l["component"] == "gpu")
     assert l2["status"] == "no_data" and l2["choice"] is None and r2["excluded_too_old"] >= 1
     assert r2["estimate_is_complete"] is False
+
+
+@pytest.mark.parametrize("offset", [-1, 0, 1, 179, 181])
+@pytest.mark.parametrize("hours", [48, 168])
+def test_price_cutoffs_use_elapsed_time_before_rounding(hours, offset):
+    from core import gpu, eligibility
+    row = _row("Boundary", hours, 1.0)
+    clock = NOW + timedelta(seconds=offset)
+    age = data_age.age_fields(row, clock)
+    past = offset > 0
+    assert age["data_age_hours"] == round(hours + offset / 3600, 1)
+    assert age["degraded" if hours == 48 else "stale"] == past
+    assert data_age.too_old(row, hours, clock) == past
+    assert (eligibility.facts(row, clock)["price_age_hours"] > hours) == past
+    assert gpu._price_too_old(row, {"manual_snapshot": hours == 168}, clock) == past
+    if hours == 48:
+        assert gpu._price_too_old(dict(row, price_check="batch"), {}, clock) == past
+        assert not gpu._price_too_old(row, {"manual_snapshot": True}, clock)
+
+
+def test_first_second_after_cutoff_changes_leader_without_changing_display_age():
+    rates = [_row("Cheap", 48, 1.0), _row("Current", 1, 2.0)]
+    before = compare_gpu_prices({"rates": rates}, "H100", now=NOW)
+    after = compare_gpu_prices({"rates": rates}, "H100", now=NOW + timedelta(seconds=1))
+    assert [x["advertiser"] for x in before["results"]] == ["Cheap", "Current"]
+    assert [x["advertiser"] for x in after["results"]] == ["Current", "Cheap"]
+    assert before["results"][0]["data_age_hours"] == after["results"][1]["data_age_hours"] == 48.0
+
+
+def test_t41_on_demand_reference_keeps_allocation_age_and_stock_separate():
+    from tests.release_gate.t41_counts import on_demand_order
+    from unittest.mock import patch
+    def offer(name, age, price, **extra):
+        return dict(_row(name, age, price), gpu="L40S", **extra)
+    sold = dict(in_stock=False, checked_at=NOW.isoformat(), origin="scout")
+    lapsed = dict(sold, checked_at=(NOW - timedelta(hours=9)).isoformat())
+    rows = [offer("eight", 1, .20, min_gpus=8), offer("unavailable", 1, .50, availability=sold),
+            offer("old", 49, .65), offer("eligible", 48, .97), offer("unknown", 2, 1.09, availability=lapsed),
+            offer("expired", 169, .10), offer("worker", 2, .30, billing_unit="per-second"),
+            offer("excluded", 1, .40, tier="Reserved", tier_class="reserved"), offer("paused", 2, .25)]
+    with patch("core.owner_hold.is_held", side_effect=lambda vendor: vendor == "paused"):
+        ranked, excluded, fallback = on_demand_order(rows, NOW)
+        assert [r["advertiser"] for r in ranked] == ["eligible", "unknown", "unavailable", "old"]
+        assert excluded == 1 and not fallback
+        assert on_demand_order(rows[2:3], NOW) == (rows[2:3], 0, True)
+        assert on_demand_order(rows[:1], NOW) == ([], 0, False)

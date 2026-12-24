@@ -44,6 +44,11 @@ def _raw_rates(uniform_reason: bool):
     P82/P87/P91 field stripped, so the result does not depend on whatever the committed feed holds today."""
     feed = json.loads(FEED.read_text())
     rates = copy.deepcopy(feed["rates"])
+    if not _FAILING_GPUS <= {r["gpu"] for r in rates if r["advertiser"] == "RunPod" and r["tier"] == TIER}:
+        # Dec 24 unfreeze: the six RunPod Community rows are held, so the historical outage scenario runs on the
+        # captured Dec 15 feed rows instead. The assertions below are unchanged.
+        feed = json.loads((ROOT / "tests" / "fixtures" / "dec15_price_gate" / "gpu-prices.json").read_text())
+        rates = copy.deepcopy(feed["rates"])
     seen = set()
     for r in rates:
         if r["advertiser"] == "RunPod" and r["tier"] == TIER and r["gpu"] in _FAILING_GPUS:

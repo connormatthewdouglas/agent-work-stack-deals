@@ -412,8 +412,8 @@ def _price_too_old(r: dict, doc: dict, now: datetime | None = None) -> bool:
         if t.tzinfo is None:
             t = t.replace(tzinfo=timezone.utc)
         return clock - t > timedelta(days=STALE_DAYS)
-    from .data_age import DEGRADED_HOURS, age_fields
-    h = age_fields(r, clock)["data_age_hours"]
+    from .data_age import DEGRADED_HOURS, exact_age_hours
+    h = exact_age_hours(r, clock)  # precise age, not the 0.1 h rounded display value
     # Batch rows already used BATCH_HOLD_HOURS (48). Auto-refresh rows now use the
     # same 48h ranking limit so a stale vendor cannot stay ranked until STALE_DAYS.
     return h is not None and h > DEGRADED_HOURS

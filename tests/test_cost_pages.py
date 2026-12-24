@@ -51,12 +51,13 @@ def test_twelve_pages_in_sitemap():
 
 def test_eligibility_fails_closed():
     held = {h["vendor"] for h in FEED["held_stale"] if h.get("scope") != "record"} | {"TensorDock", "Clore.ai"}
-    held_recs = {(h["vendor"], x["gpu"], x["tier"]) for h in FEED["held_stale"] for x in h["records"]}
+    # Record identity includes vram_gb: Jarvislabs lists A100 On-demand twice (80 GB held, 40 GB ranked on Dec 24).
+    held_recs = {(h["vendor"], x["gpu"], x["tier"], x.get("vram_gb")) for h in FEED["held_stale"] for x in h["records"]}
     for fam in cost_pages.GPUS.values():
         for (gpu, vram), rows in cost_pages.eligible(FEED, fam).items():
             for r in rows:
                 assert r["tier_class"] == "on-demand" and not r["interruptible"] and (r.get("min_gpus") or 1) == 1
-                assert (r["advertiser"], r["gpu"], r["tier"]) not in held_recs
+                assert (r["advertiser"], r["gpu"], r["tier"], r.get("vram_gb")) not in held_recs
                 assert r["advertiser"] not in held and r["billing_unit"] in ("hourly", "per-second")
                 assert r["gpu"] == gpu and r["vram_gb"] == vram
 

@@ -124,13 +124,37 @@ def test_feed_rates_carry_fields_and_runpod_community_a100_values_are_real_and_s
         else:
             assert r["last_known_stock_reason"] in ("current_read_usable", "no_prior_usable_read_recorded",
                                                    "no_stock_attempt_recorded")
-    a100 = {r["gpu"]: r for r in rates if r["advertiser"] == "RunPod" and "Community" in (r["tier"] or "")
+    a100 = _runpod_community_a100(rates)
+    if a100:
+        _assert_runpod_community_a100_real_and_stale(a100)
+    else:
+        # Dec 24 unfreeze: the RunPod Community A100 rows are held (not re-verified / not re-cited). They must be
+        # accounted for in held_stale with a reason; the historical values are pinned on the captured Dec 15 feed.
+        held = [(h, x) for h in feed["held_stale"] if h["vendor"] == "RunPod" for x in h["records"]
+                if "Community" in (x.get("tier") or "") and x.get("gpu") in ("A100 SXM", "A100 PCIe")]
+        assert held, "RunPod Community A100 missing from rates and held_stale"
+        assert all(h.get("reason") for h, _ in held)
+
+
+def _runpod_community_a100(rates):
+    return {r["gpu"]: r for r in rates if r["advertiser"] == "RunPod" and "Community" in (r["tier"] or "")
             and r["gpu"] in ("A100 SXM", "A100 PCIe")}
+
+
+def _assert_runpod_community_a100_real_and_stale(a100):
     assert {r["last_known_stock_read_at"] for r in a100.values()} == {"2026-10-30T13:37:35Z", "2026-10-29T15:19:39Z"}
     for r in a100.values():
         assert r["stock_read_outcome"] == ATTEMPT_FAILED and r["last_known_stock"] == "in_stock"
         assert r["last_known_stock_stale"] is True and r["last_attempt_at"] > r["last_usable_read_at"]
         assert r["availability"]["checked_at"] == r["last_attempt_at"]  # checked_at meaning unchanged
+
+
+def test_captured_dec15_runpod_community_a100_values_are_real_and_stale():
+    feed = json.loads((ROOT / "tests/fixtures/dec15_price_gate/gpu-prices.json").read_text())
+    assert feed["feed_updated_at"] == "2026-12-15T23:53:03Z"
+    a100 = _runpod_community_a100(feed["rates"])
+    assert set(a100) == {"A100 SXM", "A100 PCIe"}
+    _assert_runpod_community_a100_real_and_stale(a100)
 
 
 def test_backfill_seeds_only_rows_without_a_value_or_a_current_firm_read():

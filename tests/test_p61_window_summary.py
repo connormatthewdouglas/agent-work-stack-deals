@@ -46,8 +46,10 @@ def test_committed_feed_summary_matches_row_data():
     assert s["no_window_count"] == s["no_stock_source"] + s["read_no_usable_signal"] + s["signal_no_window_yet"]
     assert s["no_window_count"] + sum(1 for r in api["rates"] if isinstance(r.get("availability_rate_7d"), dict)) == len(api["rates"])
     firsts = [r["availability_rate_7d"]["first_check_at"] for r in api["rates"]
-              if isinstance(r.get("availability_rate_7d"), dict) and r["availability_rate_7d"].get("first_check_at")]
-    assert s["earliest_first_check_at"] == min(firsts)
+              if isinstance(r.get("availability_rate_7d"), dict)
+              and r["availability_rate_7d"].get("window_status") != "lapsed"
+              and r["availability_rate_7d"].get("first_check_at")]
+    assert s["earliest_first_check_at"] == min(firsts, default=None)
     # Pass-through on compare_gpu_prices (file-level, not the compare subset).
     out = compare_gpu_prices(api, "H100", limit=5, now=__import__("datetime").datetime(2026, 11, 16, 12, tzinfo=__import__("datetime").timezone.utc))
     assert out["availability_window_summary"] == s
@@ -90,3 +92,13 @@ def test_content_build_id_changes_when_only_prices_change():
     target["price_effective_at"] = "2026-12-01T00:00:00Z"
     target["effective_at"] = "2026-12-01T00:00:00Z"
     assert content_build_id(dated) != baseline
+
+
+def test_lapsed_windows_are_present_but_do_not_set_the_current_start():
+    lapsed = copy.deepcopy(EARLIER_WINDOW)
+    lapsed["availability_rate_7d"].update(window_status="lapsed", rate=None)
+    result = A.window_summary([lapsed, WINDOW])
+    assert result["no_window_count"] == 0
+    assert result["earliest_first_check_at"] == WINDOW["availability_rate_7d"]["first_check_at"]
+    only = A.window_summary([lapsed])
+    assert only["no_window_count"] == 0 and only["earliest_first_check_at"] is None

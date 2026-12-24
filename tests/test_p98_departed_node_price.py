@@ -51,14 +51,68 @@ def test_null_with_reason_never_zero():
             assert f["departed_node_id"] is None
 
 
-def _latest_snapshots_identical() -> bool:
-    """True only when the two newest daily snapshots have exactly the same rows, so an empty daily change feed is
-    the correct output. Any other empty feed (e.g. a writer dropping events) still fails the live checks."""
+def _ranked_terms(snapshot):
+    """Independent event inputs. Ignore verification-only changes, retain size and status transitions."""
+    terms = {}
+    seen = set()
+    for row in snapshot["rows"]:
+        key = row["key"]
+        assert key and key not in seen, ("missing or duplicate snapshot key", key)
+        seen.add(key)
+        assert row["status"] in ("ranked", "held"), row
+        if row["status"] != "ranked":
+            continue
+        assert row["hourly_usd"] is not None, key
+        minimum = row.get("min_gpus")
+        if minimum is None:
+            minimum = row.get("min_rentable_gpu_count")
+        terms[key] = (round(row["hourly_usd"], 4), row.get("gpu_count") or 1, minimum,
+                      row.get("min_rentable_gpu_count"), row.get("min_bill_usd_per_hour"))
+    assert terms, "empty ranked snapshot cannot establish an unchanged market"
+    return terms
+
+
+def _check_daily_coverage(previous, current, daily):
+    assert previous["date"] < current["date"]
+    assert (daily["previous_date"], daily["date"]) == (previous["date"], current["date"])
+    a, b = _ranked_terms(previous), _ranked_terms(current)
+    changed = {k for k in a.keys() | b.keys() if a.get(k) != b.get(k)}
+    actual = []
+    for event in daily["changes"]:
+        actual.append(event["key"])
+        if event.get("previous_key") and event["previous_key"] != event["key"]:
+            actual.append(event["previous_key"])
+    assert len(actual) == len(set(actual)), "duplicate change or re-key"
+    assert set(actual) == changed, ("missing or unexpected event keys", changed ^ set(actual))
+    return not changed
+
+
+def _no_daily_changes():
     from core import gpu_history
     snaps = sorted(gpu_history.load_snapshots(), key=lambda s: s["date"])
-    if len(snaps) < 2:
-        return False
-    return snaps[-2].get("rows") == snaps[-1].get("rows")
+    assert len(snaps) >= 2, "daily feed requires two snapshots"
+    daily = json.loads((ROOT / "api/v1/gpu-price-changes.json").read_text(encoding="utf-8"))
+    return _check_daily_coverage(snaps[-2], snaps[-1], daily)
+
+
+def test_daily_events_match_snapshot_transitions():
+    _no_daily_changes()  # also catch partial drops and fabricated events in nonempty output
+
+
+def test_reverification_is_not_an_event_but_missing_changes_still_fail():
+    import pytest
+    row = dict(key="example", status="ranked", hourly_usd=1.1, min_gpus=1, verified_at="2026-12-14T12:00:00Z")
+    later = dict(row, verified_at="2026-12-15T12:00:00Z", checked_at="2026-12-15T12:00:00Z")
+    stable = dict(row, key="other")
+    yesterday = dict(date="2026-12-14", rows=[row, stable])
+    today = dict(date="2026-12-15", rows=[stable, later])
+    daily = dict(date=today["date"], previous_date=yesterday["date"], changes=[])
+    assert _check_daily_coverage(yesterday, today, daily)
+    for change in [dict(min_gpus=2), dict(hourly_usd=1.2), dict(status="held"), dict(key="re-key")]:
+        with pytest.raises(AssertionError):
+            _check_daily_coverage(yesterday, dict(today, rows=[stable, dict(later, **change)]), daily)
+    with pytest.raises(AssertionError):
+        _check_daily_coverage(yesterday, today, dict(daily, changes=[{"key": "example"}]))
 
 
 def _assert_change_fields(changes, label):
@@ -116,7 +170,7 @@ def test_published_history_and_change_feed_carry_the_fields_consistently():
     checked, empty = [], []
     for rel in ("api/v1/gpu-prices/history.json", "api/v1/gpu-price-changes.json"):
         changes = json.loads((ROOT / rel).read_text(encoding="utf-8"))["changes"]
-        if not changes and rel == "api/v1/gpu-price-changes.json" and _latest_snapshots_identical():
+        if not changes and rel == "api/v1/gpu-price-changes.json" and _no_daily_changes():
             empty.append(rel)
             continue
         _assert_change_fields(changes, rel)
@@ -149,7 +203,7 @@ def test_mcp_rows_carry_the_same_fields_for_latest_and_history():
     import pytest
     latest = json.loads((ROOT / "api/v1/gpu-price-changes.json").read_text(encoding="utf-8"))
     history = json.loads((ROOT / "api/v1/gpu-prices/history.json").read_text(encoding="utf-8"))
-    if latest["changes"] or not _latest_snapshots_identical():
+    if latest["changes"] or not _no_daily_changes():
         _assert_mcp_fields(latest, history)
         return
     b = deals.price_changes(latest, history, since=history["first_snapshot"], limit=200)

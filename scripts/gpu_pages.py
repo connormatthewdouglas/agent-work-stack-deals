@@ -1212,7 +1212,36 @@ def _today_rates(rates):
     Previously only rates checked on the single newest day were used, which emptied the pages whenever one vendor
     was verified a day later than the rest."""
     rs = [r for r in rates if r["unit"] == "hour"]
+    if not rs:
+        # No current hourly rate at all (every price aged past its hold or was held). day is None, never a made-up
+        # date; the comparison pages then publish an honest no-current-data page instead of crashing the generate
+        # (scout-import 2026-12-24 10:30 UTC: ValueError: max() iterable argument is empty).
+        return None, rs
     return max((r["verified_at"] or "")[:10] for r in rs), rs
+
+
+def _no_current_rates_page(gen, path, h1, crumb):
+    """Honest no-current-data comparison page: no price table, no date presented as a check date."""
+    note = ("No hourly GPU rate has a current price in the feed right now: every tracked price is older than its "
+            "freshness hold or could not be re-verified. Nothing is shown as current; the comparison returns when "
+            "prices are verified again.")
+    faqs = [("Which price is cheapest among tracked providers?", f"No current data. {note}"),
+            ("Where do these prices come from?", "Each vendor's public pricing page. No rate is current right now.")]
+    url = f"{gen.BASE}/{path}/"
+    body = f"""  <nav class="crumbs"><a href="{gen.BASE}/">Lantern Works</a> › <a href="{gen.BASE}/gpu/price-comparison/">GPU prices</a> › {gen.esc(crumb)}</nav>
+  <h1>{gen.esc(h1)}</h1>
+  <p class="meta">No current prices (no hourly rate in the feed is within its freshness hold)</p>
+  <p><strong>No current data.</strong> {gen.esc(note)}</p>
+  <h2>FAQ</h2>
+{_faq_html(gen, faqs)}
+  <h2>More</h2>
+  <ul>{_more_links(gen, exclude=path)}</ul>"""
+    out = ROOT / path / "index.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(gen.page_shell(f"{h1}: no current data", f"{h1}: no current data right now; the comparison returns "
+                                  "when prices are verified again.", url, body + install_link_snippet(gen.BASE)),
+                   encoding="utf-8")
+    return path
 
 
 def _cmp_page(gen, path, title, desc, h1, crumb, intro, sections, rows_ld, faqs, day):
@@ -1301,6 +1330,8 @@ _VENDOR_FACTS = {  # billing facts read from the same pricing pages on the check
 
 def write_h100_vs(gen, rates):
     day, rs = _today_rates(rates)
+    if day is None:
+        return _no_current_rates_page(gen, H100_VS, "RunPod vs Thunder Compute vs Modal for H100", "RunPod vs Thunder Compute vs Modal (H100)")
     rows = estimate([r for r in rs if r["gpu"].startswith("H100") and r["advertiser"] in _VS_VENDORS], DEFAULT_HOURS)
     full = _full_map(rows)
     best = {}
@@ -1343,6 +1374,8 @@ def write_h100_vs(gen, rates):
 
 def write_per_vram(gen, rates):
     day, rs = _today_rates(rates)
+    if day is None:
+        return _no_current_rates_page(gen, PER_VRAM, "Cloud GPU per GB of VRAM: cheapest among tracked providers", "Price per GB of VRAM")
     rows = sorted((r for r in rs if r.get("vram_gb")), key=lambda r: (r["price_usd"] / r["vram_gb"], r["advertiser"], r["gpu"]))
     t = _simple_table(["#", "GPU", "Vendor", "Type", "Rate", "$ per GB VRAM-hour", "Vendor quote", "Read"],
                       [[i, f"{gen.esc(r['gpu'])} {r['vram_gb']} GB", _vendor_cell(gen, r), gen.esc(r["tier"]), gen.esc(_rate_str(r)),
@@ -1369,6 +1402,8 @@ def write_per_vram(gen, rates):
 
 def write_runpod_tiers(gen, rates):
     day, rs = _today_rates(rates)
+    if day is None:
+        return _no_current_rates_page(gen, RUNPOD_TIERS, "RunPod Community Cloud vs Secure Cloud prices", "RunPod Community vs Secure")
     rp = [r for r in rs if r["advertiser"] == "RunPod"]
     sec = {r["gpu"]: r for r in rp if r["tier"] == "On-demand (Secure Cloud)"}
     pairs = sorted(((sec[r["gpu"]], r) for r in rp if r["tier"] == "On-demand (Community Cloud)" and r["gpu"] in sec),

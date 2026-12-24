@@ -105,3 +105,28 @@ def fresh_rates(vendor: str, deals_path=None) -> list[dict]:
     if clock.tzinfo is None:
         clock = clock.replace(tzinfo=timezone.utc)
     return [r for r in build_rates(deals, now=clock)["rates"] if r["advertiser"] == vendor]
+
+
+def assert_runcrate_coverage(feed, doc):
+    """Account for every recorded offer, including the expired subset, at the build clock."""
+    from collections import Counter
+    from datetime import datetime, timedelta
+    clock = datetime.fromisoformat(feed["feed_updated_at"].replace("Z", "+00:00"))
+    def key(r):
+        return (r["gpu"], r["vram_gb"], r["tier"], r["evidence"]["quote"],
+                datetime.fromisoformat(r["evidence"]["checked_at"].replace("Z", "+00:00")))
+    eligible, expired = Counter(), Counter()
+    assert doc["records"] and not doc.get("stale")
+    for r in doc["records"]:
+        assert r["batch"] == "wider-gpu" and not r.get("stale")
+        checked = datetime.fromisoformat(r["verified_at"].replace("Z", "+00:00"))
+        assert checked == key(r)[-1]
+        bucket = expired if clock - checked > timedelta(hours=48) else eligible
+        bucket[key(r)] += 1
+    held = [h for h in feed["held_stale"] if h["vendor"] == "Runcrate"]
+    assert all(h.get("scope") == "record" and h["reason"].startswith("stale price") for h in held)
+    mine = [r for r in feed["rates"] if r["advertiser"] == "Runcrate"]
+    assert Counter(map(key, mine)) == eligible
+    assert Counter(key(r) for h in held for r in h["records"]) == expired
+    assert all(r["tier_class"] == "on-demand" and r["region"] and r["evidence"]["quote"] for r in mine)
+    assert all(r["last_read"] == r["verified_at"] for r in mine)

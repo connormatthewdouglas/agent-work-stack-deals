@@ -96,13 +96,31 @@ def test_failed_snapshot_still_refused():
         CL.build({"generated_at": "2026-11-28T20:00:15Z", "nodes": [node("a", 0.5, 1, 1)]}, None, NOW)
 
 
-def test_published_feed_carries_min_rentable_fields_and_the_extra_row():
-    feed = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text())
+def _assert_lium_min_rentable(feed):
     lium = [r for r in feed["rates"] if r["advertiser"] == "Lium"]
     assert lium and all(isinstance(r.get("min_rentable_gpu_count"), int) and r.get("min_rentable_read_at") for r in lium
                         if "lowest minimum bill" in r["tier"] or r.get("min_rentable_read_at"))
     low = [r for r in lium if r["tier"].startswith("Marketplace secure node (lowest minimum bill)")]
     assert low and all(r["min_gpus"] == r["min_rentable_gpu_count"] for r in low)
+    return lium
+
+
+def test_published_feed_carries_min_rentable_fields_and_the_extra_row():
+    """Live path: every ranked Lium row. When Lium has no ranked row (Dec 24: manual snapshots older than 7 days,
+    held), each held Lium record must carry an explicit hold reason instead; the captured Dec 15 regression follows."""
+    feed = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text())
+    if any(r["advertiser"] == "Lium" for r in feed["rates"]):
+        _assert_lium_min_rentable(feed)
+        return
+    held = [h for h in feed["held_stale"] if h["vendor"] == "Lium"]
+    assert held, "Lium missing from rates and held_stale"
+    assert all(h.get("reason") for h in held), "held Lium rows must state why they are held"
+
+
+def test_captured_dec15_feed_carries_min_rentable_fields_and_the_extra_row():
+    feed = json.loads((ROOT / "tests" / "fixtures" / "dec15_price_gate" / "gpu-prices.json").read_text())
+    assert feed["feed_updated_at"] == "2026-12-15T23:53:03Z"
+    _assert_lium_min_rentable(feed)
 
 
 def test_cheapest_per_gpu_row_is_last_for_its_model_and_interruptible_identity():
