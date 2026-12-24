@@ -486,6 +486,25 @@ def live_trend_block(row: dict | None, *, held: bool = False, now: datetime | No
     return None
 
 
+def _as_of_stamp(pt: dict | None):
+    """Newest real verification of the ranked change point in force on the last snapshot day.
+
+    Points are change points: `verified_at` is the first read at that price/status, while `last_verified_at` is the
+    newest verified_at seen on the series' snapshot rows in the point's span (up to span_end). Using `verified_at`
+    alone dated `as_of` to the day the price last changed, even when later ranked reads exist. Falls back to
+    `verified_at` when the span has no newer stamp (older history files, synthetic points)."""
+    if not pt:
+        return None
+    first = pt.get("verified_at")
+    latest = pt.get("last_verified_at")
+    if not isinstance(latest, str) or not latest:
+        return first
+    a, b = _z(first), _z(latest)
+    if isinstance(a, str) and isinstance(b, str) and len(a) == 20 and len(b) == 20 and b < a:
+        return first  # never move as_of earlier than the point's own stamp
+    return latest
+
+
 def _point_on(points: list, day: str) -> dict | None:
     """The ranked change point in force on snapshot day `day`, or None if held, removed, or absent."""
     last = None
@@ -542,7 +561,7 @@ def price_trend(series: dict | None, *, history: dict | None = None, live: dict 
     if last:
         pts = (series or {}).get("points") or []
         end_pt = _point_on(sorted(pts, key=lambda p: p.get("date") or ""), last)
-        as_of = _z((end_pt or {}).get("verified_at") or last)
+        as_of = _z(_as_of_stamp(end_pt) or last)
     from .node_series import series_node_block
     base = {"windows": [], "as_of": as_of, "first_snapshot": first, "last_snapshot": last,
             "trend": None, "trend_reason": None,
