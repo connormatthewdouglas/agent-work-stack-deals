@@ -63,13 +63,44 @@ def test_page_when_current_coverage_below_floor_or_publication_missed_twice():
     assert r["status"] == "PAGE" and "zero eligible offers" in r["reasons"]
 
 
-def test_real_frozen_feed_pages_now_and_warned_before_the_dec16_drop():
-    real = json.loads((ROOT / "api/v1/gpu-prices.json").read_text())
-    assert len(real["rates"]) == 271
-    now = C.evaluate(real, datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc))
-    assert now["status"] == "PAGE" and now["eligible_coverage"] == 0  # frozen file still lists 271 rows
-    early = C.evaluate(real, datetime(2026, 12, 16, 5, 0, tzinfo=timezone.utc))
-    assert early["status"] == "WARN" and early["forecast_eligible_coverage"]["+12h"] < 135
+def test_pinned_dec15_style_feed_warns_before_and_pages_after_the_271_to_59_drop():
+    """Self-contained pinned fixture shaped like the Dec 15 feed: 271 rows, of which 212
+    daily/batch rows hit the 48h hold 12h after publication, leaving 59 manual snapshots."""
+    pub = datetime(2026, 12, 15, 23, 53, 3, tzinfo=timezone.utc)
+    rows = [row(36.5, "daily", at=pub)] * 212 + [row(1, "manual snapshot", at=pub)] * 59
+    pinned = feed(rows, pub)
+    assert len(pinned["rates"]) == 271
+    early = C.evaluate(pinned, pub + timedelta(hours=1))
+    assert early["eligible_coverage"] == 271 and early["status"] == "WARN"
+    assert early["forecast_eligible_coverage"]["+12h"] == 59 < C.FLOOR
+    after = C.evaluate(pinned, pub + timedelta(hours=13))
+    assert after["eligible_coverage"] == 59 and after["status"] == "PAGE"
+    frozen = C.evaluate(pinned, datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc))
+    assert frozen["published_rows"] == 271 and frozen["eligible_coverage"] == 0
+    assert frozen["status"] == "PAGE" and "zero eligible offers" in frozen["reasons"]
+
+
+def test_live_committed_feed_satisfies_dynamic_invariants():
+    """Whatever the live committed feed holds today, the forecast must be self-consistent;
+    every --now is derived from the feed's own feed_updated_at, never a fixed date."""
+    live = json.loads((ROOT / "api/v1/gpu-prices.json").read_text())
+    fu = C.parse_ts(live["feed_updated_at"])
+    assert fu is not None and isinstance(live["rates"], list) and live["rates"]
+    n = len(live["rates"])
+    prev = None
+    for off in (0, 1, 6, 12, 24, 48, 24 * 8):
+        r = C.evaluate(live, fu + timedelta(hours=off))
+        assert r["status"] in ("OK", "WARN", "PAGE")
+        assert r["published_rows"] == n
+        assert r["eligible_coverage"] == C.eligible_count(live["rates"], fu + timedelta(hours=off))
+        assert 0 <= r["eligible_coverage"] <= n
+        fc = list(r["forecast_eligible_coverage"].values())
+        assert fc == sorted(fc, reverse=True) and all(0 <= v <= r["eligible_coverage"] for v in fc)
+        if prev is not None:
+            assert r["eligible_coverage"] <= prev  # eligibility only decays without a refresh
+        prev = r["eligible_coverage"]
+    late = C.evaluate(live, fu + timedelta(days=8))
+    assert late["status"] == "PAGE" and late["eligible_coverage"] == 0
 
 
 def test_cli_exit_codes_and_unreadable_feed(tmp_path: Path):
