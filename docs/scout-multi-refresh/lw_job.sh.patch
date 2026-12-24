@@ -1,0 +1,66 @@
+--- lw_job.sh.orig	2026-12-24 13:20:19.702084017 -0500
++++ lw_job.sh.patched	2026-12-24 15:45:30.198084017 -0500
+@@ -60,7 +60,25 @@
+ # MRML-14: after a successful data job, fast-forward-only push of box main to GitHub main (throttled to once per 12 h inside push_main.sh).
+ # Non-fatal: the job result is already decided; a failed or non-FF push writes ALERT-push-main.txt (the watchdog reports it) and pushes nothing.
+ push_main_hook() { case "$JOB" in gpu-refresh|lium-collect|scout-import) [ -x "$OPS/push_main.sh" ] && PUSH_MAIN_LOCK_HELD=1 "$OPS/push_main.sh" || echo "WARN: push-main failed or skipped (non-fatal; see logs/ALERT-push-main.txt)";; esac; }
+-ok() { rm -f "$OPS/logs/ALERT-$JOB.txt"; date -u +%FT%TZ > "$OPS/logs/$JOB.last_ok"; echo "=== $JOB OK $(date -u +%FT%TZ)"; push_main_hook; exit 0; }
++# scout-import gate dedupe (Trial Session 5 bug #2, 2026-12-24): remember which inbox manifest the last SUCCESSFUL scout-import
++# saw, so an unchanged snapshot no longer re-opens the gate every 10 min. Written only from ok() of a successful scout-import.
++SCOUT_MANIFEST_STATE="$OPS/logs/scout-import.last_manifest"
++record_scout_manifest() {
++  [ "$JOB" = scout-import ] || return 0
++  [ -s /tmp/lw_manifest.json ] || return 0
++  python3 - "$SCOUT_MANIFEST_STATE" /tmp/lw_manifest.json <<'PY' || echo "WARN: could not record scout-import manifest state (non-fatal)"
++import json, os, sys
++state, src = sys.argv[1], sys.argv[2]
++m = json.load(open(src))
++if not isinstance(m, dict) or not (m.get("collected_at") or m.get("generation_id")): sys.exit(0)
++files = m.get("files") if isinstance(m.get("files"), dict) else None
++rec = {"generation_id": m.get("generation_id"), "collected_at": m.get("collected_at"), "files": files}
++tmp = state + ".tmp"
++with open(tmp, "w") as f: json.dump(rec, f, sort_keys=True); f.write("\n")
++os.replace(tmp, state)
++PY
++}
++ok() { record_scout_manifest; rm -f "$OPS/logs/ALERT-$JOB.txt"; date -u +%FT%TZ > "$OPS/logs/$JOB.last_ok"; echo "=== $JOB OK $(date -u +%FT%TZ)"; push_main_hook; exit 0; }
+ # --- Hugging Face / Kaggle dataset republish (SDPE-37, 2026-12-04). NON-FATAL, runs OUTSIDE pipeline.lock, after last_ok is written. ---
+ # Token: only /home/box/.secrets/hf_token (lanternworks) read by refresh_cards.py itself; HF_TOKEN is unset so the env var cannot override it.
+ # Kaggle uses ~/.kaggle/kaggle.json (same script, no HF-only flag). Once per UTC day (hf-publish.last_ok date), <=10 min, never touches git.
+@@ -249,17 +267,34 @@
+   # Gate (cheap). Source of snapshots is the local inbox $INBOX/latest (Scout publishes there; GitHub scout-data is unreachable).
+   MAN="$INBOX/latest/manifest.json"; [ -s "$MAN" ] || echo '{}' > /tmp/lw_manifest.json
+   [ -s "$MAN" ] && cp "$MAN" /tmp/lw_manifest.json
+-  GATE=$(python3 - /tmp/lw_manifest.json "${ARG:-scheduled}" <<'PY'
++  GATE=$(python3 - /tmp/lw_manifest.json "${ARG:-scheduled}" "$OPS/logs/scout-import.last_manifest" <<'PY'
+ import json, sys
+ from datetime import datetime, timezone, timedelta
+ now = datetime.now(timezone.utc); SOON = timedelta(minutes=20)
+ p = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
+ m = json.load(open(sys.argv[1])); cur = json.load(open("data/gpu_availability/latest.json")).get("collected_at")
++# Dedupe against the manifest identity recorded by the last successful scout-import (generation_id + collected_at + file sha256s).
++# manifest collected_at (inbox publish time) never equals latest.json collected_at (max row check time), so the old
++# "m.collected_at != cur" test was always true. File hashes are part of the identity because run_multi_refresh.sh republishes
++# refreshed rows under the SAME generation_id/collected_at. No state file yet (first run) -> old comparison, unchanged.
++prev = None
++try:
++    prev = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None
++    if not isinstance(prev, dict): prev = None
++except Exception:
++    prev = None
++def _ident(d):
++    f = d.get("files") if isinstance(d.get("files"), dict) else None
++    return (d.get("generation_id"), d.get("collected_at"), json.dumps(f, sort_keys=True) if f is not None else None)
++if prev is None:
++    new_snapshot = bool(m.get("collected_at") and m.get("collected_at") != cur)
++else:
++    new_snapshot = bool((m.get("collected_at") or m.get("generation_id")) and _ident(m) != _ident(prev))
+ rates = json.load(open("api/v1/gpu-prices.json"))["rates"]
+ exp = [r["availability"]["availability_expires_at"] for r in rates if isinstance(r.get("availability"), dict) and r["availability"].get("in_stock") is not None and r["availability"].get("availability_expires_at") and p(r["availability"]["availability_expires_at"]) <= now + SOON]
+ exp += [r["availability"]["regions_expires_at"] for r in rates if isinstance(r.get("availability"), dict) and r["availability"].get("available_regions") and r["availability"].get("regions_expires_at") and p(r["availability"]["regions_expires_at"]) <= now + SOON]
+ why = ("manual" if sys.argv[2] == "manual" else "4-hourly slot" if now.hour % 4 == 0 and 10 <= now.minute < 25
+-       else "new snapshot" if m.get("collected_at") and m.get("collected_at") != cur
++       else "new snapshot" if new_snapshot
+        else f"{len(exp)} claims expired or expiring within 20 min" if exp else "")
+ print(why)
+ PY
