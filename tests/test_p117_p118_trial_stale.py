@@ -1,4 +1,4 @@
-"""P117 (Brain #2027), P118 (Brain #2028) and Trial's live MCP stale/brief/moves findings (Dec 24).
+"""P117 (Brain #2027), P118 (Brain #2028) and live MCP stale/brief/moves findings (Dec 24).
 
 Additive fields only: ranking, results, quote_id and receipts are unchanged.
 """
@@ -130,3 +130,132 @@ def test_trial_moves_carry_read_time_clock_and_window_age():
             assert k in out, k
         if out["count"] == 0:
             assert "empty_reason" in out
+
+
+def _fresh_feed(tmp_path, monkeypatch, rows):
+    now = _clock()
+    doc = {"feed_updated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "hours_per_month": 730, "held_stale": [],
+           "rates": rows}
+    p = tmp_path / "gpu-prices.json"
+    p.write_text(json.dumps(doc))
+    from core.deals import GpuPricesLoader
+    from mcp_server import server
+    monkeypatch.setattr(server, "gpu_loader", GpuPricesLoader(file=str(p)))
+    return server, now
+
+
+def test_p117_fresh_rank1_known_sold_out_is_not_recommended(tmp_path, monkeypatch):
+    now = _clock()
+    rows = [_row("FreshSold", 2.0, 3, now, in_stock=False), _row("FreshSoldB", 2.5, 5, now, in_stock=False)]
+    for r in rows:
+        r["availability"]["origin"] = "scout"
+    server, _ = _fresh_feed(tmp_path, monkeypatch, rows)
+    out = server.estimate_job_cost("H100", job_hours=8, mode="full")
+    assert len(out["results"]) == 2 and out["fresh_count"] == 2
+    top = out["results"][0]
+    assert top["vendor"] == "FreshSold" and top["availability_state"] == "sold_out"
+    assert out["actionable"] is False and out["recommended_rate"] is None
+    assert "sold out" in out["actionable_reason"]
+
+
+def test_p117_fresh_rank1_sold_out_with_fresh_in_stock_alternative_does_not_recommend_sold_out(tmp_path, monkeypatch):
+    now = _clock()
+    rows = [_row("FreshSold", 2.0, 3, now, in_stock=False), _row("FreshB", 2.5, 5, now, in_stock=True)]
+    rows[0]["availability"]["origin"] = "scout"
+    server, _ = _fresh_feed(tmp_path, monkeypatch, rows)
+    out = server.estimate_job_cost("H100", job_hours=8, mode="full")
+    sold = [r for r in out["results"] if r["vendor"] == "FreshSold"]
+    assert sold and sold[0]["availability_state"] == "sold_out"
+    assert out["recommended_rate"] != sold[0]["rate_id"]
+    if out["actionable"] is True:
+        rec = [r for r in out["results"] if r["rate_id"] == out["recommended_rate"]]
+        assert rec and rec[0]["availability_state"] != "sold_out" and not rec[0]["degraded"]
+
+
+def test_p118_over_48h_by_job_end_is_strict_greater_than_48():
+    from core import stale_planning as sp
+    assert sp.FRESH_H == 48
+    assert sp._job_end(40.0, 7.9)["over_48h_by_job_end"] is False   # 47.9
+    assert sp._job_end(40.0, 8.0)["over_48h_by_job_end"] is False   # exactly 48.0: not over
+    assert sp._job_end(24.0, 24.0)["over_48h_by_job_end"] is False  # exactly 48.0
+    assert sp._job_end(40.0, 8.1)["over_48h_by_job_end"] is True    # 48.1
+    assert sp._job_end(47.9, 0.2)["over_48h_by_job_end"] is True    # 48.1
+    assert sp._job_end(40.0, 20.0)["over_48h_by_job_end"] is True   # 60.0: over 48 (catches a 72 h threshold)
+    assert sp._job_end(None, 8)["over_48h_by_job_end"] is None
+
+
+def test_p118_over_48h_by_job_end_boundary_through_estimate(tmp_path, monkeypatch):
+    # price exactly 40.0 h old under the pinned clock; job_hours moves the end across 48.0
+    now = _clock()
+    for jh, expect in ((7.9, False), (8.0, False), (8.1, True), (20.0, True)):
+        server, _ = _fresh_feed(tmp_path, monkeypatch, [_row("FreshA", 2.0, 40, now, in_stock=True)])
+        out = server.estimate_job_cost("H100", job_hours=jh, mode="full")
+        assert out["results"], jh
+        r = out["results"][0]
+        assert r["data_age_hours"] == pytest.approx(40.0, abs=0.05), (jh, r["data_age_hours"])
+        assert r["over_48h_by_job_end"] is expect, (jh, r["data_age_hours"])
+
+
+def _moves_fixture(tmp_path, monkeypatch, day_offset):
+    """History + changes with no ranked >= 2% move in the window. day_offset shifts the window end
+    back from the real read date (served_at is the wall clock)."""
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    import test_f5_price_moves_digest as F
+    end = datetime.now(timezone.utc).date() - timedelta(days=day_offset)
+    d0 = (end - timedelta(days=29)).isoformat()
+    days = [(end - timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
+    s = F._series([F._pt(d0, 2.00), F._pt(end.isoformat(), 2.00)], vendor="Acme", gpu="H100")
+    hist = F._hist([s], dates=days)
+    prev = F._snap((end - timedelta(days=1)).isoformat(), [F._rate("Acme", "H100", 2.00)])
+    cur = F._snap(end.isoformat(), [F._rate("Acme", "H100", 2.00)])
+    ch = F.build_changes([prev, cur])
+    prices = tmp_path / "gpu-prices.json"
+    history = tmp_path / "history.json"
+    changes = tmp_path / "changes.json"
+    prices.write_text(json.dumps({"rates": [], "held_stale": [], "hours_per_month": 730}))
+    history.write_text(json.dumps(hist))
+    changes.write_text(json.dumps(ch))
+    monkeypatch.setenv("LANTERN_GPU_HISTORY_FILE", str(history))
+    monkeypatch.setenv("LANTERN_GPU_CHANGES_FILE", str(changes))
+    from core.deals import GpuChangesLoader, GpuHistoryLoader, GpuPricesLoader
+    from mcp_server import server
+    monkeypatch.setattr(server, "gpu_loader", GpuPricesLoader(file=str(prices)))
+    monkeypatch.setattr(server, "history_loader", GpuHistoryLoader(file=str(history)))
+    monkeypatch.setattr(server, "changes_loader", GpuChangesLoader(file=str(changes)))
+    return server
+
+
+def _assert_empty_reason(out):
+    assert out["ok"] is True and out["count"] == 0, (out.get("count"), out.get("error"))
+    assert "empty_reason" in out
+    assert isinstance(out["empty_reason"], str) and out["empty_reason"].strip()
+    assert "no ranked price move" in out["empty_reason"]
+
+
+def test_trial_moves_stale_window_with_zero_moves_has_nonempty_empty_reason():
+    from mcp_server import server
+    seen = 0
+    for args in ({"period": "daily", "gpu": "MI300X"}, {"period": "weekly", "gpu": "MI300X"}):
+        out = server.get_price_moves(**args)
+        _assert_empty_reason(out)
+        assert out["window_stale"] is True and "not a current-day result" in out["empty_reason"]
+        seen += 1
+    assert seen == 2
+
+
+def test_trial_moves_fixture_zero_moves_has_nonempty_empty_reason_stale_and_current(tmp_path, monkeypatch):
+    for off, stale in ((10, True), (0, False)):
+        server = _moves_fixture(tmp_path, monkeypatch, off)
+        for args in ({"period": "daily"}, {"period": "weekly"}):
+            out = server.get_price_moves(**args)
+            _assert_empty_reason(out)
+            if out["window_age_hours"] is None:
+                # window end is today 12:00Z and the read is before it: age is null with a reason
+                assert out["window_stale"] is None and out.get("window_age_null_reason")
+            else:
+                assert out["window_stale"] is stale, (off, out["window_age_hours"])
+            assert ("not a current-day result" in out["empty_reason"]) is (out["window_stale"] is True)
+            b = server.get_price_moves(mode="brief", **args)
+            if b.get("mode") == "brief" and b.get("count") == 0:
+                _assert_empty_reason(b)
