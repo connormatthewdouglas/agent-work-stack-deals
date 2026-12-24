@@ -627,6 +627,67 @@ SPEC["find_available_gpus"] = (
         "horizon_bucket", "valid_at_call", "valid_past_start", "valid_past_finish",
     ],
 )
+# P115 (additive, rivetquill): distinct stock-check counts beside row counts, and the term filter disclosure, in brief
+# and full. cheapest_per_stock_check (one cheapest row per stock check, after the term filter) is full-only.
+P115_BRIEF_KEYS = [
+    "distinct_stock_check_counts", "term", "term_filter_applied", "excluded_by_term", "term_filter_note",
+]
+for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):
+    SPEC[_t] = (SPEC[_t][0], SPEC[_t][1], SPEC[_t][2], list(SPEC[_t][3]) + P115_BRIEF_KEYS, SPEC[_t][4])
+_P115_INT = {"type": "integer", "minimum": 0}
+_P115_COUNTS = {
+    "type": "object",
+    "description": ("P115: row_count beside distinct_stock_checks (distinct stock_check_request_id values; rows sharing one "
+                    "id are one observation). Rows without a request id are in rows_without_request_id and are not counted "
+                    "as checks. distinct_stock_checks is null with distinct_stock_checks_null_reason when rows exist but none "
+                    "carries a request id. distinct_stock_checks_by_outcome keeps ok, failed, stale, never_checked and "
+                    "unknown apart; one check can appear under more than one outcome."),
+    "properties": {
+        "row_count": _P115_INT, "rows_with_request_id": _P115_INT, "rows_without_request_id": _P115_INT,
+        "distinct_stock_checks": {"type": ["integer", "null"], "minimum": 0},
+        "distinct_stock_checks_null_reason": {"type": ["string", "null"]},
+        "distinct_stock_checks_complete": {"type": "boolean"},
+        "distinct_stock_checks_by_outcome": {"type": "object", "additionalProperties": {"type": ["integer", "null"], "minimum": 0}},
+        "distinct_stock_checks_by_outcome_null_reason": {"type": "object", "additionalProperties": {"type": "string"}},
+        "rows_by_outcome": {"type": "object", "additionalProperties": _P115_INT},
+        "rows_without_request_id_by_outcome": {"type": "object", "additionalProperties": _P115_INT},
+        "basis": {"type": "string"},
+    },
+}
+_P115_COMMON = {
+    "distinct_stock_check_counts_rule": {"type": "string"},
+    "cheapest_per_stock_check": {"type": "array", "description": (
+        "P115, full mode: one cheapest row per distinct stock_check_request_id among the rows left after every filter, "
+        "including term. Rows without a request id are not grouped."), "items": {"type": "object", "properties": {
+            "stock_check_request_id": {"type": "string"}, "rows_in_check": _P115_INT,
+            "vendor": {"type": ["string", "null"]}, "gpu": {"type": ["string", "null"]}, "tier": {"type": ["string", "null"]},
+            "tier_class": {"type": "string"}, "term_months": {"type": ["integer", "null"]},
+            "hourly_usd": {"type": ["number", "null"]}, "rate_id": {"type": "string"},
+            "stock_check_outcome": {"type": ["string", "null"]}}}},
+    "cheapest_per_stock_check_rows_without_request_id": _P115_INT,
+    "term": {"type": ["string", "null"], "enum": ["on_demand", "reserved", "1_month", "3_month", "6_month", "12_month",
+                                                   "24_month", None],
+             "description": "P115: the term filter applied, or null when none was given."},
+    "term_filter_applied": {"type": "boolean"},
+    "excluded_by_term": _P115_INT,
+    "excluded_term_length_unknown": {"type": "integer", "minimum": 0, "description": (
+        "P115: reserved rows left out by a month term because their label states no commitment length.")},
+    "term_overrides_default_tier_filter": {"type": "boolean", "description": (
+        "P115: true when a reserved/month term selected reserved rows that the default on-demand/reserved exclusion "
+        "would otherwise leave out.")},
+    "supported_terms": {"type": "array", "items": {"type": "string"}},
+    "term_filter_note": {"type": ["string", "null"]},
+}
+for _t in ("compare_gpu_prices", "estimate_job_cost"):
+    EXTRA_PROPS[_t].update(_P115_COMMON)
+    EXTRA_PROPS[_t]["distinct_stock_check_counts"] = _P115_COUNTS
+EXTRA_PROPS["find_available_gpus"].update(_P115_COMMON)
+EXTRA_PROPS["find_available_gpus"]["distinct_stock_check_counts"] = {
+    "type": "object",
+    "description": "P115: distinct stock-check counts per bucket (available, sold_out, unknown) and for all listed rows.",
+    "properties": {k: _P115_COUNTS for k in ("available", "sold_out", "unknown", "all")},
+}
+
 # P75 (additive): interruption worst-case, cap flags, and non-comparable missing costs stay in brief
 SPEC["estimate_job_cost"] = (
     SPEC["estimate_job_cost"][0],
