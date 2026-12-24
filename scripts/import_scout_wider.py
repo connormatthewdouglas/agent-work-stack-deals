@@ -231,14 +231,16 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
         # T41-01 / credibility: published price must appear as a $ amount in evidence.quote
         quote, kind = f"{basis}: ${raw}", "api_field"
     quote = quote[:200]
-    if v == "Runcrate" and n > 1 and unit == "hourly":
+    if v in ("Runcrate", "Lambda") and n > 1 and unit == "hourly":
+        # SDPE-63: the same labelled instance-total suffix is appended for multi-GPU Lambda wider rows (price_usd = N-GPU total).
         # SDPE-61: for a multi-GPU Runcrate offer the published price_usd is the whole N-GPU instance total
         # (per-GPU price_per_gpu_hour x gpu_count), while Scout's verbatim quote states only the offer's own per-GPU price.
         # check_gpu_changes requires the NEW price_usd as a $ amount in evidence.quote, so every real multi-GPU price change
         # was rejected. Append the instance total, derived from the same offer's per-GPU price and gpu_count and labelled as
         # importer-derived (not source text), in the Lium multi-GPU style "(... N GPUs = $total/hr ...)". The verbatim source
         # text, including its per-GPU $ amount (T41-01), is kept unchanged in front. Nothing is restamped.
-        suffix = f" ({n} GPUs = ${price}/hr, importer-derived: price_per_gpu_hour x {n})"
+        per_gpu_src = "price_per_gpu_hour x" if v == "Runcrate" else "per-GPU price_cents_per_hour / 100 / gpu_count x"  # SDPE-63: name Lambda's own field
+        suffix = f" ({n} GPUs = ${price}/hr, importer-derived: {per_gpu_src} {n})"
         if len(quote) + len(suffix) <= 200:
             quote += suffix
     tier = r.get("tier")

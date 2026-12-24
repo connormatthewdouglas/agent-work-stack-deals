@@ -272,7 +272,8 @@ def oblivus_listed(avail=None, ts=None):
 
 # ---- Verda: 1x types, on-demand + spot; CC excluded ----
 VERDA_NEW = (("GB300", "GB300", None), ("B300", "B300", None), ("B200", "B200", None), ("RTX PRO 6000", "RTX PRO 6000", None),
-             ("RTX 6000 Ada", "RTX 6000 Ada", None), ("V100", "V100", None))
+             ("RTX 6000 Ada", "RTX 6000 Ada", None), ("V100", "V100", None),
+             ("RTX PRO 4500", "RTX PRO 4500", None))  # SDPE-63: live 1RTXPRO4500.14V "1x RTX PRO 4500 32GB" (family rtx-pro-4500 exists in core.gpu)
 def verda(secrets="secrets/verda.env"):
     e = c._verda_env(secrets)
     tok = c.get(c.VBASE + "/oauth2/token", json.dumps({"grant_type": "client_credentials", "client_id": e["VERDA_CLIENT_ID"], "client_secret": e["VERDA_CLIENT_SECRET"]}).encode())["access_token"]
@@ -298,7 +299,13 @@ def verda(secrets="secrets/verda.env"):
 # ---- Lambda (every mapped row is a live-feed duplicate today; kept behind DROP_LIVE_DUPES) ----
 LAMBDA_NEW = {"gpu_1x_gh200": ("GH200", None, 96, 1, "96 GB"), "gpu_1x_a10": ("A10", None, 24, 1, "24 GB PCIe"),
               "gpu_1x_b200_sxm6": ("B200", None, 180, 1, "180 GB SXM6"), "gpu_8x_b200_sxm6": ("B200", None, 180, 8, "180 GB SXM6"),
-              "gpu_1x_rtx6000": ("Quadro RTX 6000", None, 24, 1, "RTX 6000 (24 GB)"), "gpu_8x_v100": ("V100", None, 16, 8, "16 GB")}
+              "gpu_1x_rtx6000": ("Quadro RTX 6000", None, 24, 1, "RTX 6000 (24 GB)"), "gpu_8x_v100": ("V100", None, 16, 8, "16 GB"),
+              # SDPE-63: live SKUs the live feed does not publish (not in LIVE_DUPES). Multi-GPU instance types are fixed
+              # configurations, so the row states gpu_count = min_gpus = N (whole_server_only) and keeps the instance type id.
+              "gpu_2x_b200_sxm6": ("B200", None, 180, 2, "180 GB SXM6"), "gpu_8x_b300_e": ("B300", None, 288, 8, "288 GB")}
+# SDPE-63: with DROP_LIVE_DUPES on, Lambda is read (authenticated GET only) only to publish these non-duplicate SKUs; every other
+# mapped Lambda row is still dropped by LIVE_DUPES. Without the key file the Lambda read is skipped exactly as before.
+LAMBDA_EXTRA_SKUS = ("gpu_2x_b200_sxm6", "gpu_8x_b300_e")
 def lambda_(secrets="secrets/lambda.env"):
     key = c._verda_env(secrets)["LAMBDA_API_KEY"]
     req = urllib.request.Request(c.LBASE, headers={"User-Agent": c.UA, "Authorization": "Basic " + base64.b64encode((key + ":").encode()).decode()})
@@ -308,8 +315,12 @@ def lambda_(secrets="secrets/lambda.env"):
         v = data.get(it)
         if not v or must not in (v["instance_type"].get("gpu_description") or ""): continue
         t = v["instance_type"]
+        kw = {}
+        if it in LAMBDA_EXTRA_SKUS:  # explicit allocation from the instance type itself; evidence stays the API field/method quote
+            kw = dict(gpu_count=n)
+            if n > 1: kw.update(min_gpus=n, whole_server_only=True)
         rows.append(row("Lambda", fam, form, vend, f"On-demand instance ({n}x GPU)", t["price_cents_per_hour"] / 100 / n, "price_cents_per_hour / GPUs",
-                        c.LBASE + f" ({it})", ts, src="authenticated vendor API (not publicly reproducible)"))
+                        c.LBASE + f" ({it})", ts, src="authenticated vendor API (not publicly reproducible)", **kw))
     return rows
 
 
@@ -529,7 +540,9 @@ def collect(secrets_dir="secrets"):
     mmo = c.feed_min_market_offers()
     srcs = [("RunPod", runpod), ("Vast.ai", lambda: vast(mmo)), ("Clore.ai", clore), ("Oblivus", oblivus), ("Oblivus listed", oblivus_listed),
             ("Verda", lambda: verda(os.path.join(secrets_dir, "verda.env"))), ("Runcrate", runcrate), ("EverXCloud", everxcloud)]
-    if not DROP_LIVE_DUPES: srcs.append(("Lambda", lambda: lambda_(os.path.join(secrets_dir, "lambda.env"))))
+    lam_env = os.path.join(secrets_dir, "lambda.env")
+    if not DROP_LIVE_DUPES or os.path.isfile(lam_env):  # SDPE-63: read Lambda for the non-duplicate LAMBDA_EXTRA_SKUS
+        srcs.append(("Lambda", lambda: lambda_(lam_env)))
     for name, fn in srcs:
         try: rows += fn(); ok_srcs.append(name)
         except Exception as ex: errs[name] = type(ex).__name__ + ": " + str(ex)[:160]
