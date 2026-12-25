@@ -19,6 +19,22 @@ from core import outage_history as OH  # noqa: E402
 FEED = ROOT / "api" / "v1" / "gpu-prices.json"
 
 
+@pytest.fixture(autouse=True)
+def _pin_repo_gpu_feeds(monkeypatch):
+    """Read the committed repo feeds, not the live site feed, so MCP history is compared with the same checkout."""
+    monkeypatch.setenv("LANTERN_GPU_PRICES_FILE", str(FEED))
+    monkeypatch.setenv("LANTERN_GPU_HISTORY_FILE", str(ROOT / "api" / "v1" / "gpu-prices" / "history.json"))
+    monkeypatch.setenv("LANTERN_GPU_CHANGES_FILE", str(ROOT / "api" / "v1" / "gpu-price-changes.json"))
+    # The loaders read those env vars once, when mcp_server.server is imported, so a server imported by an
+    # earlier test module would still read the live site feed. Point the loaders themselves at the repo files.
+    from mcp_server import server
+    for loader, path in ((server.gpu_loader, FEED),
+                         (server.history_loader, ROOT / "api" / "v1" / "gpu-prices" / "history.json"),
+                         (server.changes_loader, ROOT / "api" / "v1" / "gpu-price-changes.json")):
+        monkeypatch.setattr(loader, "file", str(path))
+        monkeypatch.setattr(loader, "_cache", None)
+
+
 def _row(vendor, gpu, tier, outcome, reason=None, attempt=None, avail_reason=None, check_outcome=None, vram=80):
     return {"advertiser": vendor, "gpu": gpu, "tier": tier, "vram_gb": vram, "gpu_count": 1,
             "stock_read_outcome": outcome, "stock_read_outcome_reason": reason, "last_attempt_at": attempt,
