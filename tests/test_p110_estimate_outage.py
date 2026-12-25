@@ -33,7 +33,10 @@ FULL_TOP_N = 25
 
 def _compare_refs(server, gpu):
     full = server.compare_gpu_prices(gpu=gpu, limit=25, mode="full")
-    return full, {r["rate_id"]: r.get("provider_outage_ref") for r in full["results"]}
+    full_all = server.compare_gpu_prices(gpu=gpu, limit=25, mode="full", on_demand_only=False)
+    refs = {r["rate_id"]: r.get("provider_outage_ref") for r in full_all["results"]}
+    refs.update({r["rate_id"]: r.get("provider_outage_ref") for r in full["results"]})
+    return full, refs
 
 
 def test_hyperstack_h100_case_carries_the_same_outage_ref_as_compare(server):
