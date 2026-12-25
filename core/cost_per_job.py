@@ -68,12 +68,12 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
                       acceptable_restarts: int | None = None,
                       cost_cap_usd: float | None = None,
                       egress_gb: float | None = None, storage_gb: float | None = None,
-                      history: dict | None = None) -> dict:
+                      history: dict | None = None, term: str | None = None) -> dict:
     from . import quantity_pricing as _qp
     out = _estimate_job_cost(data, gpu_family, gpus_per_job, job_hours, work_units, throughput_units_per_gpu_hour,
                              workload, allow_interruptible, min_vram_gb, runs_per_month, top_n, max_data_age_hours, now,
                              region, gpu, job_days, checkpoint_interval_hours, acceptable_restarts, cost_cap_usd,
-                             egress_gb, storage_gb)
+                             egress_gb, storage_gb, term=term)
     try:
         _qp.annotate_estimate(out, data, history, gpus_per_job)
     except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
@@ -92,7 +92,8 @@ def _estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: 
                       checkpoint_interval_hours: float | None = None,
                       acceptable_restarts: int | None = None,
                       cost_cap_usd: float | None = None,
-                      egress_gb: float | None = None, storage_gb: float | None = None) -> dict:
+                      egress_gb: float | None = None, storage_gb: float | None = None,
+                      term: str | None = None) -> dict:
     egress_gb = _num("egress_gb", egress_gb, positive=False)
     storage_gb = _num("storage_gb", storage_gb, positive=False)
     egress_gb = 0.0 if egress_gb is None else egress_gb
@@ -182,6 +183,14 @@ def _estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: 
     want_vram = int(vm.group(1)) if vm else None
     q = _tokens(re.sub(r"\b\d{2,3}\s*gb\b", " ", gpu_l, flags=re.I))
     rows, too_old, stale, held, matched = [], 0, [], [], 0
+    from .stock_check_counts import (validate_term, term_selects_reserved, row_matches_term, term_months,
+                                     term_disclosure, receipt_of, counts_for, cheapest_per_stock_check, RULE)
+    from .deals import tier_class as _tc
+    term = validate_term(term, JobCostError)
+    term_reserved = term_selects_reserved(term)
+    excluded_by_term = 0
+    excluded_term_unknown = 0
+    tier_class = _tc
     for r in data.get("rates") or []:
         if not isinstance(r, dict) or r.get("unit") != "hour" or not isinstance(r.get("price_usd"), (int, float)):
             continue
@@ -194,7 +203,16 @@ def _estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: 
         if why:
             held.append(_held_view(r, why))
             continue
-        if r.get("tier_class") == "reserved" or (r.get("interruptible") and not allow_interruptible):
+        # P115 (rivetquill): optional term filter, applied before ranking and before the cheapest row per stock check.
+        # A reserved/month term selects reserved rows, which the default skips (disclosed). term=None changes nothing.
+        if term is not None and not row_matches_term(r, term):
+            excluded_by_term += 1
+            if term not in ("on_demand", "reserved") and tier_class(r) == "reserved" and term_months(r.get("tier")) is None:
+                excluded_term_unknown += 1
+            continue
+        if not term_reserved and (r.get("tier_class") == "reserved" or (r.get("interruptible") and not allow_interruptible)):
+            continue
+        if term_reserved and r.get("interruptible") and not allow_interruptible:
             continue
         if data_age.too_old(r, max_h, now):
             too_old += 1
@@ -225,6 +243,20 @@ def _estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: 
     stale_view = sorted((data_age.stale_view(r, now, "price_usd") for r in stale), key=lambda x: (x["price"], x["vendor"] or ""))
     stale_extra = {"stale_prices": stale_view, "excluded_stale": len(stale_view),
                    "current_max_age_hours": data_age.CURRENT_MAX_HOURS if max_h is None else max_h}
+    if term is not None and not rows and matched:
+        # P115: the GPU is tracked but no rankable row matches the term. Say so; never substitute another term.
+        out = {"gpu_family": gpu_l, "requested_gpus": gpus_per_job, "job_hours": round(job_hours, 4),
+                "job_days": _job_days(job_hours), "count": 0,
+                "results": [], "label": LABEL,
+                "summary": (f"No rankable '{gpu_l}' rate matches term={term} ({excluded_by_term} row(s) left out by the term "
+                            f"filter{f', {len(stale)} matching row(s) older than the current-price window' if stale else ''}). "
+                            "No other term is substituted.") + held_note,
+                "assumptions": assumptions, "citations": [source["url"]] if source else [],
+                "throughput_basis": basis, "throughput_source": source,
+                "budget_verdict": "unresolved", "excluded_too_old": too_old, **stale_extra, **held_extra,
+                **comparable_fields()}
+        _p115_attach(out, [], now, term, excluded_by_term, excluded_term_unknown, term_reserved, allow_interruptible)
+        return out
     if not rows and stale:
         out = {"gpu_family": gpu_l, "requested_gpus": gpus_per_job, "job_hours": round(job_hours, 4),
                 "job_days": _job_days(job_hours), "count": 0,
@@ -246,6 +278,7 @@ def _estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: 
             out["provider_outage_history"] = {"available": False, "null_reason": "outage_history_unavailable: " + type(e).__name__,
                                               "cleared_count": None, "active_tracked_count": None,
                                               "cleared_provider_outages": None, "tracking_started_at": None}
+        _p115_attach(out, [], now, term, excluded_by_term, excluded_term_unknown, term_reserved, allow_interruptible)
         return out
     if not rows:
         from .deals import gpu_models
@@ -423,6 +456,7 @@ def _estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: 
                           "compute_subtotal_usd is still the zero-interruption floor.")
     _attach_true_cost(out, out_rows, priced, data, job_hours=job_hours, egress_gb=egress_gb, storage_gb=storage_gb,
                       budget=cap)
+    _p115_attach(out, priced, now, term, excluded_by_term, excluded_term_unknown, term_reserved, allow_interruptible)
     out["_p116_priced"] = _p116_priced
     return out
 
@@ -503,3 +537,19 @@ def _lower_bound_over(out: dict, out_rows: list, budget) -> None:
     out["budget_verdict"] = "over"
     out.pop("budget_verdict_null_reason", None)
     out.pop("budget_verdict_missing_fields", None)
+
+
+def _p115_attach(out, priced, now, term, excluded_by_term, excluded_term_unknown, term_reserved, allow_interruptible):
+    """P115: distinct stock-check counts beside the ranked row count, cheapest row per stock check (after the term
+    filter), and the term disclosure. priced is every ranked candidate after all filters, before top_n."""
+    from .stock_check_counts import receipt_of, counts_for, cheapest_per_stock_check, term_disclosure, RULE
+    receipts = [receipt_of(r, now) for r in priced]
+    out["distinct_stock_check_counts"] = counts_for(receipts)
+    out["distinct_stock_check_counts_rule"] = RULE
+    out["cheapest_per_stock_check"], out["cheapest_per_stock_check_rows_without_request_id"] = cheapest_per_stock_check(
+        priced, receipts, price_key="price_usd")
+    out.update(term_disclosure(term, excluded_by_term, excluded_term_unknown, len(priced), term_reserved))
+    if term is not None and not priced and out.get("results") == []:
+        out["summary"] = (out.get("summary") or "") + (
+            f" No tracked rate matches term={term} ({excluded_by_term} left out by the term filter); no other term is substituted.")
+    return out

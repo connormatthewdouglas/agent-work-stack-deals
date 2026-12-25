@@ -27,7 +27,9 @@ def fake_get(url, data=None):
         if k in url: return v
     raise AssertionError(url)
 c.get = fake_get
-c._get_text = lambda u: "GPU Availability<table><tr><th>GPU</th><th>MON1 (CA)</th></tr><tr><td>B200 SXM</td><td>2</td></tr><tr><td>RTX PRO6000 SE</td><td>0</td></tr></table>"
+S99_L40S = '<h3 class="mt-5 mb-1">G4 gpu NVIDIA L40S (1 GPU)</h3><table><tbody><tr id="G4-gpu-l40s-c1-64m-8c"><td>G4-gpu-l40s-c1-64m-8c</td><td>1280 GiB</td><td>64 GB</td><td>8 vCPUs</td><td>12 TB</td><td><b class="price_hr">$1.9178 /hr</b></td><td>16</td></tr></tbody></table>'
+S99_L4 = '<h3 class="mt-5 mb-1">G4 gpu NVIDIA L4 (1 GPU)</h3><table><tbody><tr id="G4-gpu-l4-c1-64m-8c"><td>G4-gpu-l4-c1-64m-8c</td><td>1280 GiB</td><td>64 GB</td><td>8 vCPUs</td><td>16 TB</td><td><b class="price_hr">$1.0822 /hr</b></td><td>16</td></tr></tbody></table>'
+c._get_text = lambda u: (S99_L40S if "l40s" in u else S99_L4) if "99stack.com" in u else "GPU Availability<table><tr><th>GPU</th><th>MON1 (CA)</th></tr><tr><td>B200 SXM</td><td>2</td></tr><tr><td>RTX PRO6000 SE</td><td>0</td></tr></table>"
 VT = [{"instance_type": i, "gpu": {"number_of_gpus": 1, "description": dsc}, "gpu_memory": {"size_in_gigabytes": gb}, "price_per_hour": p, "spot_price": sp} for i, dsc, gb, p, sp in (
       ("1B200.30V", "1x B200 SXM6 180GB", 180, 8.869, 4.435), ("1B200CC.30V", "1x B200 SXM6 180GB", 180, 9.9, 5), ("1B300.30V", "1x B300 SXM6 268GB", 268, 11.35, 5.675),
       ("1GB300.32V", "1x GB300 SXM6 288GB", 288, 13.05, 6.526), ("1V100.4V", "1x Tesla V100 16GB", 16, 0.236, 0.118),
