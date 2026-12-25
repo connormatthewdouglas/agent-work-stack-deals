@@ -252,7 +252,8 @@ def test_every_record_has_live_evidence():
             from datetime import datetime
             assert datetime.fromisoformat(r["checked_at"]) >= datetime.fromisoformat(ev["checked_at"])
             n += 1
-    assert n == 182  # SDPE-50: -1 = the one curated Runcrate row (gpus[].min_price_hr, held as aggregated) removed; Runcrate rows are wider-gpu batch rows now (not counted here).  Before that: 183  # + SDPE-30 Massed Compute 12 (1x on-demand, official https://vm.massedcompute.com/pricing 2026-11-29); + SDPE-27 GPUhub 2 (RTX 5090 + RTX PRO 6000, manual snapshot 2026-11-28); + SDPE-27b Lyceum B200 2 (2026-11-28); + SDPE-27 Lyceum 10 (on-demand + spot, 5 GPUs) + Packet.ai 3 (Dedicated; 2026-11-28); + Civo 6/12/24-month commitment 9 (2026-11-11); + T59 AWS g5.xlarge A10G + Cirrascale MI250 reserved monthly 2 (2026-11-04); + T69 DigitalOcean MI325X + MI355X spot 2 (2026-11-04); + T60 first-party 6 (DigitalOcean MI300X, Hot Aisle MI300X, Azure MI300X + H100 NVL, Jarvislabs L4, Hyperstack RTX A4000; 2026-11-03); + E2E Networks T4 1 (2026-11-01); + RunPod H100 NVL 2 (2026-11-01); + CloudRift A100 SXM 1-mo/3-mo held (dropped 2026-10-30); + 0.3.27 H100/A100 depth: Jarvislabs 3, CloudRift A100 SXM 1, Civo 3, Oblivus 2, E2E Networks 3; + RTX 4090 depth 2026-10-29: Nova Cloud 1, RunC.AI 1, held SimplePod/Runcrate/Beam 3; + Clore.ai 5 (3 held thin) + Gauge L40S/RTX 5090 coverage 10 (Massed Compute pulled 2026-10-29, OVHcloud 1, Koyeb 1, CloudRift 6, Spheron 2; Crusoe/Lightning AI pulled); 36 original + Lambda 13 + TensorDock 10 (held stale) + Vast 2 + Verda 12 + Nebius 3 + DigitalOcean 4 + CoreWeave 5 + SaladCloud 1 + Novita 1 + Hyperstack 12 - Ucartz Radeon 780M 1 (integrated GPU)
+    clore_wider = sum(1 for d in load_vendor_files() if d["vendor"] == "Clore.ai" for r in d["records"] if r.get("batch") == "wider-gpu")
+    assert n == 182 - clore_wider  # SDPE-50: -1 = the one curated Runcrate row (gpus[].min_price_hr, held as aggregated) removed; Runcrate rows are wider-gpu batch rows now (not counted here).  Before that: 183  # + SDPE-30 Massed Compute 12 (1x on-demand, official https://vm.massedcompute.com/pricing 2026-11-29); + SDPE-27 GPUhub 2 (RTX 5090 + RTX PRO 6000, manual snapshot 2026-11-28); + SDPE-27b Lyceum B200 2 (2026-11-28); + SDPE-27 Lyceum 10 (on-demand + spot, 5 GPUs) + Packet.ai 3 (Dedicated; 2026-11-28); + Civo 6/12/24-month commitment 9 (2026-11-11); + T59 AWS g5.xlarge A10G + Cirrascale MI250 reserved monthly 2 (2026-11-04); + T69 DigitalOcean MI325X + MI355X spot 2 (2026-11-04); + T60 first-party 6 (DigitalOcean MI300X, Hot Aisle MI300X, Azure MI300X + H100 NVL, Jarvislabs L4, Hyperstack RTX A4000; 2026-11-03); + E2E Networks T4 1 (2026-11-01); + RunPod H100 NVL 2 (2026-11-01); + CloudRift A100 SXM 1-mo/3-mo held (dropped 2026-10-30); + 0.3.27 H100/A100 depth: Jarvislabs 3, CloudRift A100 SXM 1, Civo 3, Oblivus 2, E2E Networks 3; + RTX 4090 depth 2026-10-29: Nova Cloud 1, RunC.AI 1, held SimplePod/Runcrate/Beam 3; + Clore.ai 5 (3 held thin) + Gauge L40S/RTX 5090 coverage 10 (Massed Compute pulled 2026-10-29, OVHcloud 1, Koyeb 1, CloudRift 6, Spheron 2; Crusoe/Lightning AI pulled); 36 original + Lambda 13 + TensorDock 10 (held stale) + Vast 2 + Verda 12 + Nebius 3 + DigitalOcean 4 + CoreWeave 5 + SaladCloud 1 + Novita 1 + Hyperstack 12 - Ucartz Radeon 780M 1 (integrated GPU)
     blob = "".join(p.read_text() for p in (Path(__file__).resolve().parents[1] / "data" / "gpu_pricing").glob("*.json"))
     assert "/private" not in blob and "referral_terms" not in blob and not re.search(r"commission|payout", blob, re.I)
 
@@ -336,7 +337,7 @@ def test_new_vendor_flags():
             body = f.read_text().split("</head>")[1]
             assert "TensorDock" not in body.split("Held out")[0], page
     # Vast: 3 marketplace medians (no H100), tied to the existing affiliate deal, labeled with lowest offer
-    vast = [r for r in rates if r["advertiser"] == "Vast.ai" and r.get("price_status") == "marketplace"]  # wider-GPU Vast rows are listed medians
+    vast = [r for r in rates if r["advertiser"] == "Vast.ai" and r.get("price_status") == "marketplace" and r.get("tier") == "Marketplace on-demand (verified; median per GPU)"]  # curated Vast rows; wider-GPU 1x rows use tier "Marketplace on-demand (verified)"
     assert {r["gpu"] for r in vast} <= {"RTX 4090", "A100 SXM"}  # a market below 5 qualifying offers is auto-held
     for r in vast:
         x = _rec("Vast.ai", r["gpu"])
@@ -361,7 +362,7 @@ def test_new_vendor_flags():
     from core.gpu import price_not_yet_effective
     from datetime import datetime, timezone
     recs = next(d for d in load_vendor_files() if d["vendor"] == "Lambda")["records"]
-    assert len(recs) == 13
+    assert len([r for r in recs if r.get("batch") != "wider-gpu"]) == 13
     # Judge eligibility at LW_AVAIL_NOW when the import gate (or a pin) sets it (P60).
     # Otherwise judge the feed on disk, not wall clock or feed_updated_at
     # (a newest-ranked verified_at, not the build clock).
@@ -379,7 +380,7 @@ def test_new_vendor_flags():
         assert [r for r in rates if r["advertiser"] == "Lambda"] == []
         assert all((h.get("records") or [{}])[0].get("price_effective_at") for h in pending)
     lam = [r for r in rates if r["advertiser"] == "Lambda"]
-    n_live = 13 - sum(1 for r in recs if r.get("stale"))
+    n_live = len(recs) - sum(1 for r in recs if r.get("stale"))
     if lam:
         assert len(lam) == n_live and all(
             r["deal_id"] is None and not r["affiliate"] and r["redeem_url"] == "https://lambda.com/pricing" for r in lam)

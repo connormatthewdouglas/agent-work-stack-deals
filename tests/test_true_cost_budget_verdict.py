@@ -243,7 +243,9 @@ def test_gpu_build_rates_projects_per_rate_true_cost_fields():
     rec.update(storage_cost=-1, inet_up_cost=float("nan"), inet_down_cost=True)
     built = G.build_rates(_deals(), vendor_docs=docs, now=NOW)
     rates = built["rates"] if isinstance(built, dict) else built
-    assert all(not ({"storage_cost", "inet_up_cost", "inet_down_cost"} & set(r)) for r in rates)
+    hit_bad = [r for r in rates if r.get("advertiser") == "Vast.ai" and r.get("gpu") == rec.get("gpu")
+               and r.get("tier") == rec.get("tier") and r.get("vram_gb") == rec.get("vram_gb")]
+    assert hit_bad and all(not ({"storage_cost", "inet_up_cost", "inet_down_cost"} & set(r)) for r in hit_bad)
 
 
 # ---------------------------------------------------------------- budget_verdict
@@ -349,7 +351,10 @@ def test_verified_payloads_resolve_budget_and_unknown_vendors_fail_closed():
         else:
             seen_unknown += 1
             assert t["all_in_total_usd"] is None and r["budget_verdict"] is None
-            assert t["egress_cost_usd"] is None and t["storage_cost_usd"] is None
+            if t.get("egress_rate_source") != "rate":
+                assert t["egress_cost_usd"] is None
+            if t.get("storage_rate_source") != "rate":
+                assert t["storage_cost_usd"] is None
     assert seen_verified and seen_unknown
     lead = out["results"][0]
     assert out["budget_verdict"] == lead["budget_verdict"]

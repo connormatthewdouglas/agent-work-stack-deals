@@ -238,7 +238,20 @@ def main() -> None:
             raise SystemExit(f"availability without timestamp: {row['vendor']} {row['gpu']}")
         if row["vendor"] == "Clore.ai" and row.get("offer_count") is not None:
             raise SystemExit("Clore availability must be unrented_servers, never offer_count")
-        carry_scout_row(row, prev_by_key.get((row["vendor"], row["gpu"], row.get("vram_gb"), row["tier"])))
+        prev_row = prev_by_key.get((row["vendor"], row["gpu"], row.get("vram_gb"), row["tier"]))
+        if (
+            prev_row
+            and prev_row.get("availability_checked_at")
+            and prev_row.get("availability_source")
+            and row.get("in_stock") is None
+            and row.get("availability_checked_at") is None
+            and row.get("availability_reason") == "no_source"
+        ):
+            # Snapshot omitted this row (e.g. Civo A100 absent from availability_v2_latest): keep the previous
+            # observation with its ORIGINAL check time and source (never restamped) so _stale_guard expires it honestly.
+            row = dict(prev_row)
+        else:
+            carry_scout_row(row, prev_row)
         annotate_shared_hosts(row, prev_ids_by_key.get(shared_host_key(row)), prev_snapshot_at)
         if any(row.get(k) is not None for k in ("in_stock", "offer_count", "unrented_servers", "stock_level", "available_regions", "availability_note", "last_known_in_stock")):
             rows.append(row)

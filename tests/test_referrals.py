@@ -59,17 +59,20 @@ def test_referral_label_on_every_code_carrying_row():
     QUOTE_99 = "G4-gpu-h100-240m-12c 4800 GiB 240 GB 12 vCPUs 50 TB $2.8767 /hr $2 100 /mo"
     rows_99 = [r for r in FEED["rates"] if r["advertiser"] == "99Stack Cloud"]
     held_99 = [h for h in FEED["held_stale"] if h.get("vendor") == "99Stack Cloud"]
-    assert not (rows_99 and held_99)
-    if rows_99:
-        assert len(rows_99) == 1
-        r99 = rows_99[0]
+    rows_99_h100 = [r for r in rows_99 if r["gpu"] == "H100"]
+    held_99_h100 = [x for h in held_99 for x in h.get("records") or [] if x.get("gpu") == "H100"]
+    assert not (rows_99_h100 and held_99_h100)
+    for r99 in rows_99:
+        assert "/a/" not in (r99.get("redeem_url") or "") + (r99.get("referral_url") or "")
+        assert "referral_url" not in r99 and "referral_label" not in r99
+    if rows_99_h100:
+        assert len(rows_99_h100) == 1
+        r99 = rows_99_h100[0]
         assert r99["gpu"] == "H100" and r99["tier"] == "On-demand"
         assert r99["hourly_equiv_usd"] == 2.8767
         assert r99.get("basis") == QUOTE_99 or (r99.get("evidence") or {}).get("quote") == QUOTE_99
         assert r99["source_url"] == PRODUCT_99
         assert r99.get("redeem_url") == PRODUCT_99
-        assert "/a/" not in (r99.get("redeem_url") or "") + (r99.get("referral_url") or "")
-        assert "referral_url" not in r99 and "referral_label" not in r99
     else:
         assert held_99
         rec = held_99[0]["records"][0]

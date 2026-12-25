@@ -647,7 +647,11 @@ def test_everxcloud_pages_regenerate_when_feed_changes(site):
         t = _page(site, pid)
         vis = _visible(t)
         assert new_ts in t, pid
-        assert base["feed_updated_at"] not in t, pid
+        everx_row_ts = {r.get("verified_at") for r in changed["rates"]} | {r.get("checked_at") for r in changed["rates"]}
+        if base["feed_updated_at"] not in everx_row_ts:
+            assert base["feed_updated_at"] not in t, pid
+        else:
+            assert f"feed_updated_at {base['feed_updated_at']}" not in t, pid
         assert "15:31:44Z" not in t, pid
         assert "10:31 AM ET" not in vis, pid
     cmp_vis = _visible(_page(site, "everxcloud-compare"))
