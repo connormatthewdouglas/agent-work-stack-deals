@@ -182,6 +182,90 @@ def _budget_verdict_actionable(out: dict, results: list) -> None:
     out.pop("budget_verdict_missing_fields", None)
 
 
+OVER_BUDGET_REASON = "budget_verdict_over"
+
+
+def _over_budget_not_go_ahead(out: dict, results: list) -> None:
+    """Astra Phase 2 (Review.md, "Three decisions an agent can get wrong: Budget").
+
+    A hard cap must not be presented as a go-ahead: when the top-level budget_verdict is "over", actionable is
+    False, with actionable_reason naming the cap, the judged total and the gap, and next_step saying what to do.
+    budget_verdict itself stays "over". recommended_rate is kept as the price reference it already was (the
+    rank-1 row), and ranking, rows, quote_id and receipts are untouched. Without a budget, or when the verdict is
+    "within", "unresolved", "partial" or null, nothing changes. When actionable was already False for a stock
+    reason, that reason is kept and the over-budget sentence is appended.
+    """
+    if out.get("budget_verdict") != "over" or "actionable" not in out:
+        return
+    budget = out.get("cost_cap_usd")
+    if not _num(budget):
+        budget = out.get("budget_usd")
+    lead = None
+    rid = out.get("budget_verdict_rate_id") or out.get("recommended_rate")
+    for r in results:
+        if rid is not None and r.get("rate_id") == rid:
+            lead = r
+            break
+    if lead is None and results:
+        lead = results[0]
+    total = out.get("budget_judged_total_usd")
+    basis = out.get("budget_judged_basis")
+    if not _num(total) and isinstance(lead, dict):
+        total = lead.get("budget_judged_total_usd")
+        basis = lead.get("budget_judged_basis")
+    if not _num(total) and isinstance(lead, dict):
+        wc = lead.get("worst_case_compute_usd")
+        if _num(wc) and _num(budget) and wc > budget:
+            total, basis = wc, "worst_case_compute_usd"
+        elif _num(lead.get("compute_subtotal_usd")):
+            total, basis = lead.get("compute_subtotal_usd"), "compute_subtotal_usd"
+    who = ""
+    if isinstance(lead, dict):
+        who = " ".join(str(x) for x in (lead.get("vendor") or lead.get("advertiser"), lead.get("gpu")) if x)
+    parts = ["budget_verdict is over"]
+    if _num(budget):
+        parts[0] += f": cost_cap_usd {budget:g}"
+    if _num(total):
+        parts.append(f"the judged option{(' ' + who) if who else ''} costs {total:g}"
+                     + (f" ({basis})" if isinstance(basis, str) and basis else ""))
+    sentence = "; ".join(parts)
+    gap = None
+    if _num(total) and _num(budget) and total > budget:
+        gap = round(total - budget, 4)
+        sentence += f", {gap:g} over the cap"
+    sentence += ". Not a go-ahead: an over-budget option is not an actionable recommendation under a hard cap."
+    if out.get("actionable") is True:
+        out["actionable"] = False
+        out["actionable_reason"] = sentence + " Not a purchase quote; re-check the vendor page before committing funds."
+    elif out.get("actionable") is False:
+        prev = out.get("actionable_reason")
+        if isinstance(prev, str) and "budget_verdict is over" not in prev:
+            out["actionable_reason"] = prev.rstrip() + " Also " + sentence
+        elif not prev:
+            out["actionable_reason"] = sentence
+    else:
+        return
+    step = "Do not treat this as within budget."
+    if gap is not None:
+        step += f" Raise cost_cap_usd by at least {gap:g}"
+    else:
+        step += " Raise cost_cap_usd"
+    cheaper = []
+    if _num(budget):
+        for r in results:
+            c = r.get("compute_subtotal_usd")
+            if _num(c) and c <= budget and r is not lead:
+                cheaper.append(r)
+    if cheaper:
+        c0 = min(cheaper, key=lambda r: r["compute_subtotal_usd"])
+        name = " ".join(str(x) for x in (c0.get("vendor") or c0.get("advertiser"), c0.get("gpu")) if x)
+        step += (f", or check the cheaper listed option {name} at {c0['compute_subtotal_usd']:g}"
+                 " (compute subtotal; its stock may be unverified, so confirm stock before relying on it)")
+    else:
+        step += ", or shorten the job or reduce the GPU count"
+    out["actionable_reason"] = (out.get("actionable_reason") or "").rstrip() + " Next step: " + step + "."
+
+
 def annotate_estimate(out: dict, *, job_hours, gpus: int = 1, feed: dict | None = None) -> dict:
     """Add P117/P118 fields to an estimate_job_cost result (full, pre-brief). Mutates and returns out."""
     if not isinstance(out, dict) or out.get("error"):
@@ -286,6 +370,9 @@ def annotate_estimate(out: dict, *, job_hours, gpus: int = 1, feed: dict | None 
     else:
         out["planning_range"] = None
     _budget_verdict_actionable(out, results)
+    # Astra Phase 2: runs AFTER the fail-closed verdict rule above, so an "over" verdict is never re-judged
+    # into null just because the over-budget answer is no longer actionable.
+    _over_budget_not_go_ahead(out, results)
     out.update(feed_clock_fields(feed, out.get("served_at")))
     out["price_age_basis"] = "price_age_hours = hours since that row's price was verified; feed_age_hours = hours since feed_updated_at"
     return out

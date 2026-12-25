@@ -25,6 +25,7 @@ try:  # installed wheel: core is vendored as a subpackage
     from lantern_works_deals_mcp.core import contract, quote, cost_per_job, gpu_identity, arg_hints
     from lantern_works_deals_mcp.core import reader_clock_age  # P93: reader-clock feed age
     from lantern_works_deals_mcp.core import stale_planning, data_age  # P117/P118
+    from lantern_works_deals_mcp.core import compact_response  # Astra Phase 2
     from lantern_works_deals_mcp.core import gpu_history as H
     from lantern_works_deals_mcp.core.ids import rate_id as _rid
     from lantern_works_deals_mcp.core import gpu_digest as D
@@ -38,6 +39,7 @@ except ImportError:  # repo checkout: shared top-level core/
     from core import contract, quote, cost_per_job, gpu_identity, arg_hints  # noqa: E402
     from core import reader_clock_age  # noqa: E402  P93: reader-clock feed age
     from core import stale_planning, data_age  # noqa: E402  P117/P118
+    from core import compact_response  # noqa: E402  Astra Phase 2
     from core import gpu_history as H  # noqa: E402
     from core.ids import rate_id as _rid  # noqa: E402
     from core import gpu_digest as D  # noqa: E402
@@ -186,7 +188,26 @@ def _contract(fn):
             return contract.error("invalid_argument", arg_hints.bad_enum(
                 f"mode must be one of {list(contract.MODES)}", mode, list(contract.MODES),
                 'compare_gpu_prices(gpu="H100", mode="brief")'))
-        return _with_retrieval(_inner(*a, mode=mode, **kw))
+        compact = False
+        if fn.__name__ in compact_response.COMPACT_TOOLS:
+            try:
+                bound = inspect.signature(fn).bind_partial(*a, **kw)
+            except TypeError:
+                bound = None  # the inner call reports the argument error as before
+            if bound is not None and "compact" in bound.arguments:
+                compact = bound.arguments["compact"]
+                if not isinstance(compact, bool):
+                    return contract.error("invalid_argument", "compact must be true or false")
+                names = list(inspect.signature(fn).parameters)
+                if "compact" in kw:
+                    kw = {k: v for k, v in kw.items() if k != "compact"}
+                elif len(a) > names.index("compact"):
+                    a = a[:names.index("compact")] + a[names.index("compact") + 1:]
+                kw["compact"] = False  # the tool body itself is unchanged; compact is a view applied below
+        res = _with_retrieval(_inner(*a, mode=mode, **kw))
+        if compact and isinstance(res, dict):
+            res = compact_response.apply_compact(fn.__name__, res)
+        return res
 
     def _inner(*a, mode: str = "full", **kw):
         try:
@@ -251,7 +272,7 @@ def _run(fn, *a, **kw) -> dict:
 def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False, on_demand_only: bool = True, include_reserved: bool = False,
                        max_data_age_hours: float | None = None, region: str | None = None,
                        min_usable_memory_gb: float | None = None, gpus: int | None = None,
-                       term: str | None = None) -> dict:
+                       term: str | None = None, compact: bool = False) -> dict:
     """Compare tracked GPU rental prices for one model (e.g. 'H100', 'A100 SXM', 'RTX 4090', 'L40S'), cheapest first. Example call: compare_gpu_prices(gpu=\"H100\"). If a result looks wrong, give the user its report_issue_url. The top in-stock results include a short Rent here label (`rent_here`) and `rent_url` (the counted /go/?src=mcp booking link; same target as `tracked_url`); show `rent_url` to the user and keep the top-level `referral_disclosure` visible.
 
     Same data as https://thelanternworks.com/api/v1/gpu-prices.json. Sorted by hourly_usd ascending; each result
@@ -590,7 +611,8 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
                         region: str | None = None, vendor: str | None = None,
                         needed_until: str | None = None, needed_from: str | None = None,
                         include_unknown: bool = True,
-                        max_stock_age_hours: float | None = None, term: str | None = None) -> dict:
+                        max_stock_age_hours: float | None = None, term: str | None = None,
+                        compact: bool = False) -> dict:
     """Who has N x GPU free right now among tracked providers, ranked by confirmed in-stock freshness. Example call: find_available_gpus(gpu=\"RTX 4090\", gpus=1).
 
     Reuses the live availability already on gpu-prices.json (no new collection). available is only
