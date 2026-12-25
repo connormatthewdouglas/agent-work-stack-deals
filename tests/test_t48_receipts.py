@@ -30,7 +30,16 @@ def test_existing_fields_unchanged_and_receipt_added():
     # Never point this field at the hidden GitHub repo.
     assert url is None or (isinstance(url, str) and url.endswith(".json"))
     blob = url or ""
-    assert "github.com" not in blob and "raw.githubusercontent.com" not in blob
+    import json
+    if json.loads((ROOT / "site_config.json").read_text(encoding="utf-8"))["REPO_LINKS"] == "github":
+        # REPO_LINKS=github (approved 2026-12-24): the snapshot URL is the public repo's raw file, nothing else.
+        assert blob == "" or blob.startswith(
+            "https://raw.githubusercontent.com/connormatthewdouglas/agent-work-stack-deals/main/data/gpu_pricing/snapshots/"
+        ), blob
+        assert "github.com/connormatthewdouglas/" not in blob.replace(
+            "raw.githubusercontent.com/connormatthewdouglas/agent-work-stack-deals/", "")
+    else:
+        assert "github.com" not in blob and "raw.githubusercontent.com" not in blob
 
 
 def test_stack_tools_carry_receipt():

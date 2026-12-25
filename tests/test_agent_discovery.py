@@ -18,15 +18,11 @@ def test_generated_manifest_preserves_legacy_links_and_exposes_current_tools():
     feeds = {f["rel"]: f["url"] for f in doc["feeds"]}
     tools = {t["name"]: t["url"] for t in doc["tools"]}
     assert feeds["deals"] == "https://thelanternworks.com/deals.json"
-    from core import repo_links as rl
-    if rl.is_self():
-        assert "mirror" not in feeds
-        assert tools["query_deals"] == f"{agent_manifest.BASE}/query_deals.py"
-    else:
-        assert feeds["mirror"] == agent_manifest.LEGACY_MIRROR
-        assert tools["query_deals"] == agent_manifest.LEGACY_MIRROR.replace(
-            "https://gist.githubusercontent.com/", "https://gist.github.com/"
-        ).removesuffix("/raw/deals.json")
+    # The retired gist mirror is never emitted, in either REPO_LINKS mode; query_deals points at the
+    # published script on the site.
+    assert "mirror" not in feeds
+    assert tools["query_deals"] == f"{agent_manifest.BASE}/query_deals.py"
+    assert "gist.github" not in json.dumps(doc)
     assert doc["mcp"]["read_only_tools"] == list(install_page.TOOLS)
     assert set(doc["mcp"]["opt_in_watch_tools"]).isdisjoint(doc["mcp"]["read_only_tools"])
     assert doc["mcp"]["read_only_queries_require_api_key"] is False
@@ -57,10 +53,13 @@ def test_snippet_rejects_invalid_channel_tags(ref):
         integration_snippet.render(ref)
 
 
-def test_github_mode_restores_gist_in_manifest(monkeypatch):
+def test_github_mode_does_not_restore_retired_gist_in_manifest(monkeypatch):
+    # The gist is dead; github mode keeps the canonical site URLs instead of restoring it.
     monkeypatch.setenv("LW_REPO_LINKS", "github")
     doc = agent_manifest.build()
     feeds = {f["rel"]: f["url"] for f in doc["feeds"]}
     tools = {t["name"]: t["url"] for t in doc["tools"]}
-    assert feeds["mirror"] == agent_manifest.LEGACY_MIRROR
-    assert tools["query_deals"] == "https://gist.github.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e"
+    assert "mirror" not in feeds
+    assert feeds["deals"] == "https://thelanternworks.com/deals.json"
+    assert tools["query_deals"] == "https://thelanternworks.com/query_deals.py"
+    assert "gist.github" not in json.dumps(doc)

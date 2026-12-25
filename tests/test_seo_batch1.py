@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from seo_batch1_compute import build_figures, fmt_usd_mul, load_snapshots, bucket, is_single_gpu  # noqa: E402
 from seo_batch1_pages import PAGE_SPECS, page_markdown  # noqa: E402
 from tests.feed_presence import mentions_hold  # noqa: E402
+from core import repo_links as _rl  # noqa: E402  (privacy checks exempt only the public repo URL)
 
 FAMILY_PAGES = {
     "H100": ROOT / "reports" / "cheapest-h100-week-of-2026-11-23" / "index.html",
@@ -171,7 +172,7 @@ def test_install_block_and_example_calls():
 def test_no_owner_name_or_private_paths():
     for path in list(FAMILY_PAGES.values()) + [COST_PAGE]:
         text = path.read_text(encoding="utf-8")
-        assert not FORBIDDEN.search(text), path
+        assert not FORBIDDEN.search(_rl.strip_public_repo_urls(text)), path
         assert "Frosty" not in text and "Connor" not in text
 
 

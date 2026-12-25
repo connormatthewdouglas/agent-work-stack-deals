@@ -85,6 +85,13 @@ def test_flag_off_public_copy_matches_main():
     root = Path(__file__).resolve().parents[1]
     main_note = ("Report a wrong price: https://thelanternworks.com/report-price/ ("
                  "agents see report_issue.docs). MCP results carry a prefilled report_issue_url per row.")
+    import json
+    from core import repo_links as _rl
+    if json.loads((root / "site_config.json").read_text(encoding="utf-8"))["REPO_LINKS"] == "github":
+        # REPO_LINKS=github (approved 2026-12-24): the note names the public GitHub issue form.
+        main_note = ("Report a wrong price: https://thelanternworks.com/report-price/ ("
+                     "or the GitHub issue form in report_issue.issue_form; "
+                     "agents see report_issue.docs). MCP results carry a prefilled report_issue_url per row.")
     assert report_issue_note() == main_note
     for rel, hint in (
         ("api/v1/gpu-prices.json", main_note),

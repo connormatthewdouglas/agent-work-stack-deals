@@ -10,6 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import receipts_page
+from core import repo_links as _rl  # noqa: E402  (privacy checks exempt only the public repo URL)
 
 
 def test_published_summaries_preserve_verified_source_and_disclose_evidence_limits():
@@ -85,7 +86,7 @@ def test_proof_pack_v1_stable_pages_and_evidence():
         assert f"/receipts/{spec['slug']}/evidence.json" in page
         assert f"/receipts/{spec['slug']}/" in index
         assert "Connor" not in page and "Frosty" not in page
-        assert "connormatthew" not in page
+        assert "connormatthew" not in _rl.strip_public_repo_urls(page)
         assert "<!-- brand -->" in page
         if spec["id"] == "002":
             assert "+4.0h" in page and "No caveats recorded" in page
@@ -98,7 +99,7 @@ def test_proof_pack_v1_stable_pages_and_evidence():
 def test_proof_pack_public_pages_scrub_personal_github_handle():
     index = (ROOT / "receipts/index.html").read_text()
     pack = json.loads((ROOT / "receipts/proof-pack-v1.json").read_text())
-    assert "connormatthew" not in index
+    assert "connormatthew" not in _rl.strip_public_repo_urls(index)
     assert "connormatthew" not in json.dumps(pack)
     # Source data files keep Pax's original wording (including the repo path).
     assert "connormatthewdouglas" in (ROOT / "data" / receipts_page.PROOF_PACK_MD).read_text()
@@ -151,7 +152,7 @@ def test_p27_ten_case_pages_from_recorded_receipts():
         assert "Third-party MCP server" in page
         assert "House product: made by Lantern Works" not in page
         assert "Connor" not in page and "Frosty" not in page
-        assert "connormatthew" not in page
+        assert "connormatthew" not in _rl.strip_public_repo_urls(page)
         assert f"/receipts/{spec['slug']}/" in index_page
         assert f"ref={receipts_page.REF_PROOF}" in page
         assert "<!-- brand -->" in page

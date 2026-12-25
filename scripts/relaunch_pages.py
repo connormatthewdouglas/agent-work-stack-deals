@@ -36,6 +36,10 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys as _sys
+if str(ROOT) not in _sys.path:
+    _sys.path.insert(0, str(ROOT))
+from core import repo_links as _repo_links  # owner-name checks exempt only the public repo URL
 BASE = "https://thelanternworks.com"
 REGISTRY = ROOT / "data" / "relaunch" / "pages.json"
 MARKER = "<!-- relaunch-scaffold -->"
@@ -962,7 +966,7 @@ def render_page_html(gen, page: dict, h1: str, title: str, desc: str, body_md: s
             + ((price_block(page, feed) + "\n  ") if feed is not None and page["path"].startswith("compare/") else "")
             + breadcrumb_ld(crumbs) + "\n")
     out = gen.page_shell(title, desc, url, body)
-    if PERSONAL_RE.search(out):
+    if PERSONAL_RE.search(_repo_links.strip_public_repo_urls(out)):
         raise ScaffoldError(f"personal or private path leaked into {page['path']}")
     if DRAFT_RE.search(body):
         raise ScaffoldError(f"draft marker left in {page['path']}; refusing to publish unreviewed copy")

@@ -614,7 +614,6 @@ def test_leak_check_allows_douglasville_city_and_still_rejects_compound_names():
         "connordouglas@",
         "personal path /home/runner/work/agent-work-stack-deals/reports/vendors/lium",
         "box path /workspace/lantern-scout/out",
-        "https://github.com/connormatthewdouglas/agent-work-stack-deals",
     ):
         try:
             vsr._assert_clean(text, "should-reject")

@@ -29,6 +29,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
+from core import repo_links as _repo_links  # noqa: E402
 
 PRICES_PATH = ROOT / "api" / "v1" / "gpu-prices.json"
 HISTORY_PATH = ROOT / "api" / "v1" / "gpu-prices" / "history.json"
@@ -1033,7 +1034,7 @@ PERSONAL_RE = re.compile(r"Connor|Frosty|Douglas(?!ville)|connormatthew|/workspa
 
 
 def _assert_clean(text: str, label: str) -> None:
-    if PERSONAL_RE.search(text):
+    if PERSONAL_RE.search(_repo_links.strip_public_repo_urls(text)):
         raise SystemExit(f"personal or private path leaked into {label}")
 
 

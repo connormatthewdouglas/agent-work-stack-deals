@@ -36,8 +36,10 @@ def write_all(g) -> list[str]:
     root = Path(g.ROOT)
     for d in ("legal", "demos"):
         shutil.rmtree(root / d, ignore_errors=True)
-    if not rl.is_self():
-        return []
+    # Publish the copies in both modes. Historical changelog entries and the PyPI readme link to
+    # https://thelanternworks.com/legal/PRIVACY.txt directly (not through repo_links), so removing the
+    # copies in github mode would leave those links broken. The copies are regenerated from the repo
+    # sources on every build, so they cannot go stale.
     out = []
     for table, d in ((rl.LEGAL, "legal"), (rl.DEMOS, "demos")):
         (root / d).mkdir(exist_ok=True)

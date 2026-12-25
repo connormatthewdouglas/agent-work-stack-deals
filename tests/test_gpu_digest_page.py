@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import generate_seo_pages as gen  # noqa: E402
 import gpu_digest_page as dp  # noqa: E402
+from core import repo_links as _rl  # noqa: E402  (privacy checks exempt only the public repo URL)
 
 DIGEST = json.loads((ROOT / "api/v1/gpu-price-digest.json").read_text(encoding="utf-8"))
 PRICES = json.loads((ROOT / "api/v1/gpu-prices.json").read_text(encoding="utf-8"))
@@ -275,7 +276,7 @@ def test_page_is_linked_from_gpu_hub_changes_page_and_llms_txt():
 
 
 def test_page_credits_lantern_works_and_keeps_private_names_off():
-    low = PAGE.lower()
+    low = _rl.strip_public_repo_urls(PAGE).lower()
     for bad in ("frosty", "condor", "connor", "/workspace/", "/home/box"):
         assert bad not in low, bad
     assert "Lantern Works" in PAGE

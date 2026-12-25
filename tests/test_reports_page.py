@@ -1,5 +1,6 @@
 import re
 from pathlib import Path
+from core import repo_links as _rl  # noqa: E402  (privacy checks exempt only the public repo URL)
 
 ROOT = Path(__file__).resolve().parents[1]
 R = ROOT / "reports" / "gpu-report-2026-11-02" / "index.html"
@@ -10,7 +11,7 @@ def test_report_page_canonical_disclosure_license_and_no_private_links():
     assert '<link rel="canonical" href="https://thelanternworks.com/reports/gpu-report-2026-11-02/" />' in t
     assert "Disclosure: some vendor links on Lantern Works are referral/affiliate links" in t
     assert "creativecommons.org/licenses/by/4.0/" in t and "CC BY 4.0" in t
-    assert not re.search(r"github\.com|connormatthewdouglas|/workspace/", t, re.I)
+    assert not re.search(r"github\.com|connormatthewdouglas|/workspace/", _rl.strip_public_repo_urls(t), re.I)
 
 
 def test_report_links_new_gpu_pages_and_is_listed():
@@ -79,7 +80,7 @@ def test_moved_report_copy_chart_and_no_private_links():
     assert "None of the five rows above carries a referral link" in t
     assert "2026-11-22T05:39:23Z" in t
     assert "Frosty" not in t and "Connor" not in t
-    assert not re.search(r"github\.com|connormatthewdouglas|/workspace/", t, re.I)
+    assert not re.search(r"github\.com|connormatthewdouglas|/workspace/", _rl.strip_public_repo_urls(t), re.I)
     # top-5 figures in the rendered page
     assert "$12.2900" in t and "$13.0500" in t and "+6.2%" in t
     assert "Verda (formerly DataCrunch)" in t

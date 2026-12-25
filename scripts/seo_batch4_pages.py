@@ -21,6 +21,10 @@ from seo_batch4 import build_pages as B
 from seo_batch4 import vendors as V
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys as _sys
+if str(ROOT) not in _sys.path:
+    _sys.path.insert(0, str(ROOT))
+from core import repo_links as _repo_links  # owner-name checks exempt only the public repo URL
 MD_ROOT = ROOT / "data" / "hidden-costs" / "batch4" / "pages"
 FORBIDDEN = re.compile(
     r"github\.com|connormatthewdouglas|/workspace/|/home/|Frosty Condor|Connor Douglas|\bdelve\b",
@@ -85,7 +89,7 @@ def write_vendor_pages(gen, prices: dict) -> list[str]:
         url = f"{gen.BASE}/{rel}/"
         html = seo_batch1_pages.render_markdown(gen, seo_batch1_pages._strip_leading_h1(body_md))
         blob = title + desc + html
-        assert not FORBIDDEN.search(blob), f"forbidden link/path/name in {rel}"
+        assert not FORBIDDEN.search(_repo_links.strip_public_repo_urls(blob)), f"forbidden link/path/name in {rel}"
         crumbs = (
             f'  <p class="crumbs"><a href="{gen.BASE}/">Home</a> · '
             f'<a href="{gen.BASE}/hidden-costs/">Hidden costs</a> · '

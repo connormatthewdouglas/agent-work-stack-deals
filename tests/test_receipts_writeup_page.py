@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import generate_seo_pages as gen
 import receipts_page
 import receipts_writeup_page
+from core import repo_links as _rl  # noqa: E402  (privacy checks exempt only the public repo URL)
 
 
 def _source_tests():
@@ -90,7 +91,7 @@ def test_published_page_uses_computed_tally_and_links():
     assert "Frosty" not in page
     assert "Condor" not in page
     assert "Connor" not in page
-    assert "connormatthew" not in page.lower()
+    assert "connormatthew" not in _rl.strip_public_repo_urls(page).lower()
     assert "<!-- brand -->" in page
     assert '<link rel="canonical" href="https://thelanternworks.com/receipts/write-up/" />' in page
 

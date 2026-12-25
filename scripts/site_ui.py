@@ -77,8 +77,24 @@ CSS = """
 """
 
 
-STAR_LINK = ('<a class="gh-star" href="https://github.com/connormatthewdouglas/agent-work-stack-deals" '
-             'rel="noopener">Star on GitHub</a>')
+def star_link() -> str:
+    """Header "Star on GitHub" anchor. The href comes from core/repo_links.py (GITHUB), not a second copy."""
+    root_path = str(ROOT_DIR)
+    if root_path not in sys.path:
+        sys.path.insert(0, root_path)
+    from core import repo_links
+    # root_url() is the repo home in github mode and None in self mode; in self mode the anchor is
+    # only used to find and remove a link left by an earlier github-mode build, so fall back to GITHUB.
+    href = repo_links.root_url() or repo_links.GITHUB
+    return f'<a class="gh-star" href="{href}" rel="noopener">Star on GitHub</a>'
+
+
+def __getattr__(name: str):
+    # site_ui.STAR_LINK stays available to callers/tests, derived from repo_links at lookup time.
+    if name == "STAR_LINK":
+        return star_link()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 _BRANDBAR = re.compile(r'(<header class="brandbar">)(.*?)(</header>)', re.S)
 
 
@@ -95,10 +111,15 @@ def inject_github_star(root: Path) -> int:
         sys.path.insert(0, root_path)
     from core import repo_links
     show = repo_links.root_url() is not None
+    link = star_link()
+    # Remove the link for either mode's markup, so a stale link never survives a flip back to self.
+    stale = {link, f'<a class="gh-star" href="{repo_links.GITHUB}" rel="noopener">Star on GitHub</a>'}
 
     def fix(m):
-        inner = m.group(2).replace(STAR_LINK, "")
-        return m.group(1) + inner + (STAR_LINK if show else "") + m.group(3)
+        inner = m.group(2)
+        for s in stale:
+            inner = inner.replace(s, "")
+        return m.group(1) + inner + (link if show else "") + m.group(3)
 
     n = 0
     skip = {".git", "node_modules", ".github", "mcp_server", "tests", "examples", "plugins", "skills"}

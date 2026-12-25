@@ -41,17 +41,35 @@ def _repo_url_hits(p):
     return GH_URL.findall(p.read_text(encoding="utf-8"))
 
 
-def test_flag_is_self_in_repo_config():
-    assert json.loads((ROOT / "site_config.json").read_text())["REPO_LINKS"] == "self"
+def _configured_mode() -> str:
+    return json.loads((ROOT / "site_config.json").read_text())["REPO_LINKS"]
+
+
+def test_flag_is_github_in_repo_config():
+    # 2026-12-24: REPO_LINKS flipped to "github" (approved). Committed-output checks below follow this value.
+    assert _configured_mode() == "github"
 
 
 def test_self_mode_no_github_repo_links_in_generated_output():
     assert GENERATED
+    if _configured_mode() == "github":
+        # github mode: repo links are expected; every GitHub repo URL must be the public repository itself.
+        hits = [u for p in GENERATED for u in _repo_url_hits(p)]
+        assert hits, "github mode should link the public repository"
+        # Only the exact public repository URL prefix is exempt; anything after it is still checked.
+        assert all(
+            (u.startswith(rl.RAW + "/") and ".." not in u and "?" not in u and "#" not in u
+             and not CHANGELOG_HANDLE.search(u[len(rl.RAW):]))
+            or (not u.startswith(rl.RAW + "/") and not CHANGELOG_HANDLE.search(rl.strip_public_repo_urls(u)))
+            for u in hits)
+        return
     bad = {str(p.relative_to(ROOT)): _repo_url_hits(p) for p in GENERATED if _repo_url_hits(p)}
     assert not bad, bad
 
 
-def test_self_mode_no_dead_gist_links_in_generated_output():
+def test_no_dead_gist_links_in_generated_output():
+    # Always scans the committed output, in self mode and in github mode alike: the retired gist
+    # must not appear anywhere (0 gist.github.com / gist.githubusercontent.com URLs).
     # Pages, served feeds, the MCP manifest, docs that named the old gist, and changelog source/output.
     paths = list(GENERATED) + [
         ROOT / "mcp" / "tools.manifest.json",
@@ -78,20 +96,19 @@ def test_public_changelog_has_no_github_handle():
     for p in paths:
         if not p.is_file():
             continue
-        hits = CHANGELOG_HANDLE.findall(p.read_text(encoding="utf-8"))
+        # The approved public repository URL (header "Star on GitHub" link) is exempt; any other handle is not.
+        hits = CHANGELOG_HANDLE.findall(rl.strip_public_repo_urls(p.read_text(encoding="utf-8")))
         if hits:
             bad[str(p.relative_to(ROOT))] = hits
     assert not bad, bad
 
 
-def test_gist_url_helpers(mode):
-    mode("github")
-    assert rl.gist_raw_url() == rl.GIST_RAW
-    assert rl.gist_page_url() == rl.GIST
-    assert rl.query_deals_url() == rl.GIST
-    mode("self")
-    assert rl.gist_raw_url() is None and rl.gist_page_url() is None
-    assert rl.query_deals_url() == f"{rl.BASE}/query_deals.py"
+def test_gist_url_helpers_never_return_the_retired_gist(mode):
+    # The gist is retired in both modes; helpers point at the canonical site URLs instead.
+    for m in ("github", "self"):
+        mode(m)
+        assert rl.gist_raw_url() is None and rl.gist_page_url() is None
+        assert rl.query_deals_url() == f"{rl.BASE}/query_deals.py"
 
 
 def test_self_mode_no_hidden_repo_commands():
@@ -100,6 +117,24 @@ def test_self_mode_no_hidden_repo_commands():
         found = REPO_CMD.findall(p.read_text(encoding="utf-8"))
         if found:
             bad[str(p.relative_to(ROOT))] = found
+    if _configured_mode() == "github":
+        # Repo is public in github mode: install commands may name only the exact public repository
+        # (its URL, e.g. the git clone fallback, or the bare slug on /install/). Any other slug fails.
+        slug = re.compile(r"connormatthewdouglas/agent-work-stack-deals(?![A-Za-z0-9._-])")
+        for rel, found in bad.items():
+            for cmd in found:
+                assert slug.search(cmd), (rel, cmd)
+                rest = rl.strip_public_repo_urls(slug.sub("", cmd))
+                assert "connormatthewdouglas" not in rest.lower(), (rel, cmd)
+        install = ROOT / "install" / "index.html"
+        if install.is_file():
+            # Any other handle on /install/ must be the approved public repository URL or the
+            # pre-existing MCP Registry id (io.github.connormatthewdouglas/...), nothing else.
+            text = install.read_text(encoding="utf-8")
+            rest = rl.strip_public_repo_urls(slug.sub("", text)).replace(
+                "io.github.connormatthewdouglas/lantern-works-deals", "")
+            assert "connormatthewdouglas" not in rest.lower()
+        return
     assert not bad, bad
 
 
@@ -109,8 +144,11 @@ def test_self_hosted_link_targets_are_published():
         for u in re.findall(r"https://thelanternworks\.com(/(?:legal|demos|examples)/[^\"'<>\s)`#?]+|/query_deals\.py|/SKILL\.md)", p.read_text(encoding="utf-8")):
             seen.add(u)
             assert (ROOT / u.lstrip("/")).is_file(), f"{p.name} links {u} but it is not published"
-    assert {"/legal/PRIVACY.txt", "/legal/LICENSE.txt", "/legal/LICENSE-DATA.txt", "/legal/REPORT-WRONG-PRICE.txt"} <= seen
-    assert any(u.startswith("/demos/") for u in seen)
+    for u in ("/legal/PRIVACY.txt", "/legal/LICENSE.txt", "/legal/LICENSE-DATA.txt", "/legal/REPORT-WRONG-PRICE.txt"):
+        assert (ROOT / u.lstrip("/")).is_file(), f"{u} is not published"
+    if _configured_mode() == "self":
+        assert {"/legal/PRIVACY.txt", "/legal/LICENSE.txt", "/legal/LICENSE-DATA.txt", "/legal/REPORT-WRONG-PRICE.txt"} <= seen
+        assert any(u.startswith("/demos/") for u in seen)
 
 
 def test_published_copies_match_repo_sources():
@@ -159,15 +197,25 @@ def test_bad_flag_value_rejected(mode):
         rl.mode()
 
 
-def test_selfhost_files_removed_in_github_mode(mode, tmp_path):
+def test_selfhost_files_published_in_github_mode(mode, tmp_path):
+    # Copies stay published in github mode: historical changelog entries and the PyPI readme link
+    # https://thelanternworks.com/legal/PRIVACY.txt directly. Stale files are still cleared each build.
     sys.path.insert(0, str(ROOT / "scripts"))
     sf = importlib.import_module("selfhost_files")
-    for d in ("legal", "demos"):
+    for table, d in ((rl.LEGAL, "legal"), (rl.DEMOS, "demos")):
         (tmp_path / d).mkdir()
         (tmp_path / d / "stale.txt").write_text("x")
+        for src in table:
+            dst = tmp_path / src
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes((ROOT / src).read_bytes())
     g = type("G", (), {"ROOT": tmp_path})
     mode("github")
-    assert sf.write_all(g) == [] and not (tmp_path / "legal").exists() and not (tmp_path / "demos").exists()
+    out = sf.write_all(g)
+    assert out and (tmp_path / "legal" / "PRIVACY.txt").is_file()
+    assert not (tmp_path / "legal" / "stale.txt").exists() and not (tmp_path / "demos" / "stale.txt").exists()
+    mode("self")
+    assert sorted(sf.write_all(g)) == sorted(out)
 
 GH_LINK = re.compile(r"https?://(?:www\.)?(?:github\.com|raw\.githubusercontent\.com)/")
 
