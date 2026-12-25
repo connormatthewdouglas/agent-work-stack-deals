@@ -51,34 +51,179 @@ def _expected_as_of(series, hist=HIST):
 
 
 # ---- real committed history ---------------------------------------------------------------------------------------
+def _snapshot_days(hist):
+    return [sid[:10] for sid in hist["snapshot_ids"]]
+
+
+def _ranked_days_in_window(series, hist, days):
+    """Independent recount: snapshot days inside the inclusive `days`-day window ending at last_snapshot on which
+    the series' change point in force is ranked. Missing snapshot days are never counted."""
+    last = datetime.fromisoformat(hist["last_snapshot"]).date()
+    start = (last - timedelta(days=days - 1)).isoformat()
+    pts = sorted(series.get("points") or [], key=lambda p: p.get("date") or "")
+    return sum(1 for d in _snapshot_days(hist)
+               if start <= d <= last.isoformat() and H._point_on(pts, d) is not None)
+
+
+def _assert_7d_reported_honestly(series, hist, live):
+    """The 7d window reports exactly the ranked snapshot days that exist in it: insufficient_points (with that
+    exact count) while fewer than the minimum exist, never filled in; a computed window otherwise."""
+    w = {x["days"]: x for x in H.price_trend(series, history=hist, live=live)["windows"]}
+    expected = _ranked_days_in_window(series, hist, 7)
+    assert w[7]["ranked_days"] == expected
+    if expected < H.min_ranked_days(7):
+        assert w[7] == {"days": 7, "reason": "insufficient_points", "ranked_days": expected}
+    else:
+        assert "reason" not in w[7] and w[7]["direction"] in ("up", "down", "flat")
+    return w
+
+
 @pytest.mark.parametrize("rid,old_as_of", [(THUNDER, "2026-10-27T23:35:20Z"), (HYPER, "2026-12-01T20:23:24Z")])
 def test_real_history_as_of_is_latest_ranked_read_not_change_point_start(rid, old_as_of):
+    # Derived from the loaded history, so it holds at every UTC midnight / Scout refresh (no pinned calendar day).
+    last = HIST["last_snapshot"]
+    assert last == _snapshot_days(HIST)[-1] and last >= "2026-12-24"
     s = H.series_for_rate(HIST, rid)
-    assert s is not None and s["last_seen"] == HIST["last_snapshot"] == "2026-12-24"
-    pt = _in_force(s, HIST["last_snapshot"])
-    assert pt["status"] == "ranked" and pt["span_end"] == "2026-12-24"
+    assert s is not None and s["last_seen"] == last
+    pt = _in_force(s, last)
+    assert pt["status"] == "ranked" and pt["span_end"] == last
     assert _z(pt["verified_at"]) == old_as_of  # the stale date the old code reported
-    assert pt["last_verified_at"][:10] == "2026-12-24" and pt["verified_reads_in_span"] >= 9
+    latest_read = _z(pt["last_verified_at"])
+    assert "2026-12-24" <= latest_read[:10] <= last and pt["verified_reads_in_span"] >= 9
     out = H.price_trend(s, history=HIST, live=_live_for(rid))
-    assert out["as_of"] == _z(pt["last_verified_at"]) == _expected_as_of(s)
-    assert out["as_of"] != old_as_of and out["as_of"][:10] == "2026-12-24"
+    assert out["as_of"] == latest_read == _expected_as_of(s)
+    if latest_read > _z(pt["verified_at"]):
+        assert out["as_of"] != old_as_of
+    assert out["as_of"][:10] == latest_read[:10] != old_as_of[:10]
     assert out["trend"]["as_of"] == out["as_of"]
 
 
 def test_real_thunder_7d_gap_is_reported_honestly():
     s = H.series_for_rate(HIST, THUNDER)
-    out = H.price_trend(s, history=HIST, live=_live_for(THUNDER))
+    # Dec 17-23 pause: ranked days in the 7d window are only the snapshot days that exist. Not filled in.
+    w = _assert_7d_reported_honestly(s, HIST, _live_for(THUNDER))
+    assert w[30]["direction"] == "flat" and w[30]["ranked_days"] >= 10
+    assert w[30]["ranked_days"] == _ranked_days_in_window(s, HIST, 30)
+
+
+def _prices_in_force_over_window(series, hist, days):
+    """Independent read of the window endpoints: hourly price of the ranked point in force on the first snapshot
+    day at/after the window start, and on last_snapshot. None if the window exceeds history or an end is unranked."""
+    last = datetime.fromisoformat(hist["last_snapshot"]).date()
+    start = last - timedelta(days=days - 1)
+    if start < datetime.fromisoformat(hist["first_snapshot"]).date():
+        return None
+    first_in = next((d for d in _snapshot_days(hist) if d >= start.isoformat()), None)
+    a = _in_force(series, first_in) if first_in else None
+    b = _in_force(series, last.isoformat())
+    if not a or not b:
+        return None
+    return a["hourly_usd"], b["hourly_usd"]
+
+
+def test_real_hyperstack_30d_up_8pct_kept():
+    s = H.series_for_rate(HIST, HYPER)
+    w = _assert_7d_reported_honestly(s, HIST, _live_for(HYPER))
+    assert w[30]["ranked_days"] == _ranked_days_in_window(s, HIST, 30)
+    ends = _prices_in_force_over_window(s, HIST, 30)
+    if ends == (2.5, 2.7):
+        # The Dec 1 change point (2.5 -> 2.7) is still inside the 30d window: the exact +8.0% up move is kept.
+        assert w[30]["direction"] == "up" and w[30]["pct"] == 8.0
+    else:
+        # Later refreshes slide the 30d window past 2026-11-30; the window must then report the move between the
+        # prices actually in force at its ends (exact +8.0% stays locked by the pinned Dec 24 fixture below).
+        assert ends is not None and "reason" not in w[30]
+        pct = round((ends[1] - ends[0]) / ends[0] * 100, 1)
+        assert w[30]["pct"] == pct
+        assert w[30]["direction"] == ("up" if pct >= 2.0 else "down" if pct <= -2.0 else "flat")
+        assert (w[30]["start_usd"], w[30]["end_usd"]) == ends
+
+
+# ---- pinned offline fixture: the committed 2026-12-24 history (Dec 17-23 pause) -------------------------------------
+# Locks the exact Dec 24 gap reporting (ranked_days == 1) and as_of behavior forever, independent of later
+# Scout refreshes that add snapshot days after the pause.
+DEC24_DAYS = (
+    "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03",
+    "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13",
+    "2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21",
+    "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29",
+    "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07",
+    "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-24",
+)
+DEC24_THUNDER = {"key": "Thunder Compute|A100|On-demand|80|1", "rate_id": THUNDER, "vendor": "Thunder Compute",
+                 "gpu": "A100", "tier": "On-demand", "vram_gb": 80, "gpu_count": 1,
+                 "points": [{"date": "2026-10-27", "price_usd": 1.09, "hourly_usd": 1.09, "status": "ranked",
+                             "verified_at": "2026-10-27T23:35:20+00:00", "last_verified_at": "2026-12-24T17:07:55Z",
+                             "verified_reads_in_span": 35, "span_end": "2026-12-24"}],
+                 "first_seen": "2026-10-27", "last_seen": "2026-12-24"}
+DEC24_HYPER = {"key": "Hyperstack|H100 PCIe|On-demand|80|1", "rate_id": HYPER, "vendor": "Hyperstack",
+               "gpu": "H100 PCIe", "tier": "On-demand", "vram_gb": 80, "gpu_count": 1,
+               "points": [{"date": "2026-10-29", "price_usd": 2.5, "hourly_usd": 2.5, "status": "ranked",
+                           "verified_at": "2026-10-29T19:06:59+00:00", "last_verified_at": "2026-11-28T17:59:51Z",
+                           "verified_reads_in_span": 23, "span_end": "2026-11-30"},
+                          {"date": "2026-12-01", "price_usd": 2.7, "hourly_usd": 2.7, "status": "ranked",
+                           "verified_at": "2026-12-01T20:23:24+00:00", "last_verified_at": "2026-12-24T17:05:58Z",
+                           "verified_reads_in_span": 9, "span_end": "2026-12-24"}],
+               "first_seen": "2026-10-29", "last_seen": "2026-12-24"}
+
+
+def _dec24_hist(*series, extra_days=()):
+    days = [*DEC24_DAYS, *extra_days]
+    return {"first_snapshot": days[0], "last_snapshot": days[-1], "snapshot_ids": [f"{d}.deadbeef" for d in days],
+            "series": [copy.deepcopy(s) for s in series]}
+
+
+def test_dec24_fixture_matches_committed_snapshot_days_when_history_is_still_dec24():
+    if HIST["last_snapshot"] == "2026-12-24":
+        assert tuple(_snapshot_days(HIST)) == DEC24_DAYS
+        for rid, fx in ((THUNDER, DEC24_THUNDER), (HYPER, DEC24_HYPER)):
+            s = H.series_for_rate(HIST, rid)
+            assert [(p["date"], p["hourly_usd"], p["status"], p["verified_at"], p.get("last_verified_at"), p.get("span_end"))
+                    for p in s["points"]] == [(p["date"], p["hourly_usd"], p["status"], p["verified_at"],
+                                              p.get("last_verified_at"), p.get("span_end")) for p in fx["points"]]
+
+
+@pytest.mark.parametrize("fx,old_as_of,latest", [(DEC24_THUNDER, "2026-10-27T23:35:20Z", "2026-12-24T17:07:55Z"),
+                                                (DEC24_HYPER, "2026-12-01T20:23:24Z", "2026-12-24T17:05:58Z")])
+def test_dec24_fixture_as_of_is_latest_ranked_read_not_change_point_start(fx, old_as_of, latest):
+    h = _dec24_hist(fx)
+    s = h["series"][0]
+    assert s["last_seen"] == h["last_snapshot"] == "2026-12-24"
+    pt = _in_force(s, h["last_snapshot"])
+    assert pt["status"] == "ranked" and pt["span_end"] == "2026-12-24"
+    assert _z(pt["verified_at"]) == old_as_of
+    assert pt["last_verified_at"][:10] == "2026-12-24" and pt["verified_reads_in_span"] >= 9
+    out = H.price_trend(s, history=h, live=None)
+    assert out["as_of"] == latest == _z(pt["last_verified_at"]) == _expected_as_of(s, h)
+    assert out["as_of"] != old_as_of and out["as_of"][:10] == "2026-12-24"
+    assert out["trend"]["as_of"] == out["as_of"]
+
+
+def test_dec24_fixture_thunder_7d_gap_is_reported_honestly():
+    h = _dec24_hist(DEC24_THUNDER)
+    out = H.price_trend(h["series"][0], history=h, live=None)
     w = {x["days"]: x for x in out["windows"]}
     # Dec 17-23 pause: only the 2026-12-24 snapshot falls in the 7d window. Not filled in.
     assert w[7] == {"days": 7, "reason": "insufficient_points", "ranked_days": 1}
     assert w[30]["direction"] == "flat" and w[30]["ranked_days"] >= 10
 
 
-def test_real_hyperstack_30d_up_8pct_kept():
-    s = H.series_for_rate(HIST, HYPER)
-    w = {x["days"]: x for x in H.price_trend(s, history=HIST, live=_live_for(HYPER))["windows"]}
+def test_dec24_fixture_hyperstack_30d_up_8pct_kept():
+    h = _dec24_hist(DEC24_HYPER)
+    w = {x["days"]: x for x in H.price_trend(h["series"][0], history=h, live=None)["windows"]}
     assert w[30]["direction"] == "up" and w[30]["pct"] == 8.0
     assert w[7]["reason"] == "insufficient_points" and w[7]["ranked_days"] == 1
+
+
+def test_dec24_fixture_plus_dec25_snapshot_counts_two_ranked_days_still_not_filled():
+    # UTC rollover to 2026-12-25: the new snapshot day joins the 7d window, so ranked_days is exactly 2,
+    # still below the 7d minimum and still reported as insufficient_points (never filled in).
+    for fx in (DEC24_THUNDER, DEC24_HYPER):
+        s2 = copy.deepcopy(fx)
+        s2["last_seen"] = s2["points"][-1]["span_end"] = "2026-12-25"
+        h = _dec24_hist(s2, extra_days=("2026-12-25",))
+        w = {x["days"]: x for x in H.price_trend(h["series"][0], history=h, live=None)["windows"]}
+        assert w[7] == {"days": 7, "reason": "insufficient_points", "ranked_days": 2}
 
 
 def test_every_real_series_as_of_is_latest_ranked_read_and_never_earlier_than_change_point():
@@ -124,7 +269,9 @@ def test_mcp_get_price_trend_as_of(rid):
     out = _unwrap(server.get_price_trend, rid)
     assert out.get("ok") is True, out
     s = H.series_for_rate(HIST, rid)
-    assert out["as_of"] == _expected_as_of(s) and out["as_of"][:10] == "2026-12-24"
+    assert out["as_of"] == _expected_as_of(s)
+    pt = _in_force(s, HIST["last_snapshot"])
+    assert out["as_of"][:10] == _z(pt["last_verified_at"])[:10] and "2026-12-24" <= out["as_of"][:10] <= HIST["last_snapshot"]
 
 
 @pytest.mark.parametrize("gpu", ["A100", "H100"])
