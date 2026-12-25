@@ -172,7 +172,9 @@ def _target_pages():
     return [p for p in pages if p.is_file()]
 
 
-def test_committed_pages_follow_repo_links_mode():
+def test_committed_pages_follow_repo_links_mode(monkeypatch):
+    # The committed pages were built with site_config.json's mode, not a test's LW_REPO_LINKS override.
+    monkeypatch.delenv("LW_REPO_LINKS", raising=False)
     pages = _target_pages()
     assert len(pages) > 20
     for p in pages:
