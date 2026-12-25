@@ -2615,7 +2615,10 @@ def main() -> None:
     print(f"feed_stale_banner_pages={stale_feed_banner.inject(ROOT)}")
     write_held_stubs()
     print(f"brand_pages={brand_heads()}")
+    print(f"github_star_pages={site_ui.inject_github_star(ROOT)}")  # REPO_LINKS=github only; after every page writer
     api_path = write_api_v1()
+    import readme_live_prices  # README live GPU price block, from the api/v1/gpu-prices.json just written
+    readme_live_prices.update(ROOT)
     public_out = [p for p in ROOT.rglob("*") if p.is_file() and p.suffix in (".html", ".json", ".xml", ".txt", ".md")
                   and ".git" not in p.parts and "scripts" not in p.parts]
     assert_outputs_clean(public_out, private)
