@@ -194,7 +194,7 @@ def test_verbatim_and_summary_separate():
 
 def test_skips():
     assert normalize(row(vendor="RunPod", gpu_model="T4 16GB", vram_gb=16, price_usd_hr=0.2)) is None
-    assert normalize_ex(row(vendor="Clore.ai", gpu_model="L4 24GB", vram_gb=24, price_usd_hr=0.3)) == (None, None)
+    assert normalize_ex(row(vendor="Clore.ai", gpu_model="L4 24GB", vram_gb=24, price_usd_hr=0.3)) == (None, "thin market: below the minimum offer count")
     assert normalize_ex(row(vendor="TensorDock", gpu_model="L4 24GB", vram_gb=24, price_usd_hr=0.3)) == (None, None)
     assert normalize_ex(row(vendor="Oblivus", gpu_model="B200 SXM 192GB", vram_gb=192, price_usd_hr=None)) == (None, None)
 
