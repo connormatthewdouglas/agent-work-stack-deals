@@ -268,6 +268,264 @@ def mover_title(c: dict, label: str, base_title: str) -> str:
     return f"{base_title} ({label})"
 
 
+
+JOB_PRICER_MODELS = (
+    ("h100", "H100", 80),
+    ("a100", "A100", 80),
+    ("a100", "A100", 40),
+    ("h200", "H200", 141),
+    ("b200", "B200", 180),
+    ("l40s", "L40S", 48),
+    ("rtx-5090", "RTX 5090", 32),
+    ("rtx-4090", "RTX 4090", 24),
+)
+
+
+def _short_utc(ts: str | None) -> str:
+    if not ts:
+        return ""
+    s = str(ts).replace("T", " ")
+    if s.endswith("Z"):
+        s = s[:-1]
+    elif "+" in s:
+        s = s.split("+", 1)[0]
+    return s[:16] + " UTC" if len(s) >= 16 else s
+
+
+def _stock_badge(r: dict, confirmed: bool) -> str:
+    av = r.get("availability") if isinstance(r.get("availability"), dict) else {}
+    if confirmed:
+        detail = str(av.get("detail") or "")
+        refresh = str(av.get("refresh") or "")
+        if "StatusText" in detail or "vendor-labelled" in refresh.lower():
+            return "Vendor label"
+        return "Automated check"
+    if av.get("in_stock") is True and not av.get("availability_stale"):
+        return "Stock reported"
+    if av.get("availability_stale"):
+        return "Stock expired"
+    return "Stock not reported"
+
+
+def job_pricer_options(rates: list[dict], base: str) -> list[dict]:
+    """Build live 'Price a GPU job' presets separating lowest listed vs stock reported at check."""
+    sys.path.insert(0, str(ROOT)) if str(ROOT) not in sys.path else None
+    sys.path.insert(0, str(ROOT / "scripts")) if str(ROOT / "scripts") not in sys.path else None
+    from core.data_age import lead_key
+    from core.gpu import family_of
+    from gpu_pages import headline_eligible  # noqa: E402
+
+    out = []
+    for slug, fam_name, vram in JOB_PRICER_MODELS:
+        rs = [
+            r for r in rates
+            if family_of(r.get("gpu") or "") == slug
+            and r.get("vram_gb") == vram
+            and r.get("hourly_equiv_usd") is not None
+            and (r.get("tier_class") or "on-demand") == "on-demand"
+            and headline_eligible(r)
+            and not (isinstance(r.get("availability"), dict) and r["availability"].get("in_stock") is False)
+        ]
+        if not rs:
+            continue
+        rs = sorted(rs, key=lambda r: (*lead_key(r, prefer_on_demand=True), r["hourly_equiv_usd"], r["advertiser"], r["gpu"]))
+        lo = rs[0]
+        stock_rs = [
+            r for r in rs
+            if isinstance(r.get("availability"), dict)
+            and r["availability"].get("in_stock") is True
+            and not r["availability"].get("availability_stale")
+        ]
+        st = stock_rs[0] if stock_rs else None
+        compare_url = (
+            f"{base}/gpu/cheapest-{slug}-rental/"
+            if (ROOT / "gpu" / f"cheapest-{slug}-rental").is_dir()
+            else f"{base}/gpu/price-comparison/"
+        )
+
+        def _pack(r: dict, confirmed: bool) -> dict:
+            av = r.get("availability") if isinstance(r.get("availability"), dict) else {}
+            return {
+                "vendor": r["advertiser"],
+                "gpu": gpu_mem_label(r),
+                "tier": r.get("tier") or "On-demand",
+                "hourly": round(float(r["hourly_equiv_usd"]), 4),
+                "verified_at": _short_utc(r.get("verified_at") or r.get("checked_at")),
+                "stock_checked_at": _short_utc(av.get("stock_read_at") or av.get("checked_at")) if confirmed else "",
+                "stock_label": _stock_badge(r, confirmed),
+                "source_url": r.get("source_url") or compare_url,
+            }
+
+        out.append({
+            "id": f"{slug}-{vram}",
+            "label": f"{fam_name} · {vram} GB",
+            "gpu_family": fam_name,
+            "min_vram_gb": vram,
+            "count": len(rs),
+            "compare_url": compare_url,
+            "lowest": _pack(lo, False),
+            "in_stock": _pack(st, True) if st else None,
+        })
+    return out
+
+
+def _job_pricer_html(options: list[dict], base: str, esc, fresh: str) -> str:
+    if not options:
+        return ""
+    d = options[0]
+    gpus, hours = 1, 8
+    lo = d["lowest"]
+    st = d["in_stock"]
+    lo_total = lo["hourly"] * gpus * hours
+    lo_detail = f'${lo["hourly"]:.2f}/h × {gpus} GPU × {hours} h' + (f' · Price checked {lo["verified_at"]}' if lo["verified_at"] else "")
+    if st:
+        st_total = st["hourly"] * gpus * hours
+        st_price = f"${st_total:.2f}"
+        st_vendor = st["vendor"]
+        st_badge = st["stock_label"]
+        st_detail = (
+            f'${st["hourly"]:.2f}/h × {gpus} GPU × {hours} h'
+            + (f' · Price checked {st["verified_at"]}' if st["verified_at"] else "")
+            + (f' · Stock checked {st["stock_checked_at"]}' if st["stock_checked_at"] else "")
+        )
+        st_link = f'<a id="jp-st-src" href="{esc(st["source_url"])}" rel="noopener">Check vendor pricing ↗</a>'
+        if st["vendor"] == lo["vendor"] and abs(st["hourly"] - lo["hourly"]) < 0.001:
+            note = "The lowest listed on-demand offer also reported stock at the last check."
+        else:
+            diff = st_total - lo_total
+            note = (
+                f'Lowest listed is {lo["vendor"]} (${lo_total:.2f}); '
+                f'the cheapest option with a positive stock signal is {st["vendor"]} (${st_total:.2f}, '
+                f'${diff:.2f} more for this job).'
+            )
+    else:
+        st_price = "—"
+        st_vendor = "No positive stock signal"
+        st_badge = "Unknown"
+        st_detail = "No tracked provider reported fresh on-demand stock in this snapshot. Confirm capacity on the vendor page."
+        st_link = '<a id="jp-st-src" href="#" rel="noopener" hidden>Check vendor pricing ↗</a>'
+        note = "No provider reported fresh on-demand stock for this GPU in this snapshot; confirm availability before renting."
+
+    opts_html = "".join(
+        f'<option value="{esc(o["id"])}"{" selected" if i == 0 else ""}>{esc(o["label"])}</option>'
+        for i, o in enumerate(options)
+    )
+    mcp_cmd = f'estimate_job_cost(gpu_family="{d["gpu_family"]}", min_vram_gb={d["min_vram_gb"]}, gpu_count={gpus}, job_hours={hours})'
+    calc_url = f'{base}/tools/gpu-cost-calculator/?gpu={d["gpu_family"]}&gpus={gpus}&hours={hours}&vram={d["min_vram_gb"]}&tier=on-demand'
+    payload = json.dumps(options, separators=(",", ":")).replace("</", "<\\/")
+    return f"""  <section class="job-pricer" aria-labelledby="job-pricer-heading">
+    <div class="job-pricer-head">
+      <h2 id="job-pricer-heading">Price a GPU job</h2>
+      <span class="stamp">Live feed · newest price check {esc(fresh)}</span>
+    </div>
+    <div class="job-pricer-ctrl">
+      <label>GPU model<select id="jp-gpu">{opts_html}</select></label>
+      <label>GPUs<input id="jp-gpus" type="number" min="1" max="64" step="1" value="{gpus}" inputmode="numeric"></label>
+      <label>Hours<input id="jp-hours" type="number" min="1" max="730" step="1" value="{hours}" inputmode="numeric"></label>
+      <div class="job-pricer-actions">
+        <a class="job-pricer-primary" id="jp-compare" href="{esc(d["compare_url"])}">Full comparison →</a>
+      </div>
+    </div>
+    <div class="job-pricer-cards">
+      <div class="job-card">
+        <div class="job-card-tag">Lowest listed</div>
+        <div class="job-card-row"><span class="job-card-price" id="jp-lo-price">${lo_total:.2f}</span><span class="badge" id="jp-lo-badge">{esc(lo["stock_label"])}</span></div>
+        <h3 id="jp-lo-vendor">{esc(lo["vendor"])}</h3>
+        <small id="jp-lo-detail">{esc(lo_detail)}</small>
+        <a id="jp-lo-src" href="{esc(lo["source_url"])}" rel="noopener">Check vendor pricing ↗</a>
+      </div>
+      <div class="job-card stock-ok">
+        <div class="job-card-tag">Stock reported at check</div>
+        <div class="job-card-row"><span class="job-card-price" id="jp-st-price">{esc(st_price)}</span><span class="badge" id="jp-st-badge">{esc(st_badge)}</span></div>
+        <h3 id="jp-st-vendor">{esc(st_vendor)}</h3>
+        <small id="jp-st-detail">{esc(st_detail)}</small>
+        {st_link}
+      </div>
+    </div>
+    <p class="job-pricer-note" id="jp-note" aria-live="polite">{esc(note)}</p>
+    <p class="job-pricer-hint">Compute subtotal only (on-demand rates; excludes storage, egress and taxes). <a id="jp-calc" href="{esc(calc_url)}">Open full GPU cost calculator</a> · <a href="{base}/gpu/price-comparison/">Compare all tracked GPUs</a>.</p>
+    <div class="job-mcp-box">
+      <code id="jp-cmd">{esc(mcp_cmd)}</code>
+      <button type="button" id="jp-copy">Copy MCP call</button>
+    </div>
+    <script id="job-pricer-data" type="application/json">{payload}</script>
+  </section>
+"""
+
+
+JOB_PRICER_JS = """  <script>
+  (function(){
+    const el=id=>document.getElementById(id);
+    const dataEl=el("job-pricer-data");
+    if(!dataEl)return;
+    let opts=[];
+    try{opts=JSON.parse(dataEl.textContent||"[]");}catch{return;}
+    const byId=Object.fromEntries(opts.map(o=>[o.id,o]));
+    const fmt=v=>"$"+v.toFixed(2);
+    const baseCalc=el("jp-calc")?el("jp-calc").getAttribute("href").split("?")[0]:"/tools/gpu-cost-calculator/";
+    function render(){
+      const o=byId[el("jp-gpu").value]||opts[0];
+      if(!o)return;
+      const gRaw=Number(el("jp-gpus").value);
+      const hRaw=Number(el("jp-hours").value);
+      const ok=Number.isInteger(gRaw)&&gRaw>=1&&gRaw<=64&&Number.isInteger(hRaw)&&hRaw>=1&&hRaw<=730;
+      if(!ok){
+        el("jp-note").textContent="Enter a whole number of GPUs (1–64) and whole hours (1–730).";
+        el("jp-lo-price").textContent="—";
+        el("jp-st-price").textContent="—";
+        el("jp-cmd").textContent="Waiting for valid GPU count and hours";
+        return;
+      }
+      const g=gRaw, h=hRaw, lo=o.lowest, st=o.in_stock;
+      const loTot=lo.hourly*g*h;
+      const unitLbl=g+" GPU"+(g===1?"":"s")+" × "+h+" h";
+      el("jp-lo-price").textContent=fmt(loTot);
+      el("jp-lo-badge").textContent=lo.stock_label;
+      el("jp-lo-vendor").textContent=lo.vendor;
+      el("jp-lo-detail").textContent=fmt(lo.hourly)+"/h × "+unitLbl+(lo.verified_at?" · Price checked "+lo.verified_at:"");
+      el("jp-lo-src").href=lo.source_url;
+      el("jp-lo-src").hidden=false;
+      if(st){
+        const stTot=st.hourly*g*h;
+        el("jp-st-price").textContent=fmt(stTot);
+        el("jp-st-badge").textContent=st.stock_label;
+        el("jp-st-vendor").textContent=st.vendor;
+        el("jp-st-detail").textContent=fmt(st.hourly)+"/h × "+unitLbl+(st.verified_at?" · Price checked "+st.verified_at:"")+(st.stock_checked_at?" · Stock checked "+st.stock_checked_at:"");
+        el("jp-st-src").href=st.source_url;
+        el("jp-st-src").hidden=false;
+        let msg=(st.vendor===lo.vendor&&Math.abs(st.hourly-lo.hourly)<0.001)
+          ?"The lowest listed on-demand offer also reported stock at the last check."
+          :"Lowest listed is "+lo.vendor+" ("+fmt(loTot)+"); the cheapest option with a positive stock signal is "+st.vendor+" ("+fmt(stTot)+", "+fmt(stTot-loTot)+" more for this job).";
+        if(g>1)msg+=" Multi-GPU jobs: confirm single-node topology and quantity at the provider.";
+        el("jp-note").textContent=msg;
+      }else{
+        el("jp-st-price").textContent="—";
+        el("jp-st-badge").textContent="Unknown";
+        el("jp-st-vendor").textContent="No positive stock signal";
+        el("jp-st-detail").textContent="No tracked provider reported fresh on-demand stock in this snapshot. Confirm capacity on the vendor page.";
+        el("jp-st-src").hidden=true;
+        el("jp-note").textContent="No provider reported fresh on-demand stock for this GPU in this snapshot; confirm availability before renting."+(g>1?" Multi-GPU jobs: confirm single-node topology and quantity at the provider.":"");
+      }
+      el("jp-compare").href=o.compare_url;
+      const q=new URLSearchParams({gpu:o.gpu_family,gpus:String(g),hours:String(h),vram:String(o.min_vram_gb),tier:"on-demand"});
+      if(el("jp-calc"))el("jp-calc").href=baseCalc+"?"+q.toString();
+      el("jp-cmd").textContent='estimate_job_cost(gpu_family="'+o.gpu_family+'", min_vram_gb='+o.min_vram_gb+', gpu_count='+g+', job_hours='+h+')';
+    }
+    ["jp-gpu","jp-gpus","jp-hours"].forEach(id=>{const n=el(id);if(n){n.addEventListener("input",render);n.addEventListener("change",render);}});
+    const copyBtn=el("jp-copy");
+    if(copyBtn){
+      copyBtn.addEventListener("click",async()=>{
+        const txt=el("jp-cmd").textContent||"";
+        try{await navigator.clipboard.writeText(txt);copyBtn.textContent="Copied";}
+        catch{const r=document.createRange();r.selectNodeContents(el("jp-cmd"));const s=window.getSelection();s.removeAllRanges();s.addRange(r);copyBtn.textContent="Selected";}
+        setTimeout(()=>{copyBtn.textContent="Copy MCP call";},1800);
+      });
+    }
+  })();
+  </script>
+"""
+
+
 def write(gen, deals: list[dict], feed_updated: str) -> Path:
     sys.path.insert(0, str(ROOT)) if str(ROOT) not in sys.path else None
     from core.money import usd  # noqa: E402
@@ -310,7 +568,7 @@ def write(gen, deals: list[dict], feed_updated: str) -> Path:
     <p class="meta"><small>{__import__("gpu_pages").rate_count_note(gen, deals)}</small></p>
   </header>
   <main id="content">
-  <section aria-labelledby="spread">
+{_job_pricer_html(job_pricer_options(rates, BASE), BASE, esc, fresh)}  <section aria-labelledby="spread">
     <h2 id="spread">Today's spread (per GPU-hour, USD)</h2>
     <div class="tscroll"><table class="howto"><thead><tr><th>GPU</th><th>Cheapest</th><th>Median</th><th>Highest</th><th>Rates</th><th>Cheapest offer</th></tr></thead>
     <tbody>{rows}</tbody></table></div>
@@ -331,7 +589,7 @@ def write(gen, deals: list[dict], feed_updated: str) -> Path:
   <section aria-labelledby="more">
     <h2 id="more">Also on Lantern Works</h2>
     <p><a href="{BASE}/deals/">Agent work-stack deals</a>: compute, scraping and unblock, search APIs, email, hosting. <a href="{BASE}/tools/stack-optimizer/">Stack optimizer</a> · <a href="{BASE}/for-agents/">For agents</a> (JSON feed, schema).</p>
-    <p><a href="{BASE}/receipts/">Receipts: dated test summaries of MCP servers, with methods and limits.</a></p>
+    <p><a href="{BASE}/receipts/">Receipts (MCP server test reports): dated test summaries of MCP servers, with methods and limits</a> — separate from GPU quote verification receipts.</p>
   </section>
   </main>
 """
@@ -355,7 +613,7 @@ def write(gen, deals: list[dict], feed_updated: str) -> Path:
 {REDIRECT_JS}</head>
 <body>
 {gen.site_ui.nav_html(BASE, BASE + "/")}{body}
-{JS}  <footer><p>Prices are refreshed regularly, with each price's age shown; confirm on the vendor page before you rent. Some result links are referral links (marked); Lantern Works may earn a commission. That never changes ranking or your price. <a href="{BASE}/disclosure/">Affiliate disclosure</a>.</p>
+{JS}{JOB_PRICER_JS}  <footer><p>Prices are refreshed regularly, with each price's age shown; confirm on the vendor page before you rent. Some result links are referral links (marked); Lantern Works may earn a commission. That never changes ranking or your price. <a href="{BASE}/disclosure/">Affiliate disclosure</a>.</p>
     <p><strong>Lantern Works</strong> · <a href="{BASE}/gpu/">GPU prices</a> · <a href="{BASE}/deals/">Deals</a> · <a href="{BASE}/lanternworks/">About</a> · <a href="{BASE}/changelog/">Changelog</a> · <a href="{BASE}/privacy/">Privacy</a> · <a href="{BASE}/api/">API</a> · Contact <a href="{BASE}/report-price/">report a price or correction</a></p>
   </footer>
 {gen.analytics_snippet()}</body>
