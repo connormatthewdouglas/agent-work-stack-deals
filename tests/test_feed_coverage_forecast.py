@@ -136,3 +136,24 @@ def test_sync_issue_dedupes_and_closes(monkeypatch):
     calls.clear()
     C.sync_issue("o/r", {"status": "OK", "reasons": []})
     assert ("issue", "close") in calls
+
+
+def test_monitor_uses_previous_coverage_and_never_lowers_configured_floor():
+    import pytest
+    assert C.monitor_floor(feed([row(1)] * 286), 135) == 143
+    assert C.monitor_floor(feed([row(1)] * 200), 135) == 135
+    with pytest.raises(ValueError):
+        C.monitor_floor(feed([]), 135)
+
+
+def test_no_refresh_breach_counts_ties_and_inclusive_boundary():
+    rows = [row(48)] * 2 + [row(1), row(10, "manual snapshot")]
+    assert C.first_below(rows, T0, 3) == "2026-12-16T04:31:19Z"
+    assert C.first_below(rows, T0, 2) == "2026-12-18T03:31:19Z"
+    assert C.first_below(rows, T0, 5) == "2026-12-16T04:31:18Z"
+
+
+def test_future_clock_is_never_healthy():
+    r = C.evaluate(feed([row(-1)] + [row(1)] * 180, T0 + timedelta(seconds=2)), T0)
+    assert r["status"] == "PAGE" and r["eligible_coverage"] == 180
+    assert len(r["reasons"]) == 2

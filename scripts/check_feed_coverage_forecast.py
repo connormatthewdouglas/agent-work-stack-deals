@@ -10,10 +10,12 @@ window at T, using exact raw elapsed time (not the rounded data_age_hours):
   * manual snapshot rows (price_check == "manual snapshot"): age <= 7 days
 Rows with no parseable timestamp are not eligible.
 
-Forecast: eligible coverage at T+6h, T+12h and T+24h assuming no new refresh lands.
+Forecast: eligible coverage at T+6h, T+12h and T+24h plus the first second below the alert
+floor assuming no new refresh lands. Future price and publication timestamps page immediately.
+With --baseline, estimate the next integrity floor using the same default ratio and minimum.
 
 Status:
-  PAGE  current eligible coverage < floor (135), or zero eligible offers, or publication age >= 24 h
+  PAGE  current eligible coverage < floor (minimum 135 by default), or zero eligible offers, or publication age >= 24 h
         (two missed daily publication windows), or the feed cannot be read/parsed
   WARN  publication age > 12 h, or forecast coverage at +6h/+12h/+24h < floor
   OK    otherwise
@@ -31,7 +33,7 @@ import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-FLOOR = 135  # unchanged feed-integrity floor (check_feed_integrity: int(0.5 * 271))
+FLOOR = 135  # Minimum alert threshold, independent of the release gate.
 HOLD_HOURS = 48
 MANUAL_DAYS = 7
 WARN_PUB_AGE_H = 12
@@ -74,6 +76,8 @@ def eligible(r: dict, at: datetime) -> bool:
     if t is None:
         return False
     age = at - t
+    if age < timedelta(0):
+        return False
     if is_manual(r):
         return age <= timedelta(days=MANUAL_DAYS)
     return age <= timedelta(hours=HOLD_HOURS)
@@ -81,6 +85,28 @@ def eligible(r: dict, at: datetime) -> bool:
 
 def eligible_count(rates: list, at: datetime) -> int:
     return sum(1 for r in rates if isinstance(r, dict) and eligible(r, at))
+
+
+def first_below(rates: list, now: datetime, floor: int) -> str | None:
+    """First whole UTC second below floor in the absence of new observations."""
+    alive = [row_time(r) + (timedelta(days=MANUAL_DAYS) if is_manual(r) else timedelta(hours=HOLD_HOURS))
+             for r in rates if isinstance(r, dict) and eligible(r, now)]
+    if floor < 1:
+        return None
+    breach = now if len(alive) < floor else sorted(alive)[-floor] + timedelta(seconds=1)
+    return breach.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def monitor_floor(baseline: dict, configured: int) -> int:
+    # Main is a proxy for PRE. Never relax the configured alert on a smaller checkout.
+    if __package__:
+        from .vendor_isolation import DEFAULT_MIN_RATES, DEFAULT_MIN_RATIO
+    else:
+        from vendor_isolation import DEFAULT_MIN_RATES, DEFAULT_MIN_RATIO
+    rows = baseline.get("rates")
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("baseline needs a nonempty rates list")
+    return max(configured, DEFAULT_MIN_RATES, int(len(rows) * DEFAULT_MIN_RATIO))
 
 
 def evaluate(feed: dict, now: datetime, *, floor: int = FLOOR, source: str = "") -> dict:
@@ -98,6 +124,11 @@ def evaluate(feed: dict, now: datetime, *, floor: int = FLOOR, source: str = "")
         page.append(f"publication age {pub_age_h:.1f}h >= {PAGE_PUB_AGE_H}h (two missed daily publication windows)")
     elif pub_age_h is not None and pub_age_h > WARN_PUB_AGE_H:
         warn.append(f"publication age {pub_age_h:.1f}h > {WARN_PUB_AGE_H}h")
+    if fu is not None and fu > now:
+        page.append("future publication time")
+    future = sum(1 for r in rates if isinstance(r, dict) and row_time(r) and row_time(r) > now)
+    if future:
+        page.append(f"{future} future price observations")
     if current == 0:
         page.append("zero eligible offers")
     elif current < floor:
@@ -122,6 +153,7 @@ def evaluate(feed: dict, now: datetime, *, floor: int = FLOOR, source: str = "")
         "eligible_by_kind": dict(sorted(by_kind.items())),
         "forecast_eligible_coverage": forecast,
         "floor": floor,
+        "first_below_floor_utc_without_refresh": first_below(rates, now, floor),
         "reasons": page + warn,
     }
 
@@ -177,6 +209,7 @@ def main(argv: list[str] | None = None) -> int:
     src.add_argument("--from-local", default=None, help="path to a gpu-prices.json")
     src.add_argument("--from-url", default=None, help=f"feed URL (e.g. {DEFAULT_URL})")
     ap.add_argument("--now", default=None, help="ISO UTC clock for deterministic checks")
+    ap.add_argument("--baseline", help="previous good feed or main checkout to estimate the next integrity floor")
     ap.add_argument("--floor", type=int, default=FLOOR)
     ap.add_argument("--github-output", default=None, help="append status=<...> to this file (GITHUB_OUTPUT)")
     ap.add_argument("--sync-issue", action="store_true", help="open/comment/close the single feed-coverage-watch issue")
@@ -193,7 +226,11 @@ def main(argv: list[str] | None = None) -> int:
         else:
             with open(a.from_local or "api/v1/gpu-prices.json", encoding="utf-8") as f:
                 feed = json.load(f)
-        result = evaluate(feed, now, floor=a.floor, source=source)
+        floor = a.floor
+        if a.baseline:
+            with open(a.baseline, encoding="utf-8") as f:
+                floor = monitor_floor(json.load(f), floor)
+        result = evaluate(feed, now, floor=floor, source=source)
     except Exception as e:  # noqa: BLE001 - unreadable feed is itself a page
         result = {"status": "PAGE", "source": source, "reasons": [f"feed unreadable: {type(e).__name__}: {e}"]}
     print(json.dumps(result, indent=2, sort_keys=True))
