@@ -1,7 +1,8 @@
 """Owner-name privacy checks exempt only the public repository URL (REPO_LINKS=github, approved 2026-12-24).
 
 Arbitrary personal names, the bare handle, the owner profile, other repositories and look-alike
-repository names stay blocked."""
+repository names stay blocked. Only the exact repository URL prefix is exempt: anything appended after
+it (a name segment, a query string carrying the handle, a ../ traversal) is still checked."""
 import sys
 from pathlib import Path
 
@@ -39,6 +40,9 @@ REJECTED = [
     "https://github.com/connormatthewdouglas/agent-work-stack-deals-evil",
     "https://github.com/connormatthewdouglas/agent-work-stack-dealsx",
     "https://gist.github.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e",
+    REPO + "/Frosty",
+    REPO + "/issues/new?q=connormatthewdouglas",
+    REPO + "/../../connormatthewdouglas",
     REPO + " Connor",
     "Douglas " + REPO + "/blob/main/LICENSE connormatthewdouglas",
 ]
@@ -68,3 +72,11 @@ def test_personal_names_and_other_handles_are_still_rejected(text):
     assert _leaks(text), text
     with pytest.raises(SystemExit):
         vsr._assert_clean(text, "rejected")
+
+
+def test_strip_removes_only_the_exact_prefix_and_keeps_the_tail():
+    assert rl.strip_public_repo_urls(REPO + "/blob/main/README.md") == "/blob/main/README.md"
+    assert rl.strip_public_repo_urls(REPO + "/Frosty") == "/Frosty"
+    assert rl.strip_public_repo_urls(REPO + "/issues/new?q=connormatthewdouglas") == "/issues/new?q=connormatthewdouglas"
+    assert rl.strip_public_repo_urls(REPO + "/../../connormatthewdouglas") == "/../../connormatthewdouglas"
+    assert rl.strip_public_repo_urls(REPO + "-evil") == REPO + "-evil"

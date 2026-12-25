@@ -45,9 +45,9 @@ def _configured_mode() -> str:
     return json.loads((ROOT / "site_config.json").read_text())["REPO_LINKS"]
 
 
-def test_flag_in_repo_config_is_a_known_mode():
+def test_flag_is_github_in_repo_config():
     # 2026-12-24: REPO_LINKS flipped to "github" (approved). Committed-output checks below follow this value.
-    assert _configured_mode() in ("self", "github")
+    assert _configured_mode() == "github"
 
 
 def test_self_mode_no_github_repo_links_in_generated_output():
@@ -56,18 +56,20 @@ def test_self_mode_no_github_repo_links_in_generated_output():
         # github mode: repo links are expected; every GitHub repo URL must be the public repository itself.
         hits = [u for p in GENERATED for u in _repo_url_hits(p)]
         assert hits, "github mode should link the public repository"
-        assert all(rl.strip_public_repo_urls(u) == "" or u.startswith(rl.RAW + "/") for u in hits)
+        # Only the exact public repository URL prefix is exempt; anything after it is still checked.
+        assert all(
+            (u.startswith(rl.RAW + "/") and ".." not in u and "?" not in u and "#" not in u
+             and not CHANGELOG_HANDLE.search(u[len(rl.RAW):]))
+            or (not u.startswith(rl.RAW + "/") and not CHANGELOG_HANDLE.search(rl.strip_public_repo_urls(u)))
+            for u in hits)
         return
     bad = {str(p.relative_to(ROOT)): _repo_url_hits(p) for p in GENERATED if _repo_url_hits(p)}
     assert not bad, bad
 
 
-def test_self_mode_no_dead_gist_links_in_generated_output(mode):
-    if _configured_mode() == "github":
-        # Committed output is github mode; check self-mode behaviour of the helpers instead.
-        mode("self")
-        assert rl.gist_raw_url() is None and rl.gist_page_url() is None
-        return
+def test_no_dead_gist_links_in_generated_output():
+    # Always scans the committed output, in self mode and in github mode alike: the retired gist
+    # must not appear anywhere (0 gist.github.com / gist.githubusercontent.com URLs).
     # Pages, served feeds, the MCP manifest, docs that named the old gist, and changelog source/output.
     paths = list(GENERATED) + [
         ROOT / "mcp" / "tools.manifest.json",
@@ -101,24 +103,38 @@ def test_public_changelog_has_no_github_handle():
     assert not bad, bad
 
 
-def test_gist_url_helpers(mode):
-    mode("github")
-    assert rl.gist_raw_url() == rl.GIST_RAW
-    assert rl.gist_page_url() == rl.GIST
-    assert rl.query_deals_url() == rl.GIST
-    mode("self")
-    assert rl.gist_raw_url() is None and rl.gist_page_url() is None
-    assert rl.query_deals_url() == f"{rl.BASE}/query_deals.py"
+def test_gist_url_helpers_never_return_the_retired_gist(mode):
+    # The gist is retired in both modes; helpers point at the canonical site URLs instead.
+    for m in ("github", "self"):
+        mode(m)
+        assert rl.gist_raw_url() is None and rl.gist_page_url() is None
+        assert rl.query_deals_url() == f"{rl.BASE}/query_deals.py"
 
 
 def test_self_mode_no_hidden_repo_commands():
-    if _configured_mode() == "github":
-        return  # repo is public in github mode; install commands naming it are expected
     bad = {}
     for p in GENERATED:
         found = REPO_CMD.findall(p.read_text(encoding="utf-8"))
         if found:
             bad[str(p.relative_to(ROOT))] = found
+    if _configured_mode() == "github":
+        # Repo is public in github mode: install commands may name only the exact public repository
+        # (its URL, e.g. the git clone fallback, or the bare slug on /install/). Any other slug fails.
+        slug = re.compile(r"connormatthewdouglas/agent-work-stack-deals(?![A-Za-z0-9._-])")
+        for rel, found in bad.items():
+            for cmd in found:
+                assert slug.search(cmd), (rel, cmd)
+                rest = rl.strip_public_repo_urls(slug.sub("", cmd))
+                assert "connormatthewdouglas" not in rest.lower(), (rel, cmd)
+        install = ROOT / "install" / "index.html"
+        if install.is_file():
+            # Any other handle on /install/ must be the approved public repository URL or the
+            # pre-existing MCP Registry id (io.github.connormatthewdouglas/...), nothing else.
+            text = install.read_text(encoding="utf-8")
+            rest = rl.strip_public_repo_urls(slug.sub("", text)).replace(
+                "io.github.connormatthewdouglas/lantern-works-deals", "")
+            assert "connormatthewdouglas" not in rest.lower()
+        return
     assert not bad, bad
 
 

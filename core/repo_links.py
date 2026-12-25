@@ -43,18 +43,18 @@ GIST_RAW = GIST.replace("https://gist.github.com/", "https://gist.githubusercont
 
 
 # Owner-name privacy checks may see the public repository URL once REPO_LINKS=github (approved
-# 2026-12-24). Only that exact repository URL and its subpaths (/blob/, /tree/, /issues/, /commit/, ...)
-# are exempt. The bare handle, the owner profile, other repositories, raw.githubusercontent.com and
-# gist URLs are still checked. The slug must end at a delimiter, so a look-alike repository such as
-# agent-work-stack-deals-evil is not exempt. A trailing .git (clone URLs) is part of the repo URL.
+# 2026-12-24). Only the exact repository URL prefix (optionally followed by .git) is removed, and only
+# when it ends at a delimiter or the end of the text, so a look-alike repository such as
+# agent-work-stack-deals-evil is not exempt. Anything after the prefix (subpaths, queries, fragments)
+# stays in the text and is still checked, as are the bare handle, the owner profile, other
+# repositories, raw.githubusercontent.com and gist URLs.
 PUBLIC_REPO_URL_RE = re.compile(
-    re.escape(GITHUB) + r"""(?:\.git)?(?:/[^\s"'<>)`]*)?(?=$|[\s"'<>)`\]}.,;:!?]|\.git\b)""",
-    re.I,
+    r"https://github\.com/connormatthewdouglas/agent-work-stack-deals(?:\.git)?(?=$|[/?#\"\'<>\s),.;:])"
 )
 
 
 def strip_public_repo_urls(text: str) -> str:
-    """Remove the public repository URL (and its subpaths) before an owner-name privacy check."""
+    """Remove only the exact public repository URL prefix before an owner-name privacy check."""
     return PUBLIC_REPO_URL_RE.sub("", text)
 
 
@@ -75,18 +75,20 @@ def is_self() -> bool:
 
 
 def gist_raw_url() -> str | None:
-    """Legacy raw deals.json gist. None in self mode: the gist 404s; the site feed is the source."""
-    return None if is_self() else GIST_RAW
+    """Retired raw deals.json gist. Always None, in both modes: the gist is dead, and the canonical
+    feed https://thelanternworks.com/deals.json is already published, so no mirror is emitted."""
+    return None
 
 
 def gist_page_url() -> str | None:
-    """Legacy gist page (query_deals helpers). None in self mode."""
-    return None if is_self() else GIST
+    """Retired gist page (query_deals helpers). Always None, in both modes: the gist is dead;
+    callers link the published https://thelanternworks.com/query_deals.py instead."""
+    return None
 
 
 def query_deals_url() -> str:
-    """Where to get query_deals helpers: the gist page, or the published script in self mode."""
-    return f"{BASE}/query_deals.py" if is_self() else GIST
+    """Where to get query_deals helpers: the published script (the old gist is retired, both modes)."""
+    return f"{BASE}/query_deals.py"
 
 
 def site_path(repo_path: str) -> str:

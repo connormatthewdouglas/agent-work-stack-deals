@@ -195,7 +195,12 @@ def test_committed_gpu_rows_do_not_link_the_form_while_flag_is_off():
     if sample.is_file():
         text = sample.read_text(encoding="utf-8")
         if _configured_mode() == "github":
-            # REPO_LINKS=github: row links open the prefilled public GitHub issue form.
+            # REPO_LINKS=github: rows may show "Wrong price?", but only as links to the on-site
+            # /report-price/ page (which offers the public GitHub issue form); never a direct GitHub link.
+            hrefs = re.findall(r'href="([^"]*)"[^>]*>Wrong price\?', text)
+            assert len(hrefs) == text.count("Wrong price?")
+            assert all(h.startswith("https://thelanternworks.com/report-price/") for h in hrefs), hrefs
+            assert "github.com" not in " ".join(hrefs)
             return
         assert "Wrong price?" not in text
 
