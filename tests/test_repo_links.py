@@ -264,7 +264,9 @@ def test_hosted_stats_html_has_no_hidden_repo_links(mode):
 
 def test_pypi_readme_has_no_hidden_repo_links():
     text = (ROOT / "mcp_server/README.md").read_text(encoding="utf-8")
-    assert GH_LINK.search(text) is None
+    # 0.6.9: the repository is public and the PyPI description links it as the source.
+    # Only the exact public repository URL is allowed; every other GitHub/raw link is still rejected.
+    assert GH_LINK.search(rl.strip_public_repo_urls(text)) is None
     assert "git clone" not in text
     # registry id io.github.connormatthewdouglas/... is not a repo URL
     assert "https://thelanternworks.com/legal/PRIVACY.txt" in text
