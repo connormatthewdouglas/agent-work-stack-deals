@@ -136,7 +136,9 @@ def render(gen, md: str) -> str:
 def _report_date(p: Path) -> str:
     """Sort key: front-matter date, else a YYYY-MM-DD stamp in the filename."""
     meta, _ = front_matter(p.read_text(encoding="utf-8"))
-    m = re.search(r"(\d{4}-\d{2}-\d{2})", meta.get("date") or "") or re.search(r"(\d{4}-\d{2}-\d{2})", p.stem)
+    m = (re.search(r"(\d{4}-\d{2}-\d{2})", meta.get("date") or "")
+         or re.search(r"(\d{4}-\d{2}-\d{2})", meta.get("post_unfreeze_snapshot") or "")
+         or re.search(r"(\d{4}-\d{2}-\d{2})", p.stem))
     return m.group(1) if m else ""
 
 
@@ -186,10 +188,71 @@ def _llms_update(root: Path | None = None) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+# Relaunch movers report (cleared copy, 2026-12-24). Rendered verbatim from its committed markdown, with
+# three build-time adjustments only: the draft front matter is not published, the markdown H1 becomes the
+# page H1 (not a repeated H2), fenced code blocks are kept as <pre>, and the 2026-12-16 baseline table gets
+# its own H3 so it does not read as part of the live-feed coverage section.
+RELAUNCH_MOVERS_SLUG = "gpu-prices-that-moved-relaunch-2026-12"
+RELAUNCH_MOVERS_SHA256 = "ddd86eaf742600fbaae7c0961e5c331b2adbebd650a334d4daf30c9951d92ebf"
+_BASELINE_INTRO = "Cheapest single-GPU rates at the baseline snapshot, by bucket."
+BASELINE_H3 = "Cheapest single-GPU rates at the 2026-12-16 baseline snapshot"
+
+
+def relaunch_movers_body(md: str) -> tuple[str, str]:
+    """Return (h1, body markdown) for the relaunch movers report."""
+    lines = md.strip("\n").splitlines()
+    h1 = ""
+    if lines and lines[0].startswith("# "):
+        h1 = lines[0][2:].strip()
+        lines = lines[1:]
+    out, inserted = [], False
+    for line in lines:
+        if not inserted and line.startswith(_BASELINE_INTRO):
+            out += [f"### {BASELINE_H3}", ""]
+            inserted = True
+        out.append(line)
+    if not inserted:
+        raise ValueError("relaunch movers report: baseline table intro not found")
+    return h1, "\n".join(out).strip("\n")
+
+
+def _write_relaunch_movers(gen, p: Path) -> None:
+    import hashlib
+    import json
+    raw = p.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != RELAUNCH_MOVERS_SHA256:
+        raise ValueError(f"{p.name}: source differs from the cleared relaunch movers copy")
+    meta, md = front_matter(raw.decode("utf-8"))
+    md = guard_rental_links(md)
+    h1, body_md = relaunch_movers_body(md)
+    import relaunch_pages
+    html = relaunch_pages.md_to_html(gen, body_md)
+    assert not FORBIDDEN.search(html), f"forbidden link/path in report {p.stem}"
+    url = f"{gen.BASE}/reports/{p.stem}/"
+    title = meta.get("title") or h1
+    desc = meta.get("meta_description") or title
+    crumbs = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{gen.BASE}/"},
+        {"@type": "ListItem", "position": 2, "name": "Reports", "item": f"{gen.BASE}/reports/"},
+        {"@type": "ListItem", "position": 3, "name": h1, "item": url}]}
+    ld = '<script type="application/ld+json">' + json.dumps(crumbs, ensure_ascii=False).replace('</', '<' + chr(92) + '/') + '</script>'
+    body = (f'  <p class="crumbs"><a href="{gen.BASE}/">Home</a> · <a href="{gen.BASE}/reports/">Reports</a></p>\n'
+            f"  <h1>{gen.esc(h1)}</h1>\n  {html}\n  {ld}\n")
+    out = ROOT / "reports" / p.stem
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "index.html").write_text(gen.page_shell(f"{title} | Lantern Works", desc, url, body), encoding="utf-8")
+
+
 def write_all(gen) -> list[str]:
     paths, items = [], []
     for p in reports():
         slug = p.stem
+        if slug == RELAUNCH_MOVERS_SLUG:
+            _write_relaunch_movers(gen, p)
+            meta, _ = front_matter(p.read_text())
+            paths.append(f"reports/{slug}")
+            items.append((_report_date(p), slug, meta.get("title") or slug))
+            continue
         meta, md = front_matter(p.read_text())
         md = guard_rental_links(link_rows(gen, md))
         title = meta.get("title") or slug
