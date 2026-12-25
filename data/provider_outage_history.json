@@ -1754,7 +1754,7 @@
       "provider": "Hyperstack",
       "tier": "On-demand",
       "reason": "check_failed_http:http_401",
-      "status": "active",
+      "status": "cleared",
       "detected_at": "2026-12-15T03:50:39Z",
       "detected_at_basis": "record_first_failure_at",
       "detected_at_null_reason": null,
@@ -1848,7 +1848,77 @@
         "stock_check_at_null_reason": "no_attempt_time_recorded",
         "stock_check_request_id": null,
         "stock_check_request_id_null_reason": "receipt_not_recorded"
-      }
+      },
+      "observed_at": "2026-12-25T21:10:06Z",
+      "cleared_at": "2026-12-25T21:25:30Z",
+      "cleared_at_basis": "feed_updated_at_of_first_published_feed_without_record",
+      "cleared_at_null_reason": null,
+      "resolved_at": "2026-12-25T21:25:30Z",
+      "cleared_reason": "expired",
+      "cleared_reason_inferred": true,
+      "cleared_reason_basis": "affected rows fell back to last-known stock with availability_reason stale (claim expired); no new usable read",
+      "clearing_feed_rows": [
+        {
+          "key": "Hyperstack|H100 SXM|On-demand|80|1",
+          "stock_read_outcome": "out_of_stock",
+          "stock_read_outcome_reason": "last_known_in_stock",
+          "last_attempt_at": "2026-12-15T03:50:39Z",
+          "availability_reason": "stale",
+          "availability_reason_detail": "backoff",
+          "stock_check_outcome": "stale",
+          "stock_check_outcome_reason": "claim_expired"
+        },
+        {
+          "key": "Hyperstack|H100 NVLink|On-demand|80|1",
+          "stock_read_outcome": "out_of_stock",
+          "stock_read_outcome_reason": "last_known_in_stock",
+          "last_attempt_at": "2026-12-15T03:50:39Z",
+          "availability_reason": "stale",
+          "availability_reason_detail": "backoff",
+          "stock_check_outcome": "stale",
+          "stock_check_outcome_reason": "claim_expired"
+        },
+        {
+          "key": "Hyperstack|H100 PCIe|On-demand|80|1",
+          "stock_read_outcome": "in_stock",
+          "stock_read_outcome_reason": "last_known_in_stock",
+          "last_attempt_at": "2026-12-15T03:50:39Z",
+          "availability_reason": "stale",
+          "availability_reason_detail": "backoff",
+          "stock_check_outcome": "stale",
+          "stock_check_outcome_reason": "claim_expired"
+        },
+        {
+          "key": "Hyperstack|A100 SXM|On-demand|80|1",
+          "stock_read_outcome": "in_stock",
+          "stock_read_outcome_reason": "last_known_in_stock",
+          "last_attempt_at": "2026-12-15T03:50:39Z",
+          "availability_reason": "stale",
+          "availability_reason_detail": "backoff",
+          "stock_check_outcome": "stale",
+          "stock_check_outcome_reason": "claim_expired"
+        },
+        {
+          "key": "Hyperstack|A100 NVLink|On-demand|80|1",
+          "stock_read_outcome": "out_of_stock",
+          "stock_read_outcome_reason": "last_known_in_stock",
+          "last_attempt_at": "2026-12-15T03:50:39Z",
+          "availability_reason": "stale",
+          "availability_reason_detail": "backoff",
+          "stock_check_outcome": "stale",
+          "stock_check_outcome_reason": "claim_expired"
+        },
+        {
+          "key": "Hyperstack|A100 PCIe|On-demand|80|1",
+          "stock_read_outcome": "in_stock",
+          "stock_read_outcome_reason": "last_known_in_stock",
+          "last_attempt_at": "2026-12-15T03:50:39Z",
+          "availability_reason": "stale",
+          "availability_reason_detail": "backoff",
+          "stock_check_outcome": "stale",
+          "stock_check_outcome_reason": "claim_expired"
+        }
+      ]
     },
     {
       "episode_id": "Oblivus|On-demand|episode|1",
