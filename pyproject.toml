@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lantern-works-deals-mcp"
-version = "0.6.8"
+version = "0.6.9"
 description = "Read-only MCP server (stdio): GPU rental price comparison refreshed regularly, with each price's age shown (H100, H200, A100, L40S, RTX 4090/5090 and more) with price history, a stack cost optimizer, and AI-infra deals and free tiers."
 readme = "mcp_server/README.md"
 requires-python = ">=3.10"
@@ -19,6 +19,7 @@ classifiers = ["Programming Language :: Python :: 3", "Operating System :: OS In
 Homepage = "https://thelanternworks.com/for-agents/"
 Documentation = "https://thelanternworks.com/install/"
 "Hosted MCP" = "https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=pypi-urls"
+Source = "https://github.com/connormatthewdouglas/agent-work-stack-deals"
 
 [project.scripts]
 lantern-works-deals-mcp = "lantern_works_deals_mcp.server:main"

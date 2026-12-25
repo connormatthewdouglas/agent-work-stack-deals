@@ -1,6 +1,8 @@
-# Lantern Works GPU prices — MCP server (v0.6.8, read-only, stdio)
+# Lantern Works GPU prices — MCP server (v0.6.9, read-only, stdio)
 
 mcp-name: io.github.connormatthewdouglas/lantern-works-deals
+
+Source: [github.com/connormatthewdouglas/agent-work-stack-deals](https://github.com/connormatthewdouglas/agent-work-stack-deals) (star it on GitHub if it helps you).
 
 Free, read-only, no API key. **GPU price comparison for agents, refreshed regularly, with each price's age shown:** `compare_gpu_prices` returns hourly rental prices for H100, A100, RTX 4090 and more across tracked providers, cheapest first, each with the vendor's source page and check date; `include_history=true` adds daily price history (since 2026-10-27) and recent changes. Also prices the cheapest stack for your monthly usage (`optimize_stack`) and, last, searches and compares AI-infra deals and free tiers, ranked by customer value (never by affiliate status). Some result links are referral links.
 
@@ -132,7 +134,7 @@ Deals: `https://thelanternworks.com/api/v1/deals.json`; stack pricing: `https://
 
 ## Install from the published package
 
-The GitHub repository is not public. Use the published package or the hosted endpoint:
+Source: [github.com/connormatthewdouglas/agent-work-stack-deals](https://github.com/connormatthewdouglas/agent-work-stack-deals). Use the published package or the hosted endpoint:
 
 ```bash
 uvx lantern-works-deals-mcp
