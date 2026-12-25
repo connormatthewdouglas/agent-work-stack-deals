@@ -15,9 +15,10 @@
   "cheapest_grouping": "cheapest[bucket] has one row per (vram_gb, form_factor, tier) group, sorted by vram_gb then price; SXM vs PCIe and vendor tiers (e.g. RunPod Community vs Secure) are never mixed. form_factor is 'unknown' when the source does not say.",
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
-  "last_checked": "2026-12-25T01:56:42Z",
+  "last_checked": "2026-12-25T02:07:10Z",
   "row_count": 13,
   "providers": [
+    "Clore.ai",
     "EverXCloud",
     "Lium",
     "Nova Cloud",
@@ -110,15 +111,15 @@
         "tier_class": "on-demand",
         "bucket": "on-demand",
         "interruptible": false,
-        "hourly_usd_per_gpu": 0.43,
+        "hourly_usd_per_gpu": 0.58,
         "unit": "hour",
-        "price_usd": 0.43,
+        "price_usd": 0.58,
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-24T17:57:50Z",
+        "verified_at": "2026-12-25T02:02:49Z",
         "source_url": "https://www.runcrate.ai/api/gpu-pricing",
-        "quote": "Runcrate offers[]: RTX 4090 24GB 1x, region Athens, Greece, on_demand, $0.43/GPU-hr",
+        "quote": "Runcrate offers[]: RTX 4090 24GB 1x, region Lisbon, Portugal, on_demand, $0.58/GPU-hr",
         "availability": {
           "status": "unknown",
           "in_stock": null,
@@ -151,34 +152,34 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-24T17:03:19Z",
+        "verified_at": "2026-12-25T02:06:03Z",
         "source_url": "https://everxcloud.ai/pricing.md",
-        "quote": "EverXCloud offers[]: rtx-4090-24gb-premium | RTX 4090 (premium, on-demand, Premium (location on request)), $0.51/GPU-hr",
+        "quote": "EverXCloud offers[]: rtx-4090-24gb-premium-de-2x | RTX 4090 (premium, on-demand, Europe Central), $0.51/GPU-hr",
         "availability": {
           "status": "out of stock when checked",
           "in_stock": false,
-          "checked_at": "2026-12-25T01:29:32Z",
+          "checked_at": "2026-12-25T02:44:02Z",
           "refresh": "automated check, time shown",
           "note": "Where a status is shown, it is a snapshot from the time in the row, not a guarantee. Statuses from a vendor's live stock check can change within minutes; “vendor-labelled” means a fixed label on the vendor's page, not a capacity check; “not checked” or “never read” means no stock check has been taken; “unknown (stale availability, last checked …)” means a check was taken and the claim has expired. Neither is sold out.",
           "origin": "scout",
-          "availability_expires_at": "2026-12-25T02:29:32Z",
+          "availability_expires_at": "2026-12-25T03:44:02Z",
           "max_age_hours": 1.0,
           "offer_count": 0,
-          "first_read_at": "2026-12-25T01:29:32Z",
+          "first_read_at": "2026-12-25T02:44:02Z",
           "second_read_at": null,
           "second_read_gap_s": null,
           "two_read_gap_ok": false,
           "source": "https://everxcloud.ai/pricing.json",
           "availability_status": "out_of_stock",
           "availability_reason": "out_of_stock",
-          "stock_read_at": "2026-12-25T01:29:32Z",
-          "price_read_at": "2026-12-24T17:03:19Z",
+          "stock_read_at": "2026-12-25T02:44:02Z",
+          "price_read_at": "2026-12-25T02:06:03Z",
           "price_at_claim_usd": 0.51,
           "gpu_count": 1,
           "max_age_source": "policy",
           "last_known_in_stock": false,
-          "last_known_at": "2026-12-25T01:29:32Z",
-          "last_known_expires_at": "2026-12-25T02:29:32Z",
+          "last_known_at": "2026-12-25T02:44:02Z",
+          "last_known_expires_at": "2026-12-25T03:44:02Z",
           "last_known_max_age_hours": 1.0,
           "last_known_outside_window": false,
           "availability_expires_claim": "checked_at"
@@ -348,357 +349,273 @@
         "availability": {
           "status": "available when checked",
           "in_stock": true,
-          "checked_at": "2026-12-25T01:30:51Z",
+          "checked_at": "2026-12-25T02:50:55Z",
           "refresh": "automated check, time shown",
           "note": "Where a status is shown, it is a snapshot from the time in the row, not a guarantee. Statuses from a vendor's live stock check can change within minutes; “vendor-labelled” means a fixed label on the vendor's page, not a capacity check; “not checked” or “never read” means no stock check has been taken; “unknown (stale availability, last checked …)” means a check was taken and the claim has expired. Neither is sold out.",
           "origin": "scout",
-          "availability_expires_at": "2026-12-25T02:30:51Z",
+          "availability_expires_at": "2026-12-25T03:50:55Z",
           "max_age_hours": 1.0,
-          "offer_count": 38,
+          "offer_count": 37,
           "available_regions": [
             "BG",
-            "CA",
-            "CN",
             "ES",
             "FR",
-            "GB",
+            "IE",
             "JP",
-            "KR",
-            "MK",
-            "MY",
-            "TW",
+            "NL",
+            "NO",
+            "RO",
             "US"
           ],
           "available_regions_detail": [
             {
               "region": "BG",
               "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
+              "checked_at": "2026-12-25T02:50:55Z",
+              "availability_expires_at": "2026-12-25T03:50:55Z",
               "confirmed": true,
               "confirmation": "two_reads",
               "second_read_stock_level": null,
-              "offer_count": 2,
-              "second_read_offer_count": 2,
+              "offer_count": 1,
+              "second_read_offer_count": 1,
               "machine_ids": [
-                30512
+                22735
               ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
-            },
-            {
-              "region": "CA",
-              "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
-              "confirmed": true,
-              "confirmation": "two_reads",
-              "second_read_stock_level": null,
-              "offer_count": 3,
-              "second_read_offer_count": 2,
-              "machine_ids": [
-                11349,
-                30092,
-                43319
-              ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
+              "first_read_at": "2026-12-25T02:50:55Z",
+              "second_read_at": "2026-12-25T02:51:55Z",
+              "second_read_gap_s": 60.0
             },
             {
               "region": "CN",
               "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
-              "confirmed": true,
+              "checked_at": "2026-12-25T02:50:55Z",
+              "availability_expires_at": "2026-12-25T03:50:55Z",
+              "confirmed": false,
               "confirmation": "two_reads",
               "second_read_stock_level": null,
               "offer_count": 3,
-              "second_read_offer_count": 2,
+              "second_read_offer_count": 0,
               "machine_ids": [
-                137639,
                 140297,
-                161326
+                147859,
+                148431
               ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
+              "first_read_at": "2026-12-25T02:50:55Z",
+              "second_read_at": "2026-12-25T02:51:55Z",
+              "second_read_gap_s": 60.0
+            },
+            {
+              "region": "DK",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:50:55Z",
+              "availability_expires_at": "2026-12-25T03:50:55Z",
+              "confirmed": false,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "offer_count": 1,
+              "second_read_offer_count": 0,
+              "machine_ids": [
+                153230
+              ],
+              "first_read_at": "2026-12-25T02:50:55Z",
+              "second_read_at": "2026-12-25T02:51:55Z",
+              "second_read_gap_s": 60.0
+            },
+            {
+              "region": "EE",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:50:55Z",
+              "availability_expires_at": "2026-12-25T03:50:55Z",
+              "confirmed": false,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "offer_count": 1,
+              "second_read_offer_count": 0,
+              "machine_ids": [
+                150632
+              ],
+              "first_read_at": "2026-12-25T02:50:55Z",
+              "second_read_at": "2026-12-25T02:51:55Z",
+              "second_read_gap_s": 60.0
             },
             {
               "region": "ES",
               "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
+              "checked_at": "2026-12-25T02:50:55Z",
+              "availability_expires_at": "2026-12-25T03:50:55Z",
               "confirmed": true,
               "confirmation": "two_reads",
               "second_read_stock_level": null,
               "offer_count": 4,
-              "second_read_offer_count": 2,
+              "second_read_offer_count": 3,
               "machine_ids": [
                 11851,
                 13450,
-                25239,
-                34873
+                34295
               ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
+              "first_read_at": "2026-12-25T02:50:55Z",
+              "second_read_at": "2026-12-25T02:51:55Z",
+              "second_read_gap_s": 60.0
             },
             {
               "region": "FR",
               "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
+              "checked_at": "2026-12-25T02:50:55Z",
+              "availability_expires_at": "2026-12-25T03:50:55Z",
               "confirmed": true,
               "confirmation": "two_reads",
               "second_read_stock_level": null,
-              "offer_count": 2,
-              "second_read_offer_count": 1,
+              "offer_count": 4,
+              "second_read_offer_count": 5,
               "machine_ids": [
-                18032,
-                155309
+                154732,
+                157580,
+                158485
               ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
-            },
-            {
-              "region": "GB",
-              "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
-              "confirmed": true,
-              "confirmation": "two_reads",
-              "second_read_stock_level": null,
-              "offer_count": 3,
-              "second_read_offer_count": 2,
-              "machine_ids": [
-                15463,
-                155335,
-                156973
-              ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
-            },
-            {
-              "region": "HU",
-              "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
-              "confirmed": false,
-              "confirmation": "two_reads",
-              "second_read_stock_level": null,
-              "offer_count": 1,
-              "second_read_offer_count": 0,
-              "machine_ids": [
-                31674
-              ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
+              "first_read_at": "2026-12-25T02:50:55Z",
+              "second_read_at": "2026-12-25T02:51:55Z",
+              "second_read_gap_s": 60.0
             },
             {
               "region": "IE",
               "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
-              "confirmed": false,
-              "confirmation": "two_reads",
-              "second_read_stock_level": null,
-              "offer_count": 1,
-              "second_read_offer_count": 0,
-              "machine_ids": [
-                15966
-              ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
-            },
-            {
-              "region": "IT",
-              "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
-              "confirmed": false,
+              "checked_at": "2026-12-25T02:50:55Z",
+              "availability_expires_at": "2026-12-25T03:50:55Z",
+              "confirmed": true,
               "confirmation": "two_reads",
               "second_read_stock_level": null,
               "offer_count": 2,
-              "second_read_offer_count": 0,
+              "second_read_offer_count": 1,
               "machine_ids": [
-                42380
+                15489,
+                15966
               ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
+              "first_read_at": "2026-12-25T02:50:55Z",
+              "second_read_at": "2026-12-25T02:51:55Z",
+              "second_read_gap_s": 60.0
             },
             {
               "region": "JP",
               "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
-              "confirmed": true,
-              "confirmation": "two_reads",
-              "second_read_stock_level": null,
-              "offer_count": 1,
-              "second_read_offer_count": 1,
-              "machine_ids": [
-                17737
-              ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
-            },
-            {
-              "region": "KR",
-              "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
+              "checked_at": "2026-12-25T02:50:55Z",
+              "availability_expires_at": "2026-12-25T03:50:55Z",
               "confirmed": true,
               "confirmation": "two_reads",
               "second_read_stock_level": null,
               "offer_count": 2,
-              "second_read_offer_count": 2,
+              "second_read_offer_count": 5,
               "machine_ids": [
-                156570,
-                157740
+                24113,
+                148732
               ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
-            },
-            {
-              "region": "MK",
-              "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
-              "confirmed": true,
-              "confirmation": "two_reads",
-              "second_read_stock_level": null,
-              "offer_count": 1,
-              "second_read_offer_count": 1,
-              "machine_ids": [
-                29567
-              ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
-            },
-            {
-              "region": "MY",
-              "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
-              "confirmed": true,
-              "confirmation": "two_reads",
-              "second_read_stock_level": null,
-              "offer_count": 1,
-              "second_read_offer_count": 2,
-              "machine_ids": [
-                138228
-              ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
+              "first_read_at": "2026-12-25T02:50:55Z",
+              "second_read_at": "2026-12-25T02:51:55Z",
+              "second_read_gap_s": 60.0
             },
             {
               "region": "NL",
               "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
-              "confirmed": false,
+              "checked_at": "2026-12-25T02:50:55Z",
+              "availability_expires_at": "2026-12-25T03:50:55Z",
+              "confirmed": true,
               "confirmation": "two_reads",
               "second_read_stock_level": null,
-              "offer_count": 1,
-              "second_read_offer_count": 0,
+              "offer_count": 3,
+              "second_read_offer_count": 3,
               "machine_ids": [
-                54873
+                54873,
+                156782,
+                160716
               ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
+              "first_read_at": "2026-12-25T02:50:55Z",
+              "second_read_at": "2026-12-25T02:51:55Z",
+              "second_read_gap_s": 60.0
             },
             {
               "region": "NO",
               "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
-              "confirmed": false,
+              "checked_at": "2026-12-25T02:50:55Z",
+              "availability_expires_at": "2026-12-25T03:50:55Z",
+              "confirmed": true,
               "confirmation": "two_reads",
               "second_read_stock_level": null,
               "offer_count": 1,
-              "second_read_offer_count": 0,
+              "second_read_offer_count": 2,
               "machine_ids": [
-                67911
+                146283
               ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
+              "first_read_at": "2026-12-25T02:50:55Z",
+              "second_read_at": "2026-12-25T02:51:55Z",
+              "second_read_gap_s": 60.0
             },
             {
-              "region": "RS",
+              "region": "RO",
               "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
-              "confirmed": false,
-              "confirmation": "two_reads",
-              "second_read_stock_level": null,
-              "offer_count": 1,
-              "second_read_offer_count": 0,
-              "machine_ids": [
-                137273
-              ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
-            },
-            {
-              "region": "TW",
-              "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
+              "checked_at": "2026-12-25T02:50:55Z",
+              "availability_expires_at": "2026-12-25T03:50:55Z",
               "confirmed": true,
               "confirmation": "two_reads",
               "second_read_stock_level": null,
               "offer_count": 1,
               "second_read_offer_count": 1,
               "machine_ids": [
-                21899
+                150089
               ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
+              "first_read_at": "2026-12-25T02:50:55Z",
+              "second_read_at": "2026-12-25T02:51:55Z",
+              "second_read_gap_s": 60.0
+            },
+            {
+              "region": "SE",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:50:55Z",
+              "availability_expires_at": "2026-12-25T03:50:55Z",
+              "confirmed": false,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "offer_count": 1,
+              "second_read_offer_count": 0,
+              "machine_ids": [
+                136736
+              ],
+              "first_read_at": "2026-12-25T02:50:55Z",
+              "second_read_at": "2026-12-25T02:51:55Z",
+              "second_read_gap_s": 60.0
             },
             {
               "region": "US",
               "stock_level": null,
-              "checked_at": "2026-12-25T01:30:51Z",
-              "availability_expires_at": "2026-12-25T02:30:51Z",
+              "checked_at": "2026-12-25T02:50:55Z",
+              "availability_expires_at": "2026-12-25T03:50:55Z",
               "confirmed": true,
               "confirmation": "two_reads",
               "second_read_stock_level": null,
-              "offer_count": 8,
-              "second_read_offer_count": 14,
+              "offer_count": 13,
+              "second_read_offer_count": 9,
               "machine_ids": [
                 7913,
                 9204,
-                24317,
-                114102,
-                150329,
-                154171,
-                157513,
-                161107
+                12492,
+                41950,
+                55868,
+                138269,
+                150324,
+                154205,
+                159271,
+                159723,
+                160609,
+                161107,
+                161693
               ],
-              "first_read_at": "2026-12-25T01:30:51Z",
-              "second_read_at": "2026-12-25T01:31:52Z",
-              "second_read_gap_s": 61.0
+              "first_read_at": "2026-12-25T02:50:55Z",
+              "second_read_at": "2026-12-25T02:51:55Z",
+              "second_read_gap_s": 60.0
             }
           ],
           "available_regions_label": "seen in stock at check time; available_regions lists only regions confirmed in stock by two reads; available_regions_detail also lists single-read and unconfirmed regions (see confirmation/confirmed)",
-          "first_read_at": "2026-12-25T01:30:51Z",
-          "second_read_at": "2026-12-25T01:31:52Z",
-          "second_read_gap_s": 61.0,
+          "first_read_at": "2026-12-25T02:50:55Z",
+          "second_read_at": "2026-12-25T02:51:55Z",
+          "second_read_gap_s": 60.0,
           "second_read_basis": "region BG",
           "two_read_gap_ok": true,
           "available_regions_normalized": [
@@ -706,18 +623,6 @@
               "label": "BG",
               "zone": "BG",
               "country": "BG",
-              "group": null
-            },
-            {
-              "label": "CA",
-              "zone": "CA",
-              "country": "CA",
-              "group": "NA"
-            },
-            {
-              "label": "CN",
-              "zone": "CN",
-              "country": "CN",
               "group": null
             },
             {
@@ -733,9 +638,9 @@
               "group": "EU"
             },
             {
-              "label": "GB",
-              "zone": "GB",
-              "country": "GB",
+              "label": "IE",
+              "zone": "IE",
+              "country": "IE",
               "group": "EU"
             },
             {
@@ -745,28 +650,22 @@
               "group": "APAC"
             },
             {
-              "label": "KR",
-              "zone": "KR",
-              "country": "KR",
-              "group": "APAC"
+              "label": "NL",
+              "zone": "NL",
+              "country": "NL",
+              "group": "EU"
             },
             {
-              "label": "MK",
-              "zone": "MK",
-              "country": "MK",
-              "group": null
+              "label": "NO",
+              "zone": "NO",
+              "country": "NO",
+              "group": "EU"
             },
             {
-              "label": "MY",
-              "zone": "MY",
-              "country": "MY",
-              "group": null
-            },
-            {
-              "label": "TW",
-              "zone": "TW",
-              "country": "TW",
-              "group": "APAC"
+              "label": "RO",
+              "zone": "RO",
+              "country": "RO",
+              "group": "EU"
             },
             {
               "label": "US",
@@ -775,24 +674,24 @@
               "group": "NA"
             }
           ],
-          "regions_expires_at": "2026-12-25T02:30:51Z",
+          "regions_expires_at": "2026-12-25T03:50:55Z",
           "source": "https://console.vast.ai/api/v0/bundles/?q=%7B%22gpu_name%22%3A%7B%22eq%22%3A%22RTX%204090%22%7D%2C%22rentable%22%3A%7B%22eq%22%3Atrue%7D%2C%22rented%22%3A%7B%22eq%22%3Afalse%7D%2C%22verified%22%3A%7B%22eq%22%3Atrue%7D%2C%22type%22%3A%22on-demand%22%2C%22limit%22%3A1000%7D",
           "consistency_note": "Vast.ai: the offer count is from a separate availability check (its own checked_at), not the price snapshot; offer counts and prices on the marketplace move between checks, so they can differ from the count/minimum in the price quote.",
           "host_id_basis": "vast_machine_id",
-          "hosts_shared_with_previous": 14,
-          "hosts_added": 22,
-          "hosts_removed": 23,
-          "previous_snapshot_at": "2026-12-25T01:11:06Z",
+          "hosts_shared_with_previous": 8,
+          "hosts_added": 27,
+          "hosts_removed": 28,
+          "previous_snapshot_at": "2026-12-25T01:31:03Z",
           "availability_status": "in_stock",
           "availability_reason": "in_stock",
-          "stock_read_at": "2026-12-25T01:30:51Z",
+          "stock_read_at": "2026-12-25T02:50:55Z",
           "price_read_at": "2026-12-24T17:08:13Z",
           "price_at_claim_usd": 0.4411,
           "gpu_count": 1,
           "max_age_source": "policy",
           "last_known_in_stock": true,
-          "last_known_at": "2026-12-25T01:30:51Z",
-          "last_known_expires_at": "2026-12-25T02:30:51Z",
+          "last_known_at": "2026-12-25T02:50:55Z",
+          "last_known_expires_at": "2026-12-25T03:50:55Z",
           "last_known_max_age_hours": 1.0,
           "last_known_outside_window": false,
           "availability_expires_claim": "checked_at"
@@ -802,6 +701,551 @@
         "group": {
           "form_factor": "unknown",
           "tier": "Marketplace on-demand (verified; median per GPU)",
+          "vram_gb": 24
+        }
+      },
+      {
+        "vram_gb": 24,
+        "provider": "Clore.ai",
+        "gpu": "RTX 4090",
+        "tier": "Marketplace on-demand (host USD listings; median per GPU)",
+        "tier_class": "marketplace",
+        "bucket": "spot-community",
+        "interruptible": false,
+        "hourly_usd_per_gpu": 0.4558,
+        "unit": "hour",
+        "price_usd": 0.4558,
+        "gpu_count": 1,
+        "min_gpus": 1,
+        "price_status": "marketplace",
+        "verified_at": "2026-12-25T02:07:05Z",
+        "source_url": "https://clore.ai/marketplace",
+        "quote": "Clore.ai API: 109 available RTX 4090 host USD listings on 109 machines, range $0.1833-$0.8854; per-GPU median $0.4558/hr, min $0.1833/hr",
+        "availability": {
+          "status": "available when checked",
+          "in_stock": true,
+          "checked_at": "2026-12-25T02:51:04Z",
+          "refresh": "manual snapshot, time shown",
+          "note": "Where a status is shown, it is a snapshot from the time in the row, not a guarantee. Statuses from a vendor's live stock check can change within minutes; “vendor-labelled” means a fixed label on the vendor's page, not a capacity check; “not checked” or “never read” means no stock check has been taken; “unknown (stale availability, last checked …)” means a check was taken and the claim has expired. Neither is sold out.",
+          "origin": "scout",
+          "availability_expires_at": "2026-12-25T03:51:04Z",
+          "max_age_hours": 1.0,
+          "unrented_servers": 118,
+          "available_regions": [
+            "BA",
+            "BY",
+            "CA",
+            "CN",
+            "CZ",
+            "DE",
+            "EE",
+            "FI",
+            "HR",
+            "LV",
+            "MD",
+            "NL",
+            "PL",
+            "RU",
+            "SE",
+            "UA",
+            "US"
+          ],
+          "available_regions_detail": [
+            {
+              "region": "BA",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                124632
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "BY",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                78413,
+                119708
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "CA",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                115224
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "CN",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                128121
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "CZ",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                124183
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "DE",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                95878,
+                99256,
+                119117,
+                119132,
+                119133,
+                119141,
+                127629,
+                127838,
+                127866
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "EE",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                68888
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "FI",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                8835
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "HR",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                87633,
+                87636,
+                96533
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "LV",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                69333,
+                73084,
+                76553,
+                77100,
+                118318,
+                118328,
+                118477,
+                118988
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "MD",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                78315,
+                78316,
+                78317,
+                78318,
+                78328,
+                78330,
+                78334,
+                78335,
+                78737,
+                78739,
+                78777,
+                83109,
+                104064
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "NL",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                114634,
+                114965,
+                115129,
+                115141,
+                118526,
+                122596,
+                127936
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "PL",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                84835
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "RU",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                20958,
+                30268,
+                31726,
+                31727,
+                78014,
+                79721,
+                90919,
+                90937,
+                97981,
+                100832,
+                104082,
+                106425,
+                107825,
+                109086,
+                113190,
+                115622,
+                118381,
+                118437,
+                118453,
+                118735,
+                119171,
+                119174,
+                119237,
+                119550,
+                119552,
+                119554,
+                123574,
+                123587,
+                124253,
+                127745
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "SE",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                37884,
+                79783,
+                104444,
+                117560
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "UA",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                29167,
+                29169,
+                33459,
+                68495,
+                87343,
+                107334,
+                113063,
+                114197,
+                114509,
+                114512,
+                118263,
+                118264,
+                118265,
+                118266,
+                118267,
+                118268,
+                118269,
+                118272,
+                118273,
+                118275,
+                118276,
+                118279,
+                118280,
+                118691,
+                118734,
+                122534,
+                124227,
+                124338,
+                124878,
+                127256
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            },
+            {
+              "region": "US",
+              "stock_level": null,
+              "checked_at": "2026-12-25T02:51:04Z",
+              "availability_expires_at": "2026-12-25T03:51:04Z",
+              "confirmed": true,
+              "confirmation": "two_reads",
+              "second_read_stock_level": null,
+              "listing_ids": [
+                97978,
+                101028,
+                124009,
+                128018,
+                128046
+              ],
+              "first_read_at": "2026-12-25T02:51:04Z",
+              "second_read_at": "2026-12-25T02:52:07Z",
+              "second_read_gap_s": 63.0
+            }
+          ],
+          "available_regions_label": "seen in stock at check time; available_regions lists only regions confirmed in stock by two reads; available_regions_detail also lists single-read and unconfirmed regions (see confirmation/confirmed)",
+          "first_read_at": "2026-12-25T02:51:04Z",
+          "second_read_at": "2026-12-25T02:52:07Z",
+          "second_read_gap_s": 63.0,
+          "second_read_basis": "region BA",
+          "two_read_gap_ok": true,
+          "available_regions_normalized": [
+            {
+              "label": "BA",
+              "zone": "BA",
+              "country": "BA",
+              "group": null
+            },
+            {
+              "label": "BY",
+              "zone": "BY",
+              "country": "BY",
+              "group": null
+            },
+            {
+              "label": "CA",
+              "zone": "CA",
+              "country": "CA",
+              "group": "NA"
+            },
+            {
+              "label": "CN",
+              "zone": "CN",
+              "country": "CN",
+              "group": null
+            },
+            {
+              "label": "CZ",
+              "zone": "CZ",
+              "country": "CZ",
+              "group": "EU"
+            },
+            {
+              "label": "DE",
+              "zone": "DE",
+              "country": "DE",
+              "group": "EU"
+            },
+            {
+              "label": "EE",
+              "zone": "EE",
+              "country": "EE",
+              "group": null
+            },
+            {
+              "label": "FI",
+              "zone": "FI",
+              "country": "FI",
+              "group": "EU"
+            },
+            {
+              "label": "HR",
+              "zone": "HR",
+              "country": "HR",
+              "group": null
+            },
+            {
+              "label": "LV",
+              "zone": "LV",
+              "country": "LV",
+              "group": null
+            },
+            {
+              "label": "MD",
+              "zone": "MD",
+              "country": "MD",
+              "group": null
+            },
+            {
+              "label": "NL",
+              "zone": "NL",
+              "country": "NL",
+              "group": "EU"
+            },
+            {
+              "label": "PL",
+              "zone": "PL",
+              "country": "PL",
+              "group": "EU"
+            },
+            {
+              "label": "RU",
+              "zone": "RU",
+              "country": "RU",
+              "group": null
+            },
+            {
+              "label": "SE",
+              "zone": "SE",
+              "country": "SE",
+              "group": "EU"
+            },
+            {
+              "label": "UA",
+              "zone": "UA",
+              "country": "UA",
+              "group": null
+            },
+            {
+              "label": "US",
+              "zone": "US",
+              "country": "US",
+              "group": "NA"
+            }
+          ],
+          "regions_expires_at": "2026-12-25T03:51:04Z",
+          "unrented_servers_note": "unrented servers (one server may hold several GPUs)",
+          "source": "https://api.clore.ai/v1/marketplace (servers[].rented == false)",
+          "detail": "Unrented servers (one server may hold several GPUs), any currency",
+          "host_id_basis": "clore_listing_id",
+          "hosts_shared_with_previous": 115,
+          "hosts_added": 3,
+          "hosts_removed": 8,
+          "previous_snapshot_at": "2026-12-25T01:31:03Z",
+          "availability_status": "in_stock",
+          "availability_reason": "in_stock",
+          "stock_read_at": "2026-12-25T02:51:04Z",
+          "price_read_at": "2026-12-25T02:07:05Z",
+          "price_at_claim_usd": 0.4558,
+          "gpu_count": 1,
+          "max_age_source": "policy",
+          "last_known_in_stock": true,
+          "last_known_at": "2026-12-25T02:51:04Z",
+          "last_known_expires_at": "2026-12-25T03:51:04Z",
+          "last_known_max_age_hours": 1.0,
+          "last_known_outside_window": false,
+          "availability_expires_claim": "checked_at"
+        },
+        "form_factor": "unknown",
+        "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption",
+        "group": {
+          "form_factor": "unknown",
+          "tier": "Marketplace on-demand (host USD listings; median per GPU)",
           "vram_gb": 24
         }
       }
@@ -1022,6 +1466,916 @@
       "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
+      "provider": "Vast.ai",
+      "gpu": "RTX 4090",
+      "vram_gb": 24,
+      "tier": "Marketplace on-demand (verified; median per GPU)",
+      "tier_class": "marketplace",
+      "bucket": "spot-community",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 0.4411,
+      "unit": "hour",
+      "price_usd": 0.4411,
+      "gpu_count": 1,
+      "min_gpus": 1,
+      "price_status": "marketplace",
+      "verified_at": "2026-12-24T17:08:13Z",
+      "source_url": "https://console.vast.ai/api/v0/bundles/?q=%7B%22gpu_name%22%3A%7B%22eq%22%3A%22RTX%204090%22%7D%2C%22rentable%22%3A%7B%22eq%22%3Atrue%7D%2C%22rented%22%3A%7B%22eq%22%3Afalse%7D%2C%22verified%22%3A%7B%22eq%22%3Atrue%7D%2C%22type%22%3A%22on-demand%22%2C%22limit%22%3A1000%7D",
+      "quote": "Vast public offers API: 37 verified rentable on-demand RTX 4090 24GB offers; per-GPU dph_total median $0.4411/hr, min $0.3296/hr",
+      "availability": {
+        "status": "available when checked",
+        "in_stock": true,
+        "checked_at": "2026-12-25T02:50:55Z",
+        "refresh": "automated check, time shown",
+        "note": "Where a status is shown, it is a snapshot from the time in the row, not a guarantee. Statuses from a vendor's live stock check can change within minutes; “vendor-labelled” means a fixed label on the vendor's page, not a capacity check; “not checked” or “never read” means no stock check has been taken; “unknown (stale availability, last checked …)” means a check was taken and the claim has expired. Neither is sold out.",
+        "origin": "scout",
+        "availability_expires_at": "2026-12-25T03:50:55Z",
+        "max_age_hours": 1.0,
+        "offer_count": 37,
+        "available_regions": [
+          "BG",
+          "ES",
+          "FR",
+          "IE",
+          "JP",
+          "NL",
+          "NO",
+          "RO",
+          "US"
+        ],
+        "available_regions_detail": [
+          {
+            "region": "BG",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:50:55Z",
+            "availability_expires_at": "2026-12-25T03:50:55Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "offer_count": 1,
+            "second_read_offer_count": 1,
+            "machine_ids": [
+              22735
+            ],
+            "first_read_at": "2026-12-25T02:50:55Z",
+            "second_read_at": "2026-12-25T02:51:55Z",
+            "second_read_gap_s": 60.0
+          },
+          {
+            "region": "CN",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:50:55Z",
+            "availability_expires_at": "2026-12-25T03:50:55Z",
+            "confirmed": false,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "offer_count": 3,
+            "second_read_offer_count": 0,
+            "machine_ids": [
+              140297,
+              147859,
+              148431
+            ],
+            "first_read_at": "2026-12-25T02:50:55Z",
+            "second_read_at": "2026-12-25T02:51:55Z",
+            "second_read_gap_s": 60.0
+          },
+          {
+            "region": "DK",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:50:55Z",
+            "availability_expires_at": "2026-12-25T03:50:55Z",
+            "confirmed": false,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "offer_count": 1,
+            "second_read_offer_count": 0,
+            "machine_ids": [
+              153230
+            ],
+            "first_read_at": "2026-12-25T02:50:55Z",
+            "second_read_at": "2026-12-25T02:51:55Z",
+            "second_read_gap_s": 60.0
+          },
+          {
+            "region": "EE",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:50:55Z",
+            "availability_expires_at": "2026-12-25T03:50:55Z",
+            "confirmed": false,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "offer_count": 1,
+            "second_read_offer_count": 0,
+            "machine_ids": [
+              150632
+            ],
+            "first_read_at": "2026-12-25T02:50:55Z",
+            "second_read_at": "2026-12-25T02:51:55Z",
+            "second_read_gap_s": 60.0
+          },
+          {
+            "region": "ES",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:50:55Z",
+            "availability_expires_at": "2026-12-25T03:50:55Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "offer_count": 4,
+            "second_read_offer_count": 3,
+            "machine_ids": [
+              11851,
+              13450,
+              34295
+            ],
+            "first_read_at": "2026-12-25T02:50:55Z",
+            "second_read_at": "2026-12-25T02:51:55Z",
+            "second_read_gap_s": 60.0
+          },
+          {
+            "region": "FR",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:50:55Z",
+            "availability_expires_at": "2026-12-25T03:50:55Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "offer_count": 4,
+            "second_read_offer_count": 5,
+            "machine_ids": [
+              154732,
+              157580,
+              158485
+            ],
+            "first_read_at": "2026-12-25T02:50:55Z",
+            "second_read_at": "2026-12-25T02:51:55Z",
+            "second_read_gap_s": 60.0
+          },
+          {
+            "region": "IE",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:50:55Z",
+            "availability_expires_at": "2026-12-25T03:50:55Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "offer_count": 2,
+            "second_read_offer_count": 1,
+            "machine_ids": [
+              15489,
+              15966
+            ],
+            "first_read_at": "2026-12-25T02:50:55Z",
+            "second_read_at": "2026-12-25T02:51:55Z",
+            "second_read_gap_s": 60.0
+          },
+          {
+            "region": "JP",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:50:55Z",
+            "availability_expires_at": "2026-12-25T03:50:55Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "offer_count": 2,
+            "second_read_offer_count": 5,
+            "machine_ids": [
+              24113,
+              148732
+            ],
+            "first_read_at": "2026-12-25T02:50:55Z",
+            "second_read_at": "2026-12-25T02:51:55Z",
+            "second_read_gap_s": 60.0
+          },
+          {
+            "region": "NL",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:50:55Z",
+            "availability_expires_at": "2026-12-25T03:50:55Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "offer_count": 3,
+            "second_read_offer_count": 3,
+            "machine_ids": [
+              54873,
+              156782,
+              160716
+            ],
+            "first_read_at": "2026-12-25T02:50:55Z",
+            "second_read_at": "2026-12-25T02:51:55Z",
+            "second_read_gap_s": 60.0
+          },
+          {
+            "region": "NO",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:50:55Z",
+            "availability_expires_at": "2026-12-25T03:50:55Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "offer_count": 1,
+            "second_read_offer_count": 2,
+            "machine_ids": [
+              146283
+            ],
+            "first_read_at": "2026-12-25T02:50:55Z",
+            "second_read_at": "2026-12-25T02:51:55Z",
+            "second_read_gap_s": 60.0
+          },
+          {
+            "region": "RO",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:50:55Z",
+            "availability_expires_at": "2026-12-25T03:50:55Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "offer_count": 1,
+            "second_read_offer_count": 1,
+            "machine_ids": [
+              150089
+            ],
+            "first_read_at": "2026-12-25T02:50:55Z",
+            "second_read_at": "2026-12-25T02:51:55Z",
+            "second_read_gap_s": 60.0
+          },
+          {
+            "region": "SE",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:50:55Z",
+            "availability_expires_at": "2026-12-25T03:50:55Z",
+            "confirmed": false,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "offer_count": 1,
+            "second_read_offer_count": 0,
+            "machine_ids": [
+              136736
+            ],
+            "first_read_at": "2026-12-25T02:50:55Z",
+            "second_read_at": "2026-12-25T02:51:55Z",
+            "second_read_gap_s": 60.0
+          },
+          {
+            "region": "US",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:50:55Z",
+            "availability_expires_at": "2026-12-25T03:50:55Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "offer_count": 13,
+            "second_read_offer_count": 9,
+            "machine_ids": [
+              7913,
+              9204,
+              12492,
+              41950,
+              55868,
+              138269,
+              150324,
+              154205,
+              159271,
+              159723,
+              160609,
+              161107,
+              161693
+            ],
+            "first_read_at": "2026-12-25T02:50:55Z",
+            "second_read_at": "2026-12-25T02:51:55Z",
+            "second_read_gap_s": 60.0
+          }
+        ],
+        "available_regions_label": "seen in stock at check time; available_regions lists only regions confirmed in stock by two reads; available_regions_detail also lists single-read and unconfirmed regions (see confirmation/confirmed)",
+        "first_read_at": "2026-12-25T02:50:55Z",
+        "second_read_at": "2026-12-25T02:51:55Z",
+        "second_read_gap_s": 60.0,
+        "second_read_basis": "region BG",
+        "two_read_gap_ok": true,
+        "available_regions_normalized": [
+          {
+            "label": "BG",
+            "zone": "BG",
+            "country": "BG",
+            "group": null
+          },
+          {
+            "label": "ES",
+            "zone": "ES",
+            "country": "ES",
+            "group": "EU"
+          },
+          {
+            "label": "FR",
+            "zone": "FR",
+            "country": "FR",
+            "group": "EU"
+          },
+          {
+            "label": "IE",
+            "zone": "IE",
+            "country": "IE",
+            "group": "EU"
+          },
+          {
+            "label": "JP",
+            "zone": "JP",
+            "country": "JP",
+            "group": "APAC"
+          },
+          {
+            "label": "NL",
+            "zone": "NL",
+            "country": "NL",
+            "group": "EU"
+          },
+          {
+            "label": "NO",
+            "zone": "NO",
+            "country": "NO",
+            "group": "EU"
+          },
+          {
+            "label": "RO",
+            "zone": "RO",
+            "country": "RO",
+            "group": "EU"
+          },
+          {
+            "label": "US",
+            "zone": "US",
+            "country": "US",
+            "group": "NA"
+          }
+        ],
+        "regions_expires_at": "2026-12-25T03:50:55Z",
+        "source": "https://console.vast.ai/api/v0/bundles/?q=%7B%22gpu_name%22%3A%7B%22eq%22%3A%22RTX%204090%22%7D%2C%22rentable%22%3A%7B%22eq%22%3Atrue%7D%2C%22rented%22%3A%7B%22eq%22%3Afalse%7D%2C%22verified%22%3A%7B%22eq%22%3Atrue%7D%2C%22type%22%3A%22on-demand%22%2C%22limit%22%3A1000%7D",
+        "consistency_note": "Vast.ai: the offer count is from a separate availability check (its own checked_at), not the price snapshot; offer counts and prices on the marketplace move between checks, so they can differ from the count/minimum in the price quote.",
+        "host_id_basis": "vast_machine_id",
+        "hosts_shared_with_previous": 8,
+        "hosts_added": 27,
+        "hosts_removed": 28,
+        "previous_snapshot_at": "2026-12-25T01:31:03Z",
+        "availability_status": "in_stock",
+        "availability_reason": "in_stock",
+        "stock_read_at": "2026-12-25T02:50:55Z",
+        "price_read_at": "2026-12-24T17:08:13Z",
+        "price_at_claim_usd": 0.4411,
+        "gpu_count": 1,
+        "max_age_source": "policy",
+        "last_known_in_stock": true,
+        "last_known_at": "2026-12-25T02:50:55Z",
+        "last_known_expires_at": "2026-12-25T03:50:55Z",
+        "last_known_max_age_hours": 1.0,
+        "last_known_outside_window": false,
+        "availability_expires_claim": "checked_at"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
+      "provider": "Clore.ai",
+      "gpu": "RTX 4090",
+      "vram_gb": 24,
+      "tier": "Marketplace on-demand (host USD listings; median per GPU)",
+      "tier_class": "marketplace",
+      "bucket": "spot-community",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 0.4558,
+      "unit": "hour",
+      "price_usd": 0.4558,
+      "gpu_count": 1,
+      "min_gpus": 1,
+      "price_status": "marketplace",
+      "verified_at": "2026-12-25T02:07:05Z",
+      "source_url": "https://clore.ai/marketplace",
+      "quote": "Clore.ai API: 109 available RTX 4090 host USD listings on 109 machines, range $0.1833-$0.8854; per-GPU median $0.4558/hr, min $0.1833/hr",
+      "availability": {
+        "status": "available when checked",
+        "in_stock": true,
+        "checked_at": "2026-12-25T02:51:04Z",
+        "refresh": "manual snapshot, time shown",
+        "note": "Where a status is shown, it is a snapshot from the time in the row, not a guarantee. Statuses from a vendor's live stock check can change within minutes; “vendor-labelled” means a fixed label on the vendor's page, not a capacity check; “not checked” or “never read” means no stock check has been taken; “unknown (stale availability, last checked …)” means a check was taken and the claim has expired. Neither is sold out.",
+        "origin": "scout",
+        "availability_expires_at": "2026-12-25T03:51:04Z",
+        "max_age_hours": 1.0,
+        "unrented_servers": 118,
+        "available_regions": [
+          "BA",
+          "BY",
+          "CA",
+          "CN",
+          "CZ",
+          "DE",
+          "EE",
+          "FI",
+          "HR",
+          "LV",
+          "MD",
+          "NL",
+          "PL",
+          "RU",
+          "SE",
+          "UA",
+          "US"
+        ],
+        "available_regions_detail": [
+          {
+            "region": "BA",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              124632
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "BY",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              78413,
+              119708
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "CA",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              115224
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "CN",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              128121
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "CZ",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              124183
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "DE",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              95878,
+              99256,
+              119117,
+              119132,
+              119133,
+              119141,
+              127629,
+              127838,
+              127866
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "EE",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              68888
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "FI",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              8835
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "HR",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              87633,
+              87636,
+              96533
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "LV",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              69333,
+              73084,
+              76553,
+              77100,
+              118318,
+              118328,
+              118477,
+              118988
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "MD",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              78315,
+              78316,
+              78317,
+              78318,
+              78328,
+              78330,
+              78334,
+              78335,
+              78737,
+              78739,
+              78777,
+              83109,
+              104064
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "NL",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              114634,
+              114965,
+              115129,
+              115141,
+              118526,
+              122596,
+              127936
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "PL",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              84835
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "RU",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              20958,
+              30268,
+              31726,
+              31727,
+              78014,
+              79721,
+              90919,
+              90937,
+              97981,
+              100832,
+              104082,
+              106425,
+              107825,
+              109086,
+              113190,
+              115622,
+              118381,
+              118437,
+              118453,
+              118735,
+              119171,
+              119174,
+              119237,
+              119550,
+              119552,
+              119554,
+              123574,
+              123587,
+              124253,
+              127745
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "SE",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              37884,
+              79783,
+              104444,
+              117560
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "UA",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              29167,
+              29169,
+              33459,
+              68495,
+              87343,
+              107334,
+              113063,
+              114197,
+              114509,
+              114512,
+              118263,
+              118264,
+              118265,
+              118266,
+              118267,
+              118268,
+              118269,
+              118272,
+              118273,
+              118275,
+              118276,
+              118279,
+              118280,
+              118691,
+              118734,
+              122534,
+              124227,
+              124338,
+              124878,
+              127256
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          },
+          {
+            "region": "US",
+            "stock_level": null,
+            "checked_at": "2026-12-25T02:51:04Z",
+            "availability_expires_at": "2026-12-25T03:51:04Z",
+            "confirmed": true,
+            "confirmation": "two_reads",
+            "second_read_stock_level": null,
+            "listing_ids": [
+              97978,
+              101028,
+              124009,
+              128018,
+              128046
+            ],
+            "first_read_at": "2026-12-25T02:51:04Z",
+            "second_read_at": "2026-12-25T02:52:07Z",
+            "second_read_gap_s": 63.0
+          }
+        ],
+        "available_regions_label": "seen in stock at check time; available_regions lists only regions confirmed in stock by two reads; available_regions_detail also lists single-read and unconfirmed regions (see confirmation/confirmed)",
+        "first_read_at": "2026-12-25T02:51:04Z",
+        "second_read_at": "2026-12-25T02:52:07Z",
+        "second_read_gap_s": 63.0,
+        "second_read_basis": "region BA",
+        "two_read_gap_ok": true,
+        "available_regions_normalized": [
+          {
+            "label": "BA",
+            "zone": "BA",
+            "country": "BA",
+            "group": null
+          },
+          {
+            "label": "BY",
+            "zone": "BY",
+            "country": "BY",
+            "group": null
+          },
+          {
+            "label": "CA",
+            "zone": "CA",
+            "country": "CA",
+            "group": "NA"
+          },
+          {
+            "label": "CN",
+            "zone": "CN",
+            "country": "CN",
+            "group": null
+          },
+          {
+            "label": "CZ",
+            "zone": "CZ",
+            "country": "CZ",
+            "group": "EU"
+          },
+          {
+            "label": "DE",
+            "zone": "DE",
+            "country": "DE",
+            "group": "EU"
+          },
+          {
+            "label": "EE",
+            "zone": "EE",
+            "country": "EE",
+            "group": null
+          },
+          {
+            "label": "FI",
+            "zone": "FI",
+            "country": "FI",
+            "group": "EU"
+          },
+          {
+            "label": "HR",
+            "zone": "HR",
+            "country": "HR",
+            "group": null
+          },
+          {
+            "label": "LV",
+            "zone": "LV",
+            "country": "LV",
+            "group": null
+          },
+          {
+            "label": "MD",
+            "zone": "MD",
+            "country": "MD",
+            "group": null
+          },
+          {
+            "label": "NL",
+            "zone": "NL",
+            "country": "NL",
+            "group": "EU"
+          },
+          {
+            "label": "PL",
+            "zone": "PL",
+            "country": "PL",
+            "group": "EU"
+          },
+          {
+            "label": "RU",
+            "zone": "RU",
+            "country": "RU",
+            "group": null
+          },
+          {
+            "label": "SE",
+            "zone": "SE",
+            "country": "SE",
+            "group": "EU"
+          },
+          {
+            "label": "UA",
+            "zone": "UA",
+            "country": "UA",
+            "group": null
+          },
+          {
+            "label": "US",
+            "zone": "US",
+            "country": "US",
+            "group": "NA"
+          }
+        ],
+        "regions_expires_at": "2026-12-25T03:51:04Z",
+        "unrented_servers_note": "unrented servers (one server may hold several GPUs)",
+        "source": "https://api.clore.ai/v1/marketplace (servers[].rented == false)",
+        "detail": "Unrented servers (one server may hold several GPUs), any currency",
+        "host_id_basis": "clore_listing_id",
+        "hosts_shared_with_previous": 115,
+        "hosts_added": 3,
+        "hosts_removed": 8,
+        "previous_snapshot_at": "2026-12-25T01:31:03Z",
+        "availability_status": "in_stock",
+        "availability_reason": "in_stock",
+        "stock_read_at": "2026-12-25T02:51:04Z",
+        "price_read_at": "2026-12-25T02:07:05Z",
+        "price_at_claim_usd": 0.4558,
+        "gpu_count": 1,
+        "max_age_source": "policy",
+        "last_known_in_stock": true,
+        "last_known_at": "2026-12-25T02:51:04Z",
+        "last_known_expires_at": "2026-12-25T03:51:04Z",
+        "last_known_max_age_hours": 1.0,
+        "last_known_outside_window": false,
+        "availability_expires_claim": "checked_at"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
       "provider": "Runcrate",
       "gpu": "RTX 4090",
       "vram_gb": 24,
@@ -1029,15 +2383,45 @@
       "tier_class": "on-demand",
       "bucket": "on-demand",
       "interruptible": false,
-      "hourly_usd_per_gpu": 0.43,
+      "hourly_usd_per_gpu": 0.58,
       "unit": "hour",
-      "price_usd": 0.43,
+      "price_usd": 0.58,
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-24T17:57:50Z",
+      "verified_at": "2026-12-25T02:02:49Z",
       "source_url": "https://www.runcrate.ai/api/gpu-pricing",
-      "quote": "Runcrate offers[]: RTX 4090 24GB 1x, region Athens, Greece, on_demand, $0.43/GPU-hr",
+      "quote": "Runcrate offers[]: RTX 4090 24GB 1x, region Lisbon, Portugal, on_demand, $0.58/GPU-hr",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
+      "provider": "Oblivus",
+      "gpu": "RTX 4090",
+      "vram_gb": 24,
+      "tier": "On-demand",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 0.64,
+      "unit": "hour",
+      "price_usd": 0.64,
+      "gpu_count": 1,
+      "min_gpus": 1,
+      "price_status": "listed",
+      "verified_at": "2026-12-25T02:07:10Z",
+      "source_url": "https://oblivus.com/pricing/",
+      "quote": "RTX 4090 ... On-Demand: $0.64/hr",
       "availability": {
         "status": "unknown",
         "in_stock": null,
@@ -1059,549 +2443,16 @@
       "tier_class": "on-demand",
       "bucket": "on-demand",
       "interruptible": false,
-      "hourly_usd_per_gpu": 0.43,
-      "unit": "hour",
-      "price_usd": 0.43,
-      "gpu_count": 2,
-      "server_hourly_usd": 0.86,
-      "min_gpus": 2,
-      "price_status": "listed",
-      "verified_at": "2026-12-24T17:57:50Z",
-      "source_url": "https://www.runcrate.ai/api/gpu-pricing",
-      "quote": "Runcrate offers[]: RTX 4090 24GB 2x, region Athens, Greece, on_demand, $0.43/GPU-hr (2 GPUs = $0.86/hr, importer-derived: price_per_gpu_hour x 2)",
-      "availability": {
-        "status": "unknown",
-        "in_stock": null,
-        "checked_at": null,
-        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-        "max_age_hours": null,
-        "max_age_source": "fallback",
-        "availability_expires_at": null,
-        "max_age_reason": "no check time to compute expiry"
-      },
-      "form_factor": "unknown",
-      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
-    },
-    {
-      "provider": "Vast.ai",
-      "gpu": "RTX 4090",
-      "vram_gb": 24,
-      "tier": "Marketplace on-demand (verified; median per GPU)",
-      "tier_class": "marketplace",
-      "bucket": "spot-community",
-      "interruptible": false,
-      "hourly_usd_per_gpu": 0.4411,
-      "unit": "hour",
-      "price_usd": 0.4411,
-      "gpu_count": 1,
-      "min_gpus": 1,
-      "price_status": "marketplace",
-      "verified_at": "2026-12-24T17:08:13Z",
-      "source_url": "https://console.vast.ai/api/v0/bundles/?q=%7B%22gpu_name%22%3A%7B%22eq%22%3A%22RTX%204090%22%7D%2C%22rentable%22%3A%7B%22eq%22%3Atrue%7D%2C%22rented%22%3A%7B%22eq%22%3Afalse%7D%2C%22verified%22%3A%7B%22eq%22%3Atrue%7D%2C%22type%22%3A%22on-demand%22%2C%22limit%22%3A1000%7D",
-      "quote": "Vast public offers API: 37 verified rentable on-demand RTX 4090 24GB offers; per-GPU dph_total median $0.4411/hr, min $0.3296/hr",
-      "availability": {
-        "status": "available when checked",
-        "in_stock": true,
-        "checked_at": "2026-12-25T01:30:51Z",
-        "refresh": "automated check, time shown",
-        "note": "Where a status is shown, it is a snapshot from the time in the row, not a guarantee. Statuses from a vendor's live stock check can change within minutes; “vendor-labelled” means a fixed label on the vendor's page, not a capacity check; “not checked” or “never read” means no stock check has been taken; “unknown (stale availability, last checked …)” means a check was taken and the claim has expired. Neither is sold out.",
-        "origin": "scout",
-        "availability_expires_at": "2026-12-25T02:30:51Z",
-        "max_age_hours": 1.0,
-        "offer_count": 38,
-        "available_regions": [
-          "BG",
-          "CA",
-          "CN",
-          "ES",
-          "FR",
-          "GB",
-          "JP",
-          "KR",
-          "MK",
-          "MY",
-          "TW",
-          "US"
-        ],
-        "available_regions_detail": [
-          {
-            "region": "BG",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": true,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 2,
-            "second_read_offer_count": 2,
-            "machine_ids": [
-              30512
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "CA",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": true,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 3,
-            "second_read_offer_count": 2,
-            "machine_ids": [
-              11349,
-              30092,
-              43319
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "CN",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": true,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 3,
-            "second_read_offer_count": 2,
-            "machine_ids": [
-              137639,
-              140297,
-              161326
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "ES",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": true,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 4,
-            "second_read_offer_count": 2,
-            "machine_ids": [
-              11851,
-              13450,
-              25239,
-              34873
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "FR",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": true,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 2,
-            "second_read_offer_count": 1,
-            "machine_ids": [
-              18032,
-              155309
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "GB",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": true,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 3,
-            "second_read_offer_count": 2,
-            "machine_ids": [
-              15463,
-              155335,
-              156973
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "HU",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": false,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 1,
-            "second_read_offer_count": 0,
-            "machine_ids": [
-              31674
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "IE",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": false,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 1,
-            "second_read_offer_count": 0,
-            "machine_ids": [
-              15966
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "IT",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": false,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 2,
-            "second_read_offer_count": 0,
-            "machine_ids": [
-              42380
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "JP",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": true,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 1,
-            "second_read_offer_count": 1,
-            "machine_ids": [
-              17737
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "KR",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": true,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 2,
-            "second_read_offer_count": 2,
-            "machine_ids": [
-              156570,
-              157740
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "MK",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": true,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 1,
-            "second_read_offer_count": 1,
-            "machine_ids": [
-              29567
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "MY",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": true,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 1,
-            "second_read_offer_count": 2,
-            "machine_ids": [
-              138228
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "NL",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": false,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 1,
-            "second_read_offer_count": 0,
-            "machine_ids": [
-              54873
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "NO",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": false,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 1,
-            "second_read_offer_count": 0,
-            "machine_ids": [
-              67911
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "RS",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": false,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 1,
-            "second_read_offer_count": 0,
-            "machine_ids": [
-              137273
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "TW",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": true,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 1,
-            "second_read_offer_count": 1,
-            "machine_ids": [
-              21899
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          },
-          {
-            "region": "US",
-            "stock_level": null,
-            "checked_at": "2026-12-25T01:30:51Z",
-            "availability_expires_at": "2026-12-25T02:30:51Z",
-            "confirmed": true,
-            "confirmation": "two_reads",
-            "second_read_stock_level": null,
-            "offer_count": 8,
-            "second_read_offer_count": 14,
-            "machine_ids": [
-              7913,
-              9204,
-              24317,
-              114102,
-              150329,
-              154171,
-              157513,
-              161107
-            ],
-            "first_read_at": "2026-12-25T01:30:51Z",
-            "second_read_at": "2026-12-25T01:31:52Z",
-            "second_read_gap_s": 61.0
-          }
-        ],
-        "available_regions_label": "seen in stock at check time; available_regions lists only regions confirmed in stock by two reads; available_regions_detail also lists single-read and unconfirmed regions (see confirmation/confirmed)",
-        "first_read_at": "2026-12-25T01:30:51Z",
-        "second_read_at": "2026-12-25T01:31:52Z",
-        "second_read_gap_s": 61.0,
-        "second_read_basis": "region BG",
-        "two_read_gap_ok": true,
-        "available_regions_normalized": [
-          {
-            "label": "BG",
-            "zone": "BG",
-            "country": "BG",
-            "group": null
-          },
-          {
-            "label": "CA",
-            "zone": "CA",
-            "country": "CA",
-            "group": "NA"
-          },
-          {
-            "label": "CN",
-            "zone": "CN",
-            "country": "CN",
-            "group": null
-          },
-          {
-            "label": "ES",
-            "zone": "ES",
-            "country": "ES",
-            "group": "EU"
-          },
-          {
-            "label": "FR",
-            "zone": "FR",
-            "country": "FR",
-            "group": "EU"
-          },
-          {
-            "label": "GB",
-            "zone": "GB",
-            "country": "GB",
-            "group": "EU"
-          },
-          {
-            "label": "JP",
-            "zone": "JP",
-            "country": "JP",
-            "group": "APAC"
-          },
-          {
-            "label": "KR",
-            "zone": "KR",
-            "country": "KR",
-            "group": "APAC"
-          },
-          {
-            "label": "MK",
-            "zone": "MK",
-            "country": "MK",
-            "group": null
-          },
-          {
-            "label": "MY",
-            "zone": "MY",
-            "country": "MY",
-            "group": null
-          },
-          {
-            "label": "TW",
-            "zone": "TW",
-            "country": "TW",
-            "group": "APAC"
-          },
-          {
-            "label": "US",
-            "zone": "US",
-            "country": "US",
-            "group": "NA"
-          }
-        ],
-        "regions_expires_at": "2026-12-25T02:30:51Z",
-        "source": "https://console.vast.ai/api/v0/bundles/?q=%7B%22gpu_name%22%3A%7B%22eq%22%3A%22RTX%204090%22%7D%2C%22rentable%22%3A%7B%22eq%22%3Atrue%7D%2C%22rented%22%3A%7B%22eq%22%3Afalse%7D%2C%22verified%22%3A%7B%22eq%22%3Atrue%7D%2C%22type%22%3A%22on-demand%22%2C%22limit%22%3A1000%7D",
-        "consistency_note": "Vast.ai: the offer count is from a separate availability check (its own checked_at), not the price snapshot; offer counts and prices on the marketplace move between checks, so they can differ from the count/minimum in the price quote.",
-        "host_id_basis": "vast_machine_id",
-        "hosts_shared_with_previous": 14,
-        "hosts_added": 22,
-        "hosts_removed": 23,
-        "previous_snapshot_at": "2026-12-25T01:11:06Z",
-        "availability_status": "in_stock",
-        "availability_reason": "in_stock",
-        "stock_read_at": "2026-12-25T01:30:51Z",
-        "price_read_at": "2026-12-24T17:08:13Z",
-        "price_at_claim_usd": 0.4411,
-        "gpu_count": 1,
-        "max_age_source": "policy",
-        "last_known_in_stock": true,
-        "last_known_at": "2026-12-25T01:30:51Z",
-        "last_known_expires_at": "2026-12-25T02:30:51Z",
-        "last_known_max_age_hours": 1.0,
-        "last_known_outside_window": false,
-        "availability_expires_claim": "checked_at"
-      },
-      "form_factor": "unknown",
-      "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption"
-    },
-    {
-      "provider": "Oblivus",
-      "gpu": "RTX 4090",
-      "vram_gb": 24,
-      "tier": "On-demand",
-      "tier_class": "on-demand",
-      "bucket": "on-demand",
-      "interruptible": false,
-      "hourly_usd_per_gpu": 0.64,
-      "unit": "hour",
-      "price_usd": 0.64,
-      "gpu_count": 1,
-      "min_gpus": 1,
-      "price_status": "listed",
-      "verified_at": "2026-12-24T17:58:05Z",
-      "source_url": "https://oblivus.com/pricing/",
-      "quote": "RTX 4090 ... On-Demand: $0.64/hr",
-      "availability": {
-        "status": "unknown",
-        "in_stock": null,
-        "checked_at": null,
-        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-        "max_age_hours": null,
-        "max_age_source": "fallback",
-        "availability_expires_at": null,
-        "max_age_reason": "no check time to compute expiry"
-      },
-      "form_factor": "unknown",
-      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
-    },
-    {
-      "provider": "Runcrate",
-      "gpu": "RTX 4090",
-      "vram_gb": 24,
-      "tier": "On-demand instance (4x GPU)",
-      "tier_class": "on-demand",
-      "bucket": "on-demand",
-      "interruptible": false,
       "hourly_usd_per_gpu": 0.72,
       "unit": "hour",
       "price_usd": 0.72,
-      "gpu_count": 4,
-      "server_hourly_usd": 2.88,
-      "min_gpus": 4,
+      "gpu_count": 2,
+      "server_hourly_usd": 1.44,
+      "min_gpus": 2,
       "price_status": "listed",
-      "verified_at": "2026-12-24T17:57:50Z",
+      "verified_at": "2026-12-25T02:02:49Z",
       "source_url": "https://www.runcrate.ai/api/gpu-pricing",
-      "quote": "Runcrate offers[]: RTX 4090 24GB 4x, region Bratislava, Slovakia, on_demand, $0.72/GPU-hr (4 GPUs = $2.88/hr, importer-derived: price_per_gpu_hour x 4)",
+      "quote": "Runcrate offers[]: RTX 4090 24GB 2x, region Bratislava, Slovakia, on_demand, $0.72/GPU-hr (2 GPUs = $1.44/hr, importer-derived: price_per_gpu_hour x 2)",
       "availability": {
         "status": "unknown",
         "in_stock": null,
@@ -1623,16 +2474,16 @@
       "tier_class": "on-demand",
       "bucket": "on-demand",
       "interruptible": false,
-      "hourly_usd_per_gpu": 0.87,
+      "hourly_usd_per_gpu": 0.72,
       "unit": "hour",
-      "price_usd": 0.87,
+      "price_usd": 0.72,
       "gpu_count": 8,
-      "server_hourly_usd": 6.96,
+      "server_hourly_usd": 5.76,
       "min_gpus": 8,
       "price_status": "listed",
-      "verified_at": "2026-12-24T17:57:50Z",
+      "verified_at": "2026-12-25T02:02:49Z",
       "source_url": "https://www.runcrate.ai/api/gpu-pricing",
-      "quote": "Runcrate offers[]: RTX 4090 24GB 8x, region United States, on_demand, $0.87/GPU-hr (8 GPUs = $6.96/hr, importer-derived: price_per_gpu_hour x 8)",
+      "quote": "Runcrate offers[]: RTX 4090 24GB 8x, region San Jose, CA, United States, on_demand, $0.72/GPU-hr (8 GPUs = $5.76/hr, importer-derived: price_per_gpu_hour x 8)",
       "availability": {
         "status": "unknown",
         "in_stock": null,
@@ -1660,34 +2511,34 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-24T17:03:19Z",
+      "verified_at": "2026-12-25T02:06:03Z",
       "source_url": "https://everxcloud.ai/pricing.md",
-      "quote": "EverXCloud offers[]: rtx-4090-24gb-premium | RTX 4090 (premium, on-demand, Premium (location on request)), $0.51/GPU-hr",
+      "quote": "EverXCloud offers[]: rtx-4090-24gb-premium-de-2x | RTX 4090 (premium, on-demand, Europe Central), $0.51/GPU-hr",
       "availability": {
         "status": "out of stock when checked",
         "in_stock": false,
-        "checked_at": "2026-12-25T01:29:32Z",
+        "checked_at": "2026-12-25T02:44:02Z",
         "refresh": "automated check, time shown",
         "note": "Where a status is shown, it is a snapshot from the time in the row, not a guarantee. Statuses from a vendor's live stock check can change within minutes; “vendor-labelled” means a fixed label on the vendor's page, not a capacity check; “not checked” or “never read” means no stock check has been taken; “unknown (stale availability, last checked …)” means a check was taken and the claim has expired. Neither is sold out.",
         "origin": "scout",
-        "availability_expires_at": "2026-12-25T02:29:32Z",
+        "availability_expires_at": "2026-12-25T03:44:02Z",
         "max_age_hours": 1.0,
         "offer_count": 0,
-        "first_read_at": "2026-12-25T01:29:32Z",
+        "first_read_at": "2026-12-25T02:44:02Z",
         "second_read_at": null,
         "second_read_gap_s": null,
         "two_read_gap_ok": false,
         "source": "https://everxcloud.ai/pricing.json",
         "availability_status": "out_of_stock",
         "availability_reason": "out_of_stock",
-        "stock_read_at": "2026-12-25T01:29:32Z",
-        "price_read_at": "2026-12-24T17:03:19Z",
+        "stock_read_at": "2026-12-25T02:44:02Z",
+        "price_read_at": "2026-12-25T02:06:03Z",
         "price_at_claim_usd": 0.51,
         "gpu_count": 1,
         "max_age_source": "policy",
         "last_known_in_stock": false,
-        "last_known_at": "2026-12-25T01:29:32Z",
-        "last_known_expires_at": "2026-12-25T02:29:32Z",
+        "last_known_at": "2026-12-25T02:44:02Z",
+        "last_known_expires_at": "2026-12-25T03:44:02Z",
         "last_known_max_age_hours": 1.0,
         "last_known_outside_window": false,
         "availability_expires_claim": "checked_at"
@@ -1698,6 +2549,6 @@
   ],
   "full_feed": "https://thelanternworks.com/api/v1/gpu-prices.json",
   "history": "https://thelanternworks.com/api/v1/gpu-prices/history.json",
-  "generation_id": "20261225T013421Z-9389c623",
-  "feed_updated_at": "2026-12-25T01:56:56Z"
+  "generation_id": "20261225T025431Z-f07033a0",
+  "feed_updated_at": "2026-12-25T03:09:54Z"
 }

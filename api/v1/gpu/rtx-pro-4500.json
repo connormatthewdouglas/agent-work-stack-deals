@@ -15,11 +15,12 @@
   "cheapest_grouping": "cheapest[bucket] has one row per (vram_gb, form_factor, tier) group, sorted by vram_gb then price; SXM vs PCIe and vendor tiers (e.g. RunPod Community vs Secure) are never mixed. form_factor is 'unknown' when the source does not say.",
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
-  "last_checked": "2026-12-24T17:58:01Z",
-  "row_count": 3,
+  "last_checked": "2026-12-25T02:07:19Z",
+  "row_count": 5,
   "providers": [
     "Massed Compute",
-    "RunPod"
+    "RunPod",
+    "Verda (formerly DataCrunch)"
   ],
   "cheapest": {
     "on-demand": [
@@ -37,7 +38,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-24T17:58:01Z",
+        "verified_at": "2026-12-25T02:06:52Z",
         "source_url": "https://api.runpod.io/graphql",
         "quote": "gpuTypes.securePrice (list price, 1 GPU): $0.72",
         "availability": {
@@ -97,10 +98,127 @@
           "tier": "On-demand",
           "vram_gb": 32
         }
+      },
+      {
+        "vram_gb": 32,
+        "provider": "Verda (formerly DataCrunch)",
+        "gpu": "RTX PRO 4500",
+        "tier": "On-demand instance (1x GPU)",
+        "tier_class": "on-demand",
+        "bucket": "on-demand",
+        "interruptible": false,
+        "hourly_usd_per_gpu": 1.0,
+        "unit": "hour",
+        "price_usd": 1.0,
+        "gpu_count": 1,
+        "min_gpus": 1,
+        "price_status": "listed",
+        "verified_at": "2026-12-25T02:07:19Z",
+        "source_url": "https://api.datacrunch.io/v1/instance-types",
+        "quote": "instance-types price_per_hour (1 GPU): $1.0",
+        "availability": {
+          "status": "unknown",
+          "in_stock": null,
+          "checked_at": null,
+          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+          "max_age_hours": null,
+          "max_age_source": "fallback",
+          "availability_expires_at": null,
+          "max_age_reason": "no check time to compute expiry"
+        },
+        "evidence": {
+          "request_method": "GET",
+          "operation": "instance-types",
+          "record_id": "1RTXPRO4500.14V"
+        },
+        "form_factor": "unknown",
+        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
+        "group": {
+          "form_factor": "unknown",
+          "tier": "On-demand instance (1x GPU)",
+          "vram_gb": 32
+        }
+      }
+    ],
+    "spot-community": [
+      {
+        "vram_gb": 32,
+        "provider": "Verda (formerly DataCrunch)",
+        "gpu": "RTX PRO 4500",
+        "tier": "Spot instance (1x GPU)",
+        "tier_class": "interruptible",
+        "bucket": "spot-community",
+        "interruptible": true,
+        "hourly_usd_per_gpu": 0.5,
+        "unit": "hour",
+        "price_usd": 0.5,
+        "gpu_count": 1,
+        "min_gpus": 1,
+        "price_status": "listed",
+        "verified_at": "2026-12-25T02:07:19Z",
+        "source_url": "https://api.datacrunch.io/v1/instance-types",
+        "quote": "instance-types spot_price (1 GPU): $0.5",
+        "availability": {
+          "status": "unknown",
+          "in_stock": null,
+          "checked_at": null,
+          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+          "max_age_hours": null,
+          "max_age_source": "fallback",
+          "availability_expires_at": null,
+          "max_age_reason": "no check time to compute expiry"
+        },
+        "evidence": {
+          "request_method": "GET",
+          "operation": "instance-types",
+          "record_id": "1RTXPRO4500.14V"
+        },
+        "form_factor": "unknown",
+        "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption",
+        "group": {
+          "form_factor": "unknown",
+          "tier": "Spot instance (1x GPU)",
+          "vram_gb": 32
+        }
       }
     ]
   },
   "rows": [
+    {
+      "provider": "Verda (formerly DataCrunch)",
+      "gpu": "RTX PRO 4500",
+      "vram_gb": 32,
+      "tier": "Spot instance (1x GPU)",
+      "tier_class": "interruptible",
+      "bucket": "spot-community",
+      "interruptible": true,
+      "hourly_usd_per_gpu": 0.5,
+      "unit": "hour",
+      "price_usd": 0.5,
+      "gpu_count": 1,
+      "min_gpus": 1,
+      "price_status": "listed",
+      "verified_at": "2026-12-25T02:07:19Z",
+      "source_url": "https://api.datacrunch.io/v1/instance-types",
+      "quote": "instance-types spot_price (1 GPU): $0.5",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "evidence": {
+        "request_method": "GET",
+        "operation": "instance-types",
+        "record_id": "1RTXPRO4500.14V"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption"
+    },
     {
       "provider": "RunPod",
       "gpu": "RTX PRO 4500",
@@ -115,7 +233,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-24T17:58:01Z",
+      "verified_at": "2026-12-25T02:06:52Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.securePrice (list price, 1 GPU): $0.72",
       "availability": {
@@ -150,7 +268,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-24T17:58:01Z",
+      "verified_at": "2026-12-25T02:06:52Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.securePrice (list price, 1 GPU): $0.72",
       "availability": {
@@ -200,10 +318,45 @@
       },
       "form_factor": "unknown",
       "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
+      "provider": "Verda (formerly DataCrunch)",
+      "gpu": "RTX PRO 4500",
+      "vram_gb": 32,
+      "tier": "On-demand instance (1x GPU)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 1.0,
+      "unit": "hour",
+      "price_usd": 1.0,
+      "gpu_count": 1,
+      "min_gpus": 1,
+      "price_status": "listed",
+      "verified_at": "2026-12-25T02:07:19Z",
+      "source_url": "https://api.datacrunch.io/v1/instance-types",
+      "quote": "instance-types price_per_hour (1 GPU): $1.0",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "evidence": {
+        "request_method": "GET",
+        "operation": "instance-types",
+        "record_id": "1RTXPRO4500.14V"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
     }
   ],
   "full_feed": "https://thelanternworks.com/api/v1/gpu-prices.json",
   "history": "https://thelanternworks.com/api/v1/gpu-prices/history.json",
-  "generation_id": "20261225T013421Z-9389c623",
-  "feed_updated_at": "2026-12-25T01:56:56Z"
+  "generation_id": "20261225T025431Z-f07033a0",
+  "feed_updated_at": "2026-12-25T03:09:54Z"
 }
