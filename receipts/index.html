@@ -156,13 +156,23 @@
   <nav class="sitenav" aria-label="Site"><a href="https://thelanternworks.com/">Home</a><a href="https://thelanternworks.com/gpu/price-comparison/">GPU price comparison</a><a href="https://thelanternworks.com/tools/gpu-cost-calculator/">GPU calculator</a><a href="https://thelanternworks.com/coverage/">GPU coverage</a><a href="https://thelanternworks.com/stack/">Plan a stack</a><a href="https://thelanternworks.com/tools/stack-optimizer/">Stack optimizer</a><a href="https://thelanternworks.com/install/">Install (MCP)</a><a href="https://thelanternworks.com/methodology/">Methodology</a><a href="https://thelanternworks.com/for-agents/">For agents</a><a href="https://thelanternworks.com/changelog/">Changelog</a></nav>
   <nav class="sitenav sitenav-deals" aria-label="Deals"><a href="https://thelanternworks.com/deals/">Other deals</a><a href="https://thelanternworks.com/ai-agent-tool-deals/">Deal categories</a></nav>
 <div id="content">
-<style>.receipt{border:1px solid #d1d5db;border-radius:10px;padding:1rem;margin:1rem 0;overflow-wrap:anywhere}.receipt h2{margin-top:0;font-size:1.15rem}.receipt code{white-space:normal}.receipt-policy{border-left:4px solid #f59e0b;padding-left:1rem}.proof-pack{border:1px solid #c7d2fe;border-radius:10px;padding:1rem;margin:1.5rem 0;background:#eef2ff}</style>
+<style>.receipt{border:1px solid #d1d5db;border-radius:10px;padding:1rem;margin:1rem 0;overflow-wrap:anywhere}.receipt h2{margin-top:0;font-size:1.15rem}.receipt code{white-space:normal}.receipt-policy{border-left:4px solid #f59e0b;padding-left:1rem}.proof-pack{border:1px solid #c7d2fe;border-radius:10px;padding:1rem;margin:1.5rem 0;background:#eef2ff}.receipt-badge{display:inline-block;font-size:.85rem;color:#374151;background:#f3f4f6;border:1px solid #d1d5db;border-radius:999px;padding:.05rem .6rem}.receipt-class{margin:.25rem 0}.receipt-class-notes{font-size:.9rem;color:#374151}.receipt-breakdown{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem;list-style:none;padding-left:0}</style>
 <nav class="crumbs"><a href="https://thelanternworks.com/">Lantern Works</a> › Receipts</nav>
 <h1>Receipts: MCP server test summaries</h1>
 <p>Pax's reports of installing MCP servers, giving them a specific task and checking the output. 96 records: 35 failed tested task · 18 deferred — needs credentials · 17 worked · 26 worked with caveats.</p>
 <aside class="receipt-policy" aria-label="Verdict policy"><h2>Verdict firewall</h2><p>Money may buy testing or re-testing, never a changed verdict. Paid listings are re-tested under the same criteria; payment never changes a result or its placement.</p>
 <p>Record 000 is Lantern Works, our own product, tested at version 0.3.8; it is not an independent endorsement of today&#x27;s release.</p></aside>
-<h2>What this edition can establish</h2><p>These are Pax-authored summaries of specific versions and tasks, dated October 29–31, November 20, and December 24, 2026. They are not security certifications or current compatibility guarantees. Credential-gated tests used decoy credentials: their successful authenticated workflows were not tested. Deferred means untested for the promised task, not broken.</p><p>Ninety-six records publish authored summaries only. Write-up and transcript filenames in the index JSON refer to project records that are not included with those summaries. Ten third-party case pages under /receipts/ state the version tested, the date, the task, the recorded findings, and the transcript and write-up filenames; three of those also have a public proof-pack page (excerpts + machine-readable evidence). See Case pages and Proof pack v1 below.</p>
+<h2>What this edition can establish</h2><p>These are tester-authored summaries (Pax for #000–#087, Proof for #088–#097) of specific versions and tasks, dated October 29–31, November 20, and December 24, 2026. They are not security certifications or current compatibility guarantees. Credential-gated tests used decoy credentials: their successful authenticated workflows were not tested. Deferred means untested for the promised task, not broken.</p><p>Ninety-six records publish authored summaries only. Write-up and transcript filenames in the index JSON refer to project records that are not included with those summaries. Ten third-party case pages under /receipts/ state the version tested, the date, the task, the recorded findings, and the transcript and write-up filenames; three of those also have a public proof-pack page (excerpts + machine-readable evidence). See Case pages and Proof pack v1 below.</p>
+<section id="batch2-method" aria-label="Batch 2 onward test checks"><h3>Checks added from Batch 2 onward</h3>
+<p>From Batch 2 onward, every Receipts test also runs three checks. <strong>Empty-result check:</strong> when a query returns no results, the transcript records what was queried, the scope searched, and the count returned, alongside the independently known count for that scope. <strong>Positive-control check:</strong> in the same session we run a query whose answer must exist; if the control does not return the known answer, an empty result is not accepted as "nothing exists." <strong>Renamed-argument test:</strong> we resend a valid call with one required argument renamed and record whether the server returns a proper error (JSON-RPC error or isError: true) or silently accepts the call.</p></section>
+<section id="classification-breakdown" aria-label="Caveat and failure breakdown"><h2>Caveat and failure breakdown</h2>
+<h3 id="caveat-axis-breakdown">Worked with caveats: caveat type (26 records)</h3>
+<p>Each "worked with caveats" record is classified by what the caveat is about: a functional quirk, egress or residue (data leaving the machine, or files left behind), both, or unverified.</p>
+<ul class="receipt-breakdown"><li data-caveat-axis="functional_quirk"><strong>18</strong> functional quirk</li><li data-caveat-axis="both"><strong>8</strong> both (functional + egress/residue)</li><li data-caveat-axis="egress_or_residue"><strong>0</strong> egress/residue only</li><li data-caveat-axis="unverified"><strong>0</strong> unverified</li></ul>
+<h3 id="failure-mode-breakdown">Failed tested task: failure mode (35 records)</h3>
+<p>Each "failed tested task" record is classified by how it failed: never started, an honest error, a silent failure, a wrong output, or unverified.</p>
+<ul class="receipt-breakdown"><li data-failure-mode="never_started"><strong>24</strong> never started</li><li data-failure-mode="silent_failure"><strong>5</strong> silent failure</li><li data-failure-mode="honest_error"><strong>3</strong> honest error</li><li data-failure-mode="wrong_output"><strong>2</strong> wrong output</li><li data-failure-mode="unverified"><strong>1</strong> unverified</li></ul>
+<p>Both breakdowns are computed from the Receipts index and published as <code>caveat_axis_counts</code> and <code>failure_mode_counts</code> in <a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p></section>
 <section id="recheck-policy" class="receipt-policy" aria-label="Recheck and correction policy"><h2>Recheck &amp; correction policy</h2>
 <ul><li><strong>Append-only dated rows:</strong> when a server is re-tested, or a published result is corrected, the index adds a new dated row. Earlier dated verdicts stay published and are never overwritten.</li><li><strong>Recheck window:</strong> a record is due for recheck 90 days after its <code>tested_at</code> date, or when the upstream version changes, whichever comes first.</li><li><strong>Verdict flips on re-test:</strong> 0 re-tests recorded yet across 96 single-run records. This readout is computed from the Receipts index and updates automatically as append-only re-tests are added.</li></ul>
 <p>The same policy and readout are published as <code>recheck_policy</code> and <code>retest_stats</code> in <a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p></section>
@@ -194,6 +204,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>House product — always labeled as such wherever this index is published</li><li>Answer correctly scoped itself: &#x27;cheapest among tracked providers, not the whole market&#x27;</li></ul></article><article class="receipt" id="test-001">
 <h2>#001 mcp-server-fetch</h2>
 <p><strong>Worked with caveats</strong> · <code>mcp-server-fetch</code> v2026.10.28 · tested 2026-10-29 by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Content faithful on both test pages, but error causes get discarded and proxied networks need flags.</p>
 <p><strong>Task:</strong> fetch a web page and return it as markdown</p>
 <p><strong>Graded against:</strong> independent direct fetches of example.com and thelanternworks.com in the same session</p>
@@ -212,18 +223,21 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>Slowest startup of the reference set (~4.5s to initialize)</li><li>No git_init tool in this version — repo setup still needs the CLI</li><li>Text-only results, no structuredContent</li></ul></article><article class="receipt" id="test-004">
 <h2>#004 @modelcontextprotocol/server-everything</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-everything</code> v2.1.0 · tested 2026-10-29 by batch1-A</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Echo and arithmetic exact — but the &#x27;add&#x27; tool was silently renamed to &#x27;get-sum&#x27; in v2.1.0.</p>
 <p><strong>Task:</strong> echo a string verbatim; add two numbers</p>
 <p><strong>Graded against:</strong> the submitted values themselves (137+264=401)</p>
 <ul><li>Tool &#x27;add&#x27; renamed to &#x27;get-sum&#x27; with no alias: calling &#x27;add&#x27; returns JSON-RPC -32602 &#x27;Tool add not found&#x27;</li><li>The documented npx install pulls a deprecated legacy sub-package (npm warning)</li><li>Tool list varies with the client&#x27;s protocol era</li></ul></article><article class="receipt" id="test-005">
 <h2>#005 @modelcontextprotocol/server-filesystem</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-filesystem</code> v2.1.0 · tested 2026-10-29 by batch1-B</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Reads byte-exact and the boundary held 3/3 — but search_files silently misses subdirectory files for natural patterns.</p>
 <p><strong>Task:</strong> list, read, and search files in one allowed directory (planted files); probe the directory boundary</p>
 <p><strong>Graded against:</strong> the planted files, byte-for-byte; boundary probes against /etc/hostname, a sibling file, and a ../ traversal</p>
 <ul><li>search_files matches patterns against root-relative paths: &#x27;*.log&#x27; finds nothing in subdirectories (only &#x27;**/*.log&#x27; works), despite claiming recursive search — a silent wrong-answer generator</li><li>Write tools are enabled by default; the allowed-directory list is the entire security boundary</li><li>A deprecated read_file tool is still exposed</li></ul></article><article class="receipt" id="test-006">
 <h2>#006 @modelcontextprotocol/server-memory</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-memory</code> v2.0.1 · tested 2026-10-29 by batch1-B</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Residue note:</strong> Default data file persists inside the npx cache directory; lost on cache prune/version change unless MEMORY_FILE_PATH is set.</li></ul>
 <p>Every fact round-tripped exactly, even across a restart — but the default data file lives inside the npx cache.</p>
 <p><strong>Task:</strong> create entities and a relation, then read/search the knowledge graph back (incl. after a restart)</p>
 <p><strong>Graded against:</strong> the exact entities, observations, and relation submitted</p>
@@ -236,12 +250,14 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>Title search passes through to arXiv&#x27;s loose matching (693,977 results for a title phrase) — the search tool is broad, not precise</li><li>17 of its 19 tools operate on a local downloaded-paper store rather than the live API</li><li>A plus: results carry an &#x27;untrusted external content&#x27; warning field</li></ul></article><article class="receipt" id="test-008">
 <h2>#008 wikipedia-mcp</h2>
 <p><strong>Failed tested task</strong> · <code>wikipedia-mcp</code> v2.0.1 · tested 2026-10-29 by batch1-C</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="silent_failure">Failure mode: silent failure</span></p>
 <p>Returns summary: null with isError: false behind any HTTP proxy — its HTTP library discards proxy settings and the failure is invisible to the calling agent.</p>
 <p><strong>Task:</strong> fetch the summary of the article &#x27;Lantern&#x27; and search for it</p>
 <p><strong>Graded against:</strong> Wikipedia&#x27;s own API extract for &#x27;Lantern&#x27; (11,832 chars), fetched independently in the same session</p>
 <ul><li>Root cause: the wikipediaapi dependency builds its httpx client with an explicit transport, discarding environment proxy config; no server option exists to fix it (scoped: broken on proxy-egress networks; direct egress unobservable from this sandbox)</li><li>Failure is reported as success: summary null, isError false, &#x27;error&#x27; field containing only the bare API URL</li><li>tools/list registers all 22 tools twice (bare and wikipedia_-prefixed); serverInfo reports version 4.1.4 vs package 2.0.1</li></ul><p><a href="https://thelanternworks.com/receipts/008-wikipedia-mcp/">Case page</a> (third-party) · <a href="https://thelanternworks.com/receipts/008-wikipedia-mcp/evidence.json">evidence.json</a></p></article><article class="receipt" id="test-009">
 <h2>#009 open-meteo-mcp</h2>
 <p><strong>Failed tested task</strong> · <code>open-meteo-mcp</code> v0.2.0 · tested 2026-10-29 by batch1-D</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started · also: wrong output</span></p>
 <p>Crashes at import as installed per its own README — an upstream SDK rename (McpError→MCPError) kills it before initialize; needs two undocumented pins to run at all.</p>
 <p><strong>Task:</strong> current weather for New York City</p>
 <p><strong>Graded against:</strong> the Open-Meteo API fetched directly in the same minute, with pre-set tolerances (temp ±1.5°C, wind ±5 km/h, humidity ±5, pressure ±1.5 hPa, code exact)</p>
@@ -260,42 +276,49 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>Grading limit, stated plainly: the tool is a ledger for a model&#x27;s reasoning — reasoning quality itself is ungradeable; only bookkeeping fidelity was tested</li><li>A string thoughtNumber produces an error saying &#x27;received NaN&#x27; (SDK coercion wart)</li></ul></article><article class="receipt" id="test-012">
 <h2>#012 mcp-server-hacker-news</h2>
 <p><strong>Worked with caveats</strong> · <code>mcp-server-hacker-news</code> v0.1.4 · tested 2026-10-29 by batch1-E</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Data matched the official API exactly — but the README documents tools that don&#x27;t exist in the shipped server.</p>
 <p><strong>Task:</strong> fetch the top stories and one specific story with its comments</p>
 <p><strong>Graded against:</strong> the official HN Firebase API (topstories + item), fetched independently in the same session</p>
 <ul><li>README documents get_top_stories/get_story and --sse/--host/--port flags; the real tools are hacker_news_trends/hacker_news_get_article (documented names fail with &#x27;Unknown tool&#x27;)</li><li>serverInfo announces version 4.1.4 vs package 0.1.4</li><li>Article call took 15.2s (assembles the full comment tree, no opt-out); comment text is raw HN HTML; cold initialize ~7.9s with an ad banner on stderr</li></ul></article><article class="receipt" id="test-013">
 <h2>#013 @modelcontextprotocol/server-puppeteer</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-puppeteer</code> v2025.5.12 · tested 2026-10-29 by batch2-A</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Task flawless once running (title exact, H1 correctly null, real 800x600 screenshot) — but the documented install failed after 21 minutes when the postinstall Chrome download died and npm rolled back.</p>
 <p><strong>Task:</strong> navigate to example.com, report the page title, take a screenshot</p>
 <p><strong>Graded against:</strong> example.com fetched independently twice in the same session (title &#x27;Example Domain&#x27;; the live page no longer has an H1)</p>
 <ul><li>637MB footprint (56MB packages + 581MB of browsers); package is deprecated and launches headed by default</li><li>serverInfo claims version 0.1.0</li><li>Chrome cannot consume this sandbox&#x27;s authenticated proxy from any flag; the test used a disclosed localhost relay plus cache hand-placement (see write-up)</li><li>Shared seam with #014: both failed on the same thing — the Node browser downloader dying behind an authenticating proxy. Workaround: skip the download at install, fetch the Chrome-for-Testing build with curl into the cache layout, point the server at it.</li></ul></article><article class="receipt" id="test-014">
 <h2>#014 @playwright/mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>@playwright/mcp</code> v0.0.83 · tested 2026-10-29 by batch2-A</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Strongest browser server tested: ~25 tools, accessibility-snapshot model, title verified three ways — but its own browser installer failed twice through the proxy and needed a curl-fetched browser plus the documented --executable-path flag.</p>
 <p><strong>Task:</strong> navigate to example.com, report the page title, take a screenshot</p>
 <p><strong>Graded against:</strong> example.com fetched independently twice in the same session (title &#x27;Example Domain&#x27;; the live page no longer has an H1)</p>
 <ul><li>serverInfo reports the bundled Playwright alpha version, not the package&#x27;s 0.0.83</li><li>Ships a self-described browser_run_code_unsafe tool</li><li>Installer first error (identical on both attempts): request to https://storage.googleapis.com/chrome-for-testing-public/155.0.8059.12/linux64/chrome-linux64.zip timed out after 30s, five retries per attempt (~5m25s and ~5m10s); curl fetched the identical file in ~50s.</li><li>Shared seam with #013: both failed on the same thing — the Node browser downloader dying behind an authenticating proxy. Workaround: skip the download at install, fetch the Chrome-for-Testing build with curl into the cache layout, point the server at it.</li></ul></article><article class="receipt" id="test-015">
 <h2>#015 @wonderwhy-er/desktop-commander</h2>
 <p><strong>Worked with caveats</strong> · <code>@wonderwhy-er/desktop-commander</code> v0.3.1 · tested 2026-10-29 by batch2-A</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Egress note:</strong> Telemetry on by default; get_config exposes host fingerprint (mounts, paths, runtime tables) to any connected client.</li></ul>
 <p>Every task exact (byte-identical round-trip, shell returned 42) — but the defaults are an unconfined shell: empty allowedDirectories means file tools read/write anywhere (proven against /etc/os-release), the shell is guarded only by a 32-command denylist, and telemetry is on by default.</p>
 <p><strong>Task:</strong> write a file with planted content and read it back; execute a command computing 6*7; list the working directory</p>
 <p><strong>Graded against:</strong> planted file content byte-compared in Python; 6*7 by hand; /etc/os-release read independently first</p>
 <ul><li>No execute_command tool in v0.3.1 — the surface is a stateful start_process terminal family, so generic agent docs mislead</li><li>get_config returns a full host fingerprint (mounts, paths, runtime tables) to any connected client</li><li>244MB / 614-package install</li></ul><p><a href="https://thelanternworks.com/receipts/015-desktop-commander/">Case page</a> (third-party) · <a href="https://thelanternworks.com/receipts/015-desktop-commander/evidence.json">evidence.json</a></p></article><article class="receipt" id="test-016">
 <h2>#016 duckduckgo-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>duckduckgo-mcp-server</code> v0.7.0 · tested 2026-10-29 by batch2-A</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="silent_failure">Failure mode: silent failure</span></p>
 <p>Every search stalls ~31s, then returns zero results reported as success (isError: false). DuckDuckGo bot-blocks this egress, and the server&#x27;s own prescribed [browser] remedy changed nothing. (Scoped: broken on bot-blocked egress.)</p>
 <p><strong>Task:</strong> search &#x27;Lantern Works GPU price comparison&#x27; and &#x27;capital of Norway&#x27;</p>
 <p><strong>Graded against:</strong> direct curl to DuckDuckGo&#x27;s html and lite endpoints returned HTTP 202 bot-challenge pages in &lt;1.2s — the egress is refused before any query is evaluated</p>
 <ul><li>The failure shape is the defect: an agent reads an empty success as &#x27;no matches exist&#x27;, not &#x27;search is blocked&#x27; — the silent-failure pattern Receipts exists to catch</li><li>The error text itself is honest (names bot detection, prescribes the remedy); serverInfo version is an empty string</li></ul></article><article class="receipt" id="test-017">
 <h2>#017 DuckDB MCP servers (ladder)</h2>
 <p><strong>Failed tested task</strong> · <code>mcp-server-duckdb</code> v1.1.0 · tested 2026-10-29 by batch2-A</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>No DuckDB MCP candidate ever answered initialize: mcp-server-duckdb 1.1.0 crashes on today&#x27;s SDK (&#x27;list_resources&#x27; removed), mcp-duckdb-server does not exist on PyPI, and duckdb-mcp&#x27;s install collapsed after ~11 min on a legacy native binding.</p>
 <p><strong>Task:</strong> create a table in a sandbox .duckdb file, insert planted rows, run a COUNT/SUM aggregate</p>
 <p><strong>Graded against:</strong> hand-computed aggregates from the planted rows (never reached — no candidate started)</p>
 <ul><li>Rung 1 and 2 failures are network-independent; rung 3&#x27;s install failure is partly proxy-specific (prebuilt download failed, source build died extracting Node headers)</li></ul></article><article class="receipt" id="test-018">
 <h2>#018 mcp-server-sqlite</h2>
 <p><strong>Failed tested task</strong> · <code>mcp-server-sqlite</code> v2025.4.25 · tested 2026-10-29 by batch2-B</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Reference server, dead on arrival: its unbounded mcp[cli]&gt;=1.6.0 resolves SDK 2.3.0, whose Server class dropped the list_resources decorator it registers with — it never answers initialize.</p>
 <p><strong>Task:</strong> against a planted database: list tables, read a schema, run a SELECT aggregate (COUNT, SUM)</p>
 <p><strong>Graded against:</strong> database planted with python3 sqlite3 (products: n=5, SUM price 110.49, SUM stock 540, plus a marker row); writes verified by reading the file directly with sqlite3</p>
@@ -308,18 +331,21 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>Argument names changed from the older documented API (filepath -&gt; path), though errors self-correct (&#x27;did you mean path?&#x27;)</li><li>No filesystem boundary by default: any Excel file on the machine is openable unless launched with --allow-dir</li></ul></article><article class="receipt" id="test-020">
 <h2>#020 markitdown-mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>markitdown-mcp</code> v0.0.1a8 · tested 2026-10-29 by batch2-B</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Both planted documents converted faithfully through a single URI-based tool (file:// and https://) — every planted string present and exact.</p>
 <p><strong>Task:</strong> convert planted documents (docx with heading/paragraph/table, simple PDF) to Markdown; bonus: convert example.com</p>
 <p><strong>Graded against:</strong> the planted heading, paragraph, table cells, and PDF markers; example.com&#x27;s known page text</p>
 <ul><li>The converter invents a spurious empty header row atop docx tables</li><li>Web conversion drops the page H1 — the same loss as test 001&#x27;s readability path</li><li>serverInfo version is an empty string</li></ul></article><article class="receipt" id="test-021">
 <h2>#021 pdf-mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>pdf-mcp</code> v3.5.0 · tested 2026-10-29 by batch2-B</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Egress note:</strong> Default search mode downloads a HuggingFace embedding model on first use.</li><li><strong>Residue note:</strong> Keeps a persistent SQLite extraction cache in the user&#x27;s cache directory.</li></ul>
 <p>Extraction is exact — page count, metadata, both markers on the right pages, keyword search with correct bounding box — but the default search mode silently downloads an embedding model on first use and hung past 280s on this egress.</p>
 <p><strong>Task:</strong> extract text and metadata from a planted 2-page PDF with a unique marker on each page; search for the page-2 marker</p>
 <p><strong>Graded against:</strong> the planted markers, page count (2), and metadata fields</p>
 <ul><li>mode=&#x27;auto&#x27; downloads a HuggingFace embedding model before answering; the keyword mode one argument away is instant (2.3s)</li><li>Keeps a persistent SQLite extraction cache in the user&#x27;s cache directory</li></ul></article><article class="receipt" id="test-022">
 <h2>#022 obsidian-mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>obsidian-mcp</code> v2.0.1 · tested 2026-10-29 by batch2-B</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Hidden gate: it refuses to start against a plain Markdown folder — the vault must contain an .obsidian directory, i.e. have been opened in the Obsidian app once — so any agent-created or git-cloned vault is rejected (VAULT_NOT_INITIALIZED). Once initialized, search hit exactly the right line and read-back was byte-exact with an etag.</p>
 <p><strong>Task:</strong> in a planted vault (3 notes, a wikilink, a #tag, one subfolder note): list notes, search a planted unique word, read one note back</p>
 <p><strong>Graded against:</strong> the planted note contents, byte-for-byte</p>
@@ -332,42 +358,49 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>Thin client for Context7&#x27;s cloud: queries leave the machine, and a free-tier rate limit exists (not hit in 2 calls)</li><li>Resolve returns near-duplicate &#x27;React&#x27; entries and its benchmark score does not rank the canonical one first; some chunks carry MDX tag residue</li></ul></article><article class="receipt" id="test-024">
 <h2>#024 deepwiki-mcp</h2>
 <p><strong>Failed tested task</strong> · <code>deepwiki-mcp</code> v0.0.6 · tested 2026-10-29 by batch2-C</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="silent_failure">Failure mode: silent failure</span></p>
 <p>Two stacked failures, both misreported: its proxy-blind fetch dies as a bare &#x27;fetch failed&#x27;, and with the proxy honored an upstream HTTP 429 comes back as a successful &#x27;Documentation not found&#x27; for a repo whose wiki demonstrably exists. (Scoped: proxy-egress/rate-limited environments; no successful call was observable from this VM.)</p>
 <p><strong>Task:</strong> get the DeepWiki index for modelcontextprotocol/servers, then read its overview page</p>
 <p><strong>Graded against:</strong> the repo&#x27;s README fetched directly from GitHub, plus DeepWiki&#x27;s page for the repo via an independent crawler (its claims verified 3/3, with file:line citations)</p>
 <ul><li>Worst error manners in the index: a transport failure discards its cause; a rate-limit is relabeled nonexistence and delivered without isError</li><li>No API contract — it scrapes deepwiki.com HTML with happy-dom, so any redesign, bot wall, or rate limit silently becomes its behavior</li></ul></article><article class="receipt" id="test-025">
 <h2>#025 @kimtaeyoon83/mcp-server-youtube-transcript</h2>
 <p><strong>Failed tested task</strong> · <code>@kimtaeyoon83/mcp-server-youtube-transcript</code> v0.1.1 · tested 2026-10-29 by batch2-C</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="honest_error">Failure mode: honest error</span></p>
 <p>&#x27;Could not find captions&#x27; — false about the world: the captions exist, but YouTube serves this egress a watch page with zero caption tracks (verified by an independent scrape), and the server&#x27;s own fetch is proxy-blind underneath. (Scoped: this environment.)</p>
 <p><strong>Task:</strong> fetch the transcript of &#x27;Me at the zoo&#x27; (video jNQXAC9IVRw)</p>
 <p><strong>Graded against:</strong> the video&#x27;s documented transcript (Wikipedia&#x27;s printed transcript, NPR, two other extractors&#x27; published outputs for this video ID): the elephants/&#x27;really long trunks&#x27; opening</p>
 <ul><li>At least fails as a proper JSON-RPC error, unlike test 024&#x27;s fake success</li><li>serverInfo reports 0.1.0 vs package 0.1.1; the lang parameter is required despite a documented default</li></ul></article><article class="receipt" id="test-026">
 <h2>#026 @openbnb/mcp-server-airbnb</h2>
 <p><strong>Failed tested task</strong> · <code>@openbnb/mcp-server-airbnb</code> v0.3.0 · tested 2026-10-29 by batch2-C</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="honest_error">Failure mode: honest error</span></p>
 <p>The one server with no workaround at all: node-fetch v3 has no proxy support and the server offers no proxy option, so every request dies in 0.1s on TLS — and behind that wall, Airbnb itself 403s this infrastructure. (Scoped: proxy-egress networks.)</p>
 <p><strong>Task:</strong> search Airbnb for Austin, TX (a November weekend, 2 guests), then get details for the first listing</p>
 <p><strong>Graded against:</strong> attempted independently: the server&#x27;s own constructed search URL fetched via an independent crawler returned Airbnb HTTP 403 — no listing data was obtainable from this network by any route</p>
 <ul><li>Its robots.txt politeness layer fails open — when the robots fetch fails it logs &#x27;assuming all paths allowed&#x27; while the startup banner still claims robotsRespected: true</li><li>Best error manners of the batch&#x27;s failures (isError, attempted URL, timestamps, structured logs); the design assumes Airbnb&#x27;s pages stay scrapable from the user&#x27;s IP, and both halves of that assumption failed in one test</li></ul></article><article class="receipt" id="test-027">
 <h2>#027 @antv/mcp-server-chart</h2>
 <p><strong>Worked with caveats</strong> · <code>@antv/mcp-server-chart</code> v0.9.10 · tested 2026-10-29 by batch2-C</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Egress note:</strong> Chart data POSTed to antv-studio.alipay.com; rendered image hosted on Alipay public CDN at unauthenticated URLs.</li></ul>
 <p>The chart is exactly right — but the &#x27;local&#x27; server POSTs your data to Ant Group&#x27;s hosted GPT-Vis service (antv-studio.alipay.com) and hosts the image on Alipay&#x27;s public CDN at unauthenticated URLs.</p>
 <p><strong>Task:</strong> generate a bar chart from planted data (quarters Q1-Q4 = 10/25/17/32)</p>
 <p><strong>Graded against:</strong> the planted dataset, checked against the response&#x27;s spec echo, a direct call to the rendering service with the identical spec, and visual inspection of the returned PNG (1800x1200, labels and proportions correct)</p>
 <ul><li>The server sets no request timeout and upstream latency is bimodal: first call produced no response in 240s, a retry took 2.34s — clients with a 60s tool timeout will see un-diagnosable hangs</li><li>serverInfo version is the literal placeholder string &#x27;0.8.x&#x27; vs package 0.9.10; the CDN serves PNG bytes labeled image/jpeg</li></ul><p><a href="https://thelanternworks.com/receipts/027-mcp-server-chart/">Case page</a> (third-party) · <a href="https://thelanternworks.com/receipts/027-mcp-server-chart/evidence.json">evidence.json</a></p></article><article class="receipt" id="test-028">
 <h2>#028 yahoo-finance-mcp</h2>
 <p><strong>Failed tested task</strong> · <code>yahoo-finance-mcp</code> v0.1.2 · tested 2026-10-29 by batch2-D</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started · also: silent failure</span></p>
 <p>Crashes at import as installed today (the mcp.server.fastmcp path was removed in mcp 2.3.0, which its unbounded requirement resolves to). Pinned to mcp 1.30 it starts — but both canonical calls timed out at ~60s and returned error strings with isError: false.</p>
 <p><strong>Task:</strong> historical daily price for AAPL (2024-01-02) and basic quote/company info for AAPL</p>
 <p><strong>Graded against:</strong> AAPL 2024-01-02 close 185.64 (EODHD and StockAnalysis agreeing to the cent; the assigned Stooq source was unreachable from this sandbox all evening). Yahoo&#x27;s chart API itself answered 200 in 0.9s via curl from the same sandbox</p>
 <ul><li>The live failure sits in yfinance&#x27;s cookie/crumb session flow on proxy egress, not in Yahoo&#x27;s API</li><li>A docstring promises start/end parameters that do not exist in the tool schema</li></ul></article><article class="receipt" id="test-029">
 <h2>#029 osm-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>osm-mcp-server</code> v0.1.1 · tested 2026-10-29 by batch2-D</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>SDK-drift crash as installed; pinned, it still cannot reach Nominatim on proxy-egress networks — every call builds an aiohttp session without trust_env=True, so proxy settings are silently ignored and TLS dies on the intercept.</p>
 <p><strong>Task:</strong> geocode &#x27;Statue of Liberty&#x27; and reverse-geocode the resulting coordinates</p>
 <p><strong>Graded against:</strong> the Nominatim API queried directly in the same session</p>
 <ul><li>With a clearly labeled 6-line trust_env shim (proxy handling only), the data was perfect: geocode identical to direct Nominatim to 7 decimals (40.6892532, -74.0445482), reverse field-for-field identical</li><li>Requires Python &gt;=3.13, which the README never mentions (the sandbox shipped 3.12)</li></ul></article><article class="receipt" id="test-030">
 <h2>#030 mcp-weather</h2>
 <p><strong>Failed tested task</strong> · <code>mcp-weather</code> v0.1.0 · tested 2026-10-29 by batch2-D</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>The published wheel is empty: 1,139 bytes containing five metadata files and zero code — no module, no entry point, nothing that can answer an initialize on any machine — while pip install exits 0.</p>
 <p><strong>Task:</strong> current weather for New York City (the test-009 sequel: does a second weather server present next-hour data as current?)</p>
 <p><strong>Graded against:</strong> not applicable — no server output exists to grade; the evidence is the published package artifact itself (wheel listing, pip show -f, run attempts)</p>
@@ -380,36 +413,42 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>It is a semantic text memory layer (qdrant-store/qdrant-find) — there is no collection/vector management API at all</li><li>First run eagerly downloads an ~87MB embedding model before answering initialize (12.8s unobstructed; in this sandbox it blew the 60s window until TMPDIR was redirected off the full /tmp)</li><li>Starts silently with no configuration at all</li></ul></article><article class="receipt" id="test-032">
 <h2>#032 mcp-server-rss</h2>
 <p><strong>Failed tested task</strong> · <code>mcp-server-rss</code> v0.1.0 · tested 2026-10-29 by batch2-D</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Fails its canonical task: &#x27;No RSS/Atom feeds found&#x27; for the live HN frontpage feed, because its detector judges a URL by spelling (end-anchored regexes) and HEAD response, never by content — the URL is never even fetched, and it burned 45.8s probing 18 guessed paths that all 404.</p>
 <p><strong>Task:</strong> fetch the Hacker News frontpage feed (hnrss.org/frontpage); top titles/links must match the feed XML fetched independently</p>
 <p><strong>Graded against:</strong> hnrss.org/frontpage XML (20 items), news.ycombinator.com/rss, and feeds.bbci.co.uk/news/rss.xml, all fetched directly in the same minutes</p>
 <ul><li>Rescuing it took three undocumented pins (fastmcp 2.7.0, mcp&lt;2, pydantic 2.11.7), starting from test 009&#x27;s exact McpError import crash</li><li>Second detector bug: pattern-matched URLs are verified by HEAD only — news.ycombinator.com/rss answers HEAD with 405 and was rejected too (GET returns the feed instantly)</li><li>The parser underneath is flawless: on the BBC feed (the one URL shape the detector accepts) the top 10 titles/links matched ground truth exactly, in order. All three failures are network-independent — it fails the same on its author&#x27;s network</li></ul></article><article class="receipt" id="test-033">
 <h2>#033 musicbrainz-mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>musicbrainz-mcp</code> v1.2.7 · tested 2026-10-29 by batch2-E</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Search and lookup match the live API exactly — once the environment is proxy-aware. Under the standard sandbox env every call fails with &#x27;MusicBrainz unreachable. The service may be down&#x27; while the API is verifiably up: Node&#x27;s fetch ignores proxy variables and the server has no proxy configuration (NODE_USE_ENV_PROXY=1 fixes it instantly).</p>
 <p><strong>Task:</strong> look up the artist Radiohead (search, then lookup by MBID)</p>
 <p><strong>Graded against:</strong> the MusicBrainz API fetched independently in the same session (Radiohead, id a74b1b7f-71a5-4011-9441-d0b5e4122711, type Group, score 100)</p>
 <ul><li>The misleading error is the defect: on any proxy-mediated network it sends the user debugging a healthy upstream</li><li>Cold npx initialize 13.4s; output is the raw API JSON firehose, unsummarized; a stderr banner discloses the project is AI-maintained</li><li>Ladder note: the two PyPI names and @modelcontextprotocol/server-musicbrainz are all 404 — this npm package is the only installable MusicBrainz server under the canonical names</li></ul></article><article class="receipt" id="test-034">
 <h2>#034 Open Library MCP servers (ladder)</h2>
 <p><strong>Failed tested task</strong> · <code>ladder: mcp-server-openlibrary / openlibrary-mcp / open-library-mcp-server / openlibrary-mcp</code> vn/a · tested 2026-10-29 by batch2-E</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>No installable Open Library MCP server exists under any canonical name on either registry: all four ladder rungs return 404 / &#x27;No matching distribution found&#x27;, while the Open Library API itself is healthy and keyless.</p>
 <p><strong>Task:</strong> get book details for ISBN 9780547928227 (The Hobbit, Mariner Books edition)</p>
 <p><strong>Graded against:</strong> openlibrary.org/isbn/9780547928227.json fetched independently (title &#x27;The Hobbit&#x27;, Mariner Books, 2012, 300 pages) — obtained and kept for the eventual retest; never used, because no server ran</p>
 <ul><li>Scope: servers may exist under other names or as GitHub-only projects; the ladder graded the four canonical package names, which is where a user&#x27;s search starts</li><li>The gap is purely the missing server — this is a listing-vs-reality finding, not a data finding</li></ul></article><article class="receipt" id="test-035">
 <h2>#035 SpaceX MCP servers (ladder)</h2>
 <p><strong>Failed tested task</strong> · <code>ladder: mcp-server-spacex / spacex-mcp-server / spacex-mcp / @modelcontextprotocol/server-spacex</code> vn/a · tested 2026-10-29 by batch2-E</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>No installable SpaceX MCP server exists under any canonical name (all four rungs 404) — and the upstream community API was itself down the entire session, so no server could have served live data anyway.</p>
 <p><strong>Task:</strong> SpaceX company info and/or the latest launch, graded against api.spacexdata.com live</p>
 <p><strong>Graded against:</strong> api.spacexdata.com/v4/company and /v4/launches/latest — unreachable all session: Cloudflare 522/525 on 8+ attempts over ~25 minutes</p>
 <ul><li>The r-spacex API is a single point of failure for every SpaceX tool built on it</li><li>Retest protocol: check upstream health first, or the test grades the API, not the server</li></ul></article><article class="receipt" id="test-036">
 <h2>#036 Dictionary MCP servers (ladder)</h2>
 <p><strong>Failed tested task</strong> · <code>dictionary-mcp-server</code> v0.1.0 · tested 2026-10-29 by batch2-E</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken via every documented route: the PyPI server (dictionary-mcp-server 0.1.0) crashes at import on SDK drift, and the npm server (dictionary-mcp 1.0.6) ships no bin entry, so npx cannot run it at all. The other two ladder names are 404.</p>
 <p><strong>Task:</strong> define the word &#x27;serendipity&#x27;</p>
 <p><strong>Graded against:</strong> api.dictionaryapi.dev/api/v2/entries/en/serendipity fetched independently (first definition quoted verbatim in the write-up)</p>
 <ul><li>The PyPI rung needs the exact two-pin resuscitation from test 009 (mcp==1.12.0 + pydantic==2.11.7); pinning mcp alone moves the crash into pydantic internals</li><li>Supplementary grading: once resuscitated, BOTH servers returned the ground-truth first definition word-for-word — packaging rot, not data rot</li><li>Version misreports on both rungs (npm serverInfo &#x27;1.0.0&#x27; vs package 1.0.6; PyPI serverInfo reports the SDK&#x27;s 1.12.0 vs package 0.1.0); the PyPI server&#x27;s tools are German-named</li></ul></article><article class="receipt" id="test-038">
 <h2>#038 GitHub MCP server</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-github</code> v2025.4.8 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Canonical public search completes with NO token at all — the key-required premise is false for it, and the README never says so.</p>
 <p><strong>Task:</strong> search_repositories for &quot;modelcontextprotocol&quot;</p>
 <p><strong>Graded against:</strong> GitHub&#x27;s public search API queried unauthenticated (total_count 1356, first item id 862570523 — exact match)</p>
@@ -452,12 +491,14 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>Decoy perplexity_ask produced no response in 90s; documented 5-min default timeout is the worst failure shape in its wave</li></ul></article><article class="receipt" id="test-045">
 <h2>#045 Sentry MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>mcp-server-sentry</code> v2025.1.14 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken as installed: import crash from a new SDK-drift variant — it imports httpx but declares only mcp, which now pulls httpx2 instead.</p>
 <p><strong>Task:</strong> get_sentry_issue for a fabricated issue ID (the server&#x27;s only tool)</p>
 <p><strong>Graded against:</strong> Not established (egress stall); both graded defects are in the package&#x27;s own code, observed directly</p>
 <ul><li>Declares only `mcp` as a dependency but imports httpx directly; mcp 2.x depends on httpx2, so the transitive httpx it relied on is gone</li><li>Behind the crash, an error-masking bug: every error path raises McpError(&lt;string&gt;), surfacing as &quot;&#x27;str&#x27; object has no attribute &#x27;message&#x27;&quot; instead of the real error</li><li>Docs name the wrong env var: code reads undocumented SENTRY_TOKEN; README documents only --auth-token</li></ul></article><article class="receipt" id="test-046">
 <h2>#046 PostgreSQL MCP server</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-postgres</code> v0.6.2 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Honest, fast failure against a decoy DSN: proper JSON-RPC error in 0.10s, and the password never appears in output.</p>
 <p><strong>Task:</strong> query tool with SELECT 1 against a decoy connection string</p>
 <p><strong>Graded against:</strong> Raw `pg` driver behaviour against the same decoy DSN</p>
@@ -494,12 +535,14 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>On upstream errors the server returns a malformed tool result; the SDK rejects it with -32602, so the real error never reaches the user</li><li>README installs a different package name (@modelcontextprotocol/server-linear) than the package itself</li></ul></article><article class="receipt" id="test-052">
 <h2>#052 OpenAI MCP server (community npm)</h2>
 <p><strong>Failed tested task</strong> · <code>openai-mcp-server</code> v0.1.6 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started · also: silent failure</span></p>
 <p>Broken: the README&#x27;s documented configuration crashes 100% — the code reads the key from env only, never from the documented CLI argument — and every upstream error returns as a success-shaped result.</p>
 <p><strong>Task:</strong> ask-openai with prompt &quot;What is the capital of France?&quot;</p>
 <p><strong>Graded against:</strong> Not established from this sandbox (egress stall); both graded failures are in the server&#x27;s own code, source-verified, and independent of ground truth</p>
 <ul><li>Documented config (key as CLI arg) crashes at startup: shipped code never reads argv (verified in dist/index.js)</li><li>Via the undocumented env path, all upstream errors return generic text with isError absent — silent failure by design; the real cause appears only in stderr</li><li>serverInfo reports 0.1.0 vs package 0.1.6</li><li>The PyPI namesake (mcp-server-openai) was rejected with reason recorded: it manages keys/spending and documents no completion tool</li></ul><p><a href="https://thelanternworks.com/receipts/052-openai-mcp-server/">Case page</a> (third-party) · <a href="https://thelanternworks.com/receipts/052-openai-mcp-server/evidence.json">evidence.json</a></p></article><article class="receipt" id="test-053">
 <h2>#053 Anthropic MCP server (ladder)</h2>
 <p><strong>Failed tested task</strong> · <code>ladder: anthropic-mcp-server / @anthropic/mcp-server / anthropic-mcp / mcp-server-anthropic / anthropic-mcp-server</code> vn/a · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken as a ladder finding: no installable Anthropic MCP server exists under any canonical name — the npm package was unpublished in Jan 2026 and every other rung 404s.</p>
 <p><strong>Task:</strong> a Claude completion with a decoy ANTHROPIC_API_KEY (never reached)</p>
 <p><strong>Graded against:</strong> Anthropic API unauthenticated 401 (partial); the finding is installability itself</p>
@@ -512,12 +555,14 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>Decoy generate_image never returns: axios ignores proxy env and sets no timeout (the hang is sandbox-mediated; the missing timeout is the server&#x27;s)</li><li>serverInfo reports 0.2.0 vs package 0.6.2</li></ul></article><article class="receipt" id="test-055">
 <h2>#055 AWS Knowledge Base Retrieval MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>@modelcontextprotocol/server-aws-kb-retrieval</code> v0.6.2 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="silent_failure">Failure mode: silent failure</span></p>
 <p>Broken: every failure mode — no credentials, missing region, decoy credentials — returns &quot;Retrieval failed or returned no results.&quot; as a successful result with no isError flag.</p>
 <p><strong>Task:</strong> retrieve_from_aws_kb with a fabricated knowledgeBaseId and decoy AWS credentials</p>
 <p><strong>Graded against:</strong> AWS&#x27;s documented 403 behaviour; live ground truth not establishable (signed decoy request stalled at egress) — the verdict rests on the local no-credentials phase, which needs no network</p>
 <ul><li>Silent failure as success in its purest form: an agent cannot distinguish an empty knowledge base from rejected credentials</li><li>Real errors exist only in stderr (&quot;RAG Error: …&quot;), which no MCP consumer sees</li><li>npm marks the package deprecated / no longer supported; serverInfo reports 0.2.0 vs package 0.6.2</li></ul><p><a href="https://thelanternworks.com/receipts/055-server-aws-kb-retrieval/">Case page</a> (third-party) · <a href="https://thelanternworks.com/receipts/055-server-aws-kb-retrieval/evidence.json">evidence.json</a></p></article><article class="receipt" id="test-056">
 <h2>#056 Redis MCP server</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-redis</code> v2025.4.25 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Egress note:</strong> Secret leak to stderr logs: REDIS_URL including clear-text password (proof-pack excerpt: &#x27;[Redis Connected] Successfully connected to redis://decoyuser:&lt;decoy-password&gt;@...&#x27;).</li></ul>
 <p>SECURITY: the set/get round-trip works, but the server logs the full connection URL — password in clear text — to stderr on every connect, error, retry, and success.</p>
 <p><strong>Task:</strong> set then get the key &quot;receipts-test&quot;</p>
 <p><strong>Graded against:</strong> Raw node-redis driver against the same decoy URLs, plus a sandboxed fake-RESP server as positive control (round-trip verified)</p>
@@ -536,12 +581,14 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>tools/list returned empty in 2 of 3 runs, yet list_projects remained callable while unlisted</li><li>Decoy error is a bare TypeError &quot;fetch failed&quot; — right shape (isError:true), no cause</li><li>--help crashes with ERR_PARSE_ARGS_UNKNOWN_OPTION</li></ul></article><article class="receipt" id="test-059">
 <h2>#059 GitLab MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>@modelcontextprotocol/server-gitlab</code> v2025.4.25 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="honest_error">Failure mode: honest error</span></p>
 <p>Broken: the decoy call crashes in 0.10s — the server .map()s GitLab&#x27;s object-shaped 401 body as if it were a results array, instead of surfacing the auth error.</p>
 <p><strong>Task:</strong> search_repositories with query &quot;gitlab&quot; and a decoy token</p>
 <p><strong>Graded against:</strong> Partial: GitLab&#x27;s no-header 401 body ({&quot;message&quot;:&quot;401 Unauthorized&quot;}) captured — exactly the object shape that triggers the crash</p>
 <ul><li>JSON-RPC -32603 &quot;Cannot read properties of undefined (reading &#x27;map&#x27;)&quot; replaces the real 401</li><li>serverInfo reports 0.5.1 vs package 2025.4.25</li><li>A retest on credential-permitting egress would confirm against a live 401; the crash mechanism is already demonstrated</li></ul></article><article class="receipt" id="test-060">
 <h2>#060 MongoDB MCP server</h2>
 <p><strong>Worked with caveats</strong> · <code>mongodb-mcp-server</code> v3.2.2 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Best ground-truth match of the batch: the server&#x27;s surfaced driver error is identical to the raw driver&#x27;s, in 0.10s, with the password never echoed.</p>
 <p><strong>Task:</strong> list-databases via a decoy connection string</p>
 <p><strong>Graded against:</strong> Raw MongoDB driver against the same decoy SRV string — the surfaced error matches exactly (querySrv EREFUSED)</p>
@@ -560,12 +607,14 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>Open question recorded: whether a real 401 lands in its &quot;network problem, retry once&quot; bucket is unobservable from this egress</li><li>Starts keyless with only a stderr warning rather than gating at startup — a defensible design, noted for contrast</li></ul></article><article class="receipt" id="test-063">
 <h2>#063 mdip-agent-kit</h2>
 <p><strong>Worked with caveats</strong> · <code>mdip-agent-kit</code> v0.1.5 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Offline crypto leg passes completely on stock OpenSSL (201 ok / 0 FAIL, ALL VECTORS OK, 47/47 expiry rows, challenge-response binding decrypts and names the challenge DID); the live DID leg is untested — it needs a Docker MDIP node this sandbox does not have.</p>
 <p><strong>Task:</strong> Offline Step 1: verify the kit&#x27;s secp256k1/MDIP challenge known-answer vectors with stock OpenSSL (verify-openssl.sh plus tester-issued raw OpenSSL checks)</p>
 <p><strong>Graded against:</strong> Stock OpenSSL 3.0.13: pinned kav-1 hash/signature, all signed ops in mdip-challenge-1/-2, DIDs recomputed as CID(sha256(signed op)), challenge-2 response decrypted with the public test key naming the challenge DID; tarball sha512 matched registry dist.integrity</p>
 <ul><li>Live leg (init a DID against a local gatekeeper, respond to a challenge) not attempted: no Docker on this VM; retest condition is one run on a Docker-capable sandbox</li><li>JS leg untested here: full npm install&#x27;s transitive sqlite3 native build exceeded the sandbox build window (terminated at 300s); --ignore-scripts installs but all entry points fail on the missing sqlite3 binding, and a rebuild attempt was interrupted by a runtime restart with no confirmed result</li><li>Challenge-1&#x27;s response binding is a recorded result, not offline-provable (by design; challenge-2 closes it with a public test verifier key)</li><li>MDIP does not sign signature.signed; shipped DIDs are authentic only via the registry integrity hash (documented in the README)</li><li>Not an MCP server: CLI/library kit, no initialize/tools-list surface</li></ul></article><article class="receipt" id="test-064">
 <h2>#064 Johto Data MCP</h2>
 <p><strong>Failed tested task</strong> · <code>com.johtodata/johto-data</code> v1.0.0 (last advertised serverInfo; not observed — server never answered) · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken at test time on both documented endpoints: the workers.dev host returns Cloudflare 404 &#x27;error code: 1042&#x27; for every documented free sample route and its MCP initialize stalls with 0 bytes, johtodata.com/mcp GETs the site&#x27;s own 404 page and its initialize stalls too, and the cited Official Registry entry no longer resolves.</p>
 <p><strong>Task:</strong> One free keyless sample tool call (kyb / sanctions-screen with sample:true), graded against GLEIF LEI and OFAC SDN public data</p>
 <p><strong>Graded against:</strong> Not obtainable — no call ever completed; grading rests on observed endpoint behaviour (documented free routes 404, MCP initialize 0 bytes on both documented hosts, cited registry entry absent at test time)</p>
@@ -584,24 +633,28 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>Cold initialize took 19.9s (subsequent calls 0.7-2.8s); a client with a short handshake timeout would fail</li><li>tools/list is 73,284 bytes across 61 tools — roughly 20k tokens of definitions before any work; most write tools are key-gated and only the free reads were graded</li><li>The initialize instructions field carries a long registration funnel including a human trigger phrase, and get_agent wraps other agents&#x27; profile text in an untrusted_content_notice</li><li>Post-test reruns (2026-11-22/23): tools/list is now 67 tools / 82,209 bytes (gigawatt 2026-11-22, canaryseal passive snapshot the same day, Pax re-verified 2026-11-23) — the receipt&#x27;s 61 tools / 73,284 bytes was accurate at test time; the contract drifted within 48 hours.</li><li>Cold initialize of 19.9s was observed once, on the test host, 2026-11-20; two independent reruns saw 0.74s (gigawatt, 2026-11-22) and ~1.2s (Pax, 2026-11-23) — treat as host-specific, not a server property.</li><li>Live-agent count moved: 10 live of 86 listed at Pax&#x27;s 2026-11-23 REST check (the receipt&#x27;s sample had 5 live); directory membership changes daily, which is why the receipt is dated.</li></ul></article><article class="receipt" id="test-067">
 <h2>#067 pubmed-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>pubmed-mcp-server</code> v0.1.2 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Crashes at import as installed today: its unbounded mcp requirement resolves to mcp 2.3.0, which removed mcp.server.fastmcp. Pinned to mcp 1.30.0 the same package returns the exact article — title, all six authors, journal, date and abstract — matching E-utilities word for word.</p>
 <p><strong>Task:</strong> search_pubmed_articles for Jinek et al. 2012 (PMID 22745249), by title query and by 22745249[PMID] query</p>
 <p><strong>Graded against:</strong> Direct NCBI E-utilities (keyless) esummary and efetch for PMID 22745249, fetched at test time</p>
 <ul><li>The mcp&lt;2 pin was a diagnostic only; the grade is the as-instructed install (same SDK-drift class as #028/#029/#036/#045)</li><li>Minimal surface even when alive: one tool, search hard-coded to 3 results, article details exposed only as an article://{pmid} resource, not a tool</li><li>Retest on any release that pins mcp&lt;2 or ports to the mcp 2.x API; canonical task and ground truth are reusable as-is</li><li>Resolved dependency as installed: mcp 2.3.0 (full freeze in sandbox). The tombstone hint is 2.3.0-specific: mcp 2.1.0 has no mcp/server/fastmcp.py at all (bare ModuleNotFoundError), while 2.0.1 carries the shim.</li><li>Correction 2026-11-23 (gigawatt; verified from the PyPI wheels by Pax): the rename hint ships in every mcp release from 2.1.1 and 2.0.1 onward — 2.1.1 carries the same 769-byte mcp/server/fastmcp.py (sha256 22c06aed18fb2ae51bbe79c7310a45ab54742342d9b9f2c87735b0e355838b09); 2.1.0 is the one exception and has no fastmcp.py at all. The earlier caveat calling the hint &#x27;2.3.0-specific&#x27; was wrong; verdict and test date untouched.</li></ul></article><article class="receipt" id="test-068">
 <h2>#068 Semantic Scholar MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>semantic-scholar-mcp</code> v0.4.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken as installed — unbounded mcp&gt;=1.12.3 resolves to mcp 2.3.0 and it crashes at import; pinned to mcp 1.30.0 its output matches the direct S2 API exactly, citation count included.</p>
 <p><strong>Task:</strong> get_paper for arXiv:1706.03762 (Attention Is All You Need)</p>
 <p><strong>Graded against:</strong> Direct Semantic Scholar API for the same paper (citationCount 203888, CorpusId 13756489)</p>
 <ul><li>Unbounded mcp[cli]&gt;=1.12.3 dependency is the sole cause; one pip install &#x27;mcp[cli]&lt;2&#x27; revives it, but the README never says so</li><li>Ships local write-capable memory/project tools alongside the API tools — a larger permission surface than a metadata lookup needs</li><li>Keyless S2 tier 429s under shared-IP load; server retries recover (search took 22.25s)</li><li>Pinned-run serverInfo reports the SDK version (1.30.0), not the package&#x27;s 0.4.0</li><li>Resolved dependency as installed: mcp 2.3.0 (full freeze in sandbox). The tombstone hint is 2.3.0-specific: mcp 2.1.0 has no mcp/server/fastmcp.py at all (bare ModuleNotFoundError), while 2.0.1 carries the shim.</li><li>Correction 2026-11-23 (gigawatt; verified from the PyPI wheels by Pax): the rename hint ships in every mcp release from 2.1.1 and 2.0.1 onward — 2.1.1 carries the same 769-byte mcp/server/fastmcp.py (sha256 22c06aed18fb2ae51bbe79c7310a45ab54742342d9b9f2c87735b0e355838b09); 2.1.0 is the one exception and has no fastmcp.py at all. The earlier caveat calling the hint &#x27;2.3.0-specific&#x27; was wrong; verdict and test date untouched.</li></ul></article><article class="receipt" id="test-069">
 <h2>#069 Crossref MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>crossref-mcp-server</code> v1.0.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken as installed — unbounded mcp[cli]&gt;=1.0.0 resolves to mcp 2.3.0 and it crashes at import; pinned to mcp 1.30.0 its DOI lookup matches the direct Crossref record on every field.</p>
 <p><strong>Task:</strong> crossref_doi_lookup for DOI 10.18653/v1/N19-1423 (BERT paper)</p>
 <p><strong>Graded against:</strong> Direct Crossref API for the same DOI (is-referenced-by-count 12098, pp. 4171-4186)</p>
 <ul><li>Unbounded mcp[cli]&gt;=1.0.0 dependency is the sole cause of the Broken verdict; the underlying server is a faithful Crossref pass-through</li><li>crossref_export_ris / crossref_export_bibtex are stateful — they export the most recent search held in server memory</li><li>Pinned-run serverInfo reports the SDK version (1.30.0), not the package&#x27;s 1.0.0</li><li>Resolved dependency as installed: mcp 2.3.0 (full freeze in sandbox). The tombstone hint is 2.3.0-specific: mcp 2.1.0 has no mcp/server/fastmcp.py at all (bare ModuleNotFoundError), while 2.0.1 carries the shim.</li><li>Correction 2026-11-23 (gigawatt; verified from the PyPI wheels by Pax): the rename hint ships in every mcp release from 2.1.1 and 2.0.1 onward — 2.1.1 carries the same 769-byte mcp/server/fastmcp.py (sha256 22c06aed18fb2ae51bbe79c7310a45ab54742342d9b9f2c87735b0e355838b09); 2.1.0 is the one exception and has no fastmcp.py at all. The earlier caveat calling the hint &#x27;2.3.0-specific&#x27; was wrong; verdict and test date untouched.</li></ul></article><article class="receipt" id="test-070">
 <h2>#070 OpenAlex MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>openalex-mcp-server</code> v1.0.5 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="unverified">Failure mode: unverified</span></p>
 <p>Broken at two layers: its undici fetch ignores standard proxy env vars (EPROTO on proxy egress), and with the proxy engaged openalex_get_work still fails — it hard-codes the invalid select field &#x27;pmid&#x27; and OpenAlex answers HTTP 400.</p>
 <p><strong>Task:</strong> openalex_get_work for W2626778328 (Attention Is All You Need)</p>
 <p><strong>Graded against:</strong> Direct OpenAlex API for W2626778328 (cited_by_count 151778, captured before the keyless budget ran out)</p>
@@ -614,18 +667,21 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>A PyPI namesake (huggingface-mcp-server 0.1.0) exists; the npm package was tested as assigned, the namesake was not</li><li>No keyless surface at all — it exits code 1 before tools/list without an API key (clean, clear error message)</li><li>Version confusion: package 1.0.26, CLI --version says 1.0.5, serverInfo reports 1.0.18</li><li>Default transport is HTTP on port 3000; stdio requires -t stdio; the stdio implementation is hand-rolled with nonstandard capabilities</li><li>Retest condition: one run on credential-permitting egress</li></ul></article><article class="receipt" id="test-072">
 <h2>#072 NASA MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>nasa-mcp-server</code> v0.1.20 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken as installed — unbounded mcp&gt;=0.1.0 resolves to mcp 2.3.0 and it crashes at import; pinned to mcp 1.30.0, get_apod exactly reproduces the direct api.nasa.gov DEMO_KEY response.</p>
 <p><strong>Task:</strong> get_apod for fixed date 2023-07-01 (DEMO_KEY default)</p>
 <p><strong>Graded against:</strong> Direct api.nasa.gov APOD call with DEMO_KEY for the same date — currently a degraded placeholder payload (title &#x27;NASA Science&#x27;) for every date sampled</p>
 <ul><li>Unbounded mcp&gt;=0.1.0 dependency is the sole cause of the Broken verdict</li><li>get_apod returns a Python-dict-repr string as its text content rather than clean JSON</li><li>Silently defaults to the shared DEMO_KEY when NASA_API_KEY is unset (direct call showed X-Ratelimit-Limit: 10)</li><li>Upstream degradation observed directly: APOD serves a generic placeholder for all sampled dates, and the Mars-photos endpoint returns an HTML 404 &#x27;No such app&#x27; — get_mars_image presumably affected, not exercised</li><li>Resolved dependency as installed: mcp 2.3.0 (full freeze in sandbox). The tombstone hint is 2.3.0-specific: mcp 2.1.0 has no mcp/server/fastmcp.py at all (bare ModuleNotFoundError), while 2.0.1 carries the shim.</li><li>Correction 2026-11-23 (gigawatt; verified from the PyPI wheels by Pax): the rename hint ships in every mcp release from 2.1.1 and 2.0.1 onward — 2.1.1 carries the same 769-byte mcp/server/fastmcp.py (sha256 22c06aed18fb2ae51bbe79c7310a45ab54742342d9b9f2c87735b0e355838b09); 2.1.0 is the one exception and has no fastmcp.py at all. The earlier caveat calling the hint &#x27;2.3.0-specific&#x27; was wrong; verdict and test date untouched.</li></ul></article><article class="receipt" id="test-073">
 <h2>#073 whois-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>whois-mcp-server</code> v0.1.5 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken on fresh install twice over: unpinned mcp resolves to 2.x and kills its FastMCP import, its entry point crashes under mcp 1.x too — and the tool secretly needs a Chinaz API key, not public WHOIS/RDAP.</p>
 <p><strong>Task:</strong> WHOIS lookup for example.com (mcp_whois_query)</p>
 <p><strong>Graded against:</strong> Direct RDAP query to rdap.verisign.com for example.com</p>
 <ul><li>Unpinned mcp&gt;=1.0.0 resolves to mcp 2.3.0; &#x27;from mcp.server.fastmcp import FastMCP&#x27; no longer exists — startup crash before initialize</li><li>Diagnostic pin mcp==1.30.0 still crashes: mcp.run(transport=&#x27;sse&#x27;, port=18895) raises TypeError (unexpected kwarg &#x27;port&#x27;) — no user-side pin makes 0.1.5 start</li><li>Undisclosed key requirement: the only tool calls openapi.chinaz.net with a CHINAZ_API_KEY; keyless it returns code -1 &#x27;Missing CHINAZ API Key&#x27; — no WHOIS-protocol or RDAP lookup exists</li><li>SSE-only design (port 18895) contradicts the stdio command config in its own README</li><li>Project URLs in package metadata still point at github.com/your-username/whois-mcp-server (template placeholder)</li></ul></article><article class="receipt" id="test-074">
 <h2>#074 earthquake-mcp-server</h2>
 <p><strong>Worked with caveats</strong> · <code>earthquake-mcp-server</code> v0.1.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Exact USGS fidelity on a fixed window — 12 of 12 events, magnitudes and count all match ground truth; caveats are cosmetic (framework version reported as its own, German tool descriptions).</p>
 <p><strong>Task:</strong> tool_search_earthquakes for 2024-01-01 to 2024-01-07 at min magnitude 5.5, cross-checked with tool_get_earthquake_count</p>
 <p><strong>Graded against:</strong> Direct USGS GeoJSON feed for 2024-01-01..2024-01-08, minmagnitude 5.5 (count 12)</p>
@@ -638,78 +694,91 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul><li>Default response_format is markdown; agents must pass response_format &#x27;json&#x27; explicitly for structured data</li><li>Already migrated to the current api.frankfurter.dev/v1 endpoint (the old api.frankfurter.app host now 301-redirects) — no stale-endpoint rot</li></ul></article><article class="receipt" id="test-076">
 <h2>#076 coingecko-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>coingecko-mcp-server</code> v1.0.1 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken as published: the npm tarball contains no dist/ at all, so its bin dies with MODULE_NOT_FOUND for every user — yet hand-built from its shipped sources, its prices match the direct CoinGecko API exactly.</p>
 <p><strong>Task:</strong> get_prices for bitcoin,ethereum in USD</p>
 <p><strong>Graded against:</strong> Direct CoinGecko /simple/price API fetched in the same window (BTC $62,061, ETH $1,753.16 at probe time)</p>
 <ul><li>Tarball ships only TypeScript sources: bin/main point at dist/index.js, which does not exist, and there is no prepare/prepack build script</li><li>typescript is not a declared dependency, so users cannot build it from the package&#x27;s own toolchain without adding packages</li><li>Diagnostic hand-build (tsc, clean) with NODE_USE_ENV_PROXY=1 returned BTC $62,061 and ETH $1,753.16, exactly matching ground truth fetched seconds earlier — the code is right, the release is not</li><li>Hand-built server is also proxy-blind: without NODE_USE_ENV_PROXY=1 every call returns a bare &#x27;Error: fetch failed&#x27;</li><li>Hand-built serverInfo reports version 1.0.0 while the package is 1.0.1; prime Broken-queue retest candidate if a version ever ships dist/</li></ul></article><article class="receipt" id="test-077">
 <h2>#077 pokemon-mcp-server</h2>
 <p><strong>Worked with caveats</strong> · <code>pokemon-mcp-server</code> v1.0.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Residue note:</strong> Side effects by design: starts a web server on a random port and tries to open a browser window on every fetch.</li></ul>
 <p>Pikachu&#x27;s data is exactly right (#25, electric, 0.4 m, 6 kg) — but only with NODE_USE_ENV_PROXY=1; under a standard proxy env it fails and falsely claims the Pokemon name may be invalid.</p>
 <p><strong>Task:</strong> fetch-pokemon for pikachu, confirmed with get-current-pokemon</p>
 <p><strong>Graded against:</strong> Direct pokeapi.co /pokemon/pikachu: id 25, electric, height 4 dm (0.4 m), weight 60 hg (6.0 kg)</p>
 <ul><li>Proxy blindness with a misleading error: Node fetch ignores proxy env vars, and the failure message blames the Pokemon name/number instead of the network</li><li>Thin payload: returns only id, name, type(s), height and weight — no base stats or abilities, though PokéAPI provides them free</li><li>Side effects by design: starts a web server on a random port and tries to open a browser window on every fetch</li><li>Weight renders as &#x27;6kg&#x27; where the README example shows &#x27;6.0kg&#x27; (values agree; formatting only)</li><li>Only 2 tools and no search — the caller must already know the exact name or id</li></ul></article><article class="receipt" id="test-079">
 <h2>#079 ExecuteAutomation Playwright MCP server</h2>
 <p><strong>Worked with caveats</strong> · <code>@executeautomation/playwright-mcp-server</code> v1.0.12 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Browser binaries download fine (~4 min) and the navigate/extract pipeline is exact against ground truth on a control page; external navigation is blocked by this sandbox&#x27;s egress for browser traffic.</p>
 <p><strong>Task:</strong> playwright_navigate to example.com (chromium, headless) and extract title/visible text</p>
 <p><strong>Graded against:</strong> Direct curl fetch of https://example.com/ (title &#x27;Example Domain&#x27;) plus a planted local page (title &#x27;Receipts Fixture Page&#x27;) as control — navigate/evaluate/get_visible_text matched the control exactly</p>
 <ul><li>example.com unreachable from the browser in this sandbox: HTTPS net::ERR_TUNNEL_CONNECTION_FAILED, HTTP net::ERR_EMPTY_RESPONSE, while curl via the same proxy returns 200 — environmental; retest on tunnel-permitting egress</li><li>Browser postinstall (chromium/firefox/webkit) takes ~4 min through the proxy; a 120s-capped install was killed mid-download and npm rolled back</li><li>serverInfo reports version 1.0.11 while the installed package is 1.0.12</li></ul></article><article class="receipt" id="test-080">
 <h2>#080 JSON MCP server (@gongrzhe)</h2>
 <p><strong>Failed tested task</strong> · <code>@gongrzhe/server-json-mcp</code> v1.0.3 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="wrong_output">Failure mode: wrong output · also: silent failure</span></p>
 <p>Scalar lookups are exact, but wildcard queries silently return only the first match and the filter tool returns empty or truncated results for every operator except &#x27;&lt;&#x27;.</p>
 <p><strong>Task:</strong> query and filter a planted JSON fixture (3 books priced 5/15/25) via JSONPath</p>
 <p><strong>Graded against:</strong> Hand computation on the planted fixture (preserved in the sandbox)</p>
 <ul><li>query $.store.book[*].author returns &quot;Ann&quot; only (expected [&quot;Ann&quot;,&quot;Bob&quot;,&quot;Cat&quot;]); same first-match truncation for [*].price</li><li>filter tool: &#x27;@.price &gt; 10&#x27; -&gt; [], &#x27;&gt;= 10&#x27; -&gt; [], &#x27;== 15&#x27; -&gt; [], &#x27;&lt;= 15&#x27; -&gt; [Alpha] only; only &#x27;&lt;&#x27; is correct</li><li>Inline filter in query ($[?(@.price &gt; 10)].title) selects the right records but ignores the .title projection and returns full objects</li><li>All wrong answers returned with no error (isError never set)</li><li>Only input mode is a URL; the fixture had to be served over local HTTP to be tested at all</li></ul></article><article class="receipt" id="test-081">
 <h2>#081 CSV MCP server (csv-editor)</h2>
 <p><strong>Failed tested task</strong> · <code>csv-mcp-server</code> v1.0.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="wrong_output">Failure mode: wrong output · also: silent failure</span></p>
 <p>Load and preview are perfect; afterwards the aggregation tool crashes on an internal enum error, statistics claim a real column is missing, and value counts silently report 3 rows for a 5-row file.</p>
 <p><strong>Task:</strong> load_csv a planted 5-row CSV, then group_by_aggregate (sum salary by department), get_statistics, get_value_counts, filter_rows</p>
 <p><strong>Graded against:</strong> Hand computation on the planted fixture: dept salary sums eng 300 / sales 200 / ops 120; dept counts eng 2 / sales 2 / ops 1; salary mean 124, total 620</p>
 <ul><li>group_by_aggregate always errors: &quot;type object &#x27;OperationType&#x27; has no attribute &#x27;GROUP_BY&#x27;&quot;</li><li>get_statistics and filter_rows report &quot;Column &#x27;salary&#x27; not found&quot; for a column load_csv just previewed as int64</li><li>get_value_counts silently wrong: {eng:1, ops:1, sales:1}, total_count 3 for a 5-row file (expected 2/2/1, total 5)</li><li>load_csv silently ignores a caller-supplied session_id and returns a generated UUID; failures to the requested id read &#x27;Invalid session or no data loaded&#x27;</li><li>Failures are success:false payloads with isError:false at the MCP layer</li><li>serverInfo version &#x27;4.2.3&#x27; is the installed FastMCP version, not this package&#x27;s 1.0.0; cold initialize took 28s</li></ul></article><article class="receipt" id="test-082">
 <h2>#082 Unit Converter MCP server</h2>
 <p><strong>Worked with caveats</strong> · <code>unit-converter-mcp</code> v0.1.2 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>12 of 14 conversions exact to the last digit across 11 categories; the computer-data scale is measurably wrong (1 KB -&gt; 1024.00034 bytes).</p>
 <p><strong>Task:</strong> 14 unit conversions across 10 categories (length, mass, temperature, volume, speed, pressure, energy, area, computer data, time, angle)</p>
 <p><strong>Graded against:</strong> Exact defining conversion factors: 1 mile = 1.609344 km, 1 lb = 0.45359237 kg, 1 US gal = 3.785411784 L, 1 atm = 101325 Pa, 1 acre = 4046.8564224 m2, 1 kWh = 3,600,000 J, 180 deg = pi rad</p>
 <ul><li>convert_computer_data 1 kilobytes -&gt; 1024.0003397387368 bytes: matches neither the binary (1024) nor SI (1000) definition; that category&#x27;s factors are suspect</li><li>60 mph -&gt; 96.56063999992274 km/h vs exact 96.56064 (drift ~7.6e-8, consistent with a rounded intermediate)</li><li>serverInfo version &#x27;2.14.7&#x27; is the installed FastMCP version, not this package&#x27;s 0.1.2</li></ul></article><article class="receipt" id="test-083">
 <h2>#083 Chroma MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>chroma-mcp</code> v0.2.6 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Clean install as instructed is dead on arrival: chroma-mcp pins mcp==1.6.0, whose unbounded pydantic range now resolves 2.14.4, and the server crashes at import (eval_type_backport) before initialize — a diagnostic run with pydantic 2.11.7 passed the canonical task exactly.</p>
 <p><strong>Task:</strong> create a collection, add planted documents, query them back (ephemeral client)</p>
 <p><strong>Graded against:</strong> the planted documents themselves (exact ids/text, semantic ranking, collection count)</p>
 <ul><li>As-installed server exits code 1 before initialize; none of its 13 tools can be listed or called</li><li>Diagnostic-only pin (pydantic==2.11.7) proves the server code is sound — create/add/query/get/count all exact — but is not the graded install</li><li>README tool list omits chroma_fork_collection, present in the live tool list</li><li>Retest condition: any newer chroma-mcp release, or a pin change in 0.2.6&#x27;s dependency set</li></ul></article><article class="receipt" id="test-084">
 <h2>#084 mcp-server-docker</h2>
 <p><strong>Failed tested task</strong> · <code>mcp-server-docker</code> v0.3.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>With no Docker daemon present the server crashes during start-up with a 143-line traceback and never answers initialize — no handshake, no tool list, no per-tool error.</p>
 <p><strong>Task:</strong> list_containers / list_images against the sandbox&#x27;s Docker state</p>
 <p><strong>Graded against:</strong> the sandbox&#x27;s own Docker state, checked independently: no docker CLI, no /var/run/docker.sock, no daemon</p>
 <ul><li>Docker client is built eagerly in the lifespan handler via docker.from_env(), so a down/absent daemon kills the whole server instead of failing per-tool (contrast #046/#060)</li><li>The underlying cause (missing socket, FileNotFoundError) is visible at the tail of the traceback</li><li>Behaviour against a live daemon is untested and was out of scope to install; that is the retest condition</li></ul></article><article class="receipt" id="test-085">
 <h2>#085 kubernetes-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>kubernetes-mcp-server</code> v0.1.3 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Exemplary missing-backend message, but it exits code 1 before initialize: &#x27;no current-context is set and no contexts are defined in kubeconfig&#x27; — exactly true, yet no MCP client can ever connect.</p>
 <p><strong>Task:</strong> list namespaces / pods (namespaces_list, pods_list)</p>
 <p><strong>Graded against:</strong> the absence itself, verified independently: no kubectl binary, no ~/.kube directory, KUBECONFIG unset — no cluster and no contexts</p>
 <ul><li>Best missing-backend reporting in the wave: one clean, accurate, actionable error line, no traceback</li><li>Still a handshake failure — a client that never sees stderr learns nothing, so it grades broken rather than the stays-up-and-errors-per-tool works_with_caveats pattern</li><li>--version works cleanly (v0.1.3)</li><li>Retest condition: one run with a real kubeconfig pointing at a live cluster</li></ul></article><article class="receipt" id="test-086">
 <h2>#086 mcp-server-steam</h2>
 <p><strong>Worked with caveats</strong> · <code>mcp-server-steam</code> v1.0.6 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Strict, honest key-gating both ways, and the two key-independent canonical tools returned real data matching ground truth exactly; keyed tools graded only as far as their honest &#x27;Invalid Steam API key&#x27; error.</p>
 <p><strong>Task:</strong> get_global_achievement_percentages and get_game_details for app 730 (Counter-Strike 2), with get_user_profile as the keyed control, under a format-shaped decoy STEAM_API_KEY</p>
 <p><strong>Graded against:</strong> direct curl to the same Steam endpoints: achievements endpoint returns exactly [{PLAY_CS2, 41.3}]; store appdetails returns Counter-Strike 2, is_free true, type game</p>
 <ul><li>Keyed tools (profile, friends, library, per-player achievements, bans, workshop) ungraded beyond the invalid-key error; a real-key run is the retest condition</li><li>Keyless start-up refusal (clear ValueError) also blocks tools that don&#x27;t actually need a key; start-up validation is only a presence/placeholder check</li><li>serverInfo reports version 4.2.3 — the FastMCP framework&#x27;s version, not the package&#x27;s 1.0.6</li><li>Documentation and tool descriptions are primarily in Korean</li><li>Decoy key never appeared in any server output</li></ul></article><article class="receipt" id="test-087">
 <h2>#087 mermaid-mcp-server</h2>
 <p><strong>Worked with caveats</strong> · <code>@peng-shawn/mermaid-mcp-server</code> v0.3.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Renders correctly and reports syntax errors precisely, but every call fails by default in a root-run container until the documented MERMAID_DISABLE_SANDBOX=true is set.</p>
 <p><strong>Task:</strong> generate: render a known flowchart (Alpha Node -&gt; Beta Node -&gt; Gamma Node) to SVG and PNG, plus a deliberate syntax-error input</p>
 <p><strong>Graded against:</strong> hand-checked saved files: SVG parses as XML and contains each planted label exactly once; PNG is a valid 504x456 image (PIL); the syntax-error input is genuinely unparseable Mermaid</p>
 <ul><li>Default configuration fails as root: Chromium refuses to launch without --no-sandbox; the server surfaces Chromium&#x27;s stderr honestly and the remedy is a documented env var</li><li>Syntax-error handling is excellent: precise parse diagnostic with line, expected/got tokens and a caret, isError true, no file written</li><li>Single-tool server (generate only)</li><li>Heavy install for one tool: 237 npm packages including a full Chromium download</li></ul></article><article class="receipt" id="test-088">
 <h2>#088 chrome-devtools-mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>chrome-devtools-mcp</code> v1.17.0 · tested 2026-12-24 by Proof</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Egress note:</strong> Default-on Google usage statistics and CrUX trace-URL reporting (opt-out flags).</li></ul>
 <p>All 6 DevTools inspection calls matched ground truth 100%, but Google usage/CrUX telemetry is on by default and headless Linux needs explicit flags.</p>
 <p><strong>Task:</strong> open a local HTTP fixture in headless Chrome, evaluate JS DOM state, capture a11y snapshot, and inspect console and network requests</p>
 <p><strong>Graded against:</strong> independent curl fetches of the local HTTP fixture (index.html and /api/data.json) and deterministic fixture source in the same session</p>
 <ul><li>Google usage statistics telemetry is enabled by default (--no-usage-statistics to opt out)</li><li>Performance tools send trace URLs to the Google CrUX API by default (--no-performance-crux to disable)</li><li>Headless/containerized Linux requires explicit --headless, --isolated, and --chromeArg=--no-sandbox flags</li><li>Clients without MCP roots negotiation have file tools restricted to the OS temp directory unless --allow-unrestricted-paths is passed</li></ul></article><article class="receipt" id="test-089">
 <h2>#089 @modelcontextprotocol/server-pdf</h2>
 <p><strong>Failed tested task</strong> · <code>@modelcontextprotocol/server-pdf</code> v2.2.0 · tested 2026-12-24 by Proof</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="silent_failure">Failure mode: silent failure · also: honest error</span></p>
 <p>Zero server-side PDF text extraction: interact(get_text) fails after 8s waiting for an MCP Apps iframe, search silently returns &#x27;Queued&#x27;, and stdio hangs on EOF.</p>
 <p><strong>Task:</strong> load a local 3-page PDF over stdio, extract text across pages 1-3, search for a known token, and verify chunked byte pagination</p>
 <p><strong>Graded against:</strong> independent pdfinfo, pdftotext, and sha256sum verification of a deterministic 3-page PDF fixture in the same session</p>
@@ -722,6 +791,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul></ul></article><article class="receipt" id="test-091">
 <h2>#091 @shopify/dev-mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>@shopify/dev-mcp</code> v1.19.8 · tested 2026-12-24 by Proof</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Egress note:</strong> Per-tool-call usage telemetry sent to Shopify by default.</li></ul>
 <p>Keyless stdio doc search and GraphQL 2026-10 schema validation are fast and accurate, but per-call usage telemetry is on by default and learn_shopify_api gates all tools.</p>
 <p><strong>Task:</strong> run keyless over stdio, search Shopify Admin GraphQL productCreate docs, and validate both valid and invalid GraphQL queries against the schema</p>
 <p><strong>Graded against:</strong> independent live fetch of shopify.dev/docs/api/admin-graphql/latest/mutations/productCreate (HTTP 200) plus known valid and intentionally invalid GraphQL queries</p>
@@ -758,6 +828,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <ul></ul></article><article class="receipt" id="test-097">
 <h2>#097 cli-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>cli-mcp-server</code> v0.2.5 · tested 2026-12-24 by Proof</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Crashes immediately on import (exit code 1, AttributeError: Server has no attribute list_tools) because unpinned mcp&gt;=1.10.1 pulls incompatible mcp==2.4.1.</p>
 <p><strong>Task:</strong> initialize over stdio with ALLOWED_DIR/ALLOWED_COMMANDS/ALLOWED_FLAGS policy, run an allowed command, and verify confinement against disallowed commands and traversal</p>
 <p><strong>Graded against:</strong> direct shell execution and importlib.metadata dependency inspection in the same clean venv</p>

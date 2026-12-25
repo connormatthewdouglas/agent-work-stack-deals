@@ -14,7 +14,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-SOURCE_SHA256 = "2408a90df38b1a039c629d13ff79553d3c6788d016e36e3c7378b32a4fd4d458"
+SOURCE_SHA256 = "fe1e0966773284eac1f2c4f4a9d52c5264d57e1d217ea45158c28cf5843855bc"
 PROOF_PACK_MD = "receipts-proof-pack-v1.md"
 PROOF_PACK_JSON = "receipts-proof-pack-v1.json"
 # Durable public slugs for the three T125 cases (third-party servers only).
@@ -26,7 +26,7 @@ PROOF_CASES = (
 LABELS = {"works": "Worked", "works_with_caveats": "Worked with caveats", "broken": "Failed tested task",
           "deferred": "Deferred — needs credentials", "testing": "Testing"}
 FIREWALL = "Money may buy testing or re-testing, never a changed verdict. Paid listings are re-tested under the same criteria; payment never changes a result or its placement."
-LIMITS = "These are Pax-authored summaries of specific versions and tasks, dated October 29–31, November 20, and December 24, 2026. They are not security certifications or current compatibility guarantees. Credential-gated tests used decoy credentials: their successful authenticated workflows were not tested. Deferred means untested for the promised task, not broken."
+LIMITS = "These are tester-authored summaries (Pax for #000–#087, Proof for #088–#097) of specific versions and tasks, dated October 29–31, November 20, and December 24, 2026. They are not security certifications or current compatibility guarantees. Credential-gated tests used decoy credentials: their successful authenticated workflows were not tested. Deferred means untested for the promised task, not broken."
 EVIDENCE = (
     "Ninety-six records publish authored summaries only. Write-up and transcript "
     "filenames in the index JSON refer to project records that are not included "
@@ -120,7 +120,9 @@ def build(source: bytes) -> dict:
                             "evidence_availability": EVIDENCE, "verdict_policy": FIREWALL,
                             "house_disclosure": "Record 000 is Lantern Works, our own product, tested at version 0.3.8; it is not an independent endorsement of today's release."},
             "counts": dict(sorted(Counter(r["verdict"] for r in rows).items())), "tests": rows,
-            "recheck_policy": dict(RECHECK_POLICY), "retest_stats": retest_stats(rows)}
+            "recheck_policy": dict(RECHECK_POLICY), "retest_stats": retest_stats(rows),
+            "caveat_axis_counts": axis_counts(rows, "works_with_caveats", "caveat_axis", CAVEAT_AXES),
+            "failure_mode_counts": axis_counts(rows, "broken", "failure_mode", FAILURE_MODES)}
 
 
 # P121: Receipts recheck & correction policy (approved 2026-12-25).
@@ -198,6 +200,126 @@ def recheck_policy_html(stats: dict) -> str:
         '</ul>\n'
         '<p>The same policy and readout are published as <code>recheck_policy</code> and <code>retest_stats</code> in '
         '<a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p>'
+        '</section>\n'
+    )
+
+
+# P120 / P122: additive classification of caveats and failures (approved 2026-12-25).
+CAVEAT_AXES = ("functional_quirk", "both", "egress_or_residue", "unverified")
+CAVEAT_AXIS_LABELS = {
+    "functional_quirk": "functional quirk",
+    "both": "both (functional + egress/residue)",
+    "egress_or_residue": "egress/residue only",
+    "unverified": "unverified",
+}
+FAILURE_MODES = ("never_started", "silent_failure", "honest_error", "wrong_output", "unverified")
+FAILURE_MODE_LABELS = {
+    "never_started": "never started",
+    "silent_failure": "silent failure",
+    "honest_error": "honest error",
+    "wrong_output": "wrong output",
+    "unverified": "unverified",
+}
+
+
+def axis_counts(rows: list[dict], verdict: str, field: str, keys: tuple[str, ...]) -> dict[str, int]:
+    """Count a classification field across records with one verdict.
+
+    Every known key is present (zero when unused). A record with the verdict but
+    no recorded classification counts as "unverified" rather than being dropped.
+    """
+    counts = {k: 0 for k in keys}
+    for row in rows:
+        if row.get("verdict") != verdict:
+            continue
+        value = row.get(field) or "unverified"
+        if value not in counts:
+            raise ValueError(f"Unknown {field} {value!r} on Receipts #{row.get('id')}")
+        counts[value] += 1
+    return counts
+
+
+def _mode_list(value) -> list[str]:
+    if not value:
+        return []
+    if isinstance(value, str):
+        return [value]
+    return [str(v) for v in value]
+
+
+def classification_badge_html(row: dict) -> str:
+    """Subtle per-row tag: caveat axis on works_with_caveats rows, failure mode on broken rows."""
+    e = html.escape
+    if row.get("verdict") == "works_with_caveats":
+        axis = row.get("caveat_axis") or "unverified"
+        label = CAVEAT_AXIS_LABELS.get(axis, axis)
+        notes = []
+        if row.get("egress_note"):
+            notes.append(f'<li><strong>Egress note:</strong> {e(scrub_personal(str(row["egress_note"])))}</li>')
+        if row.get("residue_note"):
+            notes.append(f'<li><strong>Residue note:</strong> {e(scrub_personal(str(row["residue_note"])))}</li>')
+        notes_html = f'<ul class="receipt-class-notes">{"".join(notes)}</ul>' if notes else ""
+        return (f'<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="{e(axis)}">'
+                f'Caveat type: {e(label)}</span></p>{notes_html}\n')
+    if row.get("verdict") == "broken":
+        mode = row.get("failure_mode") or "unverified"
+        label = FAILURE_MODE_LABELS.get(mode, mode)
+        secondary = _mode_list(row.get("secondary_failure_modes"))
+        extra = ""
+        if secondary:
+            extra = " · also: " + ", ".join(FAILURE_MODE_LABELS.get(m, m) for m in secondary)
+        return (f'<p class="receipt-class"><span class="receipt-badge" data-failure-mode="{e(mode)}">'
+                f'Failure mode: {e(label)}{e(extra)}</span></p>\n')
+    return ""
+
+
+def classification_breakdown_html(doc: dict) -> str:
+    e = html.escape
+    caveat = doc["caveat_axis_counts"]
+    failure = doc["failure_mode_counts"]
+    n_caveat = sum(caveat.values())
+    n_failure = sum(failure.values())
+    caveat_items = "".join(
+        f'<li data-caveat-axis="{k}"><strong>{caveat[k]}</strong> {e(CAVEAT_AXIS_LABELS[k])}</li>' for k in CAVEAT_AXES
+    )
+    failure_items = "".join(
+        f'<li data-failure-mode="{k}"><strong>{failure[k]}</strong> {e(FAILURE_MODE_LABELS[k])}</li>' for k in FAILURE_MODES
+    )
+    return (
+        '<section id="classification-breakdown" aria-label="Caveat and failure breakdown">'
+        '<h2>Caveat and failure breakdown</h2>\n'
+        f'<h3 id="caveat-axis-breakdown">Worked with caveats: caveat type ({n_caveat} records)</h3>\n'
+        '<p>Each "worked with caveats" record is classified by what the caveat is about: a functional quirk, '
+        'egress or residue (data leaving the machine, or files left behind), both, or unverified.</p>\n'
+        f'<ul class="receipt-breakdown">{caveat_items}</ul>\n'
+        f'<h3 id="failure-mode-breakdown">Failed tested task: failure mode ({n_failure} records)</h3>\n'
+        '<p>Each "failed tested task" record is classified by how it failed: never started, an honest error, '
+        'a silent failure, a wrong output, or unverified.</p>\n'
+        f'<ul class="receipt-breakdown">{failure_items}</ul>\n'
+        '<p>Both breakdowns are computed from the Receipts index and published as <code>caveat_axis_counts</code> '
+        'and <code>failure_mode_counts</code> in '
+        '<a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p>'
+        '</section>\n'
+    )
+
+
+# P123: locked Batch 2+ method wording (matches the Receipts METHOD.md and probe harness word-for-word).
+BATCH2_METHOD_HTML = (
+    'From Batch 2 onward, every Receipts test also runs three checks. <strong>Empty-result check:</strong> '
+    'when a query returns no results, the transcript records what was queried, the scope searched, and the '
+    'count returned, alongside the independently known count for that scope. <strong>Positive-control check:</strong> '
+    'in the same session we run a query whose answer must exist; if the control does not return the known answer, '
+    'an empty result is not accepted as "nothing exists." <strong>Renamed-argument test:</strong> we resend a valid '
+    'call with one required argument renamed and record whether the server returns a proper error (JSON-RPC error '
+    'or isError: true) or silently accepts the call.'
+)
+
+
+def batch2_method_html() -> str:
+    return (
+        '<section id="batch2-method" aria-label="Batch 2 onward test checks">'
+        '<h3>Checks added from Batch 2 onward</h3>\n'
+        f'<p>{BATCH2_METHOD_HTML}</p>'
         '</section>\n'
     )
 
@@ -575,6 +697,7 @@ def write(g) -> list[str]:
             f'<article class="receipt" id="test-{e(row['id'])}">\n'
             f'<h2>#{e(row['id'])} {e(row['server'])}</h2>\n'
             f'<p><strong>{e(LABELS[row['verdict']])}</strong> · <code>{e(row['package'])}</code> v{e(row['version'])} · tested {e(row['tested_at'])} by {e(row['tester'])}</p>\n'
+            f'{classification_badge_html(row)}'
             f'{house}<p>{e(row['headline'])}</p>\n'
             f'<p><strong>Task:</strong> {e(row['canonical_task'])}</p>\n'
             f'<p><strong>Graded against:</strong> {e(row['ground_truth'])}</p>\n'
@@ -585,13 +708,18 @@ def write(g) -> list[str]:
         '<style>.receipt{border:1px solid #d1d5db;border-radius:10px;padding:1rem;margin:1rem 0;overflow-wrap:anywhere}'
         '.receipt h2{margin-top:0;font-size:1.15rem}.receipt code{white-space:normal}'
         '.receipt-policy{border-left:4px solid #f59e0b;padding-left:1rem}'
-        '.proof-pack{border:1px solid #c7d2fe;border-radius:10px;padding:1rem;margin:1.5rem 0;background:#eef2ff}</style>\n'
+        '.proof-pack{border:1px solid #c7d2fe;border-radius:10px;padding:1rem;margin:1.5rem 0;background:#eef2ff}'
+        '.receipt-badge{display:inline-block;font-size:.85rem;color:#374151;background:#f3f4f6;border:1px solid #d1d5db;border-radius:999px;padding:.05rem .6rem}'
+        '.receipt-class{margin:.25rem 0}.receipt-class-notes{font-size:.9rem;color:#374151}'
+        '.receipt-breakdown{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem;list-style:none;padding-left:0}</style>\n'
         f'<nav class="crumbs"><a href="{g.BASE}/">Lantern Works</a> {sep} Receipts</nav>\n'
         '<h1>Receipts: MCP server test summaries</h1>\n'
         f'<p>Pax\'s reports of installing MCP servers, giving them a specific task and checking the output. {len(doc['tests'])} records: {e(counts)}.</p>\n'
         f'<aside class="receipt-policy" aria-label="Verdict policy"><h2>Verdict firewall</h2><p>{e(FIREWALL)}</p>\n'
         f'<p>{e(doc['publication']['house_disclosure'])}</p></aside>\n'
         f'<h2>What this edition can establish</h2><p>{e(LIMITS)}</p><p>{e(EVIDENCE)}</p>\n'
+        f'{batch2_method_html()}'
+        f'{classification_breakdown_html(doc)}'
         f'{recheck_policy_html(doc["retest_stats"])}'
 
         f'{proof_pack_index_section(g)}\n'

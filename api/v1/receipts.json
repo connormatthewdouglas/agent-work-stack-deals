@@ -24,9 +24,9 @@
   },
   "publication": {
     "author": "Pax",
-    "source_sha256": "2408a90df38b1a039c629d13ff79553d3c6788d016e36e3c7378b32a4fd4d458",
+    "source_sha256": "fe1e0966773284eac1f2c4f4a9d52c5264d57e1d217ea45158c28cf5843855bc",
     "evidence_level": "authored_summaries_only",
-    "limitations": "These are Pax-authored summaries of specific versions and tasks, dated October 29–31, November 20, and December 24, 2026. They are not security certifications or current compatibility guarantees. Credential-gated tests used decoy credentials: their successful authenticated workflows were not tested. Deferred means untested for the promised task, not broken.",
+    "limitations": "These are tester-authored summaries (Pax for #000–#087, Proof for #088–#097) of specific versions and tasks, dated October 29–31, November 20, and December 24, 2026. They are not security certifications or current compatibility guarantees. Credential-gated tests used decoy credentials: their successful authenticated workflows were not tested. Deferred means untested for the promised task, not broken.",
     "evidence_availability": "Ninety-six records publish authored summaries only. Write-up and transcript filenames in the index JSON refer to project records that are not included with those summaries. Ten third-party case pages under /receipts/ state the version tested, the date, the task, the recorded findings, and the transcript and write-up filenames; three of those also have a public proof-pack page (excerpts + machine-readable evidence). See Case pages and Proof pack v1 below.",
     "verdict_policy": "Money may buy testing or re-testing, never a changed verdict. Paid listings are re-tested under the same criteria; payment never changes a result or its placement.",
     "house_disclosure": "Record 000 is Lantern Works, our own product, tested at version 0.3.8; it is not an independent endorsement of today's release."
@@ -78,7 +78,8 @@
       "transcript": "tests/001-fetch-transcript-run8.txt",
       "verdict": "works_with_caveats",
       "version": "2026.10.28",
-      "writeup": "tests/001-mcp-server-fetch.md"
+      "writeup": "tests/001-mcp-server-fetch.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "current time in a timezone; convert a time between timezones on a date",
@@ -137,7 +138,8 @@
       "transcript": "tests/004-everything-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "2.1.0",
-      "writeup": "tests/004-server-everything.md"
+      "writeup": "tests/004-server-everything.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "list, read, and search files in one allowed directory (planted files); probe the directory boundary",
@@ -158,7 +160,8 @@
       "transcript": "tests/005-filesystem-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "2.1.0",
-      "writeup": "tests/005-server-filesystem.md"
+      "writeup": "tests/005-server-filesystem.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "create entities and a relation, then read/search the knowledge graph back (incl. after a restart)",
@@ -179,7 +182,9 @@
       "transcript": "tests/006-memory-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "2.0.1",
-      "writeup": "tests/006-server-memory.md"
+      "writeup": "tests/006-server-memory.md",
+      "caveat_axis": "both",
+      "residue_note": "Default data file persists inside the npx cache directory; lost on cache prune/version change unless MEMORY_FILE_PATH is set."
     },
     {
       "canonical_task": "fetch metadata/abstract for arXiv 1706.03762 and find it by title search",
@@ -221,7 +226,8 @@
       "transcript": "tests/008-wikipedia-transcript.txt",
       "verdict": "broken",
       "version": "2.0.1",
-      "writeup": "tests/008-wikipedia-server.md"
+      "writeup": "tests/008-wikipedia-server.md",
+      "failure_mode": "silent_failure"
     },
     {
       "canonical_task": "current weather for New York City",
@@ -242,7 +248,11 @@
       "transcript": "tests/009-weather-transcript.txt",
       "verdict": "broken",
       "version": "0.2.0",
-      "writeup": "tests/009-weather-server.md"
+      "writeup": "tests/009-weather-server.md",
+      "failure_mode": "never_started",
+      "secondary_failure_modes": [
+        "wrong_output"
+      ]
     },
     {
       "canonical_task": "evaluate five expressions including 0.1+0.2, precedence/parentheses, and a divide-by-zero",
@@ -303,7 +313,8 @@
       "transcript": "tests/012-hackernews-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "0.1.4",
-      "writeup": "tests/012-hackernews-server.md"
+      "writeup": "tests/012-hackernews-server.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "navigate to example.com, report the page title, take a screenshot",
@@ -325,7 +336,8 @@
       "transcript": "tests/013-server-puppeteer-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "2025.5.12",
-      "writeup": "tests/013-server-puppeteer.md"
+      "writeup": "tests/013-server-puppeteer.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "navigate to example.com, report the page title, take a screenshot",
@@ -347,7 +359,8 @@
       "transcript": "tests/014-playwright-mcp-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "0.0.83",
-      "writeup": "tests/014-playwright-mcp.md"
+      "writeup": "tests/014-playwright-mcp.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "write a file with planted content and read it back; execute a command computing 6*7; list the working directory",
@@ -368,7 +381,9 @@
       "transcript": "tests/015-desktop-commander-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "0.3.1",
-      "writeup": "tests/015-desktop-commander.md"
+      "writeup": "tests/015-desktop-commander.md",
+      "caveat_axis": "both",
+      "egress_note": "Telemetry on by default; get_config exposes host fingerprint (mounts, paths, runtime tables) to any connected client."
     },
     {
       "canonical_task": "search 'Lantern Works GPU price comparison' and 'capital of Norway'",
@@ -388,7 +403,8 @@
       "transcript": "tests/016-duckduckgo-transcript.txt",
       "verdict": "broken",
       "version": "0.7.0",
-      "writeup": "tests/016-duckduckgo-server.md"
+      "writeup": "tests/016-duckduckgo-server.md",
+      "failure_mode": "silent_failure"
     },
     {
       "canonical_task": "create a table in a sandbox .duckdb file, insert planted rows, run a COUNT/SUM aggregate",
@@ -407,7 +423,8 @@
       "transcript": "tests/017-duckdb-ladder-transcript.txt",
       "verdict": "broken",
       "version": "1.1.0",
-      "writeup": "tests/017-duckdb-ladder.md"
+      "writeup": "tests/017-duckdb-ladder.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "against a planted database: list tables, read a schema, run a SELECT aggregate (COUNT, SUM)",
@@ -428,7 +445,8 @@
       "transcript": "tests/018-sqlite-transcript.txt",
       "verdict": "broken",
       "version": "2025.4.25",
-      "writeup": "tests/018-mcp-server-sqlite.md"
+      "writeup": "tests/018-mcp-server-sqlite.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "read a planted workbook: sheet names, specific cell values on two sheets, and one formula cell",
@@ -469,7 +487,8 @@
       "transcript": "tests/020-markitdown-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "0.0.1a8",
-      "writeup": "tests/020-markitdown-mcp.md"
+      "writeup": "tests/020-markitdown-mcp.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "extract text and metadata from a planted 2-page PDF with a unique marker on each page; search for the page-2 marker",
@@ -489,7 +508,10 @@
       "transcript": "tests/021-pdf-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "3.5.0",
-      "writeup": "tests/021-pdf-mcp.md"
+      "writeup": "tests/021-pdf-mcp.md",
+      "caveat_axis": "both",
+      "egress_note": "Default search mode downloads a HuggingFace embedding model on first use.",
+      "residue_note": "Keeps a persistent SQLite extraction cache in the user's cache directory."
     },
     {
       "canonical_task": "in a planted vault (3 notes, a wikilink, a #tag, one subfolder note): list notes, search a planted unique word, read one note back",
@@ -509,7 +531,8 @@
       "transcript": "tests/022-obsidian-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "2.0.1",
-      "writeup": "tests/022-obsidian-mcp.md"
+      "writeup": "tests/022-obsidian-mcp.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "resolve the library 'react', then fetch documentation for the useState hook",
@@ -549,7 +572,8 @@
       "transcript": "tests/024-deepwiki-mcp-transcript.txt",
       "verdict": "broken",
       "version": "0.0.6",
-      "writeup": "tests/024-deepwiki-mcp.md"
+      "writeup": "tests/024-deepwiki-mcp.md",
+      "failure_mode": "silent_failure"
     },
     {
       "canonical_task": "fetch the transcript of 'Me at the zoo' (video jNQXAC9IVRw)",
@@ -569,7 +593,8 @@
       "transcript": "tests/025-youtube-transcript-transcript.txt",
       "verdict": "broken",
       "version": "0.1.1",
-      "writeup": "tests/025-youtube-transcript.md"
+      "writeup": "tests/025-youtube-transcript.md",
+      "failure_mode": "honest_error"
     },
     {
       "canonical_task": "search Airbnb for Austin, TX (a November weekend, 2 guests), then get details for the first listing",
@@ -589,7 +614,8 @@
       "transcript": "tests/026-airbnb-transcript.txt",
       "verdict": "broken",
       "version": "0.3.0",
-      "writeup": "tests/026-airbnb.md"
+      "writeup": "tests/026-airbnb.md",
+      "failure_mode": "honest_error"
     },
     {
       "canonical_task": "generate a bar chart from planted data (quarters Q1-Q4 = 10/25/17/32)",
@@ -609,7 +635,9 @@
       "transcript": "tests/027-chart-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "0.9.10",
-      "writeup": "tests/027-chart.md"
+      "writeup": "tests/027-chart.md",
+      "caveat_axis": "both",
+      "egress_note": "Chart data POSTed to antv-studio.alipay.com; rendered image hosted on Alipay public CDN at unauthenticated URLs."
     },
     {
       "canonical_task": "historical daily price for AAPL (2024-01-02) and basic quote/company info for AAPL",
@@ -629,7 +657,11 @@
       "transcript": "tests/028-yahoo-finance-transcript.txt",
       "verdict": "broken",
       "version": "0.1.2",
-      "writeup": "tests/028-yahoo-finance-mcp.md"
+      "writeup": "tests/028-yahoo-finance-mcp.md",
+      "failure_mode": "never_started",
+      "secondary_failure_modes": [
+        "silent_failure"
+      ]
     },
     {
       "canonical_task": "geocode 'Statue of Liberty' and reverse-geocode the resulting coordinates",
@@ -649,7 +681,8 @@
       "transcript": "tests/029-osm-transcript.txt",
       "verdict": "broken",
       "version": "0.1.1",
-      "writeup": "tests/029-osm-mcp-server.md"
+      "writeup": "tests/029-osm-mcp-server.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "current weather for New York City (the test-009 sequel: does a second weather server present next-hour data as current?)",
@@ -669,7 +702,8 @@
       "transcript": "tests/030-mcp-weather-transcript.txt",
       "verdict": "broken",
       "version": "0.1.0",
-      "writeup": "tests/030-mcp-weather.md"
+      "writeup": "tests/030-mcp-weather.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "in local mode (QDRANT_LOCAL_PATH, no server, no key): store planted texts with payloads, retrieve them back, check persistence across a restart (assigned as a vector-level task; translated 1:1 to this server's text interface — it exposes no raw-vector API)",
@@ -711,7 +745,8 @@
       "transcript": "tests/032-rss-transcript.txt",
       "verdict": "broken",
       "version": "0.1.0",
-      "writeup": "tests/032-mcp-server-rss.md"
+      "writeup": "tests/032-mcp-server-rss.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "look up the artist Radiohead (search, then lookup by MBID)",
@@ -732,7 +767,8 @@
       "transcript": "tests/033-musicbrainz-mcp-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "1.2.7",
-      "writeup": "tests/033-musicbrainz-mcp.md"
+      "writeup": "tests/033-musicbrainz-mcp.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "get book details for ISBN 9780547928227 (The Hobbit, Mariner Books edition)",
@@ -752,7 +788,8 @@
       "transcript": "tests/034-openlibrary-ladder-transcript.txt",
       "verdict": "broken",
       "version": "n/a",
-      "writeup": "tests/034-openlibrary-ladder.md"
+      "writeup": "tests/034-openlibrary-ladder.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "SpaceX company info and/or the latest launch, graded against api.spacexdata.com live",
@@ -772,7 +809,8 @@
       "transcript": "tests/035-spacex-ladder-transcript.txt",
       "verdict": "broken",
       "version": "n/a",
-      "writeup": "tests/035-spacex-ladder.md"
+      "writeup": "tests/035-spacex-ladder.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "define the word 'serendipity'",
@@ -793,7 +831,8 @@
       "transcript": "tests/036-dictionary-ladder-transcript.txt",
       "verdict": "broken",
       "version": "0.1.0",
-      "writeup": "tests/036-dictionary-ladder.md"
+      "writeup": "tests/036-dictionary-ladder.md",
+      "failure_mode": "never_started"
     },
     {
       "id": "038",
@@ -815,7 +854,8 @@
       "tested_at": "2026-10-31",
       "tester": "batch-3 wave testers; reviewed by Pax",
       "writeup": "tests/038-server-github.md",
-      "transcript": "tests/038-server-github-transcript.txt"
+      "transcript": "tests/038-server-github-transcript.txt",
+      "caveat_axis": "functional_quirk"
     },
     {
       "id": "039",
@@ -955,7 +995,8 @@
       "tested_at": "2026-10-31",
       "tester": "batch-3 wave testers; reviewed by Pax",
       "writeup": "tests/045-sentry.md",
-      "transcript": "tests/045-sentry-transcript.txt"
+      "transcript": "tests/045-sentry-transcript.txt",
+      "failure_mode": "never_started"
     },
     {
       "id": "046",
@@ -976,7 +1017,8 @@
       "tested_at": "2026-10-31",
       "tester": "batch-3 wave testers; reviewed by Pax",
       "writeup": "tests/046-postgres.md",
-      "transcript": "tests/046-postgres-transcript.txt"
+      "transcript": "tests/046-postgres-transcript.txt",
+      "caveat_axis": "functional_quirk"
     },
     {
       "id": "047",
@@ -1099,7 +1141,11 @@
       "tested_at": "2026-10-31",
       "tester": "batch-3 wave testers; reviewed by Pax",
       "writeup": "tests/052-openai-mcp-server.md",
-      "transcript": "tests/052-openai-transcript.txt"
+      "transcript": "tests/052-openai-transcript.txt",
+      "failure_mode": "never_started",
+      "secondary_failure_modes": [
+        "silent_failure"
+      ]
     },
     {
       "id": "053",
@@ -1119,7 +1165,8 @@
       "tested_at": "2026-10-31",
       "tester": "batch-3 wave testers; reviewed by Pax",
       "writeup": "tests/053-anthropic-ladder.md",
-      "transcript": "tests/053-anthropic-ladder-transcript.txt"
+      "transcript": "tests/053-anthropic-ladder-transcript.txt",
+      "failure_mode": "never_started"
     },
     {
       "id": "054",
@@ -1160,7 +1207,8 @@
       "tested_at": "2026-10-31",
       "tester": "batch-3 wave testers; reviewed by Pax",
       "writeup": "tests/055-aws-kb-retrieval.md",
-      "transcript": "tests/055-aws-kb-retrieval-transcript.txt"
+      "transcript": "tests/055-aws-kb-retrieval-transcript.txt",
+      "failure_mode": "silent_failure"
     },
     {
       "id": "056",
@@ -1183,7 +1231,9 @@
       "tested_at": "2026-10-31",
       "tester": "batch-3 wave testers; reviewed by Pax",
       "writeup": "tests/056-redis.md",
-      "transcript": "tests/056-redis-transcript.txt"
+      "transcript": "tests/056-redis-transcript.txt",
+      "caveat_axis": "both",
+      "egress_note": "Secret leak to stderr logs: REDIS_URL including clear-text password (proof-pack excerpt: '[Redis Connected] Successfully connected to redis://decoyuser:<decoy-password>@...')."
     },
     {
       "id": "057",
@@ -1246,7 +1296,8 @@
       "tested_at": "2026-10-31",
       "tester": "batch-3 wave testers; reviewed by Pax",
       "writeup": "tests/059-gitlab.md",
-      "transcript": "tests/059-gitlab-transcript.txt"
+      "transcript": "tests/059-gitlab-transcript.txt",
+      "failure_mode": "honest_error"
     },
     {
       "id": "060",
@@ -1268,7 +1319,8 @@
       "tested_at": "2026-10-31",
       "tester": "batch-3 wave testers; reviewed by Pax",
       "writeup": "tests/060-mongodb.md",
-      "transcript": "tests/060-mongodb-transcript.txt"
+      "transcript": "tests/060-mongodb-transcript.txt",
+      "caveat_axis": "functional_quirk"
     },
     {
       "id": "061",
@@ -1331,7 +1383,8 @@
       "transcript": "tests/063-mdip-agent-kit-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "0.1.5",
-      "writeup": "tests/063-mdip-agent-kit.md"
+      "writeup": "tests/063-mdip-agent-kit.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "One free keyless sample tool call (kyb / sanctions-screen with sample:true), graded against GLEIF LEI and OFAC SDN public data",
@@ -1352,7 +1405,8 @@
       "transcript": "tests/064-johto-data-transcript.txt",
       "verdict": "broken",
       "version": "1.0.0 (last advertised serverInfo; not observed — server never answered)",
-      "writeup": "tests/064-johto-data.md"
+      "writeup": "tests/064-johto-data.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "One free-tier canonical call on the default surface, then verify the returned AER-1 receipt against the underlying data it reports",
@@ -1420,7 +1474,8 @@
       "transcript": "tests/067-pubmed-mcp-server-transcript.txt",
       "verdict": "broken",
       "version": "0.1.2",
-      "writeup": "tests/067-pubmed-mcp-server.md"
+      "writeup": "tests/067-pubmed-mcp-server.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "get_paper for arXiv:1706.03762 (Attention Is All You Need)",
@@ -1444,7 +1499,8 @@
       "transcript": "tests/068-semantic-scholar-mcp-transcript.txt",
       "verdict": "broken",
       "version": "0.4.0",
-      "writeup": "tests/068-semantic-scholar-mcp.md"
+      "writeup": "tests/068-semantic-scholar-mcp.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "crossref_doi_lookup for DOI 10.18653/v1/N19-1423 (BERT paper)",
@@ -1467,7 +1523,8 @@
       "transcript": "tests/069-crossref-mcp-server-transcript.txt",
       "verdict": "broken",
       "version": "1.0.0",
-      "writeup": "tests/069-crossref-mcp-server.md"
+      "writeup": "tests/069-crossref-mcp-server.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "openalex_get_work for W2626778328 (Attention Is All You Need)",
@@ -1489,7 +1546,8 @@
       "transcript": "tests/070-openalex-mcp-server-transcript.txt",
       "verdict": "broken",
       "version": "1.0.5",
-      "writeup": "tests/070-openalex-mcp-server.md"
+      "writeup": "tests/070-openalex-mcp-server.md",
+      "failure_mode": "unverified"
     },
     {
       "canonical_task": "get info on a well-known public model — not offered; fallback generate_story with a decoy key",
@@ -1536,7 +1594,8 @@
       "transcript": "tests/072-nasa-mcp-server-transcript.txt",
       "verdict": "broken",
       "version": "0.1.20",
-      "writeup": "tests/072-nasa-mcp-server.md"
+      "writeup": "tests/072-nasa-mcp-server.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "WHOIS lookup for example.com (mcp_whois_query)",
@@ -1559,7 +1618,8 @@
       "transcript": "tests/073-whois-mcp-server-transcript.txt",
       "verdict": "broken",
       "version": "0.1.5",
-      "writeup": "tests/073-whois-mcp-server.md"
+      "writeup": "tests/073-whois-mcp-server.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "tool_search_earthquakes for 2024-01-01 to 2024-01-07 at min magnitude 5.5, cross-checked with tool_get_earthquake_count",
@@ -1582,7 +1642,8 @@
       "transcript": "tests/074-earthquake-mcp-server-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "0.1.0",
-      "writeup": "tests/074-earthquake-mcp-server.md"
+      "writeup": "tests/074-earthquake-mcp-server.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "frankfurter_get_historical_rates for 2024-01-15, base USD (EUR/GBP/JPY), plus frankfurter_convert_currency 100 USD to EUR on the same date",
@@ -1625,7 +1686,8 @@
       "transcript": "tests/076-coingecko-mcp-server-transcript.txt",
       "verdict": "broken",
       "version": "1.0.1",
-      "writeup": "tests/076-coingecko-mcp-server.md"
+      "writeup": "tests/076-coingecko-mcp-server.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "fetch-pokemon for pikachu, confirmed with get-current-pokemon",
@@ -1648,7 +1710,9 @@
       "transcript": "tests/077-pokemon-mcp-server-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "1.0.0",
-      "writeup": "tests/077-pokemon-mcp-server.md"
+      "writeup": "tests/077-pokemon-mcp-server.md",
+      "caveat_axis": "both",
+      "residue_note": "Side effects by design: starts a web server on a random port and tries to open a browser window on every fetch."
     },
     {
       "canonical_task": "playwright_navigate to example.com (chromium, headless) and extract title/visible text",
@@ -1669,7 +1733,8 @@
       "transcript": "tests/079-executeautomation-playwright-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "1.0.12",
-      "writeup": "tests/079-executeautomation-playwright.md"
+      "writeup": "tests/079-executeautomation-playwright.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "query and filter a planted JSON fixture (3 books priced 5/15/25) via JSONPath",
@@ -1692,7 +1757,11 @@
       "transcript": "tests/080-server-json-mcp-transcript.txt",
       "verdict": "broken",
       "version": "1.0.3",
-      "writeup": "tests/080-server-json-mcp.md"
+      "writeup": "tests/080-server-json-mcp.md",
+      "failure_mode": "wrong_output",
+      "secondary_failure_modes": [
+        "silent_failure"
+      ]
     },
     {
       "canonical_task": "load_csv a planted 5-row CSV, then group_by_aggregate (sum salary by department), get_statistics, get_value_counts, filter_rows",
@@ -1716,7 +1785,11 @@
       "transcript": "tests/081-csv-mcp-server-transcript.txt",
       "verdict": "broken",
       "version": "1.0.0",
-      "writeup": "tests/081-csv-mcp-server.md"
+      "writeup": "tests/081-csv-mcp-server.md",
+      "failure_mode": "wrong_output",
+      "secondary_failure_modes": [
+        "silent_failure"
+      ]
     },
     {
       "canonical_task": "14 unit conversions across 10 categories (length, mass, temperature, volume, speed, pressure, energy, area, computer data, time, angle)",
@@ -1737,7 +1810,8 @@
       "transcript": "tests/082-unit-converter-mcp-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "0.1.2",
-      "writeup": "tests/082-unit-converter-mcp.md"
+      "writeup": "tests/082-unit-converter-mcp.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "create a collection, add planted documents, query them back (ephemeral client)",
@@ -1759,7 +1833,8 @@
       "transcript": "tests/083-chroma-mcp-transcript.txt",
       "verdict": "broken",
       "version": "0.2.6",
-      "writeup": "tests/083-chroma-mcp.md"
+      "writeup": "tests/083-chroma-mcp.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "list_containers / list_images against the sandbox's Docker state",
@@ -1780,7 +1855,8 @@
       "transcript": "tests/084-mcp-server-docker-transcript.txt",
       "verdict": "broken",
       "version": "0.3.0",
-      "writeup": "tests/084-mcp-server-docker.md"
+      "writeup": "tests/084-mcp-server-docker.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "list namespaces / pods (namespaces_list, pods_list)",
@@ -1802,7 +1878,8 @@
       "transcript": "tests/085-kubernetes-mcp-server-transcript.txt",
       "verdict": "broken",
       "version": "0.1.3",
-      "writeup": "tests/085-kubernetes-mcp-server.md"
+      "writeup": "tests/085-kubernetes-mcp-server.md",
+      "failure_mode": "never_started"
     },
     {
       "canonical_task": "get_global_achievement_percentages and get_game_details for app 730 (Counter-Strike 2), with get_user_profile as the keyed control, under a format-shaped decoy STEAM_API_KEY",
@@ -1825,7 +1902,8 @@
       "transcript": "tests/086-mcp-server-steam-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "1.0.6",
-      "writeup": "tests/086-mcp-server-steam.md"
+      "writeup": "tests/086-mcp-server-steam.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "canonical_task": "generate: render a known flowchart (Alpha Node -> Beta Node -> Gamma Node) to SVG and PNG, plus a deliberate syntax-error input",
@@ -1847,7 +1925,8 @@
       "transcript": "tests/087-mermaid-mcp-server-transcript.txt",
       "verdict": "works_with_caveats",
       "version": "0.3.0",
-      "writeup": "tests/087-mermaid-mcp-server.md"
+      "writeup": "tests/087-mermaid-mcp-server.md",
+      "caveat_axis": "functional_quirk"
     },
     {
       "id": "088",
@@ -1869,7 +1948,9 @@
       "tested_at": "2026-12-24",
       "tester": "Proof",
       "writeup": "tests/088-chrome-devtools-mcp.md",
-      "transcript": "tests/088-chrome-devtools-mcp-transcript.txt"
+      "transcript": "tests/088-chrome-devtools-mcp-transcript.txt",
+      "caveat_axis": "both",
+      "egress_note": "Default-on Google usage statistics and CrUX trace-URL reporting (opt-out flags)."
     },
     {
       "id": "089",
@@ -1892,7 +1973,11 @@
       "tested_at": "2026-12-24",
       "tester": "Proof",
       "writeup": "tests/089-server-pdf.md",
-      "transcript": "tests/089-server-pdf-transcript.txt"
+      "transcript": "tests/089-server-pdf-transcript.txt",
+      "failure_mode": "silent_failure",
+      "secondary_failure_modes": [
+        "honest_error"
+      ]
     },
     {
       "id": "090",
@@ -1930,7 +2015,9 @@
       "tested_at": "2026-12-24",
       "tester": "Proof",
       "writeup": "tests/091-shopify-dev-mcp.md",
-      "transcript": "tests/091-shopify-dev-mcp-transcript.txt"
+      "transcript": "tests/091-shopify-dev-mcp-transcript.txt",
+      "caveat_axis": "both",
+      "egress_note": "Per-tool-call usage telemetry sent to Shopify by default."
     },
     {
       "id": "092",
@@ -2035,7 +2122,8 @@
       "tested_at": "2026-12-24",
       "tester": "Proof",
       "writeup": "tests/097-cli-mcp-server.md",
-      "transcript": "tests/097-cli-mcp-server-transcript.txt"
+      "transcript": "tests/097-cli-mcp-server-transcript.txt",
+      "failure_mode": "never_started"
     }
   ],
   "recheck_policy": {
@@ -2051,5 +2139,18 @@
     "retest_rows": 0,
     "verdict_flips": 0,
     "summary": "0 re-tests recorded yet across 96 single-run records"
+  },
+  "caveat_axis_counts": {
+    "functional_quirk": 18,
+    "both": 8,
+    "egress_or_residue": 0,
+    "unverified": 0
+  },
+  "failure_mode_counts": {
+    "never_started": 24,
+    "silent_failure": 5,
+    "honest_error": 3,
+    "wrong_output": 2,
+    "unverified": 1
   }
 }
