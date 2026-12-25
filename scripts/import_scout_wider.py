@@ -1,7 +1,7 @@
 """Import Scout's wider-GPU price batch (out/wider_gpu_prices_latest.json, schema 3.2, batch "wider-gpu") into
 data/gpu_pricing/<vendor>.json, merged with the existing records. Extra row keys (verified_at, batch) are tolerated.
 Re-running removes every previous wider-gpu record (idempotent); curated rows are never touched. Rules: priced rows only; T4 stays unpriced;
-held_below_min_offers rows skipped; Clore and TensorDock never imported; pulled vendors (core/compliance) skipped;
+held_below_min_offers rows skipped; TensorDock never imported; pulled vendors (core/compliance) skipped;
 B300 keeps the vendor's own memory figure; rows with missing allocation/evidence are held (listed as unresolved in wider_meta.json); Vast A40/L4/RTX A4000 = 48/24/16 GB with the vendor's own figure kept in vram_note.
 Usage: import_scout_wider.py <wider_gpu_prices_latest.json> [--dry-run]"""
 import json
@@ -49,6 +49,8 @@ BATCH_ONLY_SEEDS = {
 }
 NEVER = ("tensordock",)
 MIN_VAST_OFFERS = 5  # same floor as core.gpu MIN_MARKET_OFFERS
+CLORE_CANONICAL_TIER = "Marketplace on-demand (host USD listings; median per GPU)"
+B200_180_VRAM_NOTE = "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB"
 MAX_AGE = timedelta(hours=36)  # prices refresh daily
 # B300 is no longer forced to 288 GB (T63): the vendor's own allocation (e.g. Verda 268 GB) is kept as given.
 VRAM_FIX = {("L40S", None): 48, ("A40", "Vast.ai"): 48, ("L4", "Vast.ai"): 24, ("RTX A4000", "Vast.ai"): 16}
@@ -223,6 +225,8 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
         note = f"vendor reports {vram}GB" if vram else note
         vram = fix
     vram, note = b300_vendor_vram(vram, note, gpu)
+    if gpu == "B200" and vram == 180:
+        note = B200_180_VRAM_NOTE
     offers = r.get("offer_count")
     if v in ("Vast.ai", "Clore.ai") and (offers or 0) < MIN_VAST_OFFERS:
         return None, "thin market: below the minimum offer count"
@@ -234,9 +238,15 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
     if verbatim:
         quote, kind = str(verbatim), "verbatim"
     elif v == "Vast.ai" and offers:
-        quote, kind = (f"Vast offers API: median per-GPU dph_total over {offers} offers"
-                       + (f" on {r['distinct_machines']} machines" if r.get("distinct_machines") else "")
-                       + f" = ${raw}" + (f" ({n}x GPU server = ${price}/hr)" if n > 1 else "")), "api_field"
+        lo_q = r.get("lowest_offer_usd")
+        if isinstance(lo_q, (int, float)) and 0 < lo_q <= hourly and n == 1:
+            quote, kind = (f"Vast offers API: {offers} verified {gpu} listings ({offers} offers"
+                           + (f" on {r['distinct_machines']} machines" if r.get("distinct_machines") else "")
+                           + f"); median ${raw}/hr, min ${lo_q}/hr"), "api_field"
+        else:
+            quote, kind = (f"Vast offers API: median per-GPU dph_total over {offers} offers"
+                           + (f" on {r['distinct_machines']} machines" if r.get("distinct_machines") else "")
+                           + f" = ${raw}" + (f" ({n}x GPU server = ${price}/hr)" if n > 1 else "")), "api_field"
     elif v == "Clore.ai" and offers:
         lo_q, hi_q = r.get("lowest_offer_usd"), r.get("highest_offer_usd")
         rng = f", range ${lo_q}-${hi_q}" if isinstance(lo_q, (int, float)) and isinstance(hi_q, (int, float)) else ""
@@ -262,6 +272,8 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
         if len(quote) + len(suffix) <= 200:
             quote += suffix
     tier = r.get("tier")
+    if v == "Clore.ai" and tier == "Marketplace on-demand":
+        tier = CLORE_CANONICAL_TIER
     intr = bool(INTERRUPTIBLE_TIER_RE.search(tier or ""))
     # A known API citation suffix is the canonical source. The human pricing page is not a substitute
     # for the endpoint, method, operation and record id Scout put on source_detail.
@@ -336,6 +348,17 @@ def apply(docs: dict, rows: list[dict], names: list[str] | None = None) -> tuple
     by_vendor: dict = {}
     unresolved = []
     seen = set()
+    everx_spot_mkt: set[tuple[str, int | None, int]] = set()
+    snap_dir = PRICING / "snapshots"
+    if snap_dir.is_dir():
+        for sp in snap_dir.glob("*.json"):
+            try:
+                sd = json.loads(sp.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            for sr in sd.get("rows") or []:
+                if sr.get("vendor") == "EverXCloud" and sr.get("tier") == "Spot (Marketplace)":
+                    everx_spot_mkt.add((sr.get("gpu"), sr.get("vram_gb"), sr.get("gpu_count") or 1))
     for r in rows:
         if is_held(r.get("vendor"), names):
             continue
@@ -345,11 +368,24 @@ def apply(docs: dict, rows: list[dict], names: list[str] | None = None) -> tuple
         if why:
             unresolved.append({"vendor": r.get("vendor"), "gpu_model": r.get("gpu_model"), "tier": r.get("tier"), "reason": why})
         if rec:
+            if rec["vendor"] == "EverXCloud" and rec["tier"] == "Spot (Marketplace)":
+                everx_spot_mkt.add((rec["gpu"], rec["vram_gb"], rec.get("gpu_count") or 1))
             # allocation sizes stay separate rows: (tier, gpu_count) is part of the key (Scout publishes Vast per "(Nx GPU)")
             key = (rec["vendor"], rec["gpu"], rec["tier"], rec["vram_gb"], rec.get("gpu_count") or 1)
             if key not in seen:
                 seen.add(key)
                 by_vendor.setdefault(rec["vendor"], []).append(rec)
+    if "EverXCloud" in by_vendor and everx_spot_mkt:
+        kept_ex = []
+        for rec in by_vendor["EverXCloud"]:
+            if rec["tier"] == "Spot (Premium)" and (rec["gpu"], rec["vram_gb"], rec.get("gpu_count") or 1) in everx_spot_mkt:
+                unresolved.append({
+                    "vendor": rec["vendor"], "gpu_model": rec["gpu"], "tier": rec["tier"],
+                    "reason": "rate_id collision with existing EverXCloud Spot (Marketplace) series (core/ids.py hashes both to tier_class=spot)",
+                })
+                continue
+            kept_ex.append(rec)
+        by_vendor["EverXCloud"] = kept_ex
     total = 0
     out = {}
     for v, doc in docs.items():
@@ -371,7 +407,17 @@ def apply(docs: dict, rows: list[dict], names: list[str] | None = None) -> tuple
         recs = by_vendor.get(v, [])
         for x in recs:  # records carry the vendor file's own name (e.g. "Verda (formerly DataCrunch)")
             x["vendor"] = doc.get("vendor") or x["vendor"]
-        keep = [x for x in doc.get("records") or [] if x.get("batch") != "wider-gpu"]
+        rec_keys = {(x["gpu"], x["tier"], x["vram_gb"], x.get("gpu_count") or 1) for x in recs}
+        keep = [
+            x for x in doc.get("records") or []
+            if x.get("batch") != "wider-gpu"
+            and not (
+                v == "Clore.ai"
+                and isinstance(x.get("stale"), dict)
+                and x["stale"].get("auto") is True
+                and (x.get("gpu"), x.get("tier"), x.get("vram_gb"), x.get("gpu_count") or 1) in rec_keys
+            )
+        ]
         have = {(x.get("gpu"), x.get("tier"), x.get("vram_gb"), x.get("gpu_count") or 1) for x in keep}
         new = [x for x in recs if (x["gpu"], x["tier"], x["vram_gb"], x.get("gpu_count") or 1) not in have]  # existing curated rows win
         merged = _place_new(keep, new)
@@ -391,6 +437,8 @@ def apply(docs: dict, rows: list[dict], names: list[str] | None = None) -> tuple
                     x.update(tc_rec)
         if v == "EverXCloud" and doc.get("source_url") == EVERXCLOUD_FEED_URL:
             doc["source_url"] = EVERXCLOUD_CITATION_URL  # SDPE-69: vendor-level citation follows the rows (URL only, no stamp change)
+        if v == "Clore.ai" and new:
+            doc["checked_at"] = max(x["checked_at"] for x in new)
         doc["records"] = merged
         total += len(new)
         out[v] = doc

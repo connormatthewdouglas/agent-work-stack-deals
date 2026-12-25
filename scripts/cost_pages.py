@@ -148,7 +148,7 @@ def page(g, feed: dict, slug: str, hours: int) -> str:
         n_oos = len(rows) - len(live)
         lo, md, hi = min(live), statistics.median(live), max(live)
         head = f"{gpu} {vram}GB" if vram else gpu
-        spread = (f"Lowest ${lo:,.2f}, median ${md:,.2f}, highest ${hi:,.2f} across {len(live)} rates from {nv} vendors "
+        spread = (f"Lowest ${lo:,.2f}, median ${md:,.2f}, highest ${hi:,.2f} across {len(live)} on-demand rates from {nv} vendors "
                   f"(spread ${hi - lo:,.2f})." + (f" {n_oos} out-of-stock rate{'s' if n_oos > 1 else ''} excluded and listed last." if n_oos else ""))
         if nv >= 3:
             tied = sorted({r["advertiser"] for r, s in zip(rows, subs) if s == lo and not oos(r)})
