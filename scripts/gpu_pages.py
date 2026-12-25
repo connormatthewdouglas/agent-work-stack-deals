@@ -633,11 +633,11 @@ def hourly_single(rows: list[dict]) -> list[dict]:
     return rank_rates([r for r in rows if r.get("unit") == "hour" and headline_eligible(r)])
 
 
-def _table(gen, rows: list[dict], full: dict[tuple, float]) -> str:
+def _table(gen, rows: list[dict], full: dict[tuple, float], show_filter: bool = True) -> str:
     """H5: reserved/term-commitment rows get their own section, sorted by effective hourly rate with the term shown."""
     payg = [r for r in rows if r.get("tier_class") != "reserved"]
     res = rank_rates([r for r in rows if r.get("tier_class") == "reserved"])
-    out = _table_one(gen, payg, full) if payg else ""
+    out = _table_one(gen, payg, full, show_filter=show_filter) if payg else ""
     if res:
         out += ("\n<h3 id=\"reserved-rates\">Reserved and term-commitment prices</h3>\n<p class=\"meta\">These need a reservation or minimum term "
                 "(shown in the Type column), so they are kept out of the list above and are not ranked among pay-as-you-go rates. "
@@ -794,8 +794,13 @@ def _table_one(gen, rows: list[dict], full: dict[tuple, float], show_filter: boo
         badge = stock_status_badge_html(r)
         av_cell = (_avail_cell(gen, r) + badge + stock_lbl) if has_av else ""
         vendor_cell = _vendor_link(gen, r) + (badge if not has_av else "")
+        _av = r.get("availability") if isinstance(r.get("availability"), dict) else {}
+        _stock_flag = "in" if (_av.get("in_stock") is True and not _av.get("availability_stale")) else "other"
+        _fam_key = family_of(r.get("gpu") or "") or (r.get("gpu") or "").lower()
+        _vram_num = int(r["vram_gb"]) if isinstance(r.get("vram_gb"), (int, float)) else 0
+        _hr_num = f"{float(r['hourly_equiv_usd']):.4f}" if isinstance(r.get("hourly_equiv_usd"), (int, float)) else "999999"
         trs.append(
-            f"<tr data-tier=\"{esc(tc)}\" class=\"{stock_cls}\"><td data-label=\"#\">{i}</td><td data-label=\"GPU\">{esc(display_gpu(r))}{(' ' + str(r['vram_gb']) + ' GB') if r.get('vram_gb') else ''}</td>"
+            f"<tr data-tier=\"{esc(tc)}\" data-gpu=\"{esc(display_gpu(r))}\" data-fam=\"{esc(_fam_key)}\" data-vendor=\"{esc(r['advertiser'])}\" data-vram=\"{_vram_num}\" data-hourly=\"{_hr_num}\" data-stock=\"{_stock_flag}\" class=\"{stock_cls}\"><td data-label=\"#\">{i}</td><td data-label=\"GPU\">{esc(display_gpu(r))}{(' ' + str(r['vram_gb']) + ' GB') if r.get('vram_gb') else ''}</td>"
             f"<td data-label=\"Vendor\">{vendor_cell}</td>"
             f"<td data-label=\"Type\">{esc(r['tier'])}{badge}{srv}</td><td data-label=\"Rate\">{_rate_cell_html(esc, r)}</td>"
             f"<td data-label=\"{DEFAULT_HOURS} h/month\"><strong>{_hours_cell(r, r['monthly_cost_usd'], DEFAULT_HOURS)}</strong></td><td data-label=\"Full month\">{_total_cell(r, full[_key(r)], HOURS_PER_MONTH)}</td>"
@@ -1178,23 +1183,141 @@ def write_overview(gen, rates: list[dict], fams: dict, pages: dict[str, str]) ->
         ("Why is my provider missing?", "Only offers with a price we could verify on the vendor's own page are listed. Marketplace providers with live, per-host prices (such as Vast.ai) aren't given a fixed rate."),
         ("Do referral links affect the ranking?", "No. Order is by estimated cost only; referral links are labelled."),
     ]
+    model_opts = ['<option value="">All GPU models</option>']
+    for slug, f in fams.items():
+        if any(family_of(r["gpu"]) == slug for r in f["rates"]):
+            model_opts.append(f'<option value="{gen.esc(slug)}">{gen.esc(f["name"])}</option>')
+    for name in sorted(others):
+        model_opts.append(f'<option value="{gen.esc(name.lower())}">{gen.esc(name)}</option>')
+    filter_bar = f"""  <form class="gpu-filter-bar" id="gpu-filter-bar" aria-label="Filter GPU rates" onsubmit="return false">
+    <label>Search GPU or vendor<input id="gpc-q" type="search" placeholder="e.g. H100, A100, RunPod" autocomplete="off"></label>
+    <label>GPU model<select id="gpc-model">{"".join(model_opts)}</select></label>
+    <label>Sort by<select id="gpc-sort"><option value="price">Lowest hourly rate</option><option value="vram">Highest VRAM</option></select></label>
+    <label class="check"><input id="gpc-od" type="checkbox"> On-demand only</label>
+    <label class="check"><input id="gpc-stock" type="checkbox"> Stock reported only</label>
+    <p class="gpu-filter-status" id="gpc-status" aria-live="polite">Showing all {len(rows)} verified rates</p>
+  </form>"""
+    overview_js = """  <script>
+  (function(){
+    const form=document.getElementById("gpu-filter-bar");
+    const tables=Array.from(document.querySelectorAll(".rates-cards table.howto"));
+    if(!form||!tables.length)return;
+    const paygTable=tables[0];
+    const resTable=tables[1]||null;
+    const qEl=document.getElementById("gpc-q");
+    const mEl=document.getElementById("gpc-model");
+    const sEl=document.getElementById("gpc-sort");
+    const odEl=document.getElementById("gpc-od");
+    const stEl=document.getElementById("gpc-stock");
+    const statusEl=document.getElementById("gpc-status");
+    const INITIAL_PAYG=10, STEP=25, INITIAL_RES=5;
+    let paygLimit=INITIAL_PAYG, resLimit=INITIAL_RES;
+    function makePager(tbl, onMore, onAll){
+      const wrap=document.createElement("div");
+      wrap.className="rates-pager";
+      const more=document.createElement("button");
+      more.type="button";
+      more.textContent="Show "+STEP+" more";
+      more.addEventListener("click",onMore);
+      const all=document.createElement("button");
+      all.type="button";
+      all.className="secondary";
+      all.textContent="Show all";
+      all.addEventListener("click",onAll);
+      const meta=document.createElement("span");
+      meta.className="pager-meta";
+      wrap.append(more,all,meta);
+      tbl.closest(".tscroll").insertAdjacentElement("afterend",wrap);
+      return {wrap,more,all,meta};
+    }
+    const paygRows=Array.from(paygTable.querySelectorAll("tbody tr"));
+    paygRows.forEach((tr,i)=>{tr.dataset.origIdx=String(i);});
+    const resRows=resTable?Array.from(resTable.querySelectorAll("tbody tr")):[];
+    resRows.forEach((tr,i)=>{tr.dataset.origIdx=String(i);});
+    const paygPager=makePager(paygTable,()=>{paygLimit+=STEP;apply();},()=>{paygLimit=paygRows.length;apply();});
+    const resPager=resTable?makePager(resTable,()=>{resLimit+=STEP;apply();},()=>{resLimit=resRows.length;apply();}):null;
+    function matches(tr){
+      const q=(qEl.value||"").trim().toLowerCase();
+      const mod=mEl.value;
+      if(odEl.checked&&tr.dataset.tier!=="on-demand")return false;
+      if(stEl.checked&&tr.dataset.stock!=="in")return false;
+      if(mod&&tr.dataset.fam!==mod)return false;
+      if(q){
+        const hay=((tr.dataset.gpu||"")+" "+(tr.dataset.vendor||"")+" "+(tr.textContent||"")).toLowerCase();
+        if(!hay.includes(q))return false;
+      }
+      return true;
+    }
+    function sortAndPaginate(tbl, allRows, limit, pager, allowFilter){
+      const tbody=tbl.querySelector("tbody");
+      const mode=sEl.value;
+      const ordered=allRows.slice().sort((a,b)=>{
+        if(mode==="vram"){
+          const dv=(Number(b.dataset.vram)||0)-(Number(a.dataset.vram)||0);
+          if(dv!==0)return dv;
+        }
+        return (Number(a.dataset.origIdx)||0)-(Number(b.dataset.origIdx)||0);
+      });
+      const frag=document.createDocumentFragment();
+      let matched=0, shown=0;
+      for(const tr of ordered){
+        const ok=allowFilter?matches(tr):true;
+        if(ok){
+          matched++;
+          if(matched<=limit){tr.hidden=false;shown++;}
+          else{tr.hidden=true;}
+        }else{
+          tr.hidden=true;
+        }
+        frag.appendChild(tr);
+      }
+      tbody.appendChild(frag);
+      if(pager){
+        const rem=matched-shown;
+        pager.wrap.hidden=(matched===0||rem<=0);
+        if(rem>0){
+          pager.more.textContent="Show "+Math.min(STEP,rem)+" more";
+          pager.all.textContent="Show all ("+matched+")";
+          pager.meta.textContent="Showing "+shown+" of "+matched;
+        }
+      }
+      return {matched,shown};
+    }
+    function apply(){
+      const p=sortAndPaginate(paygTable,paygRows,paygLimit,paygPager,true);
+      if(resTable)sortAndPaginate(resTable,resRows,resLimit,resPager,false);
+      if(statusEl){
+        statusEl.textContent=p.matched===0
+          ?"No pay-as-you-go rates match these filters."
+          :"Showing "+p.shown+" of "+p.matched+" matching pay-as-you-go rates ("+paygRows.length+" total).";
+      }
+    }
+    function resetAndApply(){paygLimit=INITIAL_PAYG;apply();}
+    [qEl,mEl,sEl,odEl,stEl].forEach(n=>{if(n){n.addEventListener("input",resetAndApply);n.addEventListener("change",resetAndApply);}});
+    apply();
+  })();
+  </script>"""
     body = f"""  <nav class="crumbs"><a href="{gen.BASE}/">Lantern Works</a> › <a href="{gen.BASE}/categories/gpu-compute/">GPU &amp; compute</a> › GPU price comparison</nav>
   <h1>GPU rental price comparison</h1>
   <p class="meta">Prices verified through {fresh} · {gen.live_rate_count()} rates from {gen.esc(vendor_counts_label(rates))} · sorted by effective hourly cost</p>
   <p class="meta"><small>{rate_count_note(gen, _DEALS)}</small></p>
   <p>Verified per-hour and monthly prices for cloud GPUs, from each vendor's own pricing page. Use the <a href="{gen.BASE}/{CALC}/">GPU cost calculator</a> to price your exact hours.</p>
-  <h2>By GPU model (all {len(rates)} rates)</h2>
-  <div class="tscroll"><table class="howto sticky1"><thead><tr><th>Model</th><th>Verified offers</th><th>Vendors</th><th>Lowest pay-as-you-go rate (reserved excluded)</th></tr></thead><tbody>
+{filter_bar}
+  <details class="model-summary">
+    <summary><h2>By GPU model (all {len(rates)} rates)</h2></summary>
+    <div class="tscroll"><table class="howto sticky1"><thead><tr><th>Model</th><th>Verified offers</th><th>Vendors</th><th>Lowest pay-as-you-go rate (reserved excluded)</th></tr></thead><tbody>
 {chr(10).join(summary)}
-  </tbody></table></div>
+    </tbody></table></div>
 {also_note}
-  <p>Comparisons: {" · ".join(f'<a href="{gen.BASE}/{p}/">{n}</a>' for p, n in _LINKS)}</p>
-  <p>Models get their own page once they have at least {MIN_OFFERS} verified offers from {MIN_VENDORS} vendors.</p>
+    <p>Comparisons: {" · ".join(f'<a href="{gen.BASE}/{p}/">{n}</a>' for p, n in _LINKS)}</p>
+    <p>Models get their own page once they have at least {MIN_OFFERS} verified offers from {MIN_VENDORS} vendors.</p>
+  </details>
   <h2>All verified rates</h2>
-{_table(gen, rows, full)}
+{_table(gen, rows, full, show_filter=False)}
 {accuracy_html(gen, rates)}  <h2>FAQ</h2>
 {_faq_html(gen, faqs)}
   {_jsonld(url, title, rows, faqs, gen)}
+{overview_js}
 """
     out = ROOT / path / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)

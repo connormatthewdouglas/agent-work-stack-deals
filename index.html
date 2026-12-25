@@ -146,9 +146,9 @@
       .rates-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
       .rates-cards tr { border: 1px solid #ddd; border-radius: 8px; margin: 0 0 .75rem; padding: .25rem .5rem; background: #fff; }
       .rates-cards tr[hidden] { display: none; }
-      .howto .rates-cards td { border: 0; border-bottom: 1px solid #eee; padding: .3rem 0; overflow-wrap: anywhere; }
+      .howto .rates-cards td { border: 0; border-bottom: 1px solid #eee; padding: .22rem 0; overflow-wrap: anywhere; display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .88rem; }
       .rates-cards td:last-child { border-bottom: 0; }
-      .rates-cards td::before { content: attr(data-label); display: block; font-size: .75rem; color: #555; font-weight: 600; }
+      .rates-cards td::before { content: attr(data-label); flex: 0 0 auto; font-size: .74rem; color: #555; font-weight: 600; }
       .rates-cards tr.stock-silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); border-left: 3px dashed #44403c; }
       .rates-cards tr.stock-stale { background: #fff7ed; border-left: 3px dotted #9a3412; }
       .rates-cards tr.no-stock-reading,
@@ -173,6 +173,42 @@
     #cmp-view th[scope=row] { background: #f3f3f3; width: 9rem; }
     [hidden] { display: none !important; }
     .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .gpu-filter-bar { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: .75rem .9rem; margin: .75rem 0 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .5rem .75rem; align-items: end; }
+    .gpu-filter-bar label { display: flex; flex-direction: column; font-size: .82rem; font-weight: 600; color: #333; gap: .2rem; }
+    .gpu-filter-bar label.check { flex-direction: row; align-items: center; gap: .4rem; font-weight: 500; padding: .35rem 0; }
+    .gpu-filter-bar input[type=search], .gpu-filter-bar select { font: inherit; font-weight: 400; padding: .42rem .5rem; border: 1px solid #ccc; border-radius: 6px; background: #fff; min-height: 2.2rem; }
+    .gpu-filter-status { grid-column: 1 / -1; margin: 0; font-size: .85rem; color: #444; }
+    .rates-pager { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .75rem 0 1.25rem; }
+    .rates-pager button { font: inherit; font-size: .9rem; font-weight: 600; padding: .5rem .9rem; border-radius: 8px; border: 1px solid #111827; background: #111827; color: #fff; cursor: pointer; min-height: 2.4rem; }
+    .rates-pager button.secondary { background: #fff; color: #111827; }
+    .rates-pager .pager-meta { font-size: .85rem; color: #555; }
+    details.model-summary { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: .75rem 1rem; margin: 1.25rem 0; }
+    details.model-summary > summary { cursor: pointer; font-weight: 700; list-style: revert; }
+    details.model-summary > summary h2 { display: inline; font-size: 1.15rem; margin: 0; }
+    .job-pricer { background: #fff; border: 1px solid #ddd; border-top: 3px solid #f59e0b; border-radius: 12px; padding: 1rem 1.1rem; margin: .9rem 0 1.35rem; }
+    .job-pricer-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem .75rem; margin-bottom: .75rem; }
+    .job-pricer-head h2 { margin: 0; font-size: 1.2rem; }
+    .job-pricer-head .stamp { font-size: .8rem; color: #555; }
+    .job-pricer-ctrl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .6rem .75rem; align-items: end; margin-bottom: .85rem; }
+    .job-pricer-ctrl label { display: flex; flex-direction: column; font-size: .82rem; font-weight: 600; color: #333; gap: .2rem; }
+    .job-pricer-ctrl select, .job-pricer-ctrl input { font: inherit; font-weight: 400; padding: .45rem .55rem; border: 1px solid #ccc; border-radius: 6px; background: #fff; min-height: 2.35rem; box-sizing: border-box; width: 100%; }
+    .job-pricer-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .job-pricer-primary { display: inline-flex; align-items: center; justify-content: center; padding: .5rem .85rem; border-radius: 8px; background: #111827; color: #fff; text-decoration: none; font-size: .88rem; font-weight: 600; min-height: 2.35rem; box-sizing: border-box; }
+    .job-pricer-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; margin-bottom: .7rem; }
+    .job-card { border: 1px solid #ddd; border-radius: 10px; padding: .8rem .9rem; background: #fafafa; }
+    .job-card.stock-ok { border-color: #16a34a; background: #f0fdf4; }
+    .job-card-tag { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #555; margin-bottom: .25rem; }
+    .job-card.stock-ok .job-card-tag { color: #166534; }
+    .job-card-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem; }
+    .job-card-price { font-size: 1.55rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #111; }
+    .job-card h3 { font-size: 1rem; margin: .25rem 0 .15rem; }
+    .job-card small { display: block; font-size: .82rem; color: #444; margin-bottom: .35rem; overflow-wrap: anywhere; }
+    .job-card a { font-size: .84rem; font-weight: 600; }
+    .job-pricer-note { margin: .35rem 0 .5rem; font-size: .9rem; font-weight: 600; color: #111; }
+    .job-pricer-hint { margin: .25rem 0 .5rem; font-size: .8rem; color: #555; }
+    .job-mcp-box { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; background: #111827; color: #eee; padding: .6rem .75rem; border-radius: 8px; border-left: 4px solid #f59e0b; }
+    .job-mcp-box code { flex: 1 1 14rem; background: transparent; color: #eee; padding: 0; font-size: .82rem; overflow-wrap: anywhere; }
+    .job-mcp-box button { font: inherit; font-size: .82rem; font-weight: 600; padding: .35rem .7rem; border-radius: 6px; border: 1px solid #6b7280; background: #1f2937; color: #fff; cursor: pointer; min-height: 2rem; }
 </style>
   <script>
   // Old homepage deal-directory links (/?q=…, /?cat=…, /#cat-…) now live at /deals/.
@@ -202,6 +238,43 @@
     <p class="meta"><small>How we count: 284 rates from 32 vendors (32 priced sources, 30 instance vendors: Koyeb and Modal sell serverless only), which is every priced row in <a href="https://thelanternworks.com/api/v1/gpu-prices.json">gpu-prices.json</a> (207 on-demand, 42 interruptible, 21 marketplace, 9 community, 4 reserved, 1 dedicated-monthly). 4 of those rows are marketplace medians (each summarises many listings from Clore.ai, Vast.ai, not one offer; marketplace medians are computed from in-stock listings only.). 4 reserved or term-contract rates are included in the count but left out of the cheapest among tracked providers ranking. Not counted: 88 prices from 21 vendors we're holding back because the page was stale or the marketplace too thin. Also not counted: 2 vendors with no price we could verify.</small></p>
   </header>
   <main id="content">
+  <section class="job-pricer" aria-labelledby="job-pricer-heading">
+    <div class="job-pricer-head">
+      <h2 id="job-pricer-heading">Price a GPU job</h2>
+      <span class="stamp">Live feed · newest price check 2026-12-25</span>
+    </div>
+    <div class="job-pricer-ctrl">
+      <label>GPU model<select id="jp-gpu"><option value="h100-80" selected>H100 · 80 GB</option><option value="a100-80">A100 · 80 GB</option><option value="a100-40">A100 · 40 GB</option><option value="h200-141">H200 · 141 GB</option><option value="b200-180">B200 · 180 GB</option><option value="l40s-48">L40S · 48 GB</option><option value="rtx-5090-32">RTX 5090 · 32 GB</option><option value="rtx-4090-24">RTX 4090 · 24 GB</option></select></label>
+      <label>GPUs<input id="jp-gpus" type="number" min="1" max="64" step="1" value="1" inputmode="numeric"></label>
+      <label>Hours<input id="jp-hours" type="number" min="1" max="730" step="1" value="8" inputmode="numeric"></label>
+      <div class="job-pricer-actions">
+        <a class="job-pricer-primary" id="jp-compare" href="https://thelanternworks.com/gpu/cheapest-h100-rental/">Full comparison →</a>
+      </div>
+    </div>
+    <div class="job-pricer-cards">
+      <div class="job-card">
+        <div class="job-card-tag">Lowest listed</div>
+        <div class="job-card-row"><span class="job-card-price" id="jp-lo-price">$21.60</span><span class="badge" id="jp-lo-badge">Stock expired</span></div>
+        <h3 id="jp-lo-vendor">Hyperstack</h3>
+        <small id="jp-lo-detail">$2.70/h × 1 GPU × 8 h · Price checked 2026-12-25 19:32 UTC</small>
+        <a id="jp-lo-src" href="https://www.hyperstack.cloud/gpu-pricing" rel="noopener">Check vendor pricing ↗</a>
+      </div>
+      <div class="job-card stock-ok">
+        <div class="job-card-tag">Stock reported at check</div>
+        <div class="job-card-row"><span class="job-card-price" id="jp-st-price">$23.92</span><span class="badge" id="jp-st-badge">Vendor label</span></div>
+        <h3 id="jp-st-vendor">Civo</h3>
+        <small id="jp-st-detail">$2.99/h × 1 GPU × 8 h · Price checked 2026-12-25 19:32 UTC · Stock checked 2026-12-25 13:33 UTC</small>
+        <a id="jp-st-src" href="https://www.civo.com/pricing" rel="noopener">Check vendor pricing ↗</a>
+      </div>
+    </div>
+    <p class="job-pricer-note" id="jp-note" aria-live="polite">Lowest listed is Hyperstack ($21.60); the cheapest option with a positive stock signal is Civo ($23.92, $2.32 more for this job).</p>
+    <p class="job-pricer-hint">Compute subtotal only (on-demand rates; excludes storage, egress and taxes). <a id="jp-calc" href="https://thelanternworks.com/tools/gpu-cost-calculator/?gpu=H100&amp;gpus=1&amp;hours=8&amp;vram=80&amp;tier=on-demand">Open full GPU cost calculator</a> · <a href="https://thelanternworks.com/gpu/price-comparison/">Compare all tracked GPUs</a>.</p>
+    <div class="job-mcp-box">
+      <code id="jp-cmd">estimate_job_cost(gpu_family=&quot;H100&quot;, min_vram_gb=80, gpu_count=1, job_hours=8)</code>
+      <button type="button" id="jp-copy">Copy MCP call</button>
+    </div>
+    <script id="job-pricer-data" type="application/json">[{"id":"h100-80","label":"H100 \u00b7 80 GB","gpu_family":"H100","min_vram_gb":80,"count":20,"compare_url":"https://thelanternworks.com/gpu/cheapest-h100-rental/","lowest":{"vendor":"Hyperstack","gpu":"H100 PCIe 80GB","tier":"On-demand","hourly":2.7,"verified_at":"2026-12-25 19:32 UTC","stock_checked_at":"","stock_label":"Stock expired","source_url":"https://www.hyperstack.cloud/gpu-pricing"},"in_stock":{"vendor":"Civo","gpu":"H100 SXM 80GB","tier":"On-demand","hourly":2.99,"verified_at":"2026-12-25 19:32 UTC","stock_checked_at":"2026-12-25 13:33 UTC","stock_label":"Vendor label","source_url":"https://www.civo.com/pricing"}},{"id":"a100-80","label":"A100 \u00b7 80 GB","gpu_family":"A100","min_vram_gb":80,"count":16,"compare_url":"https://thelanternworks.com/gpu/cheapest-a100-rental/","lowest":{"vendor":"Thunder Compute","gpu":"A100 80GB","tier":"On-demand","hourly":1.09,"verified_at":"2026-12-25 19:34 UTC","stock_checked_at":"","stock_label":"Stock reported","source_url":"https://www.thundercompute.com/pricing"},"in_stock":{"vendor":"Thunder Compute","gpu":"A100 80GB","tier":"On-demand","hourly":1.09,"verified_at":"2026-12-25 19:34 UTC","stock_checked_at":"2026-12-25 19:51 UTC","stock_label":"Automated check","source_url":"https://www.thundercompute.com/pricing"}},{"id":"a100-40","label":"A100 \u00b7 40 GB","gpu_family":"A100","min_vram_gb":40,"count":9,"compare_url":"https://thelanternworks.com/gpu/cheapest-a100-rental/","lowest":{"vendor":"Jarvislabs","gpu":"A100 40GB","tier":"On-demand","hourly":0.89,"verified_at":"2026-12-25 19:32 UTC","stock_checked_at":"","stock_label":"Stock not reported","source_url":"https://jarvislabs.ai/pricing"},"in_stock":{"vendor":"Civo","gpu":"A100 40GB","tier":"On-demand","hourly":1.09,"verified_at":"2026-12-25 19:32 UTC","stock_checked_at":"2026-12-25 13:33 UTC","stock_label":"Vendor label","source_url":"https://www.civo.com/pricing"}},{"id":"h200-141","label":"H200 \u00b7 141 GB","gpu_family":"H200","min_vram_gb":141,"count":7,"compare_url":"https://thelanternworks.com/gpu/cheapest-h200-rental/","lowest":{"vendor":"DigitalOcean GPU Droplets","gpu":"H200 141GB","tier":"On-demand","hourly":4.47,"verified_at":"2026-12-25 19:32 UTC","stock_checked_at":"","stock_label":"Stock not reported","source_url":"https://www.digitalocean.com/pricing/gpu-droplets"},"in_stock":null},{"id":"b200-180","label":"B200 \u00b7 180 GB","gpu_family":"B200","min_vram_gb":180,"count":5,"compare_url":"https://thelanternworks.com/gpu/cheapest-b200-rental/","lowest":{"vendor":"Lambda","gpu":"B200 180GB","tier":"On-demand instance (1x GPU)","hourly":7.99,"verified_at":"2026-12-25 19:33 UTC","stock_checked_at":"","stock_label":"Stock not reported","source_url":"https://lambda.com/pricing"},"in_stock":null},{"id":"l40s-48","label":"L40S \u00b7 48 GB","gpu_family":"L40S","min_vram_gb":48,"count":10,"compare_url":"https://thelanternworks.com/gpu/cheapest-l40s-rental/","lowest":{"vendor":"CloudRift","gpu":"L40S 48GB","tier":"On-demand","hourly":0.65,"verified_at":"2026-12-25 19:32 UTC","stock_checked_at":"","stock_label":"Stock not reported","source_url":"https://www.cloudrift.ai/l40"},"in_stock":null},{"id":"rtx-5090-32","label":"RTX 5090 \u00b7 32 GB","gpu_family":"RTX 5090","min_vram_gb":32,"count":2,"compare_url":"https://thelanternworks.com/gpu/cheapest-rtx-5090-rental/","lowest":{"vendor":"CloudRift","gpu":"RTX 5090 32GB","tier":"On-demand","hourly":0.65,"verified_at":"2026-12-25 19:32 UTC","stock_checked_at":"","stock_label":"Stock not reported","source_url":"https://www.cloudrift.ai/pricing"},"in_stock":null},{"id":"rtx-4090-24","label":"RTX 4090 \u00b7 24 GB","gpu_family":"RTX 4090","min_vram_gb":24,"count":6,"compare_url":"https://thelanternworks.com/gpu/cheapest-rtx-4090-rental/","lowest":{"vendor":"Packet.ai","gpu":"RTX 4090 24GB","tier":"Dedicated GPU (whole card, on-demand)","hourly":0.39,"verified_at":"2026-12-25 19:34 UTC","stock_checked_at":"","stock_label":"Stock not reported","source_url":"https://packet.ai/pricing"},"in_stock":null}]</script>
+  </section>
   <section aria-labelledby="spread">
     <h2 id="spread"><span data-feed-fresh="Today&#x27;s spread (per GPU-hour, USD)" data-feed-stale="Price spread at the last feed update, 2026-12-25T20:10:06Z (feed stale; per GPU-hour, USD)">Today's spread (per GPU-hour, USD)</span></h2>
     <div class="tscroll"><table class="howto"><thead><tr><th>GPU</th><th>Cheapest</th><th>Median</th><th>Highest</th><th>Rates</th><th>Cheapest offer</th></tr></thead>
@@ -223,7 +296,7 @@
   <section aria-labelledby="more">
     <h2 id="more">Also on Lantern Works</h2>
     <p><a href="https://thelanternworks.com/deals/">Agent work-stack deals</a>: compute, scraping and unblock, search APIs, email, hosting. <a href="https://thelanternworks.com/tools/stack-optimizer/">Stack optimizer</a> · <a href="https://thelanternworks.com/for-agents/">For agents</a> (JSON feed, schema).</p>
-    <p><a href="https://thelanternworks.com/receipts/">Receipts: dated test summaries of MCP servers, with methods and limits.</a></p>
+    <p><a href="https://thelanternworks.com/receipts/">Receipts (MCP server test reports): dated test summaries of MCP servers, with methods and limits</a> — separate from GPU quote verification receipts.</p>
   </section>
   </main>
 
@@ -288,6 +361,76 @@ function headlineEligible(r, gpus) {
       const x=universe.length-stat.length;row.querySelector(".n").textContent=stat.length+(x?" ("+x+(allZero?" not observed in stock in trailing checks, excluded":" out of stock excluded")+")":"");row.querySelector(".who").textContent=lo.advertiser+" ("+memLabel(lo)+", "+(lo.tier||"")+")";
     }
   }).catch(()=>{});
+  })();
+  </script>
+  <script>
+  (function(){
+    const el=id=>document.getElementById(id);
+    const dataEl=el("job-pricer-data");
+    if(!dataEl)return;
+    let opts=[];
+    try{opts=JSON.parse(dataEl.textContent||"[]");}catch{return;}
+    const byId=Object.fromEntries(opts.map(o=>[o.id,o]));
+    const fmt=v=>"$"+v.toFixed(2);
+    const baseCalc=el("jp-calc")?el("jp-calc").getAttribute("href").split("?")[0]:"/tools/gpu-cost-calculator/";
+    function render(){
+      const o=byId[el("jp-gpu").value]||opts[0];
+      if(!o)return;
+      const gRaw=Number(el("jp-gpus").value);
+      const hRaw=Number(el("jp-hours").value);
+      const ok=Number.isInteger(gRaw)&&gRaw>=1&&gRaw<=64&&Number.isInteger(hRaw)&&hRaw>=1&&hRaw<=730;
+      if(!ok){
+        el("jp-note").textContent="Enter a whole number of GPUs (1–64) and whole hours (1–730).";
+        el("jp-lo-price").textContent="—";
+        el("jp-st-price").textContent="—";
+        el("jp-cmd").textContent="Waiting for valid GPU count and hours";
+        return;
+      }
+      const g=gRaw, h=hRaw, lo=o.lowest, st=o.in_stock;
+      const loTot=lo.hourly*g*h;
+      const unitLbl=g+" GPU"+(g===1?"":"s")+" × "+h+" h";
+      el("jp-lo-price").textContent=fmt(loTot);
+      el("jp-lo-badge").textContent=lo.stock_label;
+      el("jp-lo-vendor").textContent=lo.vendor;
+      el("jp-lo-detail").textContent=fmt(lo.hourly)+"/h × "+unitLbl+(lo.verified_at?" · Price checked "+lo.verified_at:"");
+      el("jp-lo-src").href=lo.source_url;
+      el("jp-lo-src").hidden=false;
+      if(st){
+        const stTot=st.hourly*g*h;
+        el("jp-st-price").textContent=fmt(stTot);
+        el("jp-st-badge").textContent=st.stock_label;
+        el("jp-st-vendor").textContent=st.vendor;
+        el("jp-st-detail").textContent=fmt(st.hourly)+"/h × "+unitLbl+(st.verified_at?" · Price checked "+st.verified_at:"")+(st.stock_checked_at?" · Stock checked "+st.stock_checked_at:"");
+        el("jp-st-src").href=st.source_url;
+        el("jp-st-src").hidden=false;
+        let msg=(st.vendor===lo.vendor&&Math.abs(st.hourly-lo.hourly)<0.001)
+          ?"The lowest listed on-demand offer also reported stock at the last check."
+          :"Lowest listed is "+lo.vendor+" ("+fmt(loTot)+"); the cheapest option with a positive stock signal is "+st.vendor+" ("+fmt(stTot)+", "+fmt(stTot-loTot)+" more for this job).";
+        if(g>1)msg+=" Multi-GPU jobs: confirm single-node topology and quantity at the provider.";
+        el("jp-note").textContent=msg;
+      }else{
+        el("jp-st-price").textContent="—";
+        el("jp-st-badge").textContent="Unknown";
+        el("jp-st-vendor").textContent="No positive stock signal";
+        el("jp-st-detail").textContent="No tracked provider reported fresh on-demand stock in this snapshot. Confirm capacity on the vendor page.";
+        el("jp-st-src").hidden=true;
+        el("jp-note").textContent="No provider reported fresh on-demand stock for this GPU in this snapshot; confirm availability before renting."+(g>1?" Multi-GPU jobs: confirm single-node topology and quantity at the provider.":"");
+      }
+      el("jp-compare").href=o.compare_url;
+      const q=new URLSearchParams({gpu:o.gpu_family,gpus:String(g),hours:String(h),vram:String(o.min_vram_gb),tier:"on-demand"});
+      if(el("jp-calc"))el("jp-calc").href=baseCalc+"?"+q.toString();
+      el("jp-cmd").textContent='estimate_job_cost(gpu_family="'+o.gpu_family+'", min_vram_gb='+o.min_vram_gb+', gpu_count='+g+', job_hours='+h+')';
+    }
+    ["jp-gpu","jp-gpus","jp-hours"].forEach(id=>{const n=el(id);if(n){n.addEventListener("input",render);n.addEventListener("change",render);}});
+    const copyBtn=el("jp-copy");
+    if(copyBtn){
+      copyBtn.addEventListener("click",async()=>{
+        const txt=el("jp-cmd").textContent||"";
+        try{await navigator.clipboard.writeText(txt);copyBtn.textContent="Copied";}
+        catch{const r=document.createRange();r.selectNodeContents(el("jp-cmd"));const s=window.getSelection();s.removeAllRanges();s.addRange(r);copyBtn.textContent="Selected";}
+        setTimeout(()=>{copyBtn.textContent="Copy MCP call";},1800);
+      });
+    }
   })();
   </script>
   <footer><p><span data-feed-fresh="Prices are refreshed regularly, with each price&#x27;s age shown;" data-feed-stale="Prices are from a feed stale since 2026-12-25T20:10:06Z, with each price&#x27;s age shown;">Prices are refreshed regularly, with each price's age shown;</span> confirm on the vendor page before you rent. Some result links are referral links (marked); Lantern Works may earn a commission. That never changes ranking or your price. <a href="https://thelanternworks.com/disclosure/">Affiliate disclosure</a>.</p>
