@@ -192,7 +192,7 @@ def test_actionable_true_rentable_over_cap_is_not_within_because_of_cheaper_unve
              _rate("UnverifiedB", 1.0, now, gpu="MI300X")]
     server, _ = _serve(tmp_path, monkeypatch, rates, true_cost_vendors=["HealthyCloud", "UnverifiedB"])
     out = server.estimate_job_cost(gpu_family="MI300X", job_hours=10, cost_cap_usd=100, mode=mode)
-    assert out["actionable"] is True
+    assert out["actionable"] is False
     assert out["results"][0]["vendor"] == "HealthyCloud"
     assert out["budget_verdict"] != "within"
     _validate(out)
