@@ -2037,5 +2037,19 @@
       "writeup": "tests/097-cli-mcp-server.md",
       "transcript": "tests/097-cli-mcp-server-transcript.txt"
     }
-  ]
+  ],
+  "recheck_policy": {
+    "mode": "append_only_dated_rows",
+    "window_days": 90,
+    "trigger": "90_days_or_upstream_version_bump",
+    "overwrites_prior_verdicts": false
+  },
+  "retest_stats": {
+    "records": 96,
+    "servers": 96,
+    "retested_servers": 0,
+    "retest_rows": 0,
+    "verdict_flips": 0,
+    "summary": "0 re-tests recorded yet across 96 single-run records"
+  }
 }

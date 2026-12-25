@@ -119,7 +119,87 @@ def build(source: bytes) -> dict:
                             "evidence_level": "authored_summaries_only", "limitations": LIMITS,
                             "evidence_availability": EVIDENCE, "verdict_policy": FIREWALL,
                             "house_disclosure": "Record 000 is Lantern Works, our own product, tested at version 0.3.8; it is not an independent endorsement of today's release."},
-            "counts": dict(sorted(Counter(r["verdict"] for r in rows).items())), "tests": rows}
+            "counts": dict(sorted(Counter(r["verdict"] for r in rows).items())), "tests": rows,
+            "recheck_policy": dict(RECHECK_POLICY), "retest_stats": retest_stats(rows)}
+
+
+# P121: Receipts recheck & correction policy (approved 2026-12-25).
+RECHECK_WINDOW_DAYS = 90
+RECHECK_POLICY = {
+    "mode": "append_only_dated_rows",
+    "window_days": RECHECK_WINDOW_DAYS,
+    "trigger": "90_days_or_upstream_version_bump",
+    "overwrites_prior_verdicts": False,
+}
+
+
+def _server_key(row: dict) -> str:
+    """Identity used to group dated test rows of the same server."""
+    for field in ("package", "server", "slug"):
+        value = row.get(field)
+        if value:
+            return f"{field}:{str(value).strip().lower()}"
+    return f"id:{row.get('id')}"
+
+
+def retest_stats(rows: list[dict]) -> dict:
+    """Count re-tests and verdict flips across append-only dated rows.
+
+    Rows are grouped by server (package, else server name, else slug). Within a
+    group, rows are ordered by tested_at (then id). Every row after a server's
+    first dated row is a re-test row; a flip is a re-test row whose verdict
+    differs from the immediately preceding dated row for that server.
+    """
+    groups: dict[str, list[dict]] = {}
+    for row in rows:
+        groups.setdefault(_server_key(row), []).append(row)
+    retested_servers = 0
+    retest_rows = 0
+    flips = 0
+    for group in groups.values():
+        ordered = sorted(group, key=lambda r: (str(r.get("tested_at") or ""), str(r.get("id") or "")))
+        if len(ordered) < 2:
+            continue
+        retested_servers += 1
+        for prev, cur in zip(ordered, ordered[1:]):
+            retest_rows += 1
+            if cur.get("verdict") != prev.get("verdict"):
+                flips += 1
+    records = len(rows)
+    servers = len(groups)
+    if retest_rows == 0:
+        summary = f"0 re-tests recorded yet across {records} single-run records"
+    else:
+        summary = (f"{flips} verdict flip{'s' if flips != 1 else ''} across "
+                   f"{retest_rows} re-test{'s' if retest_rows != 1 else ''} "
+                   f"({retested_servers} re-tested server{'s' if retested_servers != 1 else ''})")
+    return {
+        "records": records,
+        "servers": servers,
+        "retested_servers": retested_servers,
+        "retest_rows": retest_rows,
+        "verdict_flips": flips,
+        "summary": summary,
+    }
+
+
+def recheck_policy_html(stats: dict) -> str:
+    e = html.escape
+    return (
+        '<section id="recheck-policy" class="receipt-policy" aria-label="Recheck and correction policy">'
+        '<h2>Recheck &amp; correction policy</h2>\n'
+        '<ul>'
+        '<li><strong>Append-only dated rows:</strong> when a server is re-tested, or a published result is corrected, '
+        'the index adds a new dated row. Earlier dated verdicts stay published and are never overwritten.</li>'
+        f'<li><strong>Recheck window:</strong> a record is due for recheck {RECHECK_WINDOW_DAYS} days after its '
+        '<code>tested_at</code> date, or when the upstream version changes, whichever comes first.</li>'
+        f'<li><strong>Verdict flips on re-test:</strong> {e(stats["summary"])}. '
+        'This readout is computed from the Receipts index and updates automatically as append-only re-tests are added.</li>'
+        '</ul>\n'
+        '<p>The same policy and readout are published as <code>recheck_policy</code> and <code>retest_stats</code> in '
+        '<a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p>'
+        '</section>\n'
+    )
 
 
 def load_proof_pack(root: Path) -> tuple[str, dict]:
@@ -512,6 +592,8 @@ def write(g) -> list[str]:
         f'<aside class="receipt-policy" aria-label="Verdict policy"><h2>Verdict firewall</h2><p>{e(FIREWALL)}</p>\n'
         f'<p>{e(doc['publication']['house_disclosure'])}</p></aside>\n'
         f'<h2>What this edition can establish</h2><p>{e(LIMITS)}</p><p>{e(EVIDENCE)}</p>\n'
+        f'{recheck_policy_html(doc["retest_stats"])}'
+
         f'{proof_pack_index_section(g)}\n'
         f'{extra_case_pages_index_section(g)}\n'
         f'<p><a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page">Download all records as JSON</a>. Verdict values preserve the original reports; “failed tested task” is the original <code>broken</code> label, scoped to the dated task.</p>\n'
