@@ -25,12 +25,14 @@ for p in sorted(set(paths)):
 from guard_site_raw_data import served_json
 SERVED = {p for p in served_json(".") if not p.startswith(RAW_DIRS)} - set(paths)
 try:
-    sm = urllib.request.urlopen(f"{BASE}/sitemap.xml", timeout=20).read().decode()
+    from read_public_sitemap import read_public_sitemap
+    sm = read_public_sitemap(f"{BASE}/sitemap.xml")
     import re as _re
     SERVED |= {u.split(BASE + "/", 1)[1] for u in _re.findall(r"<loc>([^<]+\.json)</loc>", sm)
                if u.startswith(BASE + "/") and not u.split(BASE + "/", 1)[1].startswith("api/v1/")}
 except Exception as e:
-    bad.append(f"sitemap.xml unreadable: {type(e).__name__}")
+    status = f" HTTP {e.code}" if isinstance(e, urllib.error.HTTPError) else ""
+    bad.append(f"sitemap.xml unreadable: {type(e).__name__}{status}")
 ROOT_JSON = sorted(SERVED)
 for p in ROOT_JSON:
     code, body = get(p)
