@@ -1200,6 +1200,73 @@ def _unknown_stock_reason(av: dict, *, held: str | None = None, region_unresolve
     return "no_signal"
 
 
+# P108 (marxsignal, hermesagentj, synapseguide): unknown stock reasons split by whether a later stock
+# check can recover a firm reading. stale / held_stale are readings that existed and aged out or were held
+# as stale, so a refresh can recover them. Every other unknown reason (no_signal, no_source, static_label,
+# quota, region, region_unresolved, owner_hold, and any future reason) is not treated as recoverable.
+UNKNOWN_RECOVERABLE_REASONS = ("stale", "held_stale")
+UNKNOWN_RECOVERABILITY_RULE = (
+    "recoverable: the unknown row had a stock reading that aged out (stale) or is held as stale (held_stale); "
+    "a later stock check can recover it. unrecoverable: every other unknown reason (no_signal, no_source, "
+    "static_label, quota, region, region_unresolved, owner_hold); a re-check is not expected to produce a "
+    "firm reading. Unknown is not sold out."
+)
+
+
+def unknown_recoverability(reason: str | None) -> str:
+    return "recoverable" if reason in UNKNOWN_RECOVERABLE_REASONS else "unrecoverable"
+
+
+def unknown_reason_counts(unknown_rows: list) -> dict:
+    """P108: counts of unknown rows by reason, split recoverable vs unrecoverable."""
+    by_reason: dict[str, int] = {}
+    rec: dict[str, int] = {}
+    unrec: dict[str, int] = {}
+    for x in unknown_rows:
+        reason = (x.get("reason") if isinstance(x, dict) else None) or "no_signal"
+        by_reason[reason] = by_reason.get(reason, 0) + 1
+        bucket = rec if unknown_recoverability(reason) == "recoverable" else unrec
+        bucket[reason] = bucket.get(reason, 0) + 1
+    return {
+        "unknown_by_reason": dict(sorted(by_reason.items())),
+        "unknown_recoverable_count": sum(rec.values()),
+        "unknown_unrecoverable_count": sum(unrec.values()),
+        "unknown_recoverable_by_reason": dict(sorted(rec.items())),
+        "unknown_unrecoverable_by_reason": dict(sorted(unrec.items())),
+        "unknown_recoverability_rule": UNKNOWN_RECOVERABILITY_RULE,
+    }
+
+
+def _mark_unknown(item: dict, r: dict, av: dict, now) -> None:
+    """P108: label each unknown row recoverable/unrecoverable; recoverable rows carry a refresh action."""
+    cls = unknown_recoverability(item.get("reason"))
+    item["unknown_recoverability"] = cls
+    if cls == "recoverable":
+        item["refresh_action"] = _refresh_action(r, av, now)
+
+
+def _refresh_action(r: dict, av: dict, now) -> dict:
+    """P108: refresh action for a recoverable unknown row (stale / held_stale).
+
+    The action itself is always "refresh": the row had a reading that aged out or was held as stale.
+    Schedule fields come only from the existing stock-check schedule (P40) and only when that schedule
+    covers the row (will_backfill true). Otherwise they are null: a held_stale row is held for its price
+    age, and the stock schedule saying "no stock source" would wrongly suggest nothing can refresh it.
+    The schedule basis text is not copied.
+    """
+    from .check_schedule import stock as _next_stock
+    src = dict(av) if isinstance(av, dict) else {}
+    src["in_stock"] = None  # unknown bucket: no firm current answer
+    sched = _next_stock({"availability": src}, now) or {}
+    covered = sched.get("will_backfill") is True
+    return {
+        "action": "refresh",
+        "next_check_at": sched.get("next_check_at") if covered else None,
+        "will_backfill": True if covered else None,
+        "backfill_eta": sched.get("backfill_eta") if covered else None,
+    }
+
+
 def _is_static_label(av: dict) -> bool:
     from .gpu_availability import STATIC_LABEL_STATUS
     if not isinstance(av, dict):
@@ -1292,16 +1359,26 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
                         vendor: str | None = None, now: datetime | None = None,
                         needed_until: str | None = None,
                         needed_from: str | None = None, history: dict | None = None,
-                        term: str | None = None) -> dict:
+                        include_unknown: bool = True, term: str | None = None) -> dict:
     from . import quantity_pricing as _qp
+    if not isinstance(include_unknown, bool):
+        raise DealError("invalid_argument", "include_unknown must be true or false")
+    # P108: build with every unknown row listed so P116 quantity pricing sees the same unknown rows either way;
+    # include_unknown=false omits them afterwards, keeping the counts by reason.
     out = _find_available_gpus(data, gpu, gpus, limit, on_demand_only, region, vendor, now, needed_until, needed_from,
-                               term=term)
+                               include_unknown=True, term=term)
     try:
         _qp.annotate_find(out, data, history, gpus)
     except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
         pass
     if isinstance(out, dict):
         out.pop("_p116_available", None)
+    if isinstance(out, dict) and not include_unknown and "unknown" in out:
+        omitted = out.get("unknown") or []
+        out["include_unknown"] = False
+        out["unknown_rows_included"] = False
+        out["unknown"] = []
+        out["unknown_rows_omitted"] = len(omitted)
     return out
 
 
@@ -1309,7 +1386,7 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
                         on_demand_only: bool = True, region: str | None = None,
                         vendor: str | None = None, now: datetime | None = None,
                         needed_until: str | None = None,
-                        needed_from: str | None = None, term: str | None = None) -> dict:
+                        needed_from: str | None = None, include_unknown: bool = True, term: str | None = None) -> dict:
     """Who has N x GPU free right now, among tracked providers, from existing availability only.
 
     Ranks confirmed live in-stock rows by stock freshness then price. Sold-out and unknown
@@ -1333,6 +1410,8 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         raise DealError("invalid_argument", f"limit must be an integer 1-{MAX_LIMIT}")
     if not isinstance(gpus, int) or isinstance(gpus, bool) or not 1 <= gpus <= 1024:
         raise DealError("invalid_argument", "gpus must be an integer 1-1024")
+    if not isinstance(include_unknown, bool):
+        raise DealError("invalid_argument", "include_unknown must be true or false")
     if vendor is not None and (not isinstance(vendor, str) or not vendor.strip()):
         raise DealError("invalid_argument", "vendor must be a non-empty string when set")
     if region is not None and (not isinstance(region, str) or not region.strip()):
@@ -1391,7 +1470,9 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
     def _bucket(r: dict, av: dict, *, held: str | None = None, region_unresolved: bool = False, from_rates: bool = True):
         from .gpu_availability import is_firm_observation
         if held or region_unresolved or _is_static_label(av):
-            unknown.append(_live_item(r, av, _unknown_stock_reason(av, held=held, region_unresolved=region_unresolved), now=clock, from_rates=from_rates))
+            item = _live_item(r, av, _unknown_stock_reason(av, held=held, region_unresolved=region_unresolved), now=clock, from_rates=from_rates)
+            _mark_unknown(item, r, av, clock)
+            unknown.append(item)
             return
         # P64: quota/region/check failures are not firm, even if in_stock was stored as a bool.
         if isinstance(av, dict) and is_firm_observation(av) and av.get("in_stock") is True:
@@ -1399,7 +1480,9 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         elif isinstance(av, dict) and is_firm_observation(av) and av.get("in_stock") is False:
             sold_out.append(_live_item(r, av, from_rates=from_rates, now=clock))
         else:
-            unknown.append(_live_item(r, av, _unknown_stock_reason(av), now=clock, from_rates=from_rates))
+            item = _live_item(r, av, _unknown_stock_reason(av), now=clock, from_rates=from_rates)
+            _mark_unknown(item, r, av, clock)
+            unknown.append(item)
 
     for r in rows:
         if _sl.rate_reason(r):
@@ -1467,6 +1550,7 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
     available.sort(key=_fresh_key)
     sold_out.sort(key=_fresh_key)
     unknown.sort(key=lambda x: (x.get("reason") or "", x.get("advertiser") or "", x.get("gpu") or ""))
+    unknown_counts = unknown_reason_counts(unknown)
 
     horizon = annotate_available(
         available, needed_from=needed_from_dt, needed_until=needed_until_dt, limit=limit,
@@ -1506,7 +1590,16 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         "note": note,
     }
     out.update(horizon)
-    _attach_provider_outages(out, data, (out.get("available") or []) + (out.get("sold_out") or []) + (out.get("unknown") or []))
+    # P108: outages are attached from every unknown row, even when include_unknown=false omits the rows.
+    _attach_provider_outages(out, data, (out.get("available") or []) + (out.get("sold_out") or []) + list(unknown))
+    out.update(unknown_counts)
+    out["include_unknown"] = include_unknown
+    out["unknown_rows_included"] = bool(include_unknown)
+    if not include_unknown:
+        out["unknown"] = []
+        out["unknown_rows_omitted"] = len(unknown)
+    else:
+        out["unknown_rows_omitted"] = 0
     from .stale_planning import AVAILABLE_DEFINITION
     out["available_definition"] = AVAILABLE_DEFINITION
     # P115: distinct stock checks beside the row counts of each bucket (full buckets, before limit).
