@@ -714,6 +714,7 @@ def write(g) -> list[str]:
         '.receipt-breakdown{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem;list-style:none;padding-left:0}</style>\n'
         f'<nav class="crumbs"><a href="{g.BASE}/">Lantern Works</a> {sep} Receipts</nav>\n'
         '<h1>Receipts: MCP server test summaries</h1>\n'
+        f'<p class="meta"><strong>MCP server test reports</strong> — task-test scoreboard for MCP servers (separate from <a href="{g.BASE}/methodology/">GPU quote verification receipts</a>).</p>\n'
         f'<p>Pax\'s reports of installing MCP servers, giving them a specific task and checking the output. {len(doc['tests'])} records: {e(counts)}.</p>\n'
         f'<aside class="receipt-policy" aria-label="Verdict policy"><h2>Verdict firewall</h2><p>{e(FIREWALL)}</p>\n'
         f'<p>{e(doc['publication']['house_disclosure'])}</p></aside>\n'

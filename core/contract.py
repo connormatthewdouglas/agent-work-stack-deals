@@ -590,7 +590,13 @@ _P116_QP_SCHEMA = {"type": ["object", "null"], "description": (
     "A price reference: ranking, recommended_rate and availability are unchanged. min_bill_usd_per_hour stays the "
     "hourly bill at each row's own minimum quantity. Full-mode rows also carry requested_gpus, "
     "allocated_gpus_for_requested, instances_for_requested, bill_for_requested_gpus_usd_per_hour, serves_requested_gpus, "
-    "serves_requested_gpus_reason and over_allocation beside min_bill_usd_per_hour.")}
+    "serves_requested_gpus_reason and over_allocation beside min_bill_usd_per_hour. "
+    "P124: each pick (lowest_bill_for_requested_gpus and lowest_rentable_now_bill_for_requested_gpus) also carries "
+    "form_factor (PCIe, SXM, SXM6, NVL, ...; 'not stated' when the vendor does not state it, never guessed), "
+    "last_stock_check_at (UTC time of that row's last stock read, same rule as stock_age_hours), "
+    "last_stock_check_basis, last_stock_check_hours_ago, stock_read_state (read, read_expired, never_read) and "
+    "last_stock_check_null_reason (never_read when the row has no stock read timestamp; the time is then null, never "
+    "invented). A cheaper row of another form factor is not a saving when a specific form is required.")}
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):
     EXTRA_PROPS.setdefault(_t, {})["quantity_pricing"] = _P116_QP_SCHEMA
 _P116_TIER_SCHEMA = {
