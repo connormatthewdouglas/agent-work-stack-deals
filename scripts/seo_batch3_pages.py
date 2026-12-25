@@ -20,6 +20,10 @@ import reports_page
 import seo_batch1_pages
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys as _sys
+if str(ROOT) not in _sys.path:
+    _sys.path.insert(0, str(ROOT))
+from core import repo_links as _repo_links  # owner-name checks exempt only the public repo URL
 SRC = ROOT / "data" / "hidden-costs"
 FORBIDDEN = re.compile(
     r"github\.com|connormatthewdouglas|/workspace/|/home/|Frosty Condor|Connor Douglas|\bdelve\b",
@@ -79,7 +83,7 @@ def write_all(gen) -> list[str]:
         url = f"{gen.BASE}/{rel}/"
         html = seo_batch1_pages.render_markdown(gen, seo_batch1_pages._strip_leading_h1(body_md))
         blob = title + desc + html
-        assert not FORBIDDEN.search(blob), f"forbidden link/path/name in {rel}"
+        assert not FORBIDDEN.search(_repo_links.strip_public_repo_urls(blob)), f"forbidden link/path/name in {rel}"
         crumbs = (
             f'  <p class="crumbs"><a href="{gen.BASE}/">Home</a> · '
             f'<a href="{gen.BASE}/hidden-costs/">Hidden costs</a></p>\n'
@@ -110,7 +114,7 @@ def write_all(gen) -> list[str]:
         f'Lantern Works.</p>\n'
         + see_also(gen, "hidden-costs/")
     )
-    assert not FORBIDDEN.search(hub_body + HUB_TITLE + HUB_DESC)
+    assert not FORBIDDEN.search(_repo_links.strip_public_repo_urls(hub_body + HUB_TITLE + HUB_DESC))
     (ROOT / "hidden-costs").mkdir(parents=True, exist_ok=True)
     (ROOT / "hidden-costs" / "index.html").write_text(
         gen.page_shell(f"{HUB_TITLE} | Lantern Works", HUB_DESC, f"{gen.BASE}/hidden-costs/", hub_body),

@@ -94,10 +94,22 @@ def test_gate_off_coming_soon_no_form(monkeypatch, tmp_path):
     assert not re.search(r"\$\d", body)
 
 
+def _configured_mode() -> str:
+    import json
+    return json.loads((ROOT / "site_config.json").read_text(encoding="utf-8"))["REPO_LINKS"]
+
+
 def test_committed_page_is_coming_soon_while_flag_is_off():
     assert form_live() is False
     assert "REPORT_FORM_LIVE" not in (ROOT / "site_config.json").read_text(encoding="utf-8")
     s = (ROOT / rp.PATH / "index.html").read_text(encoding="utf-8")
+    if _configured_mode() == "github":
+        # REPO_LINKS=github (approved 2026-12-24): the page sends reports to the public GitHub issue form.
+        assert not repo_links.is_self()
+        assert f'href="{repo_links.GITHUB}/issues/new?template=wrong-price.yml' in s
+        assert "Frosty" not in s and "Connor" not in s
+        assert "/report-price/" in (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+        return
     assert repo_links.is_self()
     assert "coming soon" in s.lower()
     assert "<form" not in s and "issues/new" not in s
@@ -182,6 +194,9 @@ def test_committed_gpu_rows_do_not_link_the_form_while_flag_is_off():
     sample = ROOT / "gpu" / "cheapest-h100-rental" / "index.html"
     if sample.is_file():
         text = sample.read_text(encoding="utf-8")
+        if _configured_mode() == "github":
+            # REPO_LINKS=github: row links open the prefilled public GitHub issue form.
+            return
         assert "Wrong price?" not in text
 
 def test_docs_and_legal_describe_hashed_ip_not_no_ip():

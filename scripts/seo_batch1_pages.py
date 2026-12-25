@@ -18,6 +18,10 @@ from pathlib import Path
 
 import reports_page
 from seo_batch1_compute import ROOT, build_figures, fmt_usd, fmt_usd_mul
+import sys as _sys
+if str(ROOT) not in _sys.path:
+    _sys.path.insert(0, str(ROOT))
+from core import repo_links as _repo_links  # owner-name checks exempt only the public repo URL
 
 FORBIDDEN = re.compile(r"github\.com|connormatthewdouglas|/workspace/|/home/|Frosty Condor|Connor Douglas", re.I)
 
@@ -616,8 +620,8 @@ def write_all(gen) -> list[str]:
         rel = spec["path"]
         url = f"{gen.BASE}/{rel}/"
         html = render_markdown(gen, _strip_leading_h1(body_md))
-        assert not FORBIDDEN.search(html), f"forbidden link/path in {rel}"
-        assert not FORBIDDEN.search(title + desc), f"forbidden text in {rel} title/meta"
+        assert not FORBIDDEN.search(_repo_links.strip_public_repo_urls(html)), f"forbidden link/path in {rel}"
+        assert not FORBIDDEN.search(_repo_links.strip_public_repo_urls(title + desc)), f"forbidden text in {rel} title/meta"
         if rel.startswith("reports/"):
             crumbs = (
                 f'  <p class="crumbs"><a href="{gen.BASE}/">Home</a> · '

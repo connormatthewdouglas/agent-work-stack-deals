@@ -5,6 +5,10 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys as _sys
+if str(ROOT) not in _sys.path:
+    _sys.path.insert(0, str(ROOT))
+from core import repo_links as _repo_links  # owner-name checks exempt only the public repo URL
 SRC = ROOT / "data" / "reports"
 # Report rows for models whose /gpu/ page exists now but was blank in the source table's Page column.
 PAGE_LINKS = {"B300 288GB": ("B300", "b300"), "MI300X 192GB": ("MI300X", "mi300x"), "L4 24GB": ("L4", "l4")}
@@ -195,7 +199,7 @@ def write_all(gen) -> list[str]:
         title = meta.get("title") or slug
         url = f"{gen.BASE}/reports/{slug}/"
         html = render(gen, md)
-        assert not FORBIDDEN.search(html), f"forbidden link/path in report {slug}"
+        assert not FORBIDDEN.search(_repo_links.strip_public_repo_urls(html)), f"forbidden link/path in report {slug}"
         body = (f'  <p class="crumbs"><a href="{gen.BASE}/">Home</a> · <a href="{gen.BASE}/reports/">Reports</a></p>\n'
                 f"  <h1>{gen.esc(title)}</h1>\n  {html}\n")
         desc = "Weekly GPU rental price report from Lantern Works: what moved, cheapest on-demand, spot and community rates per GPU, from the public feeds."

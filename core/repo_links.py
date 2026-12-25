@@ -42,6 +42,22 @@ GIST = "https://gist.github.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c6319134
 GIST_RAW = GIST.replace("https://gist.github.com/", "https://gist.githubusercontent.com/") + "/raw/deals.json"
 
 
+# Owner-name privacy checks may see the public repository URL once REPO_LINKS=github (approved
+# 2026-12-24). Only that exact repository URL and its subpaths (/blob/, /tree/, /issues/, /commit/, ...)
+# are exempt. The bare handle, the owner profile, other repositories, raw.githubusercontent.com and
+# gist URLs are still checked. The slug must end at a delimiter, so a look-alike repository such as
+# agent-work-stack-deals-evil is not exempt. A trailing .git (clone URLs) is part of the repo URL.
+PUBLIC_REPO_URL_RE = re.compile(
+    re.escape(GITHUB) + r"""(?:\.git)?(?:/[^\s"'<>)`]*)?(?=$|[\s"'<>)`\]}.,;:!?]|\.git\b)""",
+    re.I,
+)
+
+
+def strip_public_repo_urls(text: str) -> str:
+    """Remove the public repository URL (and its subpaths) before an owner-name privacy check."""
+    return PUBLIC_REPO_URL_RE.sub("", text)
+
+
 def mode() -> str:
     m = os.environ.get("LW_REPO_LINKS")
     if not m:

@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from seo_batch4 import vendors as V  # noqa: E402
 from seo_batch4 import build_pages as B  # noqa: E402
+from core import repo_links as _rl  # noqa: E402  (privacy checks exempt only the public repo URL)
 
 FORBIDDEN = re.compile(
     r"github\.com|connormatthewdouglas|/workspace/|/home/|Frosty Condor|Connor Douglas|\bdelve\b",
@@ -31,7 +32,7 @@ def test_ten_vendor_pages_exist_with_short_meta():
     for ven, path in zip(V.VENDORS, PAGES):
         assert path.is_file(), path
         page = path.read_text(encoding="utf-8")
-        assert FORBIDDEN.search(page) is None, f"forbidden string in {path}"
+        assert FORBIDDEN.search(_rl.strip_public_repo_urls(page)) is None, f"forbidden string in {path}"
         assert "Lantern Works" in page
         m = re.search(r'<meta name="description" content="([^"]*)"', page)
         assert m, f"missing meta description in {path}"

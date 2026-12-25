@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import generate_seo_pages as gen  # noqa: E402
 import relaunch_pages as rp  # noqa: E402
 import vendor_sample_reports as vsr  # noqa: E402
+from core import repo_links as _rl  # noqa: E402  (privacy checks exempt only the public repo URL)
 
 BASE = "https://thelanternworks.com"
 SLUGS = {
@@ -241,7 +242,7 @@ def test_committed_evergreen_pages_are_clean(pid):
     visible = unescape(re.sub(r"<[^>]+>", " ", t))
     for name in ("Scout", "Gauge", "Bjorn", "Atrium", "Pulse", "Mart"):
         assert not re.search(rf"\b{name}\b", t), (pid, name)
-    assert not rp.PERSONAL_RE.search(t)
+    assert not rp.PERSONAL_RE.search(_rl.strip_public_repo_urls(t))
     assert "{{" not in t
     assert "Refresh after the feed unfreezes" not in t
     assert "Stale price data" not in t
@@ -373,7 +374,7 @@ def test_canonical_meta_and_h1(active_site, pid):
     assert 'property="og:title"' in t and 'name="twitter:card"' in t or 'property="og:url"' in t
     assert rp.MARKER in t
     assert not rp.DRAFT_RE.search(t.split("<body>", 1)[1])
-    assert not rp.PERSONAL_RE.search(t)
+    assert not rp.PERSONAL_RE.search(_rl.strip_public_repo_urls(t))
     ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', t, re.S).group(1))
     assert ld["@type"] == "BreadcrumbList" and ld["itemListElement"][-1]["item"] == url
 

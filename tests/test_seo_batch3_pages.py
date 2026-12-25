@@ -6,6 +6,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import seo_batch3_pages as b3  # noqa: E402
+from core import repo_links as _rl  # noqa: E402  (privacy checks exempt only the public repo URL)
 
 FORBIDDEN = re.compile(r"github\.com|connormatthewdouglas|/workspace/|/home/|Frosty Condor|Connor Douglas|\bdelve\b", re.I)
 PAGES = [
@@ -41,7 +42,7 @@ def test_built_pages_exist_and_are_clean():
     for p in PAGES:
         assert p.is_file(), p
         t = p.read_text(encoding="utf-8")
-        assert FORBIDDEN.search(t) is None, f"forbidden string in {p}"
+        assert FORBIDDEN.search(_rl.strip_public_repo_urls(t)) is None, f"forbidden string in {p}"
         assert "Lantern Works" in t
 
 

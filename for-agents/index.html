@@ -152,7 +152,7 @@
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
-  <header class="brandbar"><a class="brand" href="https://thelanternworks.com/"><img src="https://thelanternworks.com/favicon-32.png" alt="" width="22" height="22" />Lantern Works</a><span class="brand-tag">GPU prices, refreshed regularly, with each price's age shown</span></header>
+  <header class="brandbar"><a class="brand" href="https://thelanternworks.com/"><img src="https://thelanternworks.com/favicon-32.png" alt="" width="22" height="22" />Lantern Works</a><span class="brand-tag">GPU prices, refreshed regularly, with each price's age shown</span><a class="gh-star" href="https://github.com/connormatthewdouglas/agent-work-stack-deals" rel="noopener">Star on GitHub</a></header>
   <nav class="sitenav" aria-label="Site"><a href="https://thelanternworks.com/">Home</a><a href="https://thelanternworks.com/gpu/price-comparison/">GPU price comparison</a><a href="https://thelanternworks.com/tools/gpu-cost-calculator/">GPU calculator</a><a href="https://thelanternworks.com/coverage/">GPU coverage</a><a href="https://thelanternworks.com/stack/">Plan a stack</a><a href="https://thelanternworks.com/tools/stack-optimizer/">Stack optimizer</a><a href="https://thelanternworks.com/install/">Install (MCP)</a><a href="https://thelanternworks.com/methodology/">Methodology</a><a href="https://thelanternworks.com/for-agents/" aria-current="page">For agents</a><a href="https://thelanternworks.com/changelog/">Changelog</a></nav>
   <nav class="sitenav sitenav-deals" aria-label="Deals"><a href="https://thelanternworks.com/deals/">Other deals</a><a href="https://thelanternworks.com/ai-agent-tool-deals/">Deal categories</a></nav>
 <div id="content">
@@ -207,6 +207,7 @@
     <tr><td>JSON Schema</td><td><a href="https://thelanternworks.com/schema.json">https://thelanternworks.com/schema.json</a> (draft 2020-12, version <code>1.6.0</code>)</td></tr>
     <tr><td>Install (MCP / skill)</td><td><a href="https://thelanternworks.com/install/">https://thelanternworks.com/install/</a> (Claude Code, Claude Desktop, Cursor, VS Code, generic)</td></tr>
     <tr><td>Agent manifest</td><td><a href="https://thelanternworks.com/agent.json">https://thelanternworks.com/agent.json</a></td></tr>
+    <tr><td>Mirror</td><td><a href="https://gist.githubusercontent.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e/raw/deals.json">gist raw deals.json</a> (byte-identical)</td></tr>
   </tbody></table></div>
   <p>Pin to <code>/api/v1/deals.json</code> for integrations. Check <code>schema_version</code>: minor bumps only add fields or enum values.</p>
 
@@ -237,13 +238,13 @@ req = urllib.request.Request("https://thelanternworks.com/api/v1/deals.json", he
 feed = json.load(urllib.request.urlopen(req))
 cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd"] &lt;= 10]</pre>
   <pre>python3 query_deals.py --category search --free-tier --json</pre>
-  <p><code>query_deals.py</code> is published at <a href="https://thelanternworks.com/query_deals.py">https://thelanternworks.com/query_deals.py</a>; the feed's <code>query</code> object documents the shared filter contract.</p>
+  <p><code>query_deals.py</code> is in the <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals">repo</a>; the feed's <code>query</code> object documents the shared filter contract.</p>
 
   <h2>Report a wrong price</h2>
-  <p>Report a wrong price: <a href="https://thelanternworks.com/report-price/">/report-price/</a> (agents see <a href="https://thelanternworks.com/legal/REPORT-WRONG-PRICE.txt">docs/REPORT-WRONG-PRICE.md</a>). Feeds carry the same links in <code>report_issue</code>; MCP results carry a prefilled <code>report_issue_url</code>.</p>
+  <p>Report a wrong price: <a href="https://thelanternworks.com/report-price/">/report-price/</a> (or the <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/issues/new?template=wrong-price.yml">GitHub issue form</a>; agents see <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/docs/REPORT-WRONG-PRICE.md">docs/REPORT-WRONG-PRICE.md</a>). Feeds carry the same links in <code>report_issue</code>; MCP results carry a prefilled <code>report_issue_url</code>.</p>
   <h2>Skill and MCP</h2>
   <ul>
-    <li>Agent skill: raw <a href="https://thelanternworks.com/SKILL.md">https://thelanternworks.com/SKILL.md</a> (also rendered at <a href="https://thelanternworks.com/skills/lantern-works-deals/SKILL">SKILL</a>). Copy it into your agent's skills folder.</li>
+    <li>Agent skill: raw <a href="https://thelanternworks.com/SKILL.md">https://thelanternworks.com/SKILL.md</a> (also rendered at <a href="https://thelanternworks.com/skills/lantern-works-deals/SKILL">SKILL</a>; source <code>skills/lantern-works-deals/SKILL.md</code> in the <a href="https://github.com/connormatthewdouglas/agent-work-stack-deals/blob/main/skills/lantern-works-deals/SKILL.md">repo</a>). Copy it into your agent's skills folder.</li>
     <li>MCP: a read-only <strong>local (stdio)</strong> server with tools <code>search_deals</code>, <code>compare_deals</code> and <code>get_deal</code> (plus GPU price tools). The same tools are also served at a hosted endpoint, <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=for-agents</code>, which adds opt-in <a href="#price-watch">price-watch</a> tools. Results are ranked by customer value, never by affiliate status.</li>
   </ul>
 
@@ -268,6 +269,19 @@ cheap = [d for d in feed["deals"] if d["price_usd"] is not None and d["price_usd
   }
 }</pre>
   <p>Without uv: <code>pip install lantern-works-deals-mcp</code>, then use <code>"command": "lantern-works-deals-mcp"</code>.</p>
+  <p>Fallback, from git:</p>
+  <pre>git clone https://github.com/connormatthewdouglas/agent-work-stack-deals.git
+cd agent-work-stack-deals
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r mcp_server/requirements.txt</pre>
+  <p>Then point your client at it, using absolute paths:</p>
+  <pre>{
+  "mcpServers": {
+    "lantern-works-deals": {
+      "command": "/ABS/PATH/agent-work-stack-deals/.venv/bin/python",
+      "args": ["/ABS/PATH/agent-work-stack-deals/mcp_server/server.py"]
+    }
+  }
+}</pre>
   <p>The server fetches <code>https://thelanternworks.com/api/v1/deals.json</code> and caches it for 5 minutes. Set <code>LANTERN_DEALS_FILE</code> to a local JSON path to work offline. Errors come back as <code>{"error": {"code", "message"}}</code>; page with <code>next_cursor</code>.</p>
 
   <h2 id="price-watch">GPU price alerts (hosted, free, opt-in)</h2>

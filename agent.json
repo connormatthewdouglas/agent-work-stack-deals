@@ -8,6 +8,7 @@
   "documentation": "https://thelanternworks.com/for-agents/",
   "quickstart": "https://thelanternworks.com/quickstart/",
   "integration_guide": "https://thelanternworks.com/integrate/",
+  "repository": "https://github.com/connormatthewdouglas/agent-work-stack-deals",
   "package": {
     "name": "lantern-works-deals-mcp",
     "version": "0.6.8",
@@ -80,6 +81,11 @@
       "type": "application/json",
       "url": "https://thelanternworks.com/deals.json",
       "rel": "deals"
+    },
+    {
+      "type": "application/json",
+      "url": "https://gist.githubusercontent.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e/raw/deals.json",
+      "rel": "mirror"
     }
   ],
   "tools": [
@@ -145,7 +151,7 @@
     },
     {
       "name": "query_deals",
-      "url": "https://thelanternworks.com/query_deals.py"
+      "url": "https://gist.github.com/connormatthewdouglas/ab5c3a8dceaf396d8f0c631913433a5e"
     }
   ],
   "decision_rules": [
