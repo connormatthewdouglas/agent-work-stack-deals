@@ -4,17 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Receipts — dated MCP server test summaries</title>
-  <meta name="description" content="86 dated MCP server test summaries by Pax, with task-specific findings, limitations, house-product disclosure and a verdict firewall." />
+  <meta name="description" content="96 dated MCP server test summaries by Pax, with task-specific findings, limitations, house-product disclosure and a verdict firewall." />
   <meta name="robots" content="index,follow" />
   <link rel="canonical" href="https://thelanternworks.com/receipts/" />
   <meta property="og:title" content="Receipts — dated MCP server test summaries" />
-  <meta property="og:description" content="86 dated MCP server test summaries by Pax, with task-specific findings, limitations, house-product disclosure and a verdict firewall." />
+  <meta property="og:description" content="96 dated MCP server test summaries by Pax, with task-specific findings, limitations, house-product disclosure and a verdict firewall." />
   <meta property="og:url" content="https://thelanternworks.com/receipts/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Lantern Works" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Receipts — dated MCP server test summaries" />
-  <meta name="twitter:description" content="86 dated MCP server test summaries by Pax, with task-specific findings, limitations, house-product disclosure and a verdict firewall." />
+  <meta name="twitter:description" content="96 dated MCP server test summaries by Pax, with task-specific findings, limitations, house-product disclosure and a verdict firewall." />
   <style>
     :root { font-family: system-ui, sans-serif; color: #111; background: #fafafa; }
     body { max-width: 52rem; margin: 0 auto; padding: 1.25rem; line-height: 1.45; }
@@ -159,10 +159,10 @@
 <style>.receipt{border:1px solid #d1d5db;border-radius:10px;padding:1rem;margin:1rem 0;overflow-wrap:anywhere}.receipt h2{margin-top:0;font-size:1.15rem}.receipt code{white-space:normal}.receipt-policy{border-left:4px solid #f59e0b;padding-left:1rem}.proof-pack{border:1px solid #c7d2fe;border-radius:10px;padding:1rem;margin:1.5rem 0;background:#eef2ff}</style>
 <nav class="crumbs"><a href="https://thelanternworks.com/">Lantern Works</a> › Receipts</nav>
 <h1>Receipts: MCP server test summaries</h1>
-<p>Pax's reports of installing MCP servers, giving them a specific task and checking the output. 86 records: 33 failed tested task · 18 deferred — needs credentials · 11 worked · 24 worked with caveats.</p>
+<p>Pax's reports of installing MCP servers, giving them a specific task and checking the output. 96 records: 35 failed tested task · 18 deferred — needs credentials · 17 worked · 26 worked with caveats.</p>
 <aside class="receipt-policy" aria-label="Verdict policy"><h2>Verdict firewall</h2><p>Money may buy testing or re-testing, never a changed verdict. Paid listings are re-tested under the same criteria; payment never changes a result or its placement.</p>
 <p>Record 000 is Lantern Works, our own product, tested at version 0.3.8; it is not an independent endorsement of today&#x27;s release.</p></aside>
-<h2>What this edition can establish</h2><p>These are Pax-authored summaries of specific versions and tasks, dated October 29–31 and November 20, 2026. They are not security certifications or current compatibility guarantees. Credential-gated tests used decoy credentials: their successful authenticated workflows were not tested. Deferred means untested for the promised task, not broken.</p><p>Eighty-six records publish authored summaries only. Write-up and transcript filenames in the index JSON refer to project records that are not included with those summaries. Ten third-party case pages under /receipts/ state the version tested, the date, the task, the recorded findings, and the transcript and write-up filenames; three of those also have a public proof-pack page (excerpts + machine-readable evidence). See Case pages and Proof pack v1 below.</p>
+<h2>What this edition can establish</h2><p>These are Pax-authored summaries of specific versions and tasks, dated October 29–31, November 20, and December 24, 2026. They are not security certifications or current compatibility guarantees. Credential-gated tests used decoy credentials: their successful authenticated workflows were not tested. Deferred means untested for the promised task, not broken.</p><p>Ninety-six records publish authored summaries only. Write-up and transcript filenames in the index JSON refer to project records that are not included with those summaries. Ten third-party case pages under /receipts/ state the version tested, the date, the task, the recorded findings, and the transcript and write-up filenames; three of those also have a public proof-pack page (excerpts + machine-readable evidence). See Case pages and Proof pack v1 below.</p>
 <section id="proof-pack-v1" class="proof-pack">
 <h2>Proof pack v1</h2>
 <p>Three representative cases with full evidence: one Works, one Works With Caveats, one Broken. Assembled by Pax, 2026-11-06, from the canonical Receipts records and transcripts (~/workspace/receipts/). Verdicts are version- and date-stamped and are never edited; a retest appends a new dated entry to a record&#x27;s history.</p>
@@ -698,7 +698,67 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <p>Renders correctly and reports syntax errors precisely, but every call fails by default in a root-run container until the documented MERMAID_DISABLE_SANDBOX=true is set.</p>
 <p><strong>Task:</strong> generate: render a known flowchart (Alpha Node -&gt; Beta Node -&gt; Gamma Node) to SVG and PNG, plus a deliberate syntax-error input</p>
 <p><strong>Graded against:</strong> hand-checked saved files: SVG parses as XML and contains each planted label exactly once; PNG is a valid 504x456 image (PIL); the syntax-error input is genuinely unparseable Mermaid</p>
-<ul><li>Default configuration fails as root: Chromium refuses to launch without --no-sandbox; the server surfaces Chromium&#x27;s stderr honestly and the remedy is a documented env var</li><li>Syntax-error handling is excellent: precise parse diagnostic with line, expected/got tokens and a caret, isError true, no file written</li><li>Single-tool server (generate only)</li><li>Heavy install for one tool: 237 npm packages including a full Chromium download</li></ul></article>
+<ul><li>Default configuration fails as root: Chromium refuses to launch without --no-sandbox; the server surfaces Chromium&#x27;s stderr honestly and the remedy is a documented env var</li><li>Syntax-error handling is excellent: precise parse diagnostic with line, expected/got tokens and a caret, isError true, no file written</li><li>Single-tool server (generate only)</li><li>Heavy install for one tool: 237 npm packages including a full Chromium download</li></ul></article><article class="receipt" id="test-088">
+<h2>#088 chrome-devtools-mcp</h2>
+<p><strong>Worked with caveats</strong> · <code>chrome-devtools-mcp</code> v1.17.0 · tested 2026-12-24 by Proof</p>
+<p>All 6 DevTools inspection calls matched ground truth 100%, but Google usage/CrUX telemetry is on by default and headless Linux needs explicit flags.</p>
+<p><strong>Task:</strong> open a local HTTP fixture in headless Chrome, evaluate JS DOM state, capture a11y snapshot, and inspect console and network requests</p>
+<p><strong>Graded against:</strong> independent curl fetches of the local HTTP fixture (index.html and /api/data.json) and deterministic fixture source in the same session</p>
+<ul><li>Google usage statistics telemetry is enabled by default (--no-usage-statistics to opt out)</li><li>Performance tools send trace URLs to the Google CrUX API by default (--no-performance-crux to disable)</li><li>Headless/containerized Linux requires explicit --headless, --isolated, and --chromeArg=--no-sandbox flags</li><li>Clients without MCP roots negotiation have file tools restricted to the OS temp directory unless --allow-unrestricted-paths is passed</li></ul></article><article class="receipt" id="test-089">
+<h2>#089 @modelcontextprotocol/server-pdf</h2>
+<p><strong>Failed tested task</strong> · <code>@modelcontextprotocol/server-pdf</code> v2.2.0 · tested 2026-12-24 by Proof</p>
+<p>Zero server-side PDF text extraction: interact(get_text) fails after 8s waiting for an MCP Apps iframe, search silently returns &#x27;Queued&#x27;, and stdio hangs on EOF.</p>
+<p><strong>Task:</strong> load a local 3-page PDF over stdio, extract text across pages 1-3, search for a known token, and verify chunked byte pagination</p>
+<p><strong>Graded against:</strong> independent pdfinfo, pdftotext, and sha256sum verification of a deterministic 3-page PDF fixture in the same session</p>
+<ul><li>interact(action=&#x27;get_text&#x27;) fails after 8s with &#x27;Viewer never connected (no poll within 8s)&#x27; in standard stdio MCP clients without an MCP Apps iframe host</li><li>interact(action=&#x27;search&#x27;) silently returns isError: false (&#x27;Queued: search for ...&#x27;) with no results even when no viewer is connected</li><li>Only read_pdf_bytes (marked &#x27;The model should NOT call this tool directly&#x27;) works headless, streaming exact chunked base64 PDF bytes</li><li>serverInfo.version reports 2.0.0 despite npm package version 2.2.0</li><li>Passing --help is ignored and binds an unauthenticated HTTP server on 0.0.0.0:3001/mcp; --stdio process does not exit on stdin EOF (requires SIGTERM)</li></ul></article><article class="receipt" id="test-090">
+<h2>#090 mcp-server-motherduck</h2>
+<p><strong>Worked</strong> · <code>mcp-server-motherduck</code> v1.1.1 · tested 2026-12-24 by Proof</p>
+<p>Clean isolated install, exact schema introspection and SQL aggregations matching DuckDB ground truth, and default read-only mode cleanly blocks writes.</p>
+<p><strong>Task:</strong> introspect a local DuckDB database (databases, tables, columns), run grouped aggregation SQL queries, and verify default read-only write blocking</p>
+<p><strong>Graded against:</strong> independent Python duckdb queries against the same deterministic 8-row local DuckDB database in the same session</p>
+<ul></ul></article><article class="receipt" id="test-091">
+<h2>#091 @shopify/dev-mcp</h2>
+<p><strong>Worked with caveats</strong> · <code>@shopify/dev-mcp</code> v1.19.8 · tested 2026-12-24 by Proof</p>
+<p>Keyless stdio doc search and GraphQL 2026-10 schema validation are fast and accurate, but per-call usage telemetry is on by default and learn_shopify_api gates all tools.</p>
+<p><strong>Task:</strong> run keyless over stdio, search Shopify Admin GraphQL productCreate docs, and validate both valid and invalid GraphQL queries against the schema</p>
+<p><strong>Graded against:</strong> independent live fetch of shopify.dev/docs/api/admin-graphql/latest/mutations/productCreate (HTTP 200) plus known valid and intentionally invalid GraphQL queries</p>
+<ul><li>Sends per-tool-call usage telemetry to Shopify by default ([record-mcp-usage] on stderr for every call), not highlighted in README run instructions</li><li>Mandatory stateful conversationId gate: learn_shopify_api must be called first and its conversationId passed to all subsequent tools</li><li>validate returns MCP isError: false even when a GraphQL query is INVALID (failure is signaled only inside the markdown text)</li></ul></article><article class="receipt" id="test-092">
+<h2>#092 @drawio/mcp</h2>
+<p><strong>Worked</strong> · <code>@drawio/mcp</code> v1.15.3 · tested 2026-12-24 by Proof</p>
+<p>Clean stdio install, exact .drawio XML file creation and page round-trip, working shape search, and valid compressed Mermaid URLs without crashing headless.</p>
+<p><strong>Task:</strong> create a local .drawio file from mxGraphModel XML, round-trip list_pages/get_page, search shape styles, and generate a draw.io editor URL from Mermaid syntax</p>
+<p><strong>Graded against:</strong> independent XML inspection of the created .drawio file and independent base64 + raw-deflate decompression of the Mermaid editor URL payload</p>
+<ul></ul></article><article class="receipt" id="test-093">
+<h2>#093 awslabs.aws-documentation-mcp-server</h2>
+<p><strong>Worked</strong> · <code>awslabs.aws-documentation-mcp-server</code> v1.2.8 · tested 2026-12-24 by Proof</p>
+<p>Clean keyless stdio install with fast live AWS documentation search and accurate Markdown conversion verified against live docs.aws.amazon.com.</p>
+<p><strong>Task:</strong> search live AWS documentation for S3 bucket naming rules and read/convert the official bucketnamingrules.html page to Markdown</p>
+<p><strong>Graded against:</strong> independent live HTTP fetch of docs.aws.amazon.com/AmazonS3/latest/userguide/bucketnamingrules.html (HTTP 200) in the same session</p>
+<ul></ul></article><article class="receipt" id="test-094">
+<h2>#094 n8n-mcp</h2>
+<p><strong>Worked</strong> · <code>n8n-mcp</code> v2.109.0 · tested 2026-12-24 by Proof</p>
+<p>Clean keyless stdio install with sub-30 ms node docs lookup and accurate workflow validation catching unknown node types and broken connections.</p>
+<p><strong>Task:</strong> search and inspect n8n HTTP Request node docs keyless over stdio and validate both a valid 2-node workflow and a malformed workflow</p>
+<p><strong>Graded against:</strong> n8n documented node schema (n8n-nodes-base.httpRequest) and deterministic valid/invalid workflow fixtures</p>
+<ul></ul></article><article class="receipt" id="test-095">
+<h2>#095 basic-memory</h2>
+<p><strong>Worked</strong> · <code>basic-memory</code> v1.1.0 · tested 2026-12-24 by Proof</p>
+<p>Clean isolated stdio install with accurate local Markdown knowledge-graph persistence, read-back, and search verified against the file on disk.</p>
+<p><strong>Task:</strong> list local memory projects, write a Zettelkasten Markdown note with observations and relations, read it back, and search for a unique token</p>
+<p><strong>Graded against:</strong> independent direct disk inspection of the persisted Markdown file notes/Lantern Receipts 095.md in the same session</p>
+<ul></ul></article><article class="receipt" id="test-096">
+<h2>#096 serena-agent</h2>
+<p><strong>Worked</strong> · <code>serena-agent</code> v2.1.0 · tested 2026-12-24 by Proof</p>
+<p>Clean isolated stdio install with accurate LSP-backed symbol overview, exact method body extraction, and cross-file reference resolution.</p>
+<p><strong>Task:</strong> run LSP-backed symbol overview, method body lookup, and cross-file reference search on a deterministic 2-file Python fixture project</p>
+<p><strong>Graded against:</strong> deterministic local Python fixture source files (src/calc.py and src/main.py) verified directly in the same session</p>
+<ul></ul></article><article class="receipt" id="test-097">
+<h2>#097 cli-mcp-server</h2>
+<p><strong>Failed tested task</strong> · <code>cli-mcp-server</code> v0.2.5 · tested 2026-12-24 by Proof</p>
+<p>Crashes immediately on import (exit code 1, AttributeError: Server has no attribute list_tools) because unpinned mcp&gt;=1.10.1 pulls incompatible mcp==2.4.1.</p>
+<p><strong>Task:</strong> initialize over stdio with ALLOWED_DIR/ALLOWED_COMMANDS/ALLOWED_FLAGS policy, run an allowed command, and verify confinement against disallowed commands and traversal</p>
+<p><strong>Graded against:</strong> direct shell execution and importlib.metadata dependency inspection in the same clean venv</p>
+<ul><li>Unpinned dependency mcp&gt;=1.10.1 lacks a &lt;2 upper bound, breaking clean pip/uv installs against current PyPI (mcp==2.4.1)</li><li>Confinement and command execution could not be reached because the server fails to boot before MCP initialize</li></ul></article>
 </div>
   <footer>
     <p>Verified-on dates are each offer's own <code>verified_at</code>; offers without one are marked unverified. Affiliate links are marked and use rel="sponsored"; public/non-affiliate badges mark free tiers and vendor-published coupons (no invented codes).</p>

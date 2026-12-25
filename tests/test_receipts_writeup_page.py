@@ -36,7 +36,7 @@ def test_figures_match_live_index_and_are_not_constants():
     assert fig["content_day"] == max(t["tested_at"] for t in tests)
     assert fig["date_list"] == receipts_writeup_page.format_date_list(fig["dates"])
     assert fig["total"] == len(json.loads((ROOT / "data/receipts-index.json").read_text())["tests"])
-    assert fig["total"] == 86  # Receipts Batch 4 edition; still must match the index file above
+    assert fig["total"] == 96  # Receipts Batch 1 edition (#088-#097); still must match the index file above
     # Date wording lists only days present in the index; gaps are not filled in.
     for iso in fig["dates"]:
         assert receipts_writeup_page.format_iso_date(iso) in fig["date_list"]
