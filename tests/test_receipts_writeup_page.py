@@ -23,6 +23,15 @@ def _source_tests():
     return receipts_page.build(source)["tests"]
 
 
+def _lists_date(text: str, nice: str) -> bool:
+    """True when a formatted date appears as its own date, not inside a longer day number.
+
+    "4 December 2026" is a substring of "24 December 2026", so a plain substring
+    check would report a gap day that is not actually listed.
+    """
+    return re.search(r"(?<!\d)" + re.escape(nice), text) is not None
+
+
 def test_figures_match_live_index_and_are_not_constants():
     tests = _source_tests()
     fig = receipts_writeup_page.figures(tests, receipts_writeup_page.discover_case_pages(ROOT))
@@ -46,7 +55,7 @@ def test_figures_match_live_index_and_are_not_constants():
     while day <= end:
         iso = day.strftime("%Y-%m-%d")
         if iso not in fig["dates"]:
-            assert receipts_writeup_page.format_iso_date(iso) not in fig["date_list"]
+            assert not _lists_date(fig["date_list"], receipts_writeup_page.format_iso_date(iso))
         day += timedelta(days=1)
 
     reduced = [t for t in tests if t["verdict"] != "broken"]
@@ -71,7 +80,7 @@ def test_published_page_uses_computed_tally_and_links():
     while day <= end:
         iso = day.strftime("%Y-%m-%d")
         if iso not in fig["dates"]:
-            assert receipts_writeup_page.format_iso_date(iso) not in page
+            assert not _lists_date(page, receipts_writeup_page.format_iso_date(iso))
         day += timedelta(days=1)
     for key, label in receipts_writeup_page.VERDICT_LABELS:
         assert label in page
