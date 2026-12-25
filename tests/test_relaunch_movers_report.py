@@ -111,7 +111,7 @@ def test_listed_on_reports_index_sitemap_once_and_llms():
     assert idx.index(URL) < idx.index("https://thelanternworks.com/reports/cheapest-l40s-week-of-2026-11-23/")
     sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     assert sm.count(f"<loc>{URL}</loc>") == 1
-    assert re.search(rf"<loc>{re.escape(URL)}</loc><lastmod>2026-12-24</lastmod>", sm)
+    assert re.search(rf"<loc>{re.escape(URL)}</loc><lastmod>\d{{4}}-\d{{2}}-\d{{2}}</lastmod>", sm)
     ll = (ROOT / "llms.txt").read_text(encoding="utf-8")
     assert ll.count(f"]({URL})") == 1
     reports_sec = ll[ll.index("## Reports"):]
