@@ -37,6 +37,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -129,6 +130,61 @@ def pre_vendor_docs(root: Path, pre: str) -> dict[str, dict]:
     return docs
 
 
+MARKETPLACE_QUOTE_RE = re.compile(r"(\d+) (?:verified|available) .*median \$([\d.]+)/hr, min \$([\d.]+)/hr")
+
+
+def _model_level_vram_notes(root: Path, exclude_rel: str) -> dict[tuple[str, int], str]:
+    """Canonical model-level vram_notes shared verbatim by 2+ other vendor files (same rule as
+    tests/test_vendor_quotes_verbatim.py::test_model_level_vram_note_on_every_vendor_row)."""
+    by: dict[tuple[str, int], dict[str, set[str]]] = {}
+    pdir = root / PRICING_REL
+    if not pdir.is_dir():
+        return {}
+    ex_name = Path(exclude_rel).name
+    for f in sorted(pdir.glob("*.json")):
+        if f.name == ex_name:
+            continue
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (ValueError, OSError, UnicodeDecodeError):
+            continue
+        for r in (d.get("records") if isinstance(d, dict) else None) or []:
+            if not isinstance(r, dict):
+                continue
+            gpu, vram, note = r.get("gpu"), r.get("vram_gb"), r.get("vram_note")
+            if gpu and isinstance(vram, int) and isinstance(note, str) and note:
+                by.setdefault((gpu, vram), {}).setdefault(note, set()).add(f.name)
+    out: dict[tuple[str, int], str] = {}
+    for k, notes in by.items():
+        for note, files in notes.items():
+            if len(files) >= 2:
+                out[k] = note
+                break
+    return out
+
+
+def _extra_record_problems(root: Path, rel: str, doc: dict) -> list[str]:
+    problems: list[str] = []
+    canonical_notes = _model_level_vram_notes(root, rel)
+    for r in doc.get("records") or []:
+        if not isinstance(r, dict):
+            continue
+        if r.get("price_status") == "marketplace" and not r.get("stale"):
+            q = r.get("quote") or (r.get("evidence") or {}).get("quote") or ""
+            m = MARKETPLACE_QUOTE_RE.search(q)
+            if not m:
+                problems.append(f"marketplace quote format invalid for {r.get('gpu')} ({r.get('tier')}): {q!r}")
+            else:
+                cnt, med, lo = int(m.group(1)), float(m.group(2)), float(m.group(3))
+                exp_price = r.get("hourly_usd") if isinstance(r.get("hourly_usd"), (int, float)) else r.get("price_usd")
+                if r.get("offer_count") != cnt or not isinstance(exp_price, (int, float)) or abs(med - float(exp_price)) >= 1e-4 or not isinstance(r.get("lowest_offer_usd"), (int, float)) or abs(lo - float(r["lowest_offer_usd"])) >= 1e-4:
+                    problems.append(f"marketplace quote fields mismatch for {r.get('gpu')} ({r.get('tier')}): {q!r}")
+        key = (r.get("gpu"), r.get("vram_gb"))
+        if key in canonical_notes and r.get("vram_note") != canonical_notes[key]:
+            problems.append(f"vram_note mismatch for {key} ({r.get('tier')}): missing canonical model-level note")
+    return problems
+
+
 def validate_vendor(root: Path, rel: str, data: bytes, pre_docs: dict[str, dict], check_changes: bool) -> tuple[dict | None, list[str]]:
     problems: list[str] = []
     try:
@@ -157,6 +213,7 @@ def validate_vendor(root: Path, rel: str, data: bytes, pre_docs: dict[str, dict]
                 problems += [f"price change: {p}" for p in h.change_problems(h.base_from_docs(base_docs), [doc], f"commit pre")]
         except Exception as e:  # noqa: BLE001
             problems.append(f"price-change check unavailable: {type(e).__name__}: {e}")
+    problems += _extra_record_problems(root, rel, doc)
     return doc, problems
 
 
@@ -294,6 +351,11 @@ def hydrate(root: Path, staging: Path, *, job: str = "") -> dict:
         led = ledger["vendors"].get(staged_path.stem) or {}
         if led.get("sha256") and led["sha256"] != sha256_bytes(sdata):
             print(f"hydrate: staged {staged_path.name} sha256 differs from ledger, skipped")
+            continue
+        _, problems = validate_vendor(root, rel, sdata, {}, check_changes=False)
+        if problems:
+            result.setdefault("skipped_invalid", []).append(rel)
+            print(f"hydrate: staged {staged_path.name} failed validation ({problems[0]}), skipped")
             continue
         st, _ = observation_time(sdoc) if isinstance(sdoc, dict) else (None, None)
         target = root / rel

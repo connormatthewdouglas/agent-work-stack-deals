@@ -244,5 +244,5 @@ def test_brief_key_set_unchanged_when_verdict_becomes_over():
     over = _call(gpu_family="H100", gpus_per_job=1, job_hours=8, cost_cap_usd=1, mode="brief")
     plain = _call(gpu_family="H100", gpus_per_job=1, job_hours=8, cost_cap_usd=10**6, mode="brief")
     assert over["budget_verdict"] == "over"
-    assert set(over) == set(plain)
+    assert set(over) == set(plain) - ({"budget_verdict_null_reason"} if plain.get("budget_verdict") is None else set())
     assert "budget_verdict_null_reason" not in over

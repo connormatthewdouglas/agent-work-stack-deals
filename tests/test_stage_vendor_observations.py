@@ -189,3 +189,56 @@ def test_stage_refuses_dirs_inside_worktree(env):
     repo, staging, quarantine, pre = env
     cp = tool(repo, repo / "staging", quarantine, "stage", "--pre", pre)
     assert cp.returncode == 1 and not (repo / "staging").exists()
+
+
+def test_hydrate_and_stage_reject_bad_marketplace_quote_and_vram_note(env):
+    repo, staging, quarantine, _ = env
+    for v in ("vast", "runpod", "verda", "everxcloud"):
+        shutil.copy(ROOT / "data/gpu_pricing" / f"{v}.json", repo / "data/gpu_pricing" / f"{v}.json")
+    _git(repo, "add", "data/gpu_pricing/vast.json", "data/gpu_pricing/runpod.json", "data/gpu_pricing/verda.json", "data/gpu_pricing/everxcloud.json")
+    _git(repo, "commit", "-qm", "add vast runpod verda everxcloud")
+    pre = _git(repo, "rev-parse", "HEAD")
+
+    # 1. Poison staging with old dph_total marketplace quote on vast.json -> hydrate skips, stage quarantines
+    base_v = base_doc(repo, "vast")
+    ts_v = rel(repo, "vast", 2)
+    before_v = (repo / "data/gpu_pricing/vast.json").read_bytes()
+    bad_quote = refreshed(base_v, ts_v)
+    mutated_q = False
+    for r in bad_quote["records"]:
+        if r.get("price_status") == "marketplace":
+            r["quote"] = f"Vast offers API: median per-GPU dph_total over {r['offer_count']} offers = ${r['hourly_usd']}"
+            r["evidence"]["quote"] = r["quote"]
+            mutated_q = True
+            break
+    assert mutated_q, "expected at least one marketplace record in vast.json"
+    raw_q = (json.dumps(bad_quote, indent=2) + "\n").encode("utf-8")
+    staging.mkdir(parents=True, exist_ok=True)
+    (staging / "vast.json").write_bytes(raw_q)
+    cp = tool(repo, staging, quarantine, "hydrate", "--job", "scout-import")
+    assert cp.returncode == 0 and "failed validation" in cp.stdout
+    assert (repo / "data/gpu_pricing/vast.json").read_bytes() == before_v
+    (repo / "data/gpu_pricing/vast.json").write_bytes(raw_q)
+    cp2 = tool(repo, staging, quarantine, "stage", "--pre", pre, "--job", "scout-import")
+    assert cp2.returncode == 3 and (repo / "data/gpu_pricing/vast.json").read_bytes() == before_v
+
+    # 2. Poison staging with non-canonical B200 model-level vram_note on runpod.json -> hydrate skips, stage quarantines
+    base_r = base_doc(repo, "runpod")
+    ts_r = rel(repo, "runpod", 2)
+    before_r = (repo / "data/gpu_pricing/runpod.json").read_bytes()
+    bad_note = refreshed(base_r, ts_r)
+    mutated_n = False
+    for r in bad_note["records"]:
+        if r.get("gpu") == "B200" and r.get("vram_gb") == 180:
+            r["vram_note"] = "vendor reports 179GB; " + (r.get("vram_note") or "")
+            mutated_n = True
+            break
+    assert mutated_n, "expected at least one B200 180GB record in runpod.json"
+    raw_n = (json.dumps(bad_note, indent=2) + "\n").encode("utf-8")
+    (staging / "runpod.json").write_bytes(raw_n)
+    cp3 = tool(repo, staging, quarantine, "hydrate", "--job", "scout-import")
+    assert cp3.returncode == 0 and "failed validation" in cp3.stdout
+    assert (repo / "data/gpu_pricing/runpod.json").read_bytes() == before_r
+    (repo / "data/gpu_pricing/runpod.json").write_bytes(raw_n)
+    cp4 = tool(repo, staging, quarantine, "stage", "--pre", pre, "--job", "scout-import")
+    assert cp4.returncode == 3 and (repo / "data/gpu_pricing/runpod.json").read_bytes() == before_r

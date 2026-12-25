@@ -10,7 +10,7 @@ import json
 import re
 import shutil
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from html import unescape
 from pathlib import Path
@@ -33,7 +33,7 @@ SLUGS = {
     "p07": "compare/a100-vs-h100-vs-l40s-hourly-cost",
     "p08": "compare/rtx-4090-vs-5090-vs-pro-6000-blackwell",
 }
-NOW = datetime(2026, 12, 27, 12, 0, tzinfo=timezone.utc)  # more than 48 h after the committed feed
+NOW = rp.parse_ts(json.loads((ROOT / "api/v1/gpu-prices.json").read_text(encoding="utf-8"))["feed_updated_at"]) + timedelta(days=5)  # more than 48 h after the committed feed
 
 VENDOR_COPY = """---
 title: "EverXCloud GPU pricing: Premium, Marketplace, spot and fees"
