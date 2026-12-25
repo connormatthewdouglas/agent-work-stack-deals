@@ -35,4 +35,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python3 scripts/check_feed_coverage_forecast.py --from-url "https://thelanternworks.com/api/v1/gpu-prices.json" --sync-issue
+        run: python3 scripts/check_feed_coverage_forecast.py --from-url "https://thelanternworks.com/api/v1/gpu-prices.json" --baseline api/v1/gpu-prices.json --sync-issue

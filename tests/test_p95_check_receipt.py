@@ -537,9 +537,14 @@ HELD_OR_EXPIRED_REASONS = {"claim_expired", "held_probe_error"}
 
 
 def test_no_held_or_expired_published_row_shows_ok():
-    rates = _feed()["rates"]
+    _check_published_stock_rows(_feed()["rates"])
+
+
+def _check_published_stock_rows(rates):
+    # A successful import may refresh the last expired claim. Test the invariant
+    # per row. The clock-controlled fixtures below always cover the expired case.
+    assert rates, "expected a nonempty price feed"
     stale = [r for r in rates if r.get("stock_check_outcome") == "stale"]
-    assert stale, "feed has expired claims; they must read stale"
     for r in rates:
         if r.get("stock_check_outcome_reason") in HELD_OR_EXPIRED_REASONS or r.get("stock_read_state") == "read_expired":
             assert r["stock_check_outcome"] != "ok", (r["advertiser"], r["gpu"], r["stock_check_outcome"])
@@ -549,6 +554,24 @@ def test_no_held_or_expired_published_row_shows_ok():
         assert r["stock_check_outcome_reason"] == "claim_expired"
         if r["stock_check_at"] is not None:
             assert r["stock_check_at_basis"]  # the real read time, with its basis
+
+
+def test_fresh_only_feed_and_expired_receipts():
+    good = {"advertiser": "Example", "gpu": "H100", "stock_check_outcome": "ok",
+            "stock_read_state": "read"}
+    expired = {**good, "stock_read_state": "read_expired", "stock_check_outcome": "stale",
+               "stock_check_outcome_reason": "claim_expired", "stock_check_at": OLD,
+               "stock_check_at_basis": "checked_at"}
+    _check_published_stock_rows([good])
+    _check_published_stock_rows([good, expired])
+    for broken in ({**good, "stock_read_state": "read_expired"},
+                   {**good, "availability": {"feed_status": "held_probe_error"}},
+                   {**expired, "stock_check_outcome": "ok"},
+                   {**expired, "stock_check_at_basis": None}):
+        with pytest.raises(AssertionError):
+            _check_published_stock_rows([broken])
+    with pytest.raises(AssertionError):
+        _check_published_stock_rows([])
 
 
 def test_stale_in_documented_enum():
