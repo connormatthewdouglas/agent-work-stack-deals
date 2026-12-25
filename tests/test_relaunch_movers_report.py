@@ -5,6 +5,7 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
+from core import repo_links as _rl  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = "gpu-prices-that-moved-relaunch-2026-12"
@@ -102,6 +103,8 @@ def test_baseline_table_has_its_own_heading_and_fences_are_pre():
 def test_public_hygiene():
     t = PAGE.read_text(encoding="utf-8")
     assert not re.search(r"\b(Scout|Gauge|Bjorn|Atrium|Pulse|Mart|Trial)\b", t)
+    # REPO_LINKS=github: the header "Star on GitHub" link is the approved public repo URL; nothing else is exempt.
+    t = _rl.strip_public_repo_urls(t)
     assert not re.search(r"Connor|Douglas|Frosty|\{\{|\bDRAFT\b|not published|canonical_note|/workspace/", t, re.I)
 
 
