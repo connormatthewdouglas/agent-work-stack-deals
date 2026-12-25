@@ -63,9 +63,31 @@ def _cell_line(gen, l: dict) -> str:
     flag = ' <strong>Manual signup only</strong>' if c["manual_signup_only"] else ""
     return (f'<tr><td>{esc(l["label"])}<br><small>{l["quantity"]:,} {esc(l["unit"])}</small></td>'
             f'<td><strong>${c["monthly_cost_usd"]:,.2f}</strong></td>'
-            f'<td><a href="{esc(c["deal_url"])}">{esc(c["vendor"])}</a> {esc(c["plan"])}{flag}<br><small>{esc(c["calc"])}</small></td>'
+            f'<td><a href="{esc(c["deal_url"] or c["source_url"])}">{esc(c["vendor"])}</a> {esc(c["plan"])}{flag}<br><small>{esc(c["calc"])}</small></td>'
             f'<td><a href="{esc(c["source_url"])}" rel="noopener">“{esc(c["quote"])}”</a><br><small>checked {esc((c["checked_at"] or "")[:10])}</small></td>'
             f'<td><small>{esc(" ".join(c["assumptions"]))}</small></td></tr>')
+
+
+def _browser_rates(gpu: dict) -> list[dict]:
+    """Use the same one-GPU exclusions and allocation as optimize_stack.
+
+    A GPU-only provider can lack a deal page. Do not derive a URL in JS.
+    Keep input order independent of the build machine's current time.
+    """
+    rows = []
+    for r in gpu["rates"]:
+        options = stack._gpu_options({"rates": [r]}, 1, None, set())
+        if not options:
+            continue
+        option = options[0]
+        av = r.get("availability") or {}
+        rows.append({**{k: r.get(k) for k in ("advertiser", "gpu", "price_usd", "unit", "tier",
+                     "billing", "basis", "source_url", "verified_at", "deal_id", "affiliate",
+                     "redeem_url", "interruptible")},
+                     "deal_url": option.get("deal_url") or r["source_url"],
+                     "billed": option["gpus_billed"], "minimum_unmet": bool(option.get("min_gpus_unmet")),
+                     "sold_out_until": av.get("availability_expires_at") if av.get("in_stock") is False else None})
+    return rows
 
 
 def write(gen, deals: list[dict], feed_updated: str) -> str:
@@ -76,8 +98,7 @@ def write(gen, deals: list[dict], feed_updated: str) -> str:
     example = stack.optimize(payload, EXAMPLE, gpu, gpu_model=EXAMPLE_GPU)
     ex_rows = "".join(_cell_line(gen, l) for l in example["lines"])
     gpu_slim = {"hours_per_month": gpu.get("hours_per_month"), "unpriced": [{"advertiser": u.get("advertiser")} for u in gpu.get("unpriced") or []],
-                "rates": [{k: r.get(k) for k in ("advertiser", "gpu", "price_usd", "unit", "tier", "billing", "basis", "source_url",
-                                                 "verified_at", "deal_id", "affiliate", "redeem_url", "interruptible")} for r in gpu["rates"]]}
+                "rates": _browser_rates(gpu)}
     js_data = json.dumps({"s": {k: payload[k] for k in ("needs", "offers", "untracked", "manual_only_deal_ids")}, "g": gpu_slim},
                          ensure_ascii=False).replace("</", "<\\/")
     models = sorted({r["gpu"].split(" ")[0] if r["gpu"].split(" ")[0] in ("H100", "H200", "A100", "L40S", "B200") else r["gpu"] for r in gpu["rates"]})
@@ -155,14 +176,16 @@ def write(gen, deals: list[dict], feed_updated: str) -> str:
     if(o.min_purchase_usd&&x<o.min_purchase_usd){{x=o.min_purchase_usd;calc+=` (raised to the $${{g(o.min_purchase_usd)}} minimum purchase)`}}
     return {{cost:Math.round((o.monthly_usd+x)*100)/100,calc}};
   }}
+  const H=D.g.hours_per_month||730;
   function gpuOpts(h,m){{
-    const H=D.g.hours_per_month||730;
     return D.g.rates.filter(r=>!m||r.gpu===m||r.gpu.startsWith(m+" ")).map(r=>{{
-      const hr=r.unit==="hour", n=Math.max(1,Math.ceil(h/H)), c=hr?r.price_usd*h:r.price_usd*n;
+      const hr=r.unit==="hour", n=Math.max(1,Math.ceil(h/H)), c=r.price_usd*(hr?h:n)*r.billed;
+      const sold=Date.parse(r.sold_out_until||"")>=Date.now();
       return {{vendor:r.advertiser,plan:r.gpu+(r.tier?` (${{r.tier}})`:""),deal_id:r.deal_id,monthly_cost_usd:Math.round(c*100)/100,
-        calc:hr?`$${{g(r.price_usd)}}/hr x ${{g(h)}} h`:`$${{g(r.price_usd)}}/mo x ${{n}} server(s), flat regardless of hours`,quote:r.basis,source_url:r.source_url,checked_at:r.verified_at,
-        assumptions:["Excludes storage, egress, extra vCPU and taxes.","1 GPU; hourly rates bill while running."].concat(r.interruptible?["Interruptible: the vendor may preempt the job."]:[]),
-        manual_signup_only:manual.has(r.deal_id),redeem_url:r.redeem_url,deal_url:"{gen.BASE}/deals/"+r.deal_id.replace(/^deal-/,"").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").toLowerCase()+"/"}}}});
+        sold,minimum:r.minimum_unmet,degraded:Date.now()-Date.parse(r.verified_at)>48*36e5,
+        calc:(hr?`$${{g(r.price_usd)}}/hr x ${{g(h)}} h`:`$${{g(r.price_usd)}}/GPU-month x ${{n}} month(s)`)+` x ${{r.billed}} GPU(s) billed`,quote:r.basis,source_url:r.source_url,checked_at:r.verified_at,
+        assumptions:["Excludes storage, egress, extra vCPU and taxes.","1 GPU requested. Hourly rates bill while running.",sold?"Sold out at last check.":"Confirm capacity with provider."].concat(r.interruptible?["Interruptible: the vendor may preempt the job."]:[]),
+        manual_signup_only:manual.has(r.deal_id),redeem_url:r.redeem_url,deal_url:r.deal_url}}}});
   }}
   function optimize(q,m,nomanual){{
     return N.filter(k=>q[k]>0).map(k=>{{
@@ -175,7 +198,7 @@ def write(gen, deals: list[dict], feed_updated: str) -> str:
       // re28: a GPU price older than 168 h never ranks; listed separately as stale
       const stale=k==="gpu_hours"?priced.filter(p=>!((Date.now()-Date.parse(p.checked_at||""))/36e5<=168)):[];
       if(stale.length)priced=priced.filter(p=>!stale.includes(p));
-      priced.sort((a,b)=>a.monthly_cost_usd-b.monthly_cost_usd||a.vendor.localeCompare(b.vendor)||a.plan.localeCompare(b.plan));
+      priced.sort((a,b)=>(+!!a.degraded - +!!b.degraded)||(+!!a.sold - +!!b.sold)||(+!!a.minimum - +!!b.minimum)||a.monthly_cost_usd-b.monthly_cost_usd||a.vendor.localeCompare(b.vendor)||a.plan.localeCompare(b.plan));
       const best=[],seen=new Set();for(const p of priced)if(!seen.has(p.vendor)){{seen.add(p.vendor);best.push(p)}}
       const uv=[],us=new Set();for(const u of unknown)if(!us.has(u.vendor)){{us.add(u.vendor);uv.push(u)}}
       return {{k,need,q:q[k],choice:best[0]||null,alts:best.slice(1,4),unknown:uv,untracked,stale}};
@@ -195,7 +218,7 @@ def write(gen, deals: list[dict], feed_updated: str) -> str:
       if(!c&&l.stale.length){{unk.push(l.need.label);return `<tr>${{head}}<td><strong>No current price</strong></td><td colspan="3">All matching GPU prices are older than 168 h (stale), so no current cheapest among tracked providers is named.${{more}}</td></tr>`}}
       if(!c){{unk.push(l.need.label);return `<tr>${{head}}<td><strong>No published price</strong></td><td colspan="3">No tracked provider publishes a price that covers this volume.${{more}}</td></tr>`}}
       tot+=c.monthly_cost_usd;
-      return `<tr>${{head}}<td><strong>${{fmt(c.monthly_cost_usd)}}</strong></td><td><a href="${{esc(c.redeem_url||c.deal_url)}}" rel="nofollow sponsored noopener" data-deal="${{esc(c.deal_id)}}">${{esc(c.vendor)}}</a> ${{esc(c.plan)}}${{c.manual_signup_only?" <strong>Manual signup only</strong>":""}}<br><small>${{esc(c.calc)}}</small>${{more}}</td><td>${{src(c)}}</td><td><small>${{esc(c.assumptions.join(" "))}}</small></td></tr>`}}).join("");
+      return `<tr>${{head}}<td><strong>${{fmt(c.monthly_cost_usd)}}</strong></td><td><a href="${{esc(c.redeem_url||c.deal_url||c.source_url)}}" rel="nofollow sponsored noopener" data-deal="${{esc(c.deal_id)}}">${{esc(c.vendor)}}</a> ${{esc(c.plan)}}${{c.manual_signup_only?" <strong>Manual signup only</strong>":""}}<br><small>${{esc(c.calc)}}</small>${{more}}</td><td>${{src(c)}}</td><td><small>${{esc(c.assumptions.join(" "))}}</small></td></tr>`}}).join("");
     $("out").innerHTML=`<p><strong>Estimated ${{fmt(tot)}}/month</strong> (GPU hours use the feed's hours_per_month, ${{H}} h average: 24 × 365 / 12; a 30-day month such as November is 720 h) for the priced lines${{unk.length?`; no published price for: ${{esc(unk.join(", "))}}`:""}}. Cheapest among tracked providers per need.</p><div class="tscroll"><table class="howto"><thead><tr><th>Need</th><th>Est. / month</th><th>Plan (calculation)</th><th>Vendor quote</th><th>Assumptions</th></tr></thead><tbody>${{rows}}</tbody></table></div>`;
   }}
   const DEF={json.dumps(list(DEFAULT_VIEW))};
