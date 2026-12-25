@@ -111,9 +111,9 @@
       .rates-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
       .rates-cards tr { border: 1px solid #ddd; border-radius: 8px; margin: 0 0 .75rem; padding: .25rem .5rem; background: #fff; }
       .rates-cards tr[hidden] { display: none; }
-      .howto .rates-cards td { border: 0; border-bottom: 1px solid #eee; padding: .3rem 0; overflow-wrap: anywhere; }
+      .howto .rates-cards td { border: 0; border-bottom: 1px solid #eee; padding: .22rem 0; overflow-wrap: anywhere; display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .88rem; }
       .rates-cards td:last-child { border-bottom: 0; }
-      .rates-cards td::before { content: attr(data-label); display: block; font-size: .75rem; color: #555; font-weight: 600; }
+      .rates-cards td::before { content: attr(data-label); flex: 0 0 auto; font-size: .74rem; color: #555; font-weight: 600; }
       .rates-cards tr.stock-silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); border-left: 3px dashed #44403c; }
       .rates-cards tr.stock-stale { background: #fff7ed; border-left: 3px dotted #9a3412; }
       .rates-cards tr.no-stock-reading,
@@ -138,6 +138,42 @@
     #cmp-view th[scope=row] { background: #f3f3f3; width: 9rem; }
     [hidden] { display: none !important; }
     .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .gpu-filter-bar { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: .75rem .9rem; margin: .75rem 0 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .5rem .75rem; align-items: end; }
+    .gpu-filter-bar label { display: flex; flex-direction: column; font-size: .82rem; font-weight: 600; color: #333; gap: .2rem; }
+    .gpu-filter-bar label.check { flex-direction: row; align-items: center; gap: .4rem; font-weight: 500; padding: .35rem 0; }
+    .gpu-filter-bar input[type=search], .gpu-filter-bar select { font: inherit; font-weight: 400; padding: .42rem .5rem; border: 1px solid #ccc; border-radius: 6px; background: #fff; min-height: 2.2rem; }
+    .gpu-filter-status { grid-column: 1 / -1; margin: 0; font-size: .85rem; color: #444; }
+    .rates-pager { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .75rem 0 1.25rem; }
+    .rates-pager button { font: inherit; font-size: .9rem; font-weight: 600; padding: .5rem .9rem; border-radius: 8px; border: 1px solid #111827; background: #111827; color: #fff; cursor: pointer; min-height: 2.4rem; }
+    .rates-pager button.secondary { background: #fff; color: #111827; }
+    .rates-pager .pager-meta { font-size: .85rem; color: #555; }
+    details.model-summary { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: .75rem 1rem; margin: 1.25rem 0; }
+    details.model-summary > summary { cursor: pointer; font-weight: 700; list-style: revert; }
+    details.model-summary > summary h2 { display: inline; font-size: 1.15rem; margin: 0; }
+    .job-pricer { background: #fff; border: 1px solid #ddd; border-top: 3px solid #f59e0b; border-radius: 12px; padding: 1rem 1.1rem; margin: .9rem 0 1.35rem; }
+    .job-pricer-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem .75rem; margin-bottom: .75rem; }
+    .job-pricer-head h2 { margin: 0; font-size: 1.2rem; }
+    .job-pricer-head .stamp { font-size: .8rem; color: #555; }
+    .job-pricer-ctrl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .6rem .75rem; align-items: end; margin-bottom: .85rem; }
+    .job-pricer-ctrl label { display: flex; flex-direction: column; font-size: .82rem; font-weight: 600; color: #333; gap: .2rem; }
+    .job-pricer-ctrl select, .job-pricer-ctrl input { font: inherit; font-weight: 400; padding: .45rem .55rem; border: 1px solid #ccc; border-radius: 6px; background: #fff; min-height: 2.35rem; box-sizing: border-box; width: 100%; }
+    .job-pricer-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .job-pricer-primary { display: inline-flex; align-items: center; justify-content: center; padding: .5rem .85rem; border-radius: 8px; background: #111827; color: #fff; text-decoration: none; font-size: .88rem; font-weight: 600; min-height: 2.35rem; box-sizing: border-box; }
+    .job-pricer-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; margin-bottom: .7rem; }
+    .job-card { border: 1px solid #ddd; border-radius: 10px; padding: .8rem .9rem; background: #fafafa; }
+    .job-card.stock-ok { border-color: #16a34a; background: #f0fdf4; }
+    .job-card-tag { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #555; margin-bottom: .25rem; }
+    .job-card.stock-ok .job-card-tag { color: #166534; }
+    .job-card-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem; }
+    .job-card-price { font-size: 1.55rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #111; }
+    .job-card h3 { font-size: 1rem; margin: .25rem 0 .15rem; }
+    .job-card small { display: block; font-size: .82rem; color: #444; margin-bottom: .35rem; overflow-wrap: anywhere; }
+    .job-card a { font-size: .84rem; font-weight: 600; }
+    .job-pricer-note { margin: .35rem 0 .5rem; font-size: .9rem; font-weight: 600; color: #111; }
+    .job-pricer-hint { margin: .25rem 0 .5rem; font-size: .8rem; color: #555; }
+    .job-mcp-box { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; background: #111827; color: #eee; padding: .6rem .75rem; border-radius: 8px; border-left: 4px solid #f59e0b; }
+    .job-mcp-box code { flex: 1 1 14rem; background: transparent; color: #eee; padding: 0; font-size: .82rem; overflow-wrap: anywhere; }
+    .job-mcp-box button { font: inherit; font-size: .82rem; font-weight: 600; padding: .35rem .7rem; border-radius: 6px; border: 1px solid #6b7280; background: #1f2937; color: #fff; cursor: pointer; min-height: 2rem; }
 </style>
   <!-- brand -->
   <link rel="icon" href="https://thelanternworks.com/favicon.ico" sizes="any" />
@@ -152,10 +188,10 @@
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
-  <header class="brandbar"><a class="brand" href="https://thelanternworks.com/"><img src="https://thelanternworks.com/favicon-32.png" alt="" width="22" height="22" />Lantern Works</a><span class="brand-tag"><span data-feed-fresh="GPU prices, refreshed regularly, with each price&#x27;s age shown" data-feed-stale="GPU prices, feed stale since 2026-12-25T20:53:20Z, with each price&#x27;s age shown">GPU prices, refreshed regularly, with each price's age shown</span></span><a class="gh-star" href="https://github.com/connormatthewdouglas/agent-work-stack-deals" rel="noopener">Star on GitHub</a></header>
+  <header class="brandbar"><a class="brand" href="https://thelanternworks.com/"><img src="https://thelanternworks.com/favicon-32.png" alt="" width="22" height="22" />Lantern Works</a><span class="brand-tag"><span data-feed-fresh="GPU prices, refreshed regularly, with each price&#x27;s age shown" data-feed-stale="GPU prices, feed stale since 2026-12-25T21:10:06Z, with each price&#x27;s age shown">GPU prices, refreshed regularly, with each price's age shown</span></span><a class="gh-star" href="https://github.com/connormatthewdouglas/agent-work-stack-deals" rel="noopener">Star on GitHub</a></header>
   <nav class="sitenav" aria-label="Site"><a href="https://thelanternworks.com/">Home</a><a href="https://thelanternworks.com/gpu/price-comparison/" aria-current="true">GPU price comparison</a><a href="https://thelanternworks.com/tools/gpu-cost-calculator/">GPU calculator</a><a href="https://thelanternworks.com/coverage/">GPU coverage</a><a href="https://thelanternworks.com/stack/">Plan a stack</a><a href="https://thelanternworks.com/tools/stack-optimizer/">Stack optimizer</a><a href="https://thelanternworks.com/install/">Install (MCP)</a><a href="https://thelanternworks.com/methodology/">Methodology</a><a href="https://thelanternworks.com/for-agents/">For agents</a><a href="https://thelanternworks.com/changelog/">Changelog</a></nav>
   <nav class="sitenav sitenav-deals" aria-label="Deals"><a href="https://thelanternworks.com/deals/">Other deals</a><a href="https://thelanternworks.com/ai-agent-tool-deals/">Deal categories</a></nav>
-<!-- feed-stale-banner --><style>.feed-stale-banner{margin:.75rem 0;padding:.6rem .9rem;border:2px solid #9a3412;border-left-width:6px;background:#fff7ed;color:#7c2d12;border-radius:4px}.feed-stale-banner strong{color:#7c2d12}</style><div id="feed-stale-banner" class="feed-stale-banner" role="alert" data-feed-updated-at="2026-12-25T20:53:20Z" hidden><strong>Feed stale since <time datetime="2026-12-25T20:53:20Z">2026-12-25T20:53:20Z</time>.</strong> This page was built from a GPU price feed that is more than 48 hours old, so the prices below may no longer be current. Confirm on the vendor page before you rent.</div><!-- /feed-stale-banner -->
+<!-- feed-stale-banner --><style>.feed-stale-banner{margin:.75rem 0;padding:.6rem .9rem;border:2px solid #9a3412;border-left-width:6px;background:#fff7ed;color:#7c2d12;border-radius:4px}.feed-stale-banner strong{color:#7c2d12}</style><div id="feed-stale-banner" class="feed-stale-banner" role="alert" data-feed-updated-at="2026-12-25T21:10:06Z" hidden><strong>Feed stale since <time datetime="2026-12-25T21:10:06Z">2026-12-25T21:10:06Z</time>.</strong> This page was built from a GPU price feed that is more than 48 hours old, so the prices below may no longer be current. Confirm on the vendor page before you rent.</div><!-- /feed-stale-banner -->
 <div id="content">
 <nav class="crumbs"><a href="https://thelanternworks.com/">Lantern Works</a> › <a href="https://thelanternworks.com/gpu/">GPU prices</a> › MI300X</nav>
 <h1>Cheapest MI300X rental among tracked providers (prices checked Dec 25, 2026)</h1>

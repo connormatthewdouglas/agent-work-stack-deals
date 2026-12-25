@@ -115,6 +115,45 @@ def _summary_pick(c: dict | None) -> dict | None:
             out[k] = r[k]
     if c.get("bucket"):
         out["bucket"] = c["bucket"]
+    out.update(_pick_context(r, c.get("feed")))
+    return out
+
+
+# P124 (outside feedback, follow-up to P116): the form factor and the last stock check beside each quantity_pricing
+# total, so a cheaper row of another form (PCIe vs SXM) is not read as a saving when one form is required.
+NOT_STATED = "not stated"
+
+
+def _form_factor(row: dict, feed: dict | None):
+    """The row's published form_factor, else the feed rate's, else the form stated in the GPU name (T75 rule,
+    which answers 'not stated' rather than guessing). Never inferred from the model alone."""
+    from .gpu import form_factor_of
+    for src in (row, feed or {}):
+        v = src.get("form_factor")
+        if isinstance(v, str) and v.strip():
+            return v
+    gpu = row.get("gpu") or (feed or {}).get("gpu")
+    if not isinstance(gpu, str) or not gpu.strip():
+        return NOT_STATED
+    return form_factor_of(gpu)
+
+
+def _pick_context(row: dict, feed: dict | None) -> dict:
+    """form_factor + last stock check (timestamp, age, state) for one quantity_pricing pick. Never invented."""
+    from .stock_age import stock_age_fields, stock_timestamp
+    av = row.get("availability") if isinstance(row.get("availability"), dict) else None
+    if av is None and isinstance(feed, dict) and isinstance(feed.get("availability"), dict):
+        av = feed["availability"]
+    ts, basis = stock_timestamp(av)
+    age = stock_age_fields(av)
+    out = {
+        "form_factor": _form_factor(row, feed),
+        "last_stock_check_at": None if ts is None else ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "last_stock_check_basis": basis,
+        "last_stock_check_hours_ago": age["stock_age_hours"],
+        "stock_read_state": age["stock_read_state"],
+        "last_stock_check_null_reason": "never_read" if ts is None else None,
+    }
     return out
 
 
@@ -306,7 +345,8 @@ def annotate_compare(out: dict, data: dict, history, gpus) -> None:
         for i, v in enumerate(views):  # prefer the returned row (rank, outage refs) when it is in results
             if v["rate_id"] in shown:
                 views[i] = {**v, **shown[v["rate_id"]], "min_gpus": v.get("min_gpus")}
-    cands = [{"row": v, "min_gpus": v.get("min_gpus"), "rentable_now": _rentable(v)} for v in views]
+    cands = [{"row": v, "min_gpus": v.get("min_gpus"), "rentable_now": _rentable(v),
+              "feed": feed_idx.get(v.get("rate_id"))} for v in views]
     out["quantity_pricing"] = quantity_pricing(
         requested, gpus is not None, cands,
         basis="every row compare_gpu_prices ranked for this request (after its model, tier, region, age and memory "
@@ -333,7 +373,7 @@ def annotate_find(out: dict, data: dict, history, gpus) -> None:
             if isinstance(r, dict):
                 m = _merged(r, feed_idx)
                 cands.append({"row": m, "min_gpus": m.get("min_gpus"), "bucket": bucket,
-                              "rentable_now": bucket == "available"})
+                              "rentable_now": bucket == "available", "feed": feed_idx.get(m.get("rate_id"))})
     for bucket in ("available", "sold_out", "unknown"):
         lists += [r for r in out.get(bucket) or [] if isinstance(r, dict)]
     excluded = [r for r in out.get("excluded_min_gpus") or [] if isinstance(r, dict)]
@@ -377,14 +417,15 @@ def annotate_estimate(out: dict, data: dict, history, gpus_per_job) -> None:
                 larger += 1
             row = shown.get(v["rate_id"])
             m = {**v, **row, "min_gpus": src.get("min_gpus")} if row else {**v, "min_gpus": src.get("min_gpus")}
-            cands.append({"row": m, "min_gpus": src.get("min_gpus"), "rentable_now": _rentable(m)})
+            cands.append({"row": m, "min_gpus": src.get("min_gpus"), "rentable_now": _rentable(m), "feed": src})
     else:
         feed_idx = _feed_index(data)
         for r in results:
             m = _merged(r, feed_idx)
             if min_gpus_unmet(m, requested):
                 larger += 1
-            cands.append({"row": m, "min_gpus": m.get("min_gpus"), "rentable_now": _rentable(m)})
+            cands.append({"row": m, "min_gpus": m.get("min_gpus"), "rentable_now": _rentable(m),
+                          "feed": feed_idx.get(m.get("rate_id"))})
     out["quantity_pricing"] = quantity_pricing(
         requested, True, cands,
         basis="every candidate estimate_job_cost priced for this job (after its model, tier, region and age filters), "
