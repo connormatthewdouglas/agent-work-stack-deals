@@ -34,3 +34,18 @@ def test_never_turns_a_failure_green(code, after, attempts):
 def test_do_not_accept_missing_or_invalid_sitemap(body):
     with pytest.raises((ParseError, ValueError)):
         read_public_sitemap(URL, fetch=Mock(return_value=io.BytesIO(body)))
+
+
+def test_sitemap_request_sends_ci_user_agent():
+    import urllib.request
+    seen = []
+
+    def fetch(request, timeout):
+        seen.append(request)
+        return io.BytesIO(XML.encode())
+
+    assert read_public_sitemap(URL, fetch=fetch) == XML
+    assert len(seen) == 1
+    assert isinstance(seen[0], urllib.request.Request)
+    assert seen[0].full_url == URL
+    assert seen[0].get_header("User-agent") == "lantern-works-ci"

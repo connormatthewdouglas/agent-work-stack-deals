@@ -5,11 +5,17 @@ import urllib.request
 from xml.etree import ElementTree
 
 
+# Same User-Agent as check_public_raw_data.get(). Cloudflare answers the bare default
+# Python-urllib User-Agent with HTTP 403 "error code: 1010" (Brain #1807).
+USER_AGENT = "lantern-works-ci"
+
+
 def read_public_sitemap(url, *, fetch=urllib.request.urlopen, sleep=time.sleep):
     for attempt in range(3):
         delay = 2 ** attempt
         try:
-            with fetch(url, timeout=20) as res:
+            request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with fetch(request, timeout=20) as res:
                 text = res.read().decode('utf-8')
             root = ElementTree.fromstring(text)
             if root.tag.split('}')[-1] != 'urlset' or not any(
