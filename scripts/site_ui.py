@@ -5,7 +5,12 @@ with JavaScript the form filters the cards in place and up to 3 deals can be com
 """
 from __future__ import annotations
 
+import re
+import sys
 from html import escape
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
 
 NAV_ITEMS = [
     ("", "Home"),
@@ -70,6 +75,45 @@ CSS = """
     [hidden] { display: none !important; }
     .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 """
+
+
+STAR_LINK = ('<a class="gh-star" href="https://github.com/connormatthewdouglas/agent-work-stack-deals" '
+             'rel="noopener">Star on GitHub</a>')
+_BRANDBAR = re.compile(r'(<header class="brandbar">)(.*?)(</header>)', re.S)
+
+
+def inject_github_star(root: Path) -> int:
+    """Add the header "Star on GitHub" link to every generated page that has the shared brand bar.
+
+    Only when REPO_LINKS=github. In self mode nothing is added and any earlier link is removed, because
+    no generated page may link to the GitHub repo then (tests/test_repo_links.py). Runs after every page
+    writer, since the vendor sample and relaunch page writers reject that URL while they build a page.
+    Idempotent: an existing link is removed before it is re-added.
+    """
+    root_path = str(ROOT_DIR)
+    if root_path not in sys.path:
+        sys.path.insert(0, root_path)
+    from core import repo_links
+    show = repo_links.root_url() is not None
+
+    def fix(m):
+        inner = m.group(2).replace(STAR_LINK, "")
+        return m.group(1) + inner + (STAR_LINK if show else "") + m.group(3)
+
+    n = 0
+    skip = {".git", "node_modules", ".github", "mcp_server", "tests", "examples", "plugins", "skills"}
+    for f in sorted(Path(root).rglob("*.html")):
+        rel = f.relative_to(root).parts
+        if rel[0] in skip:
+            continue
+        t = f.read_text(encoding="utf-8")
+        if 'class="brandbar"' not in t:
+            continue
+        t2 = _BRANDBAR.sub(fix, t, count=1)
+        if t2 != t:
+            f.write_text(t2, encoding="utf-8")
+            n += 1
+    return n
 
 
 def nav_html(base: str, canonical: str = "") -> str:

@@ -250,7 +250,8 @@ def _run(fn, *a, **kw) -> dict:
 @_contract
 def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False, on_demand_only: bool = True, include_reserved: bool = False,
                        max_data_age_hours: float | None = None, region: str | None = None,
-                       min_usable_memory_gb: float | None = None, gpus: int | None = None) -> dict:
+                       min_usable_memory_gb: float | None = None, gpus: int | None = None,
+                       term: str | None = None) -> dict:
     """Compare tracked GPU rental prices for one model (e.g. 'H100', 'A100 SXM', 'RTX 4090', 'L40S'), cheapest first. Example call: compare_gpu_prices(gpu=\"H100\"). If a result looks wrong, give the user its report_issue_url. The top in-stock results include a short Rent here label (`rent_here`) and `rent_url` (the counted /go/?src=mcp booking link; same target as `tracked_url`); show `rent_url` to the user and keep the top-level `referral_disclosure` visible.
 
     Same data as https://thelanternworks.com/api/v1/gpu-prices.json. Sorted by hourly_usd ascending; each result
@@ -350,7 +351,7 @@ def compare_gpu_prices(gpu: str, limit: int = 10, include_history: bool = False,
             hist = history_loader.load()
         except DealError as e:
             hist = {"series": [], "changes": [], "error": e.message}
-        kw = dict(history=hist, include_history=include_history, include_reserved=include_reserved,
+        kw = dict(history=hist, include_history=include_history, include_reserved=include_reserved, term=term,
                   max_data_age_hours=max_data_age_hours, region=region or None, gpus=gpus)
         if min_usable_memory_gb is not None:  # T61: filter before limit, so count/total/cheapest_by_form_factor match
             kw["usable_filter"] = lambda rows: gpu_identity.filter_usable(rows, min_usable_memory_gb)
@@ -589,7 +590,7 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
                         region: str | None = None, vendor: str | None = None,
                         needed_until: str | None = None, needed_from: str | None = None,
                         include_unknown: bool = True,
-                        max_stock_age_hours: float | None = None) -> dict:
+                        max_stock_age_hours: float | None = None, term: str | None = None) -> dict:
     """Who has N x GPU free right now among tracked providers, ranked by confirmed in-stock freshness. Example call: find_available_gpus(gpu=\"RTX 4090\", gpus=1).
 
     Reuses the live availability already on gpu-prices.json (no new collection). available is only
@@ -645,7 +646,7 @@ def find_available_gpus(gpu: str, gpus: int = 1, limit: int = 10, on_demand_only
                                         needed_until=needed_until, needed_from=needed_from,
                                         include_unknown=include_unknown,
                                         history=_p116_history(),  # P116: recorded node tiers
-                                        max_stock_age_hours=max_stock_age_hours)
+                                        max_stock_age_hours=max_stock_age_hours, term=term)
         out.update(feed_lag_fields(feed))
         _with_reader_clock_age(out, feed)
         return out
@@ -771,7 +772,8 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
                       top_n: int = 5, max_data_age_hours: float | None = None, region: str | None = None,
                       gpu: str | None = None, checkpoint_interval_hours: float | None = None,
                       acceptable_restarts: int | None = None, cost_cap_usd: float | None = None,
-                      egress_gb: float | None = None, storage_gb: float | None = None) -> dict:
+                      egress_gb: float | None = None, storage_gb: float | None = None,
+                      term: str | None = None) -> dict:
     """Recommended first call. Cost of one GPU job (not cost per hour) among tracked providers, cheapest current compute subtotal first. Example call: estimate_job_cost(gpu_family=\"A100\", job_hours=8). The top in-stock results include a short Rent here label (`rent_here`) and `rent_url` (the counted /go/?src=mcp booking link; same target as `tracked_url`); show `rent_url` to the user and keep the top-level `referral_disclosure` visible.
 
     gpu_family (e.g. 'H100', 'A100 80GB') or its alias gpu (same name compare_gpu_prices uses) is required; if both
@@ -827,7 +829,7 @@ def estimate_job_cost(gpu_family: str | None = None, gpus_per_job: int = 1, job_
                                              checkpoint_interval_hours=checkpoint_interval_hours,
                                              acceptable_restarts=acceptable_restarts, cost_cap_usd=cost_cap_usd,
                                              egress_gb=egress_gb, storage_gb=storage_gb,
-                                             history=_p116_history())  # P116: recorded node tiers
+                                             history=_p116_history(), term=term)  # P116: recorded node tiers
     except cost_per_job.JobCostError as e:
         return DealError(e.code, e.message).to_dict()
     except DealError as e:

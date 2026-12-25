@@ -8,6 +8,24 @@ Free MCP server for GPU cloud rental prices, price changes and deals. The local 
 
 [![Install in Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=lantern-works-gpu-prices&config=eyJ1cmwiOiJodHRwczovL2xhbnRlcm4td29ya3MtbWNwLmxhbnRlcm4td29ya3Mud29ya2Vycy5kZXYvbWNwP3JlZj1yZWFkbWUtY3Vyc29yLWJ1dHRvbiJ9) [![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_MCP_server-0098FF)](https://vscode.dev/redirect/mcp/install?name=lantern-works-gpu-prices&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//lantern-works-mcp.lantern-works.workers.dev/mcp%3Fref%3Dreadme-vscode-button%22%7D)
 
+<!-- LIVE_GPU_PRICES_START -->
+## Live GPU prices
+
+Cheapest tracked rate per GPU, from the public feed (feed updated 2026-12-25T01:10:54Z). Same headline each model's rental page on [thelanternworks.com](https://thelanternworks.com/gpu/?ref=readme) names as cheapest among tracked providers; spot, marketplace and interruptible rates are included when they are the lowest, and the offer type is shown. Stock status is the feed's own availability reading for that row: "unknown" means no current stock signal, not sold out. Prices are not real-time; confirm on the vendor's page before you rent.
+
+| GPU | Cheapest tracked provider | $/hr | Stock status | Checked at |
+|---|---|---|---|---|
+| H100 | Lium (H100 PCIe, Marketplace secure node) | $1.99/hr | available when checked | 2026-12-24T22:39:42Z |
+| H200 | Verda (formerly DataCrunch) (H200 SXM, Spot instance (1x GPU)) | $3.19/hr | unknown | 2026-12-24T17:08:16Z |
+| B200 | Verda (formerly DataCrunch) (B200, Spot instance (1x GPU)) | $3.762/hr | unknown | 2026-12-24T17:58:11Z |
+| A100 | Verda (formerly DataCrunch) (A100 SXM, Spot instance (1x GPU)) | $0.604/hr | unknown | 2026-12-24T17:08:16Z |
+| RTX 5090 | Lium (RTX 5090, Marketplace secure node (lowest minimum bill)) | $0.50/hr | available when checked | 2026-12-24T22:39:42Z |
+
+One line: `curl -s https://thelanternworks.com/api/v1/gpu-prices.json` for the JSON feed, or `uvx lantern-works-deals-mcp` for the MCP server.
+
+**Star to bookmark live GPU prices.**
+<!-- LIVE_GPU_PRICES_END -->
+
 ## What an agent gets in one call
 
 | Call | What comes back |

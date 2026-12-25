@@ -23,7 +23,7 @@ from scripts.true_cost import provider_extras_true_cost, record_true_cost_fields
 
 PRICING = ROOT / "data" / "gpu_pricing"
 META = ROOT / "data" / "gpu_availability" / "wider_meta.json"
-FILES = {"RunPod": "runpod.json", "Lambda": "lambda.json", "Vast.ai": "vast.json", "Verda": "verda.json", "Oblivus": "oblivus.json", "Runcrate": "runcrate.json", "EverXCloud": "everxcloud.json"}
+FILES = {"RunPod": "runpod.json", "Lambda": "lambda.json", "Vast.ai": "vast.json", "Verda": "verda.json", "Oblivus": "oblivus.json", "Runcrate": "runcrate.json", "EverXCloud": "everxcloud.json", "Clore.ai": "clore.json", "99Stack Cloud": "99stack.json"}
 BATCH_ONLY_VENDORS = {"Runcrate", "EverXCloud"}  # vendor files with no curated rows: every record is a wider-gpu record
 # SDPE-69 (Bjorn ask-r24lnc, Dec 24 2026): EverXCloud rows are read from the machine feed pricing.json, but the citation
 # (source_url / evidence.source_url, which the site links as the vendor quote and "Direct link") is EverXCloud's own
@@ -47,7 +47,7 @@ BATCH_ONLY_SEEDS = {
         "records": [],
     },
 }
-NEVER = ("clore", "tensordock")
+NEVER = ("tensordock",)
 MIN_VAST_OFFERS = 5  # same floor as core.gpu MIN_MARKET_OFFERS
 MAX_AGE = timedelta(hours=36)  # prices refresh daily
 # B300 is no longer forced to 288 GB (T63): the vendor's own allocation (e.g. Verda 268 GB) is kept as given.
@@ -224,7 +224,9 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
         vram = fix
     vram, note = b300_vendor_vram(vram, note, gpu)
     offers = r.get("offer_count")
-    if v == "Vast.ai" and (offers or 0) < MIN_VAST_OFFERS:
+    if v in ("Vast.ai", "Clore.ai") and (offers or 0) < MIN_VAST_OFFERS:
+        return None, "thin market: below the minimum offer count"
+    if v == "Clore.ai" and r.get("distinct_machines") is not None and _int(r.get("distinct_machines")) is not None and _int(r.get("distinct_machines")) < MIN_VAST_OFFERS:
         return None, "thin market: below the minimum offer count"
     unit_txt = "/s" if unit == "per-second" else "/hr"
     alloc = f"{n} GPU" + ("s" if n > 1 else "") + (f", min {mg}" if mg > 1 else "")
@@ -235,6 +237,14 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
         quote, kind = (f"Vast offers API: median per-GPU dph_total over {offers} offers"
                        + (f" on {r['distinct_machines']} machines" if r.get("distinct_machines") else "")
                        + f" = ${raw}" + (f" ({n}x GPU server = ${price}/hr)" if n > 1 else "")), "api_field"
+    elif v == "Clore.ai" and offers:
+        lo_q, hi_q = r.get("lowest_offer_usd"), r.get("highest_offer_usd")
+        rng = f", range ${lo_q}-${hi_q}" if isinstance(lo_q, (int, float)) and isinstance(hi_q, (int, float)) else ""
+        dm = r.get("distinct_machines")
+        quote, kind = (f"Clore.ai API: {offers} available {gpu} host USD listings"
+                       + (f" on {dm} machines" if dm else "")
+                       + f"{rng}; per-GPU median ${raw}/hr"
+                       + (f", min ${lo_q}/hr" if isinstance(lo_q, (int, float)) else "")), "api_field"
     else:
         # T41-01 / credibility: published price must appear as a $ amount in evidence.quote
         quote, kind = f"{basis}: ${raw}", "api_field"
@@ -296,6 +306,18 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
                 rec[raw_key] = rounded
                 if norm_key:
                     rec[norm_key] = rounded
+    if v == "Clore.ai":
+        sample = {k: r[k] for k in ("offer_count", "distinct_machines", "lowest_offer_usd", "highest_offer_usd", "price_basis") if r.get(k) is not None}
+        rec["market_sample"] = sample
+        rec["tier_class"] = "marketplace"
+        lo = r.get("lowest_offer_usd")
+        hi = r.get("highest_offer_usd")
+        if isinstance(lo, (int, float)) and 0 < lo <= hourly and n == 1:
+            rec.update(price_status="marketplace", lowest_offer_usd=lo, offer_count=offers, price_basis=basis or "median")
+            if isinstance(hi, (int, float)) and hi >= lo:
+                rec["highest_offer_usd"] = hi
+        else:
+            rec.update(price_status="marketplace", offer_count=offers, price_basis=basis or "median")
     tc_rec = record_true_cost_fields(v)
     if tc_rec:
         rec.update(tc_rec)

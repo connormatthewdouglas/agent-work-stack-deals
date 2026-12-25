@@ -802,10 +802,11 @@ def _attach_provider_outages(out: dict, data: dict | None, rows: list | None) ->
 def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | None = None,
                        on_demand_only: bool = False, include_reserved: bool = False,
                        max_data_age_hours: float | None = None, now: datetime | None = None, region: str | None = None,
-                       usable_filter=None, gpus: int | None = None, include_history: bool | None = None) -> dict:
+                       usable_filter=None, gpus: int | None = None, include_history: bool | None = None,
+                       term: str | None = None) -> dict:
     from . import quantity_pricing as _qp
     out = _compare_gpu_prices(data, gpu, limit, history, on_demand_only, include_reserved, max_data_age_hours, now,
-                              region, usable_filter, gpus, include_history)
+                              region, usable_filter, gpus, include_history, term)
     try:
         _qp.annotate_compare(out, data, history, gpus)
     except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
@@ -818,7 +819,8 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
 def _compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | None = None,
                        on_demand_only: bool = False, include_reserved: bool = False,
                        max_data_age_hours: float | None = None, now: datetime | None = None, region: str | None = None,
-                       usable_filter=None, gpus: int | None = None, include_history: bool | None = None) -> dict:
+                       usable_filter=None, gpus: int | None = None, include_history: bool | None = None,
+                       term: str | None = None) -> dict:
     """Filter gpu-prices.json rates by model (all query tokens must be tokens of the model name, so
     'H100' matches 'H100 SXM' but 'L40' does not match 'L40S') and sort by hourly price ascending."""
     from .ids import rate_id
@@ -907,8 +909,17 @@ def _compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | N
         if not rows:
             raise DealError("not_found", f"Only serverless/per-second prices are tracked for GPU '{gpu}' ({len(held_serverless)}); "
                                          "they are held, never ranked as a dedicated hourly rate")
+    # P115 (rivetquill): optional term filter. It runs before ranking and before the cheapest row per stock check
+    # is chosen. A reserved/month term selects reserved rows, so the default on-demand/reserved exclusions are not
+    # applied on top of it (disclosed in term_overrides_default_tier_filter). term=None changes nothing.
+    from .stock_check_counts import (validate_term, term_selects_reserved, split_by_term, unknown_term_count,
+                                     term_disclosure, receipt_of, counts_for, cheapest_per_stock_check, RULE)
+    term = validate_term(term)
+    term_reserved = term_selects_reserved(term)
+    excluded_by_term = 0
+    excluded_term_unknown = 0
     excluded = 0
-    if on_demand_only:
+    if on_demand_only and not term_reserved:
         keep = [r for r in rows if tier_class(r) == "on-demand"]
         # held serverless rows that are not on-demand still count here (same count as before the T63 hold)
         excluded = len(rows) - len(keep) + sum(1 for h in held_serverless if tier_class(h["_row"]) != "on-demand")
@@ -916,11 +927,16 @@ def _compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | N
             raise DealError("not_found", f"No on-demand tracked price for GPU '{gpu}' ({excluded} spot/community/marketplace/monthly rates exist; retry without on_demand_only)")
         rows = keep
     excluded_reserved = 0
-    if not include_reserved:
+    if not include_reserved and not term_reserved:
         keep = [r for r in rows if tier_class(r) != "reserved"]
         excluded_reserved = len(rows) - len(keep)
         if not keep:
             raise DealError("not_found", f"Only reservation/commitment prices are tracked for GPU '{gpu}' ({excluded_reserved}); retry with include_reserved=true")
+        rows = keep
+    if term is not None:
+        keep, dropped = split_by_term(rows, term)
+        excluded_by_term = len(dropped)
+        excluded_term_unknown = unknown_term_count(dropped, term)
         rows = keep
     # T47: shared eligibility contract (core.eligibility). region: rows whose unexpired regions exclude it are dropped;
     # rows with no region evidence stay, labelled unresolved, ranked after eligible rows (never "cheapest").
@@ -999,6 +1015,19 @@ def _compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | N
                      ", compare like with like: " + "; ".join(
             f"{v} GB from {usd(r['hourly_equiv_usd'])}/hr ({r['advertiser']})" for v, r in sorted(by_vram.items(), key=lambda x: (x[0] is None, x[0] or 0)))
             + f". Add the size (e.g. '{q[0].upper()} {max(v for v in by_vram if v)}GB') to filter.")
+    if not rows and term is not None:
+        out = _due({"gpu": gpu, "summary": (f"No tracked '{gpu}' rate matches term={term} ({excluded_by_term} rate(s) left out by the "
+                                           "term filter). No other term is substituted."),
+                    "on_demand_only": bool(on_demand_only), "excluded_non_on_demand": excluded,
+                    "include_reserved": bool(include_reserved), "excluded_reserved": excluded_reserved,
+                    "scope": "cheapest among tracked providers", "total": 0, "count": 0, "results": [],
+                    "data_source": GPU_PRICES_URL, "feed_updated_at": data.get("feed_updated_at")})
+        out.update(term_disclosure(term, excluded_by_term, excluded_term_unknown, 0, term_reserved))
+        out["distinct_stock_check_counts"] = counts_for([])
+        out["distinct_stock_check_counts_rule"] = RULE
+        out["cheapest_per_stock_check"] = []
+        out["cheapest_per_stock_check_rows_without_request_id"] = 0
+        return out
     results = []
     _p116_rows = rows  # P116: every ranked row before limit, for the quantity-aware lowest bill
     for i, r in enumerate(rows[:limit], 1):
@@ -1088,7 +1117,7 @@ def _compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | N
     lo_ok = isinstance(lo, (int, float)) and not isinstance(lo, bool)
     mkt_note = ((f"; variable marketplace median, lowest offer ${lo:g}/hr" if lo_ok else "; variable marketplace median")
                 if c.get("price_status") == "marketplace" else "")
-    return _due({
+    out = _due({
         "gpu": gpu,
         "summary": region_note + (f"Cheapest{' regardless of region' if region_note and not elig[id(rows[0])]['eligible'] else ''}{' (not marked out of stock)' if oos_msg and not out_of_stock(c) else ''} among tracked providers: {c_who} {c['gpu']}"
                     + (f" {c['vram_gb']}GB" if c.get("vram_gb") and f"{c['vram_gb']}GB" not in (c.get("gpu") or "") else "")
@@ -1137,6 +1166,15 @@ def _compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | N
         **extra,
         **({"usable_memory_filter": ufilter} if ufilter is not None else {}),
     })
+    # P115: distinct stock checks beside the row counts, over every filtered row (not only the limited page),
+    # and the cheapest row per stock check, chosen only after the term filter above.
+    _p115_receipts = [receipt_of(r, now) for r in rows]
+    out["distinct_stock_check_counts"] = counts_for(_p115_receipts)
+    out["distinct_stock_check_counts_rule"] = RULE
+    out["cheapest_per_stock_check"], out["cheapest_per_stock_check_rows_without_request_id"] = cheapest_per_stock_check(rows, _p115_receipts)
+    out.update(term_disclosure(term, excluded_by_term, excluded_term_unknown, len(rows),
+                               term_reserved and (bool(on_demand_only) or not include_reserved)))
+    return out
 
 
 def _unknown_stock_reason(av: dict, *, held: str | None = None, region_unresolved: bool = False) -> str:
@@ -1326,14 +1364,14 @@ def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
                         needed_until: str | None = None,
                         needed_from: str | None = None, include_unknown: bool = True,
                         history: dict | None = None,
-                        max_stock_age_hours: float | None = None) -> dict:
+                        max_stock_age_hours: float | None = None, term: str | None = None) -> dict:
     from . import quantity_pricing as _qp
     if not isinstance(include_unknown, bool):
         raise DealError("invalid_argument", "include_unknown must be true or false")
     # P108: build with every unknown row listed so P116 quantity pricing sees the same unknown rows either way;
     # include_unknown=false omits them afterwards, keeping the counts by reason.
     out = _find_available_gpus(data, gpu, gpus, limit, on_demand_only, region, vendor, now, needed_until, needed_from,
-                               include_unknown=True, max_stock_age_hours=max_stock_age_hours)
+                               include_unknown=True, max_stock_age_hours=max_stock_age_hours, term=term)
     try:
         _qp.annotate_find(out, data, history, gpus)
     except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
@@ -1354,7 +1392,7 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
                         vendor: str | None = None, now: datetime | None = None,
                         needed_until: str | None = None,
                         needed_from: str | None = None, include_unknown: bool = True,
-                        max_stock_age_hours: float | None = None) -> dict:
+                        max_stock_age_hours: float | None = None, term: str | None = None) -> dict:
     """Who has N x GPU free right now, among tracked providers, from existing availability only.
 
     Ranks confirmed live in-stock rows by stock freshness then price. Sold-out and unknown
@@ -1430,6 +1468,13 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
     excluded_reserved = 0
     excluded_serverless = 0
     excluded_other_region = 0
+    # P115 (rivetquill): optional term filter, applied before bucketing (so before any cheapest-per-check pick).
+    from .stock_check_counts import (validate_term, term_selects_reserved, row_matches_term, term_months,
+                                     term_disclosure, counts_for, cheapest_per_stock_check, RULE)
+    term = validate_term(term)
+    term_reserved = term_selects_reserved(term)
+    excluded_by_term = 0
+    excluded_term_unknown = 0
 
     def _bucket(r: dict, av: dict, *, held: str | None = None, region_unresolved: bool = False, from_rates: bool = True):
         from .gpu_availability import is_firm_observation
@@ -1459,12 +1504,19 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
             _bucket(r, av, held="owner_hold")
             continue
         tc = tier_class(r)
-        if on_demand_only and tc != "on-demand":
-            excluded_non_on_demand += 1
-            continue
-        if tc == "reserved":
-            excluded_reserved += 1
-            continue
+        if term is not None:
+            if not row_matches_term(r, term):
+                excluded_by_term += 1
+                if term not in ("on_demand", "reserved") and tc == "reserved" and term_months(r.get("tier")) is None:
+                    excluded_term_unknown += 1
+                continue
+        if not term_reserved:
+            if on_demand_only and tc != "on-demand":
+                excluded_non_on_demand += 1
+                continue
+            if tc == "reserved":
+                excluded_reserved += 1
+                continue
         if min_gpus_unmet(r, gpus):
             from .rate_dates import min_bill as _min_bill
             mb, basis = _min_bill(r)
@@ -1489,6 +1541,11 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         _bucket(r, av, region_unresolved=region_unresolved)
 
     for row, av in held_hits:
+        if term is not None and not row_matches_term(row, term):
+            excluded_by_term += 1
+            if term not in ("on_demand", "reserved") and tier_class(row) == "reserved" and term_months(row.get("tier")) is None:
+                excluded_term_unknown += 1
+            continue
         # Do not synthesize availability.checked_at from the price-row stamp.
         # Price-row checked_at is never attempt evidence (GPU-PRICES-FIELDS).
         # An empty av yields never_attempted / never_read; the item may still
@@ -1560,7 +1617,6 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         note = cutoff_note(cutoff, _moved, len(available))
         out["caller_cutoff_note"] = note
         out["note"] = (out.get("note") or "") + " " + note
-    _attach_provider_outages(out, data, (out.get("available") or []) + (out.get("sold_out") or []) + (out.get("unknown") or []))
     # P108: outages are attached from every unknown row, even when include_unknown=false omits the rows.
     _attach_provider_outages(out, data, (out.get("available") or []) + (out.get("sold_out") or []) + list(unknown))
     out.update(unknown_counts)
@@ -1573,6 +1629,19 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         out["unknown_rows_omitted"] = 0
     from .stale_planning import AVAILABLE_DEFINITION
     out["available_definition"] = AVAILABLE_DEFINITION
+    # P115: distinct stock checks beside the row counts of each bucket (full buckets, before limit).
+    buckets = {"available": available, "sold_out": sold_out, "unknown": unknown}
+    out["distinct_stock_check_counts"] = {k: counts_for(v) for k, v in buckets.items()}
+    out["distinct_stock_check_counts"]["all"] = counts_for(available + sold_out + unknown)
+    out["distinct_stock_check_counts_rule"] = RULE
+    listed = available + sold_out + unknown
+    out["cheapest_per_stock_check"], out["cheapest_per_stock_check_rows_without_request_id"] = cheapest_per_stock_check(
+        listed, listed, price_key="hourly_usd")
+    out.update(term_disclosure(term, excluded_by_term, excluded_term_unknown, len(listed),
+                               term_reserved and bool(on_demand_only)))
+    if term is not None and not listed:
+        out["note"] = out["note"] + (f" No tracked '{gpu}' row matches term={term} ({excluded_by_term} row(s) left out by the "
+                                     "term filter); no other term is substituted.")
     return out
 
 
