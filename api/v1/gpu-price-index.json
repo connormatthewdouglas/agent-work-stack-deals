@@ -24763,8 +24763,8 @@
   {
    "date": "2026-12-26",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-12-26.json",
-   "snapshot_sha256": "9ceef84d196d6fe6dad7832339d122c4714289defe9dbe0f0e57fac53ec15fab",
-   "feed_commit_for_listing_counts": "3155aec2e7c034228571f30218e3c26f3992249b",
+   "snapshot_sha256": "97679bf37d50ab78c9e954c7d9812b84ac7fa73eb92ec58196bbe26a6dbf4d8d",
+   "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
      "median_usd_per_gpu_hour": 3.72,
@@ -25111,6 +25111,10 @@
      "excluded_because": "marketplace, listing count unknown"
     },
     {
+     "key": "Lium|H100 PCIe|Marketplace secure node|80|1",
+     "excluded_because": "marketplace, listing count unknown"
+    },
+    {
      "key": "Lium|H100 SXM|Marketplace secure node|80|1",
      "excluded_because": "marketplace, listing count unknown"
     },
@@ -25119,12 +25123,20 @@
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|H100 SXM|Marketplace spot node (interruptible; lowest minimum bill)|80|2",
+     "key": "Lium|H100 SXM|Marketplace spot node (interruptible; lowest minimum bill)|80|1",
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|H200|Marketplace secure node|141|1",
+     "key": "Lium|H200|Marketplace secure node (lowest minimum bill)|141|1",
      "excluded_because": "marketplace, listing count unknown"
+    },
+    {
+     "key": "Lium|H200|Marketplace secure node|141|8",
+     "excluded_because": "marketplace, listing count unknown"
+    },
+    {
+     "key": "Lium|H200|Marketplace spot node (interruptible)|141|8",
+     "excluded_because": "spot/interruptible"
     },
     {
      "key": "Lium|L40S|Marketplace secure node|48|1",
