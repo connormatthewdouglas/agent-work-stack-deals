@@ -75,6 +75,16 @@ VENDOR_HEALTH_PREFIXES: list[tuple[str, list[str], str]] = [
      ["RunPod"], "Live RunPod family/threshold assertion."),
     ("tests/test_f3_find_available_gpus.py::test_live_feed_does_not_promote_unknown_or_stale",
      [], "Live-feed promotion rule against current gpu-prices.json (unattributed)."),
+    # P127 #3 (Dec 26): advisory / presentation tests that froze the feed from the hard-gate default.
+    # Unattributed vendor-health = alert only in vendor_health.py; CI still runs them (LW_JOB_GATE unset).
+    ("tests/test_publication_monitor.py",
+     [], "Read-only publication monitor tests (advisory-only script). Its unpinned CLI clock test froze scout-import/lium-collect on Dec 26 (unattributed: alert only)."),
+    ("tests/test_homepage_lead_key.py::test_homepage_and_rental_price_titles_fit_search_limits",
+     [], "Homepage/rental-price <title> length and copy. A 63-char title froze scout-import/lium-collect on Dec 26 (unattributed: alert only). Page regeneration is still hard-gated by test_generated_pages_match."),
+    ("tests/test_relaunch_6_pages_scaffold.py::test_freshness_section_follows_build_clock_without_stale_banner",
+     [], "Relaunch scaffold freshness wording on fixture builds (presentation). Froze gpu-refresh/lium-collect on Dec 25 (unattributed: alert only)."),
+    ("tests/test_relaunch_6_pages_scaffold.py::test_template_pages_use_48h_wording",
+     [], "Relaunch scaffold 48 h wording on fixture builds (presentation). Froze gpu-refresh/lium-collect on Dec 25 (unattributed: alert only)."),
 ]
 
 HARD_GATE_RATIONALE = (
