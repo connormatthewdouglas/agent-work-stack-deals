@@ -21651,8 +21651,8 @@
   {
    "date": "2026-12-26",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-12-26.json",
-   "snapshot_sha256": "b0427b7a088f1c1ec4e1453302914bf88c83fd1545ed2f0124cfb5ab181e00de",
-   "feed_commit_for_listing_counts": "960c776e642c5c28b5b2636387866c6bb512b576",
+   "snapshot_sha256": "9d57f2bfffab65c4c0edb5844b5f15126cc4bf3781c20f1469b1412dfe5d0aad",
+   "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
      "median_usd_per_gpu_hour": 3.83,
@@ -21995,7 +21995,7 @@
      "excluded_because": "held"
     },
     {
-     "key": "Lium|A100 SXM|Marketplace secure node|80|8",
+     "key": "Lium|A100 SXM|Marketplace secure node|80|1",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
@@ -22005,6 +22005,10 @@
     {
      "key": "Lium|H100 SXM|Marketplace secure node|80|1",
      "excluded_because": "marketplace, listing count unknown"
+    },
+    {
+     "key": "Lium|H100 SXM|Marketplace spot node (interruptible)|80|8",
+     "excluded_because": "spot/interruptible"
     },
     {
      "key": "Lium|H200|Marketplace secure node (lowest minimum bill)|141|1",
@@ -22019,15 +22023,7 @@
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|L40S|Marketplace secure node|48|1",
-     "excluded_because": "marketplace, listing count unknown"
-    },
-    {
-     "key": "Lium|RTX 4090|Marketplace secure node (lowest minimum bill)|24|1",
-     "excluded_because": "marketplace, listing count unknown"
-    },
-    {
-     "key": "Lium|RTX 4090|Marketplace secure node|24|8",
+     "key": "Lium|RTX 4090|Marketplace secure node|24|1",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
@@ -22035,7 +22031,11 @@
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|RTX 5090|Marketplace secure node|32|1",
+     "key": "Lium|RTX 5090|Marketplace secure node (lowest minimum bill)|32|1",
+     "excluded_because": "marketplace, listing count unknown"
+    },
+    {
+     "key": "Lium|RTX 5090|Marketplace secure node|32|8",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
