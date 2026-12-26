@@ -10,6 +10,7 @@ Reserved tier is never in a "cheapest" headline or a win count.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import subprocess
@@ -343,6 +344,82 @@ def agent_intro(gen, fam: str, claim_cheapest: bool = True) -> str:
             f'<a href="{b}/install/">Copy-paste install</a> &middot; <a href="{b}/api/">API docs</a> &middot; <a href="{b}/api/v1/gpu/index.json">per-model JSON feeds</a>.</p>')
 
 
+SEARCH_TITLE_LIMIT = 60
+# Readable shortenings tried in order when a long GPU name would push a rental-price <title> past 60 chars.
+_TITLE_NAME_SHORTENINGS = ((" Generation", " Gen"), (" Server", " Srv"), (" Edition", " Ed"), (" Workstation", " WS"))
+
+
+def _fit_title_name(name: str, budget: int) -> str:
+    """Return ``name`` unchanged if it fits in ``budget`` chars, else a shortened form of at most ``budget`` chars.
+
+    Ladder: readable word shortenings ("Server" -> "Srv"); then, for the full name and then with leading
+    words dropped one at a time (never dropping the model number), close up spaces from the right one at a
+    time; only then an ellipsis that keeps the start and the distinguishing end.
+    """
+    name = " ".join(str(name).split())
+    if len(name) <= budget:
+        return name
+    short = name
+    for old, repl in _TITLE_NAME_SHORTENINGS:
+        if old in short:
+            short = short.replace(old, repl)
+            if len(short) <= budget:
+                return short
+
+    def variants(text: str):
+        yield text
+        words = text.split(" ")
+        for k in range(len(words) - 1, 0, -1):  # close gaps from the right, one at a time
+            yield " ".join(words[:k]) + "".join(words[k:])
+
+    words = short.split(" ")
+    for drop in range(0, len(words)):
+        rest_words = words[drop:]
+        if drop and not any(ch.isdigit() for w in rest_words for ch in w):
+            break  # never drop the model number
+        for cand in variants(" ".join(rest_words)):
+            if len(cand) <= budget:
+                return cand
+    compact = short.replace(" ", "")
+    if len(compact) <= budget:
+        return compact
+    digit = re.search(r"\d", compact)
+    if digit and digit.start() > 0:  # drop a leading brand prefix before cutting into the model number
+        compact = compact[digit.start():]
+        if len(compact) <= budget:
+            return compact
+    if budget <= 1:
+        return compact[:max(budget, 0)]
+    keep = budget - 1
+    tail = keep // 2
+    head = keep - tail
+    return compact[:head] + "…" + (compact[-tail:] if tail else "")
+
+
+def rental_price_title(fam: str, checked_short: str = "", claim: bool = True) -> str:
+    """<title> for /gpu/<model>-rental-price/, always <= 60 characters.
+
+    The wording is unchanged from the original templates whenever the full title fits; only the GPU
+    name is shortened (never the "among tracked providers" scope or the checked-date span) when a
+    long name plus a multi-day or cross-month date span would exceed the search-title limit.
+    """
+    if claim:
+        if checked_short:
+            make = lambda n: f"Cheapest {n} among tracked providers, {checked_short}"
+        else:
+            make = lambda n: f"Cheapest {n} rental among tracked providers"
+    else:
+        make = lambda n: f"{n} rental prices among tracked providers"
+    title = make(fam)
+    if len(title) <= SEARCH_TITLE_LIMIT:
+        return title
+    budget = SEARCH_TITLE_LIMIT - len(make(""))
+    title = make(_fit_title_name(fam, budget))
+    if len(title) > SEARCH_TITLE_LIMIT:  # hard bound (e.g. an abnormally long date span)
+        title = title[:SEARCH_TITLE_LIMIT - 1].rstrip() + "\u2026"
+    return title
+
+
 def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
     esc = gen.esc
     prices, changes, history = feeds["prices"], feeds["changes"], feeds["history"]
@@ -378,11 +455,11 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
     _checked_noyear = f"checked {_checked_short}" if _checked_short else _checked
     claim = claims_cheapest(rows)
     if claim:
-        title = f"Cheapest {fam} among tracked providers, {_checked_short}" if _checked_short else f"Cheapest {fam} rental among tracked providers"
+        title = rental_price_title(fam, _checked_short, claim=True)
         desc = (f"Cheapest {fam} rental among tracked providers ({_checked_short or _checked}). "
                 f"{len(rows)} offers from {len({r['advertiser'] for r in rows})} vendors; each price shows its age.")
     else:
-        title = f"{fam} rental prices among tracked providers"
+        title = rental_price_title(fam, claim=False)
         desc = (f"{fam} rental prices among tracked providers. "
                 + (f"{len(rows)} offers from {len({r['advertiser'] for r in rows})} vendors; each price shows its age."
                    if rows else "No current ranked rate; last sourced prices are listed as held and are not ranked."))
