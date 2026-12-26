@@ -3,7 +3,7 @@ title: "Does Vast.ai charge for egress? (read Nov 29, 2026)"
 meta_description: "Vast.ai docs (read 2026-11-29) say data transfer costs vary by host, cover upload and download, and are charged per byte. No single rate."
 slug: /hidden-costs/does-vast-ai-charge-egress/
 h1: "Does Vast.ai charge for egress?"
-feed_updated_at: 2026-12-26T04:00:09Z
+feed_updated_at: 2026-12-26T04:16:03Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -30,7 +30,7 @@ A 2026-11-28 research read quoted the same “vary by host” / “per byte tran
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor has no H100 row in the snapshot. Each row is this vendor's lowest tracked rate in that tier, not an H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 25, 2026, 11:00 PM ET (2026-12-26 04:00 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor has no H100 row in the snapshot. Each row is this vendor's lowest tracked rate in that tier, not an H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 25, 2026, 11:16 PM ET (2026-12-26 04:16 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### Marketplace
 
