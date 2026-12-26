@@ -799,6 +799,35 @@ def _attach_provider_outages(out: dict, data: dict | None, rows: list | None) ->
     return out
 
 
+def _held_reserved(data: dict, gpu: str, want_vram) -> dict:
+    """P104: reserved rows held out of the feed (held_stale) that match the query. Disclosure only: never ranked, never
+    counted in total/count, and the 72 h / 48 h hold rules are unchanged."""
+    from .reserved_terms import term_fields
+    q = _tokens(re.sub(r"\b\d{2,3}\s*gb\b", " ", gpu or "", flags=re.I))
+    out = []
+    for h in data.get("held_stale") or []:
+        if not isinstance(h, dict):
+            continue
+        for rec in h.get("records") or []:
+            if not isinstance(rec, dict):
+                continue
+            row = {**rec, "advertiser": h.get("vendor") or rec.get("advertiser")}
+            if tier_class(row) != "reserved":
+                continue
+            if not (set(q) <= set(_tokens(rec.get("gpu", "")))) or (want_vram is not None and rec.get("vram_gb") != want_vram):
+                continue
+            price = rec.get("hourly_usd", rec.get("hourly_equiv_usd"))
+            out.append({"vendor": row["advertiser"], "gpu": rec.get("gpu"), "tier": rec.get("tier"),
+                        "hourly_usd": price, "checked_at": rec.get("checked_at") or h.get("checked_at"),
+                        "expired": bool(h.get("expired")),
+                        "reason": h.get("expired_reason") or h.get("reason"),
+                        "hold_reason": h.get("reason"),
+                        **term_fields(rec.get("tier"))})
+    out.sort(key=lambda x: (x["hourly_usd"] is None, x["hourly_usd"] or 0, x["vendor"] or "", x["gpu"] or ""))
+    return {"held_reserved": out, "held_reserved_count": len(out)}
+
+
+
 def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | None = None,
                        on_demand_only: bool = False, include_reserved: bool = False,
                        max_data_age_hours: float | None = None, now: datetime | None = None, region: str | None = None,
@@ -844,6 +873,8 @@ def _compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | N
         _attach_provider_outages(out, data, out.get("results") or [])
         from .stale_planning import AVAILABLE_DEFINITION
         out["available_definition"] = AVAILABLE_DEFINITION
+        if include_reserved:  # P104 (additive): held reserved rows are disclosed, never ranked or counted
+            out.update(_held_reserved(data, gpu, want_vram))
         return out
     assumptions = [] if gpus is not None else [COMPARE_NO_GPU_COUNT]
     n_gpus = gpus or 1
@@ -1036,6 +1067,9 @@ def _compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | N
         out["checked_at"] = out.pop("verified_at")
         out["tier_class"] = tier_class(r)
         out["tier_note"] = TIER_NOTES[out["tier_class"]]
+        if out["tier_class"] == "reserved":  # P104 (additive): commitment length from an explicit label, else null + reason
+            from .reserved_terms import term_fields
+            out.update(term_fields(r.get("tier")))
         from .gpu import canonical_model as _cm, form_factor_of as _ff  # T75: same fields as gpu-prices.json rows
         out["canonical_model"] = r.get("canonical_model") or _cm(r["gpu"])
         out["form_factor"] = r.get("form_factor") or _ff(r["gpu"])
