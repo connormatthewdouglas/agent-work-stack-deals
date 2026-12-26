@@ -20,7 +20,8 @@
       "before_provider_node_id_start": "structural: the old snapshot is dated before the provider's first snapshot with a recorded node_id.",
       "snapshot_has_ids_on_other_rows": "collector_gap: the old snapshot recorded a node_id on another row of this provider.",
       "provider_recorded_ids_before_and_after": "collector_gap: no row of this provider has an id in the old snapshot, but an earlier and a later snapshot do.",
-      "provider_recorded_ids_earlier_not_later": "cause null: the provider recorded ids earlier, none in the old snapshot or later; a stop and a miss cannot be told apart."
+      "provider_recorded_ids_earlier_not_later": "cause null: the provider recorded ids earlier, none in the old snapshot or later; a stop and a miss cannot be told apart.",
+      "new_side_node_labeled_before_event": "collector_gap (P102): the old snapshot is dated before the provider's first recorded node_id, but the node on the new side of the event appears labeled in an earlier snapshot of any series of this provider, so that node's id existed in history; same_node stays null, the old row is not asserted to be that node."
     }
   },
   "latest": {

@@ -152,7 +152,8 @@ def build_changes(snapshots: list[dict] | None = None) -> dict:
     profiles = node_series.provider_profiles(snaps)
     for ev in out:
         old = a.get(ev.get("previous_key") or ev["key"]) if ev["change"] != "new" else None
-        ev.update(node_series.old_side_cause_fields(old, prev["date"], profiles))
+        new = b.get(ev["key"]) if ev["change"] != "removed" else None  # P102
+        ev.update(node_series.old_side_cause_fields(old, prev["date"], profiles, new, cur["date"]))
     doc["changes"] = out
     doc["counts"] = count_changes(out)
     return doc

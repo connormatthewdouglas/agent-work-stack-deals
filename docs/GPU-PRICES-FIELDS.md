@@ -743,6 +743,23 @@ Brief never drops rows silently. When it returns fewer rows than were ranked, `b
 
 `mode="full"` never omits a row or cuts a string, and `brief_trimmed` is null there. Both new keys are absent unless they apply.
 
+## Node-id start per node across series (additive, P102, Dec 2026)
+
+P102 (requester vina, Colony 82d45513 comment b8226219; Brain #1855; extends P94 above). `node_id_start` is per series: a node that drops out and comes back under another series gets a later `node_id_start` there, although its id was recorded earlier elsewhere. `node_id_start` and every other P94 field keep their meaning. Two additions:
+
+**1. `series[].node_id_start_per_node` (`history.json`).** One entry for each distinct `node_id` the series recorded, in order of first appearance in the series, with the node's start computed across all series (the earliest snapshot, over every series, whose row recorded that id; ties go to the lowest series key).
+
+| Field (on each entry) | Type | Meaning |
+|---|---|---|
+| `node_id` | string | A node id this series' snapshot rows recorded. |
+| `start_date`, `start_snapshot_id`, `start_series_key` | date, string, string | The first snapshot, in any series, that recorded this node, and the series it was recorded on. |
+| `series_first_date` | date | The first snapshot on which this series recorded the node. |
+| `first_labeled_in_other_series` | boolean | True when `start_date` is earlier than `series_first_date`, so the node was labeled elsewhere before this series first saw it. |
+
+`node_id_start_per_node_null_reason` is `node_id_never_recorded_for_series` (the list is then empty) or null. It is a list for every series; `node_id_start` for the series is the first entry's `series_first_date`. `get_price_trend` `node_id_series` is unchanged.
+
+**2. New cause basis `new_side_node_labeled_before_event`.** A missing old-side id is `collector_gap`, not `structural`, when the old snapshot is dated before the provider's first recorded id (`before_provider_node_id_start`) but the node on the new side of the event was labeled, in any series of that provider, in a snapshot dated before the event. `same_node` stays null and the old row is not claimed to be that node; the basis only says the node's id existed in history. It applies on the daily change file, `history.json` changes[] and rekey events. When the new side has no id, or the node was first labeled at or after the event, the P94 result is unchanged. Today no published event changes class; the basis is listed in `gpu-price-changes-node-ids.json` `definitions.bases`.
+
 ## Receipt `daily_snapshot_url` (T48)
 
 `optimize_stack`, `optimize_agent_stack` and `estimate_job_cost` receipts carry `feed_revision.daily_snapshot_url`. Type: string URL, or `null`. `null` means the public snapshot for that date is not published yet. In `REPO_LINKS=self` the intended path is `https://thelanternworks.com/data/snapshots/YYYY-MM-DD.json`; that path is gated off by default in `core/repo_links.py` until it is serving the daily files. The schema allows `null` (additive).
