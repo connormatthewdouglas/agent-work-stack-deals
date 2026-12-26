@@ -1,0 +1,226 @@
+"""SDPE-83: Lium flex tier (on-demand, with the same-model move caveat) and human rent links (listing_url)."""
+import copy
+import importlib.util
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+spec = importlib.util.spec_from_file_location("collect_lium_sdpe83", ROOT / "scripts" / "collect_lium.py")
+CL = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(CL)
+
+GEN = "2026-12-26T22:17:51.457095Z"
+NOW = datetime(2026, 12, 26, 22, 20, tzinfo=timezone.utc)
+GEN_ISO = "2026-12-26T22:17:51+00:00"
+B300_FLEX = "https://lium.io/browse-pods/11955807-c4ec-47ba-a73d-218409ff5b76"
+B300_SECURE = "https://lium.io/browse-pods/cdc928b0-67ea-43b7-8516-2f9f96ef551e"
+
+
+def node(i, model, price, tier, free=8, mn=8, mem=288, **kw):
+    return {"id": i, "gpu_model": model, "tier": tier, "available_now": True, "available_gpu_count": free,
+            "gpu_count": 8, "min_rentable_gpu_count": mn, "price_per_gpu_hour": price, "gpu_memory_gb": mem,
+            "city": "Hyderabad", "country": "India", "rent_url": f"https://lium.io/browse-pods/{i}",
+            "last_verified_at": "2026-12-26T22:16:14Z", **kw}
+
+
+def build(nodes, old=None):
+    return CL.build({"generated_at": GEN, "nodes": nodes}, old, NOW)
+
+
+def by_tier(doc, gpu=None):
+    return {r["tier"]: r for r in doc["records"] if gpu is None or r["gpu"] == gpu}
+
+
+def live_like():
+    return [
+        node("cdc928b0-67ea-43b7-8516-2f9f96ef551e", "B300 SXM6 AC", 11.5, "secure"),
+        node("dc054a8a-8c7a-44f2-ab2d-6a60e4138d62", "B300 SXM6 AC", 7.2, "flex"),
+        node("11955807-c4ec-47ba-a73d-218409ff5b76", "B300 SXM6 AC", 7.0, "flex"),
+        node("833feb5b-bd26-4ec8-92fb-6b031b5414c5", "B300 SXM6 AC", 4.76, "spot"),
+        node("540e4f1c-420b-42fc-b298-710966ab3ca8", "RTX 5090", 0.6, "flex", free=1, mn=1, mem=32),
+        node("660610a5-69f2-4401-9239-83eba5ee79b6", "RTX 5090", 0.49, "secure", mem=32),
+        node("0d9844d7-b2be-49e3-9f87-afbd51908f7e", "RTX 5090", 0.38, "spot", mem=32),
+    ]
+
+
+def test_b300_flex_is_its_own_non_interruptible_row_with_honest_caveat():
+    doc, log = build(live_like())
+    t = by_tier(doc, "B300")
+    flex = t[CL.TIERS["flex"]]
+    assert flex["hourly_usd"] == 7.0 and flex["interruptible"] is False
+    assert flex["min_gpus"] == 8 and flex["server_hourly_usd"] == 56.0
+    assert "flex" in flex["tier"] and CL.FLEX_CAVEAT in flex["tier"]
+    assert "secure" not in flex["tier"].lower() and "spot" not in flex["tier"].lower()
+    assert "2 available B300 SXM6 AC flex nodes" in flex["quote"] and "$7" in flex["quote"]
+    assert len(flex["quote"]) <= 200
+    assert flex["rent_url"] == B300_FLEX and flex["node_id"] == "11955807-c4ec-47ba-a73d-218409ff5b76"
+    assert flex["checked_at"] == flex["verified_at"] == GEN_ISO  # capture time, never restamped
+    assert flex["check_request_id"].startswith("lium-collect-20261226T221751Z-")
+    assert any("B300 [flex]: $7" in x for x in log)
+
+
+def test_secure_and_spot_rows_unchanged_beside_flex():
+    doc, _ = build(live_like())
+    t = by_tier(doc, "B300")
+    sec, spot = t["Marketplace secure node"], t["Marketplace spot node (interruptible)"]
+    assert sec["hourly_usd"] == 11.5 and sec["interruptible"] is False and sec["rent_url"] == B300_SECURE
+    assert spot["hourly_usd"] == 4.76 and spot["interruptible"] is True
+    t5 = by_tier(doc, "RTX 5090")
+    assert t5["Marketplace secure node"]["hourly_usd"] == 0.49
+    assert t5["Marketplace spot node (interruptible)"]["hourly_usd"] == 0.38
+    f5 = t5[CL.TIERS["flex"]]
+    assert f5["hourly_usd"] == 0.6 and f5["interruptible"] is False and "min_gpus" not in f5
+    assert f5["listing_url"] == "https://lium.io/browse-pods/540e4f1c-420b-42fc-b298-710966ab3ca8"
+
+
+def test_flex_rows_sort_before_secure_so_interruptible_keyed_consumers_keep_secure():
+    doc, _ = build(live_like())
+    last = {}
+    for r in doc["records"]:
+        last[(r["gpu"], r["interruptible"])] = r
+    assert last[("B300", False)]["tier"] == "Marketplace secure node"
+    assert last[("RTX 5090", False)]["tier"] == "Marketplace secure node"
+    order = [r["tier"] for r in doc["records"] if r["gpu"] == "B300"]
+    assert order.index(CL.TIERS["flex"]) < order.index("Marketplace secure node")
+
+
+def test_flex_lowest_minimum_bill_row_is_separate_and_non_interruptible():
+    nodes = [node("f1", "RTX 5090", 0.50, "flex", free=4, mn=3, mem=32),
+             node("f2", "RTX 5090", 0.58, "flex", free=2, mn=1, mem=32),
+             node("s1", "RTX 5090", 0.70, "secure", free=1, mn=1, mem=32)]
+    doc, _ = build(nodes)
+    t = by_tier(doc, "RTX 5090")
+    low = t[CL.LOWMIN_TIERS["flex"]]
+    assert low["interruptible"] is False and low["hourly_usd"] == 0.58
+    assert low["listing_url"] == "https://lium.io/browse-pods/f2"
+    assert t[CL.TIERS["flex"]]["hourly_usd"] == 0.50
+    rows = [r for r in doc["records"] if r["gpu"] == "RTX 5090"]
+    assert [r["tier"] for r in rows][-1] == "Marketplace secure node"
+
+
+def test_unknown_tier_is_still_dropped_not_treated_as_secure_or_flex():
+    doc, _ = build([node("u1", "H200", 3.0, "premium", mem=141), node("h1", "H200", 3.5, "secure", mem=141)])
+    tiers = {r["tier"] for r in doc["records"]}
+    assert tiers == {"Marketplace secure node"}
+
+
+def test_flex_row_held_not_republished_when_flex_nodes_vanish_without_restamp():
+    doc, _ = build(live_like())
+    later = [n for n in live_like() if n["tier"] != "flex"]
+    doc2, _ = CL.build({"generated_at": "2026-12-26T23:17:51Z", "nodes": later}, copy.deepcopy(doc),
+                       datetime(2026, 12, 26, 23, 20, tzinfo=timezone.utc))
+    held = by_tier(doc2, "B300")[CL.TIERS["flex"]]
+    assert held["price_usd"] is None and held["hourly_usd"] is None and held["stale"]["auto"] is True
+    assert held["verified_at"] == GEN_ISO  # last real verification kept
+    assert held["collection_presence"] == "absent"
+    assert held["listing_url"] == B300_FLEX
+
+
+def test_listing_url_prefers_valid_per_machine_rent_url_verbatim():
+    doc, _ = build(live_like())
+    for r in doc["records"]:
+        assert r["listing_url"] == r["rent_url"]
+        assert r["listing_url"].startswith("https://lium.io/browse-pods/")
+        assert "utm_" not in r["listing_url"]
+        # provenance stays the API feed
+        assert r["source_url"] == CL.NODES_URL and r["evidence"]["source_url"] == CL.NODES_URL
+
+
+def test_listing_url_falls_back_to_gpu_rent_page_never_json_feed():
+    bad = [None, "", "   ", "https://lium.io/api/public/v1/nodes", "http://lium.io/browse-pods/abc",
+           "https://evil.example/browse-pods/abc", "https://lium.io.evil.example/browse-pods/abc",
+           "https://lium.io/browse-pods/abc?x=1", "javascript:alert(1)", 42,
+           "https://lium.io/browse-pods/../../api"]
+    for b in bad:
+        n = node("x1", "B300 SXM6 AC", 7.0, "flex", rent_url=b)
+        doc, _ = build([n])
+        r = doc["records"][0]
+        u = urlsplit(r["listing_url"])
+        assert (u.scheme, u.netloc, u.path) == ("https", "lium.io", "/"), b
+        q = parse_qs(u.query)
+        assert q["gpu"] == ["B300"] and "gpu_count" not in q, b
+        assert q["utm_source"] == ["lanternworks"] and q["utm_medium"] == ["listing"]
+        assert "api/public" not in r["listing_url"] and not r["listing_url"].endswith(".json")
+        assert r["source_url"] == CL.NODES_URL
+        assert r["rent_url"] == b  # captured value preserved as evidence, not rewritten
+
+
+def test_fallback_rent_page_uses_lium_gpu_names_and_no_gpu_count():
+    for gpu, want in (("H100 SXM", "H100 80GB HBM3"), ("RTX 4090", "RTX 4090"), ("RTX 5090", "RTX 5090"),
+                      ("B200", "B200"), ("H200", "H200")):
+        q = parse_qs(urlsplit(CL.fallback_rent_page(gpu)).query)
+        assert q["gpu"] == [want] and "gpu_count" not in q
+    assert CL.valid_rent_url(" https://lium.io/browse-pods/abc-123 ") == "https://lium.io/browse-pods/abc-123"
+
+
+def test_flex_label_is_flagged_by_core_serverless_word_rule():
+    """Documents the Core blocker: core/serverless.py treats the word 'flex' as a serverless signal.
+    If Core narrows that rule, this test should be updated deliberately (not silently)."""
+    from core.serverless import rate_reason
+    assert rate_reason({"tier": CL.TIERS["flex"], "interruptible": False, "billing_unit": "hourly"})
+    assert rate_reason({"tier": "Marketplace secure node", "interruptible": False, "billing_unit": "hourly"}) is None
+
+
+def test_record_problems_accept_flex_rows():
+    from core import gpu
+    doc, _ = build(live_like())
+    probs = gpu.record_problems(doc) if hasattr(gpu, "record_problems") else []
+    assert not [p for p in probs if "flex" in str(p).lower()], probs
+
+
+# ---- page "Direct link" (scripts/spec_pages.py) ----
+_sp_spec = importlib.util.spec_from_file_location("spec_pages_sdpe83", ROOT / "scripts" / "spec_pages.py")
+
+
+def _spec_pages():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import spec_pages
+    return spec_pages
+
+
+class _Gen:
+    @staticmethod
+    def esc(x):
+        import html
+        return html.escape(str(x), quote=True)
+
+
+def _lium_rate(**kw):
+    r = {"advertiser": "Lium", "gpu": "B300", "redeem_url": "https://lium.io/api/public/v1/nodes",
+         "source_url": "https://lium.io/api/public/v1/nodes", "node_id": "11955807-c4ec-47ba-a73d-218409ff5b76",
+         "affiliate": False}
+    r.update(kw)
+    return r
+
+
+def test_page_direct_link_for_lium_uses_per_machine_rent_page():
+    sp = _spec_pages()
+    cell = sp.link_cell(_Gen, _lium_rate())
+    assert 'href="https://lium.io/browse-pods/11955807-c4ec-47ba-a73d-218409ff5b76"' in cell
+    assert "Direct link" in cell and "api/public" not in cell
+
+
+def test_page_direct_link_for_lium_without_node_id_uses_gpu_rent_page_without_gpu_count():
+    sp = _spec_pages()
+    for nid in (None, "", "  ", "bad/id", "../x"):
+        url = sp.lium_direct_url(_lium_rate(node_id=nid))
+        q = parse_qs(urlsplit(url).query)
+        assert url.startswith("https://lium.io/?") and q["gpu"] == ["B300"] and "gpu_count" not in q
+        assert q["utm_source"] == ["lanternworks"] and q["utm_medium"] == ["listing"]
+    q = parse_qs(urlsplit(sp.lium_direct_url(_lium_rate(node_id=None, gpu="H100 SXM"))).query)
+    assert q["gpu"] == ["H100 80GB HBM3"]
+
+
+def test_page_direct_link_unchanged_for_other_vendors_and_non_feed_links():
+    sp = _spec_pages()
+    lam = {"advertiser": "Lambda", "gpu": "B300", "redeem_url": "https://lambda.com/pricing", "node_id": "abc"}
+    assert sp.lium_direct_url(lam) is None
+    assert 'href="https://lambda.com/pricing"' in sp.link_cell(_Gen, lam)
+    already = _lium_rate(redeem_url="https://lium.io/pricing")
+    assert sp.lium_direct_url(already) is None
+    assert 'href="https://lium.io/pricing"' in sp.link_cell(_Gen, already)
+    assert sp.link_cell(_Gen, {"advertiser": "X"}) == "Direct link"
