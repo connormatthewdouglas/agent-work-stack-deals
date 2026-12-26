@@ -56,8 +56,25 @@ def _valid(tool, out):
 OVER = dict(gpu_family="H100", gpus_per_job=4, job_hours=72, cost_cap_usd=800)
 
 
+OVER_BUDGET_FEED = ROOT / "tests" / "fixtures" / "astra_phase2_over_budget_feed.json"
+OVER_BUDGET_NOW = "2026-12-25T22:00:00Z"
+
+
+@pytest.fixture
+def _over_budget_fixture(monkeypatch):
+    """Self-contained synthetic feed and fixed clock, so the over-budget case does not depend on which live rows
+    happen to be rentable_now (a live rebuild can leave only a cheaper row whose true cost is unpublished, and the
+    verdict is then legitimately null)."""
+    S = _srv()
+    monkeypatch.setattr(S.gpu_loader, "file", str(OVER_BUDGET_FEED))
+    monkeypatch.setattr(S.gpu_loader, "_cache", None)
+    monkeypatch.setenv("LW_AVAIL_NOW", OVER_BUDGET_NOW)
+    yield
+    S.gpu_loader._cache = None
+
+
 @pytest.mark.parametrize("mode", MODES)
-def test_over_budget_is_not_actionable_and_verdict_stays_over(mode):
+def test_over_budget_is_not_actionable_and_verdict_stays_over(mode, _over_budget_fixture):
     out = _srv().estimate_job_cost(mode=mode, **OVER)
     assert out["ok"] is True and out["mode"] == mode
     assert out["budget_verdict"] == "over"
