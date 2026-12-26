@@ -409,7 +409,7 @@ def apply(docs: dict, rows: list[dict], names: list[str] | None = None) -> tuple
         by_vendor["EverXCloud"] = kept_ex
     total = 0
     out = {}
-    source_receipt_ids: dict[tuple[str, str], str] = {}
+    source_receipt_ids: dict[tuple[str, str, str], str] = {}
     for v, doc in docs.items():
         if is_held(v, names) or is_held((doc or {}).get("vendor"), names):
             continue
