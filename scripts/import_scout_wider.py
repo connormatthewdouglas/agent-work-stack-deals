@@ -4,6 +4,7 @@ Re-running removes every previous wider-gpu record (idempotent); curated rows ar
 held_below_min_offers rows skipped; TensorDock never imported; pulled vendors (core/compliance) skipped;
 B300 keeps the vendor's own memory figure; rows with missing allocation/evidence are held (listed as unresolved in wider_meta.json); Vast A40/L4/RTX A4000 = 48/24/16 GB with the vendor's own figure kept in vram_note.
 Usage: import_scout_wider.py <wider_gpu_prices_latest.json> [--dry-run]"""
+import hashlib
 import json
 import math
 import os
@@ -14,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from core.check_receipt import REQUEST_ID_RE  # noqa: E402
 from core.compliance import is_pulled  # noqa: E402
 from core.gpu import INTERRUPTIBLE_TIER_RE, family_of, form_factor_of  # noqa: E402
 from core.owner_hold import hold_names, is_held  # noqa: E402
@@ -24,6 +26,22 @@ from scripts.true_cost import provider_extras_true_cost, record_true_cost_fields
 PRICING = ROOT / "data" / "gpu_pricing"
 META = ROOT / "data" / "gpu_availability" / "wider_meta.json"
 FILES = {"RunPod": "runpod.json", "Lambda": "lambda.json", "Vast.ai": "vast.json", "Verda": "verda.json", "Oblivus": "oblivus.json", "Runcrate": "runcrate.json", "EverXCloud": "everxcloud.json", "Clore.ai": "clore.json", "99Stack Cloud": "99stack.json"}
+WIDER_GPU_RECEIPT_PREFIX = "wider-gpu"
+
+
+def new_check_request_id(vendor: str, source_url: str, started: datetime) -> str:
+    """P103 per-vendor-source price-check receipt id: wider-gpu-<vendor-slug>-<YYYYMMDDTHHMMSSZ>-<8 hex>.
+
+    Deterministic over (vendor_slug, source_url, started_utc) so re-importing the exact same wider-gpu batch stays
+    idempotent (no fake new attempt id when no new read happened), while any real re-read (new checked_at) or
+    distinct vendor source mints a distinct id."""
+    t = started.astimezone(timezone.utc)
+    ts = t.strftime("%Y%m%dT%H%M%SZ")
+    slug = re.sub(r"[^a-z0-9]+", "-", str(vendor).split(" (formerly")[0].lower()).strip("-") or "vendor"
+    digest = hashlib.sha256(f"{WIDER_GPU_RECEIPT_PREFIX}|{slug}|{source_url}|{ts}".encode("utf-8")).hexdigest()[:8]
+    return f"{WIDER_GPU_RECEIPT_PREFIX}-{slug}-{ts}-{digest}"
+
+
 BATCH_ONLY_VENDORS = {"Runcrate", "EverXCloud"}  # vendor files with no curated rows: every record is a wider-gpu record
 # SDPE-69 (Bjorn ask-r24lnc, Dec 24 2026): EverXCloud rows are read from the machine feed pricing.json, but the citation
 # (source_url / evidence.source_url, which the site links as the vendor quote and "Direct link") is EverXCloud's own
@@ -330,6 +348,9 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
                 rec["highest_offer_usd"] = hi
         else:
             rec.update(price_status="marketplace", offer_count=offers, price_basis=basis or "median")
+    incoming_rid = r.get("check_request_id")
+    if isinstance(incoming_rid, str) and REQUEST_ID_RE.fullmatch(incoming_rid):
+        rec["check_request_id"] = incoming_rid
     tc_rec = record_true_cost_fields(v)
     if tc_rec:
         rec.update(tc_rec)
@@ -388,6 +409,7 @@ def apply(docs: dict, rows: list[dict], names: list[str] | None = None) -> tuple
         by_vendor["EverXCloud"] = kept_ex
     total = 0
     out = {}
+    source_receipt_ids: dict[tuple[str, str], str] = {}
     for v, doc in docs.items():
         if is_held(v, names) or is_held((doc or {}).get("vendor"), names):
             continue
@@ -429,6 +451,12 @@ def apply(docs: dict, rows: list[dict], names: list[str] | None = None) -> tuple
                                "reason": "no importable rows in this batch; vendor file left unchanged (existing records keep their original check times)"})
             continue
         if new:
+            for x in new:
+                if not (isinstance(x.get("check_request_id"), str) and REQUEST_ID_RE.fullmatch(x["check_request_id"])):
+                    src_key = (v, x["source_url"], x["checked_at"])
+                    if src_key not in source_receipt_ids:
+                        source_receipt_ids[src_key] = new_check_request_id(v, x["source_url"], _ts(x["checked_at"]))
+                    x["check_request_id"] = source_receipt_ids[src_key]
             tc_extras = provider_extras_true_cost(doc.get("vendor") or v)
             if tc_extras is not None:
                 doc.setdefault("extras", {})["true_cost"] = tc_extras
