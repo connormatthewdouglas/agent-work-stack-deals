@@ -42,6 +42,7 @@ _FIND_TOP = (
     "unknown_by_reason", "unknown_recoverable_count", "unknown_unrecoverable_count",
     "unknown_recoverable_by_reason", "unknown_unrecoverable_by_reason",
     "include_unknown", "unknown_rows_included", "unknown_rows_omitted",
+    "unknown_by_vendor",
     "needed_from", "needed_until", "available_past_horizon_total", "available_expires_before_horizon_total",
     "available_no_expiry_total",
     "max_stock_age_hours", "excluded_by_caller_cutoff", "caller_cutoff_note",
@@ -61,6 +62,10 @@ _CMP_TOP = (
     "referral_disclosure", "retrieval", "monitor_hint",
 )
 _FIND_LISTS = ("available", "sold_out", "unknown")
+_P126_COMPACT_ENTRY = (
+    "advertiser", "count", "by_reason", "probe_attempted_at", "probe_attempted_at_null_reason",
+    "stale_after", "stale_after_null_reason",
+)
 _HORIZON_LISTS = ("available_past_horizon", "available_expires_before_horizon", "available_no_expiry")
 
 
@@ -97,6 +102,17 @@ def apply_compact(tool: str, out: dict) -> dict:
         for k in _FIND_LISTS:
             if isinstance(res.get(k), list):
                 res[k] = [_row(r, _FIND_ROW) for r in res[k]]
+        # P126: compact keeps the per-vendor unknown roll-up, trimmed to the decision fields so the compact
+        # byte budget holds. Null times keep their explicit null reason; compact=false has every field.
+        if isinstance(res.get("unknown_by_vendor"), list):
+            full_entries = res["unknown_by_vendor"]
+            res["unknown_by_vendor"] = [
+                {k: e[k] for k in _P126_COMPACT_ENTRY if k in e} if isinstance(e, dict) else e
+                for e in full_entries
+            ]
+            dropped = sorted({k for e in full_entries if isinstance(e, dict) for k in e if k not in _P126_COMPACT_ENTRY})
+            if dropped:
+                omitted["unknown_by_vendor_fields"] = {"fields": dropped, "see": "compact=false (same arguments)"}
         unknown_listed = len(out.get("unknown") or []) if isinstance(out.get("unknown"), list) else 0
         already_omitted = out.get("unknown_rows_omitted") or 0
         res["unknown"] = []
