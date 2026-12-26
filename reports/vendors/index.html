@@ -174,6 +174,38 @@
     .job-mcp-box { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; background: #111827; color: #eee; padding: .6rem .75rem; border-radius: 8px; border-left: 4px solid #f59e0b; }
     .job-mcp-box code { flex: 1 1 14rem; background: transparent; color: #eee; padding: 0; font-size: .82rem; overflow-wrap: anywhere; }
     .job-mcp-box button { font: inherit; font-size: .82rem; font-weight: 600; padding: .35rem .7rem; border-radius: 6px; border: 1px solid #6b7280; background: #1f2937; color: #fff; cursor: pointer; min-height: 2rem; }
+    /* Homepage: calculator directly under a compact hero; nav rows collapse into Menu on phones. */
+    details.home-nav { margin: 0; }
+    details.home-nav > summary { display: none; }
+    details.home-nav > nav { display: flex; }
+    body.home header.home-hero { margin: 0; }
+    body.home header.home-hero h1 { margin: .9rem 0 .6rem; }
+    .home-intro { margin: .4rem 0 1.2rem; }
+    .fa-quick { display: grid; gap: .7rem; margin: .6rem 0 1rem; }
+    .fa-step { border: 1px solid #ddd; border-radius: 10px; background: #fff; padding: .6rem .8rem .2rem; }
+    .fa-step h3 { margin: 0 0 .3rem; font-size: 1rem; }
+    .fa-step p { margin: .3rem 0; }
+    .fa-step .codebox { margin: .35rem 0 .6rem; }
+    .fa-step .codebox pre, details.fa-ref pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .fa-step .codebox pre code { background: transparent; color: inherit; padding: 0; }
+    table.fa-cheat { width: 100%; }
+    details.fa-ref { border: 1px solid #ddd; border-radius: 10px; background: #fff; padding: .55rem .9rem; margin: .6rem 0; }
+    details.fa-ref > summary { cursor: pointer; font-weight: 700; }
+    details.fa-ref > summary h2, details.fa-ref > summary h3 { display: inline; font-size: 1.05rem; margin: 0; }
+    @media (max-width: 640px) {
+      body.home .brandbar { padding: .35rem 0 .25rem; }
+      body.home .brand-tag { display: none; }
+      body.home details.home-nav { border-bottom: 1px solid #ddd; margin-bottom: .4rem; }
+      body.home details.home-nav > summary { display: list-item; cursor: pointer; font-weight: 600; padding: .35rem 0; }
+      body.home details.home-nav > nav { padding: .2rem 0 .45rem; }
+      body.home details.home-nav > nav.sitenav-deals { border-bottom: 0; margin-bottom: 0; padding-bottom: .45rem; }
+      body.home header.home-hero h1 { font-size: 1.35rem; line-height: 1.25; margin: .55rem 0 .5rem; }
+      body.home .job-pricer { margin-top: .3rem; padding: .75rem .8rem; }
+      body.home .job-pricer-head { margin-bottom: .5rem; }
+      body.home .job-pricer-ctrl { grid-template-columns: 1.6fr 1fr 1fr; gap: .4rem .5rem; margin-bottom: .6rem; }
+      body.home .job-pricer-actions { grid-column: 1 / -1; }
+      body.home .job-pricer-cards { gap: .5rem; }
+    }
 </style>
   <!-- brand -->
   <link rel="icon" href="https://thelanternworks.com/favicon.ico" sizes="any" />
@@ -195,7 +227,7 @@
   <p class="crumbs"><a href="https://thelanternworks.com/">Home</a> · <a href="https://thelanternworks.com/reports/">Reports</a> · Vendor sample reports</p>
   <h1>Vendor sample reports</h1>
   <p>One generated page per tracked instance vendor. Each report shows the vendor's rank per GPU model among tracked vendors, how many times it was undercut in the last 14 days and by whom (from published daily snapshots), and one chart. Missing snapshot days are disclosed, never filled in. Price data is licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (attribution: Lantern Works).</p>
-  <p class="meta">Generated from <code>feed_updated_at=2026-12-26 02:10:25 UTC</code>. Window ends 2026-12-26.</p>
+  <p class="meta">Generated from <code>feed_updated_at=2026-12-26 03:36:25 UTC</code>. Window ends 2026-12-26.</p>
   <p>Check against each vendor's own pricing page (recorded 2026-11-11 02:55:55 UTC): 24 match, 0 mismatch, 6 could not verify. Details are on each vendor page and in the <a href="https://thelanternworks.com/reports/vendors/verification/">verification summary</a>. Mismatches are reported only; prices and gates were not changed to force a match.</p>
   <div class="tscroll"><table>
     <thead><tr><th>Vendor</th><th>Current comparable GPUs</th><th>Best rank</th><th>14-day undercut observations</th><th>History</th></tr></thead>

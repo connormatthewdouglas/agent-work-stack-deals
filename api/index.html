@@ -174,6 +174,38 @@
     .job-mcp-box { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; background: #111827; color: #eee; padding: .6rem .75rem; border-radius: 8px; border-left: 4px solid #f59e0b; }
     .job-mcp-box code { flex: 1 1 14rem; background: transparent; color: #eee; padding: 0; font-size: .82rem; overflow-wrap: anywhere; }
     .job-mcp-box button { font: inherit; font-size: .82rem; font-weight: 600; padding: .35rem .7rem; border-radius: 6px; border: 1px solid #6b7280; background: #1f2937; color: #fff; cursor: pointer; min-height: 2rem; }
+    /* Homepage: calculator directly under a compact hero; nav rows collapse into Menu on phones. */
+    details.home-nav { margin: 0; }
+    details.home-nav > summary { display: none; }
+    details.home-nav > nav { display: flex; }
+    body.home header.home-hero { margin: 0; }
+    body.home header.home-hero h1 { margin: .9rem 0 .6rem; }
+    .home-intro { margin: .4rem 0 1.2rem; }
+    .fa-quick { display: grid; gap: .7rem; margin: .6rem 0 1rem; }
+    .fa-step { border: 1px solid #ddd; border-radius: 10px; background: #fff; padding: .6rem .8rem .2rem; }
+    .fa-step h3 { margin: 0 0 .3rem; font-size: 1rem; }
+    .fa-step p { margin: .3rem 0; }
+    .fa-step .codebox { margin: .35rem 0 .6rem; }
+    .fa-step .codebox pre, details.fa-ref pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .fa-step .codebox pre code { background: transparent; color: inherit; padding: 0; }
+    table.fa-cheat { width: 100%; }
+    details.fa-ref { border: 1px solid #ddd; border-radius: 10px; background: #fff; padding: .55rem .9rem; margin: .6rem 0; }
+    details.fa-ref > summary { cursor: pointer; font-weight: 700; }
+    details.fa-ref > summary h2, details.fa-ref > summary h3 { display: inline; font-size: 1.05rem; margin: 0; }
+    @media (max-width: 640px) {
+      body.home .brandbar { padding: .35rem 0 .25rem; }
+      body.home .brand-tag { display: none; }
+      body.home details.home-nav { border-bottom: 1px solid #ddd; margin-bottom: .4rem; }
+      body.home details.home-nav > summary { display: list-item; cursor: pointer; font-weight: 600; padding: .35rem 0; }
+      body.home details.home-nav > nav { padding: .2rem 0 .45rem; }
+      body.home details.home-nav > nav.sitenav-deals { border-bottom: 0; margin-bottom: 0; padding-bottom: .45rem; }
+      body.home header.home-hero h1 { font-size: 1.35rem; line-height: 1.25; margin: .55rem 0 .5rem; }
+      body.home .job-pricer { margin-top: .3rem; padding: .75rem .8rem; }
+      body.home .job-pricer-head { margin-bottom: .5rem; }
+      body.home .job-pricer-ctrl { grid-template-columns: 1.6fr 1fr 1fr; gap: .4rem .5rem; margin-bottom: .6rem; }
+      body.home .job-pricer-actions { grid-column: 1 / -1; }
+      body.home .job-pricer-cards { gap: .5rem; }
+    }
 </style>
   <!-- brand -->
   <link rel="icon" href="https://thelanternworks.com/favicon.ico" sizes="any" />
@@ -221,7 +253,7 @@
     <li>GET <code>/data/snapshots/{previous}.json</code> and <code>/data/snapshots/{date}.json</code> and take the row with <code>previous_key</code> (when present) in the earlier file and <code>key</code> in the later file. For a same-key up/down move, <code>key</code> is enough on both dates.</li>
   </ol>
   <p>The old row's <code>verified_at</code> is the last time we confirmed the old price (also <code>last_verified_before</code> on the change). The new row's <code>verified_at</code> is the first snapshot that showed the new price. <code>history.json</code> change rows include <code>last_verified_before</code> and <code>gap_days</code> but not the new <code>verified_at</code>; read that from the new snapshot row or from the matching <code>series[].points</code> entry for that <code>date</code>. The MCP tool <code>get_price_changes</code> with no <code>since</code> (latest-day feed) does include <code>verified_at</code> on up/down rows; <code>get_price_changes(since=…)</code> reads the history file and so does not.</p>
-  <p>Worked example (values read from the published files in this build). On 2026-12-26, Lium H200 (Marketplace spot node (interruptible)) moved from $3.16/GPU-hr to $3.75/GPU-hr. The change row is <code>event_id</code> <code>2026-12-26:r_795cb234e720:up</code> (<code>rate_id</code> <code>r_795cb234e720</code>, <code>key</code> <code>Lium|H200|Marketplace spot node (interruptible)|141|8</code>). The old snapshot row is in <a href="https://thelanternworks.com/data/snapshots/2026-12-25.json"><code>/data/snapshots/2026-12-25.json</code></a> (<code>verified_at</code> 2026-12-25T20:39:28+00:00); the new row is in <a href="https://thelanternworks.com/data/snapshots/2026-12-26.json"><code>/data/snapshots/2026-12-26.json</code></a> (<code>verified_at</code> 2026-12-26T01:27:38+00:00). Recomputed from those rows: percent change <code>(3.75 − 3.16) / 3.16 × 100</code> = 18.7%, absolute move $0.59/GPU-hr (up). This matches the published <code>change_pct</code>. On the latest-day changes feed this same move is <code>change=up</code> with <code>change_kind=price</code>. The hourly prices and the recompute are the same. <code>history.json</code> does not carry <code>change_kind</code>.</p>
+  <p>Worked example (values read from the published files in this build). On 2026-12-26, Lium RTX 4090 (Marketplace spot node (interruptible)) moved from $0.25/GPU-hr to $0.40/GPU-hr. The change row is <code>event_id</code> <code>2026-12-26:r_fb03cc84f9b6:up</code> (<code>rate_id</code> <code>r_fb03cc84f9b6</code>, <code>key</code> <code>Lium|RTX 4090|Marketplace spot node (interruptible)|24|8</code>). The old snapshot row is in <a href="https://thelanternworks.com/data/snapshots/2026-12-25.json"><code>/data/snapshots/2026-12-25.json</code></a> (<code>verified_at</code> 2026-12-25T20:39:28+00:00); the new row is in <a href="https://thelanternworks.com/data/snapshots/2026-12-26.json"><code>/data/snapshots/2026-12-26.json</code></a> (<code>verified_at</code> 2026-12-26T02:33:06+00:00). Recomputed from those rows: percent change <code>(0.4 − 0.25) / 0.25 × 100</code> = 60.0%, absolute move $0.15/GPU-hr (up). This matches the published <code>change_pct</code>. On the latest-day changes feed this same move is <code>change=up</code> with <code>change_kind=price</code>. The hourly prices and the recompute are the same. <code>history.json</code> does not carry <code>change_kind</code>.</p>
   <p><code>history.json</code> <code>changes[]</code>, and therefore <code>get_price_changes(since=…)</code> and cursor paging, list up/down price moves (both prices present); since P92 <code>changes[]</code> and <code>get_price_changes(since=…)</code> also list proven rekey rows (<code>event_type</code> <code>rekey</code>, <code>seq</code> null), which cursor paging skips. Newly tracked (<code>new</code>), no-longer-ranked (<code>removed</code>), resize-only, and rekey rates appear on the latest-day feed (<code>/api/v1/gpu-price-changes.json</code>, its RSS, and <code>get_price_changes</code> with no <code>since</code>). That file covers only the two latest snapshots and is replaced at the next refresh. A 1:1 family reshuffle on that feed is one <code>resize</code>, <code>both</code> or <code>rekey</code> row with <code>previous_key</code>, not a <code>removed</code> plus a <code>new</code>. Historical adds and delists are still retrievable: in <code>history.json</code> <code>series[]</code>, a first point is an add and a point with <code>status</code> <code>removed</code> is a delist (it keeps the last known price), or diff ranked rows in successive <code>/data/snapshots/YYYY-MM-DD.json</code> files. A historical family reshape or re-key (same provider, GPU, tier and VRAM, a different series key) is two series there. Since P92, when committed snapshots prove the re-key, it is also one <code>event_type</code> <code>rekey</code> row in <code>changes[]</code>; an unproven family reshape is not.</p>
   <p>Retention: the published snapshot files and <code>history.json</code> include every collected day from 2026-10-27 through 2026-12-26 (50 files in this build). There is no published retention cap or pruning step in the history builder. Days that were never collected have no file (in this build: 2026-11-07, 2026-11-08, 2026-12-12, 2026-12-13, 2026-12-17, 2026-12-18, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-22, 2026-12-23). Delisted rates stay in <code>history.json</code> <code>series[]</code> as points with <code>status</code> <code>removed</code> and the last known price; they are absent from later snapshot files. A rate can reappear later. On the latest-day feed, <code>new</code> and <code>removed</code> are true adds or drops that did not pair as a resize or rekey (<code>change_kind=stock</code>); a 1:1 family reshuffle is a <code>resize</code>, <code>both</code> or <code>rekey</code> event instead, not a <code>new</code> plus a <code>removed</code>.</p>
 

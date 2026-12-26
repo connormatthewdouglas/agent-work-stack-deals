@@ -266,6 +266,28 @@ def _over_budget_not_go_ahead(out: dict, results: list) -> None:
     out["actionable_reason"] = (out.get("actionable_reason") or "").rstrip() + " Next step: " + step + "."
 
 
+def _block_over_cap_recommendation(out: dict, results: list) -> None:
+    """Guard the selected rate independently of cheaper, unverified alternates.
+
+    The all-in verdict can be null when the vendor omits billing data. Keep
+    that uncertainty and the quote intact. A known compute floor exceeding
+    the cap still disqualifies the recommendation, for every result limit.
+    """
+    if out.get("actionable") is not True or not results:
+        return
+    from . import true_cost as TC
+    cap = out.get("cost_cap_usd")
+    rid = out.get("recommended_rate") or out.get("budget_verdict_rate_id")
+    lead = next((row for row in results if row.get("rate_id") == rid), None) if rid else results[0]
+    if lead is None or not TC.compute_lower_bound_over([lead], cap):
+        return
+    out["actionable"] = False
+    out["actionable_reason"] = (
+        f"The recommended rate costs at least ${lead['compute_subtotal_usd']:.2f} for compute alone, "
+        f"above the ${cap:.2f} cap. Confirm another option within budget or reduce the workload."
+    )
+
+
 def annotate_estimate(out: dict, *, job_hours, gpus: int = 1, feed: dict | None = None) -> dict:
     """Add P117/P118 fields to an estimate_job_cost result (full, pre-brief). Mutates and returns out."""
     if not isinstance(out, dict) or out.get("error"):
@@ -373,6 +395,7 @@ def annotate_estimate(out: dict, *, job_hours, gpus: int = 1, feed: dict | None 
     # Astra Phase 2: runs AFTER the fail-closed verdict rule above, so an "over" verdict is never re-judged
     # into null just because the over-budget answer is no longer actionable.
     _over_budget_not_go_ahead(out, results)
+    _block_over_cap_recommendation(out, results)
     out.update(feed_clock_fields(feed, out.get("served_at")))
     out["price_age_basis"] = "price_age_hours = hours since that row's price was verified; feed_age_hours = hours since feed_updated_at"
     return out

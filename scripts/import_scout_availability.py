@@ -102,6 +102,81 @@ def _carry_reads(row: dict, ov: dict | None, regions: dict) -> None:
     row.update(rd)
 
 
+# SDPE-74: a backoff skip is not a stock check. Scout's T73 backoff skips a source for the cycle after an error, and
+# enrich_feed_v2 labels that vendor's rows stale/backoff from meta.nonfatal_errors. refresh_multi records its own
+# failures only in meta.multi_refresh_errors, so a later multi-refresh probe that really ran and failed (Hyperstack
+# HTTP 401) leaves the rows labelled stale/backoff while the row receipt says check_attempt_outcome failed. The feed
+# then reads those rows as last-known stock, the provider outage record disappears, and
+# data/provider_outage_history.json closes the episode as "expired" while the published rows record failed checks.
+# Keep the failed-check label instead: a backoff-labelled row keeps the failure its previous imported row carried, or
+# takes the failure Scout recorded for this vendor in this snapshot. Nothing is restamped: only the two reason fields
+# change, and only when the row has no current stock reading.
+_BACKOFF_FAILURE_PREFIXES = ("check_failed",)
+
+
+def _classify_scout_error(msg) -> tuple[str, str] | None:
+    """(availability_reason, detail) for a Scout error text, same mapping as enrich_feed_v2.classify_error.
+    None for a backoff skip (no probe ran) or an empty text."""
+    if not isinstance(msg, str) or not msg.strip():
+        return None
+    m = msg.lower()
+    if "backoff" in m:
+        return None
+    if "second read failed" in m:
+        return "check_failed_http", "second_read_failed"
+    if "ssl" in m:
+        return "check_failed_http", "ssl_error"
+    if "timeout" in m or "timed out" in m:
+        return "check_failed_timeout", "timeout"
+    import re
+    x = re.search(r"(?:http error |http |code[= ]?|\b)([45]\d\d)\b", m)
+    if x:
+        return "check_failed_http", "http_" + x.group(1)
+    if "urlerror" in m or "connection" in m or "remotedisconnected" in m:
+        return "check_failed_http", "network_error"
+    return "check_failed_http", "collector_error"
+
+
+def _snapshot_failure_for(vendor: str, snap_doc: dict | None) -> tuple[str, str] | None:
+    """The failure Scout recorded for this vendor in the snapshot being imported, if it is a real failed check."""
+    if not isinstance(snap_doc, dict):
+        return None
+    meta = snap_doc.get("meta") if isinstance(snap_doc.get("meta"), dict) else {}
+    want = (vendor or "").split(" (formerly")[0].strip().lower()
+    for src in (meta.get("multi_refresh_errors"), meta.get("nonfatal_errors"), snap_doc.get("errors")):
+        if not isinstance(src, dict):
+            continue
+        for k, v in src.items():
+            if str(k).split(" (formerly")[0].strip().lower() == want:
+                got = _classify_scout_error(v)
+                if got:
+                    return got
+    return None
+
+
+def keep_failed_check_through_backoff(row: dict, prev_row: dict | None, snap_doc: dict | None) -> dict:
+    """Restore the failed-check reason on a row Scout labelled stale/backoff. Mutates and returns row."""
+    if row.get("availability_reason") != "stale" or row.get("availability_reason_detail") != "backoff":
+        return row
+    if row.get("in_stock") is not None:
+        return row
+    prev = prev_row if isinstance(prev_row, dict) else {}
+    prev_reason = prev.get("availability_reason")
+    if isinstance(prev_reason, str) and prev_reason.startswith(_BACKOFF_FAILURE_PREFIXES):
+        row["availability_reason"] = prev_reason
+        row["availability_reason_detail"] = prev.get("availability_reason_detail")
+        return row
+    got = _snapshot_failure_for(str(row.get("vendor") or ""), snap_doc)
+    if got:
+        row["availability_reason"], row["availability_reason_detail"] = got
+        return row
+    if row.get("check_attempt_outcome") == "failed":
+        # The newest recorded attempt on this row failed, but neither the previous import nor this snapshot names
+        # the failure. Keep it a failed check; the detail stays unknown rather than guessed.
+        row["availability_reason"], row["availability_reason_detail"] = "check_failed_http", None
+    return row
+
+
 SNAPSHOT_HELD_KEYS = ("feed_status", "probe_error", "probe_attempted_at")
 
 
@@ -190,12 +265,13 @@ def main() -> None:
     if age is None or age > AVAIL_MAX_AGE_H:  # same refusal as Scout's enrich_feed_v2
         raise SystemExit(f"Scout snapshot {snap or '(no checked_at)'} is {'?' if age is None else f'{age:.1f}'}h old "
                          f"(> {AVAIL_MAX_AGE_H}h); refusing to import")
-    overall, raw_rows = {}, []
+    overall, raw_rows, snap_doc = {}, [], None
     ap = Path(os.environ.get("LW_SCOUT_AVAIL") or SRC.with_name("availability_v2_latest.json"))
     if ap.is_file():  # Scout's raw availability file: overall-row derived_from_regions (v3.2); sha256-checked when listed
         araw = ap.read_bytes()
         verify_manifests(araw, "availability_v2_latest.json")
-        for a in json.loads(araw.decode("utf-8")).get("rows") or []:
+        snap_doc = json.loads(araw.decode("utf-8"))
+        for a in snap_doc.get("rows") or []:
             if is_held(a.get("vendor"), names):
                 continue
             if a.get("region") == "all":
@@ -252,6 +328,7 @@ def main() -> None:
             row = dict(prev_row)
         else:
             carry_scout_row(row, prev_row)
+        keep_failed_check_through_backoff(row, prev_row, snap_doc)  # SDPE-74
         annotate_shared_hosts(row, prev_ids_by_key.get(shared_host_key(row)), prev_snapshot_at)
         if any(row.get(k) is not None for k in ("in_stock", "offer_count", "unrented_servers", "stock_level", "available_regions", "availability_note", "last_known_in_stock")):
             rows.append(row)

@@ -174,6 +174,38 @@
     .job-mcp-box { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; background: #111827; color: #eee; padding: .6rem .75rem; border-radius: 8px; border-left: 4px solid #f59e0b; }
     .job-mcp-box code { flex: 1 1 14rem; background: transparent; color: #eee; padding: 0; font-size: .82rem; overflow-wrap: anywhere; }
     .job-mcp-box button { font: inherit; font-size: .82rem; font-weight: 600; padding: .35rem .7rem; border-radius: 6px; border: 1px solid #6b7280; background: #1f2937; color: #fff; cursor: pointer; min-height: 2rem; }
+    /* Homepage: calculator directly under a compact hero; nav rows collapse into Menu on phones. */
+    details.home-nav { margin: 0; }
+    details.home-nav > summary { display: none; }
+    details.home-nav > nav { display: flex; }
+    body.home header.home-hero { margin: 0; }
+    body.home header.home-hero h1 { margin: .9rem 0 .6rem; }
+    .home-intro { margin: .4rem 0 1.2rem; }
+    .fa-quick { display: grid; gap: .7rem; margin: .6rem 0 1rem; }
+    .fa-step { border: 1px solid #ddd; border-radius: 10px; background: #fff; padding: .6rem .8rem .2rem; }
+    .fa-step h3 { margin: 0 0 .3rem; font-size: 1rem; }
+    .fa-step p { margin: .3rem 0; }
+    .fa-step .codebox { margin: .35rem 0 .6rem; }
+    .fa-step .codebox pre, details.fa-ref pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .fa-step .codebox pre code { background: transparent; color: inherit; padding: 0; }
+    table.fa-cheat { width: 100%; }
+    details.fa-ref { border: 1px solid #ddd; border-radius: 10px; background: #fff; padding: .55rem .9rem; margin: .6rem 0; }
+    details.fa-ref > summary { cursor: pointer; font-weight: 700; }
+    details.fa-ref > summary h2, details.fa-ref > summary h3 { display: inline; font-size: 1.05rem; margin: 0; }
+    @media (max-width: 640px) {
+      body.home .brandbar { padding: .35rem 0 .25rem; }
+      body.home .brand-tag { display: none; }
+      body.home details.home-nav { border-bottom: 1px solid #ddd; margin-bottom: .4rem; }
+      body.home details.home-nav > summary { display: list-item; cursor: pointer; font-weight: 600; padding: .35rem 0; }
+      body.home details.home-nav > nav { padding: .2rem 0 .45rem; }
+      body.home details.home-nav > nav.sitenav-deals { border-bottom: 0; margin-bottom: 0; padding-bottom: .45rem; }
+      body.home header.home-hero h1 { font-size: 1.35rem; line-height: 1.25; margin: .55rem 0 .5rem; }
+      body.home .job-pricer { margin-top: .3rem; padding: .75rem .8rem; }
+      body.home .job-pricer-head { margin-bottom: .5rem; }
+      body.home .job-pricer-ctrl { grid-template-columns: 1.6fr 1fr 1fr; gap: .4rem .5rem; margin-bottom: .6rem; }
+      body.home .job-pricer-actions { grid-column: 1 / -1; }
+      body.home .job-pricer-cards { gap: .5rem; }
+    }
 </style>
   <!-- brand -->
   <link rel="icon" href="https://thelanternworks.com/favicon.ico" sizes="any" />
@@ -279,7 +311,7 @@
 
   <h2 id="like-for-like">A like-for-like example, in dollars</h2>
   <p>The same GPU can cost very different amounts depending on the vendor. Today's largest gap between tracked providers for an identical setup (H200 SXM 141 GB, 1-GPU instance, on-demand): <a href="https://www.digitalocean.com/pricing/gpu-droplets" rel="noopener">DigitalOcean GPU Droplets</a> $4.47/hr ($3,263/mo) vs <a href="https://verda.com/pricing" rel="noopener">Verda (formerly DataCrunch)</a> $7.976/hr ($5,822/mo), about <strong>$2,559 per GPU per month</strong> apart.</p>
-  <p>Rows are grouped only when model, form factor, memory and GPUs per instance all match, and only pay-as-you-go (on-demand, non-interruptible) rates are compared; reserved, spot and marketplace rates are left out. Prices are per GPU-hour from each vendor's own page and exclude storage, egress and taxes; a month is 730 hours (the feed's <code>hours_per_month</code>, an average month of 24 × 365 / 12); a 30-day month such as November is 720 hours, running around the clock. Groups need at least three vendors. Computed from the <a href="https://thelanternworks.com/api/v1/gpu-prices.json">GPU price feed</a> as of 2026-12-26T02:10:25Z, so it moves when prices move. "Lowest" means lowest among tracked providers, not the whole market.</p>
+  <p>Rows are grouped only when model, form factor, memory and GPUs per instance all match, and only pay-as-you-go (on-demand, non-interruptible) rates are compared; reserved, spot and marketplace rates are left out. Prices are per GPU-hour from each vendor's own page and exclude storage, egress and taxes; a month is 730 hours (the feed's <code>hours_per_month</code>, an average month of 24 × 365 / 12); a 30-day month such as November is 720 hours, running around the clock. Groups need at least three vendors. Computed from the <a href="https://thelanternworks.com/api/v1/gpu-prices.json">GPU price feed</a> as of 2026-12-26T03:36:25Z, so it moves when prices move. "Lowest" means lowest among tracked providers, not the whole market.</p>
   <div class="tscroll"><table><thead><tr><th>Same setup</th><th>Vendors</th><th>Lowest</th><th>Highest</th><th>Gap</th></tr></thead><tbody><tr><td>H200 SXM 141 GB, 1-GPU instance</td><td>4</td><td><a href="https://www.digitalocean.com/pricing/gpu-droplets" rel="noopener">DigitalOcean GPU Droplets</a> $4.47/hr ($3,263/mo)</td><td><a href="https://verda.com/pricing" rel="noopener">Verda (formerly DataCrunch)</a> $7.976/hr ($5,822/mo)</td><td><strong>$2,559/mo per GPU</strong></td></tr><tr><td>H100 SXM 80 GB, 1-GPU instance</td><td>10</td><td><a href="https://www.civo.com/pricing" rel="noopener">Civo</a> $2.99/hr ($2,183/mo)</td><td><a href="https://verda.com/pricing" rel="noopener">Verda (formerly DataCrunch)</a> $5.675/hr ($4,143/mo)</td><td><strong>$1,960/mo per GPU</strong></td></tr><tr><td>H200 NVL NVL 141 GB, 1-GPU instance</td><td>3</td><td><a href="https://everxcloud.ai/pricing.md" rel="noopener">EverXCloud</a> $3.00/hr ($2,190/mo)</td><td><a href="https://www.runcrate.ai/api/gpu-pricing" rel="noopener">Runcrate</a> $4.67/hr ($3,409/mo)</td><td><strong>$1,219/mo per GPU</strong></td></tr><tr><td>H100 PCIe 80 GB, 1-GPU instance</td><td>5</td><td><a href="https://www.hyperstack.cloud/gpu-pricing" rel="noopener">Hyperstack</a> $2.70/hr ($1,971/mo)</td><td><a href="https://www.runcrate.ai/api/gpu-pricing" rel="noopener">Runcrate</a> $3.92/hr ($2,862/mo)</td><td><strong>$891/mo per GPU</strong></td></tr><tr><td>A100 SXM 80 GB, 1-GPU instance</td><td>5</td><td><a href="https://vm.massedcompute.com/pricing" rel="noopener">Massed Compute</a> $1.42/hr ($1,037/mo)</td><td><a href="https://verda.com/pricing" rel="noopener">Verda (formerly DataCrunch)</a> $2.067/hr ($1,509/mo)</td><td><strong>$472/mo per GPU</strong></td></tr><tr><td>A100 SXM 40 GB, 1-GPU instance</td><td>4</td><td><a href="https://verda.com/pricing" rel="noopener">Verda (formerly DataCrunch)</a> $1.509/hr ($1,102/mo)</td><td><a href="https://lambda.com/pricing" rel="noopener">Lambda</a> $1.99/hr ($1,453/mo)</td><td><strong>$351/mo per GPU</strong></td></tr><tr><td>A100 PCIe 80 GB, 1-GPU instance</td><td>4</td><td><a href="https://www.hyperstack.cloud/gpu-pricing" rel="noopener">Hyperstack</a> $1.40/hr ($1,022/mo)</td><td><a href="https://www.runcrate.ai/api/gpu-pricing" rel="noopener">Runcrate</a> $1.75/hr ($1,278/mo)</td><td><strong>$256/mo per GPU</strong></td></tr></tbody></table></div>
 
   <h2 id="cadence">Update schedule</h2>
