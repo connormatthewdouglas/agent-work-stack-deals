@@ -337,6 +337,7 @@ def build_history(snapshots: list[dict]) -> dict:
     if rekeys:
         changes = _merge_rekeys(changes, rekeys)
     dates = sorted(s["date"] for s in snapshots)
+    # P101: stamp from the previously published file; apply_build_stamp also adds the top-level source provenance
     from .history_build import PUBLISHED_HISTORY, apply_build_stamp  # P101: stamp from the previously published file
     return apply_build_stamp({"schema": HISTORY_SCHEMA,
             "license": DATA_LICENSE,

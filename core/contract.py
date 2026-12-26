@@ -565,6 +565,9 @@ _READER_CLOCK_AGE = {
 for _t in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost", "get_price_changes"):
     SPEC[_t] = (SPEC[_t][0], SPEC[_t][1], SPEC[_t][2], list(SPEC[_t][3]) + list(_READER_CLOCK_AGE), SPEC[_t][4])
     EXTRA_PROPS.setdefault(_t, {}).update(_READER_CLOCK_AGE)
+# P104 (additive): brief says how many held reserved rows were dropped (the list itself stays full-only)
+SPEC["compare_gpu_prices"] = (SPEC["compare_gpu_prices"][0], SPEC["compare_gpu_prices"][1], SPEC["compare_gpu_prices"][2],
+                              list(SPEC["compare_gpu_prices"][3]) + ["held_reserved_count"], SPEC["compare_gpu_prices"][4])
 # P91 (additive): provider-wide outage records stay in brief next to freshness meta
 _PROVIDER_OUTAGES = {"provider_outages": {"type": "array", "items": {"type": "object"}},
                      "provider_partial_outages": {"type": "array", "items": {"type": "object"}}}  # P96
@@ -770,6 +773,7 @@ P108_BRIEF_KEYS = [
     "unknown_by_reason", "unknown_recoverable_count", "unknown_unrecoverable_count",
     "unknown_recoverable_by_reason", "unknown_unrecoverable_by_reason",
     "include_unknown", "unknown_rows_included", "unknown_rows_omitted",
+    "unknown_by_vendor",
 ]
 SPEC["find_available_gpus"] = (
     SPEC["find_available_gpus"][0],
@@ -795,6 +799,47 @@ EXTRA_PROPS["find_available_gpus"].update({
     "unknown_rows_included": {"type": "boolean"},
     "unknown_rows_omitted": {"type": "integer", "minimum": 0, "description": (
         "P108: unknown rows left out because include_unknown=false. Counts by reason are still reported.")},
+})
+_P126_COUNTS = {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
+EXTRA_PROPS["find_available_gpus"].update({
+    "unknown_by_vendor": {
+        "type": "array",
+        "description": (
+            "P126: per-vendor roll-up of unknown stock, one entry per advertiser with at least one unknown row, "
+            "sorted by advertiser (case-insensitive). Built from every unknown row before include_unknown=false or "
+            "compact mode omits the rows, so it is identical either way and in brief and full mode. "
+            "sum(count) = unknown_total, and for each reason the by_reason counts sum to unknown_by_reason. "
+            "probe_attempted_at is the newest stock_check_at (stock-check receipt time) among that vendor's unknown "
+            "rows, never the price checked_at and never the crashed-probe probe_attempted_at on availability rows; "
+            "null with probe_attempted_at_null_reason when no unknown row of the vendor has a stock_check_at. "
+            "stale_after is the earliest availability_expires_at among that vendor's unknown rows; null with "
+            "stale_after_null_reason (never_read or no_expiry_recorded). No timestamp is invented. "
+            "Unknown is not sold out. Empty array when unknown_total is 0."),
+        "items": {"type": "object", "properties": {
+            "advertiser": {"type": ["string", "null"]},
+            "count": {"type": "integer", "minimum": 1},
+            "by_reason": _P126_COUNTS,
+            "by_read_state": {**_P126_COUNTS, "description": "Counts by stock_read_state (never_read, read, read_expired)."},
+            "by_recoverability": {**_P126_COUNTS, "description": "Counts by unknown_recoverability (recoverable, unrecoverable)."},
+            "probe_attempted_at": {"type": ["string", "null"], "format": "date-time", "description": (
+                "Newest stock_check_at among this vendor's unknown rows (UTC Z), or null.")},
+            "probe_attempted_at_basis": {"type": ["string", "null"], "description": (
+                "stock_check_at_basis of the row that supplied probe_attempted_at; null when probe_attempted_at is null.")},
+            "probe_attempted_at_null_reason": {"type": ["string", "null"], "enum": [
+                "never_checked", "no_attempt_time_recorded", None]},
+            "by_answer_class": {**_P126_COUNTS, "description": "Counts by stock_check_outcome (ok, failed, stale, never_checked, unknown)."},
+            "by_stock_read_outcome": {**_P126_COUNTS, "description": (
+                "Counts by stock_read_outcome (never_attempted, attempt_failed, in_stock, out_of_stock, unknown); "
+                "shows whether a lapsed reading was in stock or out of stock.")},
+            "stale_after": {"type": ["string", "null"], "format": "date-time", "description": (
+                "Earliest availability_expires_at among this vendor's unknown rows (UTC Z), or null.")},
+            "stale_after_null_reason": {"type": ["string", "null"], "enum": ["never_read", "no_expiry_recorded", None]},
+            "rows_with_stock_check_at": {"type": "integer", "minimum": 0},
+            "rows_with_availability_expires_at": {"type": "integer", "minimum": 0},
+        }},
+    },
+    "unknown_by_vendor_rule": {"type": "string", "description": (
+        "P126: how unknown_by_vendor is built (full mode; brief and compact keep unknown_by_vendor itself).")},
 })
 
 # P75 (additive): interruption worst-case, cap flags, and non-comparable missing costs stay in brief

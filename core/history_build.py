@@ -7,6 +7,12 @@ first_seen_build on a changes[] event is the history_build of the published hist
 first appeared. It is carried forward from the previously published file, so a rebuild never changes it.
 Events that were already published before the stamp existed cannot be dated to a build honestly: they are null
 with first_seen_build_not_recorded_before_stamp. Nothing is backfilled.
+
+Source provenance (P101 completion): history.json also states, at the top level, whose record each event's
+source_url is. source_provenance is "first_party": source_url is the vendor's own page or API as read by
+Lantern Works. independent_record is null with independent_record_null_reason
+"no_independent_third_party_record_yet", because no independent third-party record exists yet. Nothing is
+claimed that was not recorded.
 """
 from __future__ import annotations
 
@@ -20,6 +26,26 @@ FIRST_SEEN_KEY = "first_seen_build"
 FIRST_SEEN_REASON_KEY = "first_seen_build_null_reason"
 BEFORE_STAMP = "first_seen_build_not_recorded_before_stamp"
 NO_PREVIOUS = "no_previous_published_history"
+
+# P101 completion: first-party vs independent source provenance (top level of history.json).
+SOURCE_PROVENANCE_KEY = "source_provenance"
+SOURCE_PROVENANCE_NOTE_KEY = "source_provenance_note"
+INDEPENDENT_RECORD_KEY = "independent_record"
+INDEPENDENT_RECORD_REASON_KEY = "independent_record_null_reason"
+SOURCE_PROVENANCE = "first_party"
+SOURCE_PROVENANCE_NOTE = ("source_url on each changes[] event is the vendor's own page or API as read by "
+                          "Lantern Works. There is no independent third-party record of these prices yet.")
+NO_INDEPENDENT_RECORD = "no_independent_third_party_record_yet"
+
+
+def source_provenance_fields() -> dict:
+    """Fresh dict of the top-level provenance fields, so callers cannot mutate the constants."""
+    return {
+        SOURCE_PROVENANCE_KEY: SOURCE_PROVENANCE,
+        SOURCE_PROVENANCE_NOTE_KEY: SOURCE_PROVENANCE_NOTE,
+        INDEPENDENT_RECORD_KEY: None,
+        INDEPENDENT_RECORD_REASON_KEY: NO_INDEPENDENT_RECORD,
+    }
 
 
 class CorruptPreviousHistory(ValueError):
@@ -55,6 +81,7 @@ def apply_build_stamp(hist: dict, previous_path: Path | str | None) -> dict:
             if isinstance(c, dict) and isinstance(c.get("event_id"), str):
                 prev_events[c["event_id"]] = c
     hist[STAMP_KEY] = HISTORY_BUILD
+    hist.update(source_provenance_fields())  # P101 completion: first-party source, no independent record yet
     for c in hist.get("changes") or []:
         if not isinstance(c, dict):
             continue
