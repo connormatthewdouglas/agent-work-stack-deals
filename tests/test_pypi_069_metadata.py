@@ -16,7 +16,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_URL = "https://github.com/connormatthewdouglas/agent-work-stack-deals"
-VERSION = "0.6.9"
+VERSION = "0.6.10"
 STALE = "The GitHub repository is not public"
 
 
@@ -66,8 +66,8 @@ def test_built_wheel_and_sdist_metadata_match_069(tmp_path):
         pytest.skip("python -m build is not installed")
     assert proc.returncode == 0, proc.stdout + proc.stderr
 
-    wheels = list(tmp_path.glob("lantern_works_deals_mcp-0.6.9-*.whl"))
-    sdists = list(tmp_path.glob("lantern_works_deals_mcp-0.6.9.tar.gz"))
+    wheels = list(tmp_path.glob("lantern_works_deals_mcp-0.6.10-*.whl"))
+    sdists = list(tmp_path.glob("lantern_works_deals_mcp-0.6.10.tar.gz"))
     assert len(wheels) == 1 and len(sdists) == 1, sorted(p.name for p in tmp_path.iterdir())
 
     with zipfile.ZipFile(wheels[0]) as zf:
