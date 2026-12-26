@@ -1,4 +1,4 @@
-# Lantern Works GPU prices — MCP server (v0.6.9, read-only, stdio)
+# Lantern Works GPU prices — MCP server (v0.6.10, read-only, stdio)
 
 mcp-name: io.github.connormatthewdouglas/lantern-works-deals
 
