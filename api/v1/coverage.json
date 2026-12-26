@@ -2,9 +2,9 @@
   "schema": "lantern-works-coverage/1",
   "license": "CC BY 4.0",
   "source": "/api/v1/gpu-prices.json",
-  "feed_updated_at": "2026-12-26T22:40:06Z",
-  "generation_id": "20261226T215559Z-7bbc2f9d",
-  "as_of": "2026-12-26T22:40:06Z",
+  "feed_updated_at": "2026-12-26T22:56:36Z",
+  "generation_id": "20261226T225415Z-986d4f54",
+  "as_of": "2026-12-26T22:56:36Z",
   "cell_values": {
     "in stock": "sourced rate and a current in-stock claim at build time",
     "priced": "sourced rate; no current in-stock claim (unknown is not sold out)",
@@ -22,7 +22,7 @@
     ],
     "vendors": 30,
     "cells_priced_or_in_stock": 159,
-    "cells_in_stock": 15,
+    "cells_in_stock": 23,
     "models_single_vendor": [
       "A10G",
       "GB300",
@@ -163,9 +163,10 @@
           "checked_at": "2026-12-26T21:18:46Z"
         },
         "Thunder Compute": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-26T21:56:51Z"
+          "checked_at": "2026-12-26T21:56:51Z",
+          "stock_checked_at": "2026-12-26T22:50:54Z"
         },
         "Vast.ai": {
           "status": "priced",
@@ -173,9 +174,10 @@
           "checked_at": "2026-12-26T21:23:41Z"
         },
         "Verda (formerly DataCrunch)": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-12-26T21:57:11Z"
+          "checked_at": "2026-12-26T21:57:11Z",
+          "stock_checked_at": "2026-12-26T22:50:49Z"
         }
       },
       "vendor_lists": {
@@ -184,7 +186,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 16,
-      "in_stock_vendor_count": 2
+      "in_stock_vendor_count": 4
     },
     {
       "model": "A100",
@@ -227,9 +229,10 @@
           "checked_at": "2026-12-26T21:55:12Z"
         },
         "Lambda": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-12-26T21:55:23Z"
+          "checked_at": "2026-12-26T21:55:23Z",
+          "stock_checked_at": "2026-12-26T22:50:50Z"
         },
         "Lium": {
           "status": "in stock",
@@ -263,19 +266,22 @@
           "checked_at": "2026-12-26T21:18:46Z"
         },
         "Thunder Compute": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-26T21:56:51Z"
+          "checked_at": "2026-12-26T21:56:51Z",
+          "stock_checked_at": "2026-12-26T22:50:54Z"
         },
         "Vast.ai": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-26T21:57:03Z"
+          "checked_at": "2026-12-26T21:57:03Z",
+          "stock_checked_at": "2026-12-26T22:50:38Z"
         },
         "Verda (formerly DataCrunch)": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 4,
-          "checked_at": "2026-12-26T21:57:11Z"
+          "checked_at": "2026-12-26T21:57:11Z",
+          "stock_checked_at": "2026-12-26T22:50:49Z"
         }
       },
       "vendor_lists": {
@@ -285,7 +291,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 15,
-      "in_stock_vendor_count": 2
+      "in_stock_vendor_count": 6
     },
     {
       "model": "L40S",
@@ -378,9 +384,10 @@
       ],
       "vendors": {
         "Clore.ai": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-26T21:23:41Z"
+          "checked_at": "2026-12-26T21:23:41Z",
+          "stock_checked_at": "2026-12-26T22:50:51Z"
         },
         "EverXCloud": {
           "status": "priced",
@@ -424,9 +431,10 @@
           "checked_at": "2026-12-26T21:56:35Z"
         },
         "Vast.ai": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-26T21:57:08Z"
+          "checked_at": "2026-12-26T21:57:08Z",
+          "stock_checked_at": "2026-12-26T22:50:43Z"
         }
       },
       "vendor_lists": {
@@ -436,7 +444,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 10,
-      "in_stock_vendor_count": 1
+      "in_stock_vendor_count": 3
     },
     {
       "model": "H200",
