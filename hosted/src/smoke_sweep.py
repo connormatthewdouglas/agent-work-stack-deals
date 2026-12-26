@@ -73,7 +73,7 @@ DEMAND_CALLS_PER_PASS = sum(SWEEP_SIGNATURE[t] for t in DEMAND_TOOLS)
 EXCLUDED_CLASS = "synthetic-sweep"
 
 P130_NOTE = (
-    "P130: additive read-time exclusion of the automated 19-tool synthetic test traffic (the untagged 26-call "
+    "Additive read-time exclusion of the automated 19-tool synthetic test traffic (the untagged 26-call "
     "smoke sweep, see smoke_sweep) from external demand. demand_daily and demand_daily_by_class are unchanged. "
     "Per UTC day and demand tool, synthetic_sweep_excluded = min(sweep_passes x signature count for that tool, "
     "that day's untagged (ref=none, ua_class=other, src_class=other) hits for that tool, that day's "
