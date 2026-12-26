@@ -35,12 +35,31 @@ function minGpusLabel(r) {
 /* core/serverless.py SERVERLESS_RE and RATE_FIELDS. Not a keyword list of our own. */
 var SERVERLESS_RE = /serverless|\bflex\b|active[-_ ]worker|per[-_ ]?sec(?:ond)?s?\b|\/\s*sec(?:ond)?\b|scale[-_ ]to[-_ ]zero/i;
 var RATE_FIELDS = ["tier", "billing_unit", "billing", "price_basis_label", "price_basis", "tier_class"];
+/* Lium's "flex" tier is on-demand, not serverless: on a row that names Lium (advertiser / vendor / provider),
+   a bare "flex" match is skipped and later signals still count, including an explicit "serverless". */
+var VENDOR_FIELDS = ["advertiser", "vendor", "provider"];
+function liumOnDemand(r) {
+  for (var i = 0; i < VENDOR_FIELDS.length; i++) {
+    var v = r[VENDOR_FIELDS[i]];
+    if (typeof v === "string" && v.trim()) return v.trim().toLowerCase() === "lium";
+  }
+  return false;
+}
+function hasServerlessSignal(text, lium) {
+  if (!lium) return SERVERLESS_RE.test(text);
+  var re = new RegExp(SERVERLESS_RE.source, "gi"), m;
+  while ((m = re.exec(text)) !== null) {
+    if (m[0].toLowerCase() !== "flex") return true;
+  }
+  return false;
+}
 function isServerlessRate(r) {
   var pps = r.price_per_second_usd;
   if (pps !== undefined && pps !== null && pps !== "" && pps !== 0) return true;
+  var lium = liumOnDemand(r);
   for (var i = 0; i < RATE_FIELDS.length; i++) {
     var v = r[RATE_FIELDS[i]];
-    if (typeof v === "string" && SERVERLESS_RE.test(v)) return true;
+    if (typeof v === "string" && hasServerlessSignal(v, lium)) return true;
   }
   return false;
 }
