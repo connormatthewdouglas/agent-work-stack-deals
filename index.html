@@ -209,6 +209,38 @@
     .job-mcp-box { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; background: #111827; color: #eee; padding: .6rem .75rem; border-radius: 8px; border-left: 4px solid #f59e0b; }
     .job-mcp-box code { flex: 1 1 14rem; background: transparent; color: #eee; padding: 0; font-size: .82rem; overflow-wrap: anywhere; }
     .job-mcp-box button { font: inherit; font-size: .82rem; font-weight: 600; padding: .35rem .7rem; border-radius: 6px; border: 1px solid #6b7280; background: #1f2937; color: #fff; cursor: pointer; min-height: 2rem; }
+    /* Homepage: calculator directly under a compact hero; nav rows collapse into Menu on phones. */
+    details.home-nav { margin: 0; }
+    details.home-nav > summary { display: none; }
+    details.home-nav > nav { display: flex; }
+    body.home header.home-hero { margin: 0; }
+    body.home header.home-hero h1 { margin: .9rem 0 .6rem; }
+    .home-intro { margin: .4rem 0 1.2rem; }
+    .fa-quick { display: grid; gap: .7rem; margin: .6rem 0 1rem; }
+    .fa-step { border: 1px solid #ddd; border-radius: 10px; background: #fff; padding: .6rem .8rem .2rem; }
+    .fa-step h3 { margin: 0 0 .3rem; font-size: 1rem; }
+    .fa-step p { margin: .3rem 0; }
+    .fa-step .codebox { margin: .35rem 0 .6rem; }
+    .fa-step .codebox pre, details.fa-ref pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .fa-step .codebox pre code { background: transparent; color: inherit; padding: 0; }
+    table.fa-cheat { width: 100%; }
+    details.fa-ref { border: 1px solid #ddd; border-radius: 10px; background: #fff; padding: .55rem .9rem; margin: .6rem 0; }
+    details.fa-ref > summary { cursor: pointer; font-weight: 700; }
+    details.fa-ref > summary h2, details.fa-ref > summary h3 { display: inline; font-size: 1.05rem; margin: 0; }
+    @media (max-width: 640px) {
+      body.home .brandbar { padding: .35rem 0 .25rem; }
+      body.home .brand-tag { display: none; }
+      body.home details.home-nav { border-bottom: 1px solid #ddd; margin-bottom: .4rem; }
+      body.home details.home-nav > summary { display: list-item; cursor: pointer; font-weight: 600; padding: .35rem 0; }
+      body.home details.home-nav > nav { padding: .2rem 0 .45rem; }
+      body.home details.home-nav > nav.sitenav-deals { border-bottom: 0; margin-bottom: 0; padding-bottom: .45rem; }
+      body.home header.home-hero h1 { font-size: 1.35rem; line-height: 1.25; margin: .55rem 0 .5rem; }
+      body.home .job-pricer { margin-top: .3rem; padding: .75rem .8rem; }
+      body.home .job-pricer-head { margin-bottom: .5rem; }
+      body.home .job-pricer-ctrl { grid-template-columns: 1.6fr 1fr 1fr; gap: .4rem .5rem; margin-bottom: .6rem; }
+      body.home .job-pricer-actions { grid-column: 1 / -1; }
+      body.home .job-pricer-cards { gap: .5rem; }
+    }
 </style>
   <script>
   // Old homepage deal-directory links (/?q=…, /?cat=…, /#cat-…) now live at /deals/.
@@ -225,17 +257,17 @@
   <meta name="twitter:image" content="https://thelanternworks.com/logo.png" />
   <!-- /brand -->
 </head>
-<body>
+<body class="home">
   <a class="skip" href="#content">Skip to content</a>
   <header class="brandbar"><a class="brand" href="https://thelanternworks.com/"><img src="https://thelanternworks.com/favicon-32.png" alt="" width="22" height="22" />Lantern Works</a><span class="brand-tag"><span data-feed-fresh="GPU prices, refreshed regularly, with each price&#x27;s age shown" data-feed-stale="GPU prices, feed stale since 2026-12-25T22:00:06Z, with each price&#x27;s age shown">GPU prices, refreshed regularly, with each price's age shown</span></span><a class="gh-star" href="https://github.com/connormatthewdouglas/agent-work-stack-deals" rel="noopener">Star on GitHub</a></header>
+  <details class="home-nav" open>
+    <summary>Menu</summary>
   <nav class="sitenav" aria-label="Site"><a href="https://thelanternworks.com/" aria-current="page">Home</a><a href="https://thelanternworks.com/gpu/price-comparison/">GPU price comparison</a><a href="https://thelanternworks.com/tools/gpu-cost-calculator/">GPU calculator</a><a href="https://thelanternworks.com/coverage/">GPU coverage</a><a href="https://thelanternworks.com/stack/">Plan a stack</a><a href="https://thelanternworks.com/tools/stack-optimizer/">Stack optimizer</a><a href="https://thelanternworks.com/install/">Install (MCP)</a><a href="https://thelanternworks.com/methodology/">Methodology</a><a href="https://thelanternworks.com/for-agents/">For agents</a><a href="https://thelanternworks.com/changelog/">Changelog</a></nav>
   <nav class="sitenav sitenav-deals" aria-label="Deals"><a href="https://thelanternworks.com/deals/">Other deals</a><a href="https://thelanternworks.com/ai-agent-tool-deals/">Deal categories</a></nav>
 <!-- feed-stale-banner --><style>.feed-stale-banner{margin:.75rem 0;padding:.6rem .9rem;border:2px solid #9a3412;border-left-width:6px;background:#fff7ed;color:#7c2d12;border-radius:4px}.feed-stale-banner strong{color:#7c2d12}</style><div id="feed-stale-banner" class="feed-stale-banner" role="alert" data-feed-updated-at="2026-12-25T22:00:06Z" hidden><strong>Feed stale since <time datetime="2026-12-25T22:00:06Z">2026-12-25T22:00:06Z</time>.</strong> This page was built from a GPU price feed that is more than 48 hours old, so the prices below may no longer be current. Confirm on the vendor page before you rent.</div><!-- /feed-stale-banner -->
-  <header>
+  </details>
+  <header class="home-hero">
     <h1>Find the cheapest GPU rental, compared across tracked providers</h1>
-    <p>Lantern Works tracks GPU rental prices from cloud providers, links each one to the vendor&#x27;s own page, and shows how old every price is. Agents can query the same data through a free JSON API and MCP server.</p>
-    <p>Hourly GPU rental prices, with the quote, source link and check date for every rate. <strong><span data-live-count>320</span> rates</strong> from 32 vendors (32 priced sources, 30 instance vendors: Koyeb and Modal sell serverless only), newest check 2026-12-25. "Cheapest" always means cheapest among tracked providers.</p>
-    <p class="meta"><small>How we count: 320 rates from 32 vendors (32 priced sources, 30 instance vendors: Koyeb and Modal sell serverless only), which is every priced row in <a href="https://thelanternworks.com/api/v1/gpu-prices.json">gpu-prices.json</a> (207 on-demand, 54 marketplace, 45 interruptible, 9 community, 4 reserved, 1 dedicated-monthly). 35 of those rows are marketplace medians (each summarises many listings from Clore.ai, Vast.ai, not one offer; marketplace medians are computed from in-stock listings only.). 4 reserved or term-contract rates are included in the count but left out of the cheapest among tracked providers ranking. Not counted: 89 prices from 21 vendors we're holding back because the page was stale or the marketplace too thin. Also not counted: 2 vendors with no price we could verify.</small></p>
   </header>
   <main id="content">
   <section class="job-pricer" aria-labelledby="job-pricer-heading">
@@ -274,6 +306,11 @@
       <button type="button" id="jp-copy">Copy MCP call</button>
     </div>
     <script id="job-pricer-data" type="application/json">[{"id":"h100-80","label":"H100 \u00b7 80 GB","gpu_family":"H100","min_vram_gb":80,"count":19,"compare_url":"https://thelanternworks.com/gpu/cheapest-h100-rental/","lowest":{"vendor":"Hyperstack","gpu":"H100 PCIe 80GB","tier":"On-demand","hourly":2.7,"verified_at":"2026-12-25 19:32 UTC","stock_checked_at":"","stock_label":"Stock expired","source_url":"https://www.hyperstack.cloud/gpu-pricing"},"in_stock":{"vendor":"Thunder Compute","gpu":"H100 SXM 80GB","tier":"On-demand","hourly":3.2,"verified_at":"2026-12-25 19:34 UTC","stock_checked_at":"2026-12-25 21:51 UTC","stock_label":"Automated check","source_url":"https://www.thundercompute.com/pricing"}},{"id":"a100-80","label":"A100 \u00b7 80 GB","gpu_family":"A100","min_vram_gb":80,"count":16,"compare_url":"https://thelanternworks.com/gpu/cheapest-a100-rental/","lowest":{"vendor":"Thunder Compute","gpu":"A100 80GB","tier":"On-demand","hourly":1.09,"verified_at":"2026-12-25 19:34 UTC","stock_checked_at":"","stock_label":"Stock reported","source_url":"https://www.thundercompute.com/pricing"},"in_stock":{"vendor":"Thunder Compute","gpu":"A100 80GB","tier":"On-demand","hourly":1.09,"verified_at":"2026-12-25 19:34 UTC","stock_checked_at":"2026-12-25 21:51 UTC","stock_label":"Automated check","source_url":"https://www.thundercompute.com/pricing"}},{"id":"a100-40","label":"A100 \u00b7 40 GB","gpu_family":"A100","min_vram_gb":40,"count":8,"compare_url":"https://thelanternworks.com/gpu/cheapest-a100-rental/","lowest":{"vendor":"Jarvislabs","gpu":"A100 40GB","tier":"On-demand","hourly":0.89,"verified_at":"2026-12-25 19:32 UTC","stock_checked_at":"","stock_label":"Stock not reported","source_url":"https://jarvislabs.ai/pricing"},"in_stock":{"vendor":"Verda (formerly DataCrunch)","gpu":"A100 SXM 40GB","tier":"On-demand instance (1x GPU)","hourly":1.509,"verified_at":"2026-12-25 19:35 UTC","stock_checked_at":"2026-12-25 21:50 UTC","stock_label":"Automated check","source_url":"https://verda.com/pricing"}},{"id":"h200-141","label":"H200 \u00b7 141 GB","gpu_family":"H200","min_vram_gb":141,"count":7,"compare_url":"https://thelanternworks.com/gpu/cheapest-h200-rental/","lowest":{"vendor":"DigitalOcean GPU Droplets","gpu":"H200 141GB","tier":"On-demand","hourly":4.47,"verified_at":"2026-12-25 19:32 UTC","stock_checked_at":"","stock_label":"Stock not reported","source_url":"https://www.digitalocean.com/pricing/gpu-droplets"},"in_stock":null},{"id":"b200-180","label":"B200 \u00b7 180 GB","gpu_family":"B200","min_vram_gb":180,"count":5,"compare_url":"https://thelanternworks.com/gpu/cheapest-b200-rental/","lowest":{"vendor":"Lambda","gpu":"B200 180GB","tier":"On-demand instance (1x GPU)","hourly":7.99,"verified_at":"2026-12-25 19:33 UTC","stock_checked_at":"","stock_label":"Stock not reported","source_url":"https://lambda.com/pricing"},"in_stock":null},{"id":"l40s-48","label":"L40S \u00b7 48 GB","gpu_family":"L40S","min_vram_gb":48,"count":10,"compare_url":"https://thelanternworks.com/gpu/cheapest-l40s-rental/","lowest":{"vendor":"CloudRift","gpu":"L40S 48GB","tier":"On-demand","hourly":0.65,"verified_at":"2026-12-25 19:32 UTC","stock_checked_at":"","stock_label":"Stock not reported","source_url":"https://www.cloudrift.ai/l40"},"in_stock":null},{"id":"rtx-5090-32","label":"RTX 5090 \u00b7 32 GB","gpu_family":"RTX 5090","min_vram_gb":32,"count":2,"compare_url":"https://thelanternworks.com/gpu/cheapest-rtx-5090-rental/","lowest":{"vendor":"CloudRift","gpu":"RTX 5090 32GB","tier":"On-demand","hourly":0.65,"verified_at":"2026-12-25 19:32 UTC","stock_checked_at":"","stock_label":"Stock not reported","source_url":"https://www.cloudrift.ai/pricing"},"in_stock":null},{"id":"rtx-4090-24","label":"RTX 4090 \u00b7 24 GB","gpu_family":"RTX 4090","min_vram_gb":24,"count":5,"compare_url":"https://thelanternworks.com/gpu/cheapest-rtx-4090-rental/","lowest":{"vendor":"Packet.ai","gpu":"RTX 4090 24GB","tier":"Dedicated GPU (whole card, on-demand)","hourly":0.39,"verified_at":"2026-12-25 19:34 UTC","stock_checked_at":"","stock_label":"Stock not reported","source_url":"https://packet.ai/pricing"},"in_stock":null}]</script>
+  </section>
+  <section class="home-intro" aria-label="About these prices">
+    <p>Lantern Works tracks GPU rental prices from cloud providers, links each one to the vendor&#x27;s own page, and shows how old every price is. Agents can query the same data through a free JSON API and MCP server.</p>
+    <p>Hourly GPU rental prices, with the quote, source link and check date for every rate. <strong><span data-live-count>320</span> rates</strong> from 32 vendors (32 priced sources, 30 instance vendors: Koyeb and Modal sell serverless only), newest check 2026-12-25. "Cheapest" always means cheapest among tracked providers.</p>
+    <p class="meta"><small>How we count: 320 rates from 32 vendors (32 priced sources, 30 instance vendors: Koyeb and Modal sell serverless only), which is every priced row in <a href="https://thelanternworks.com/api/v1/gpu-prices.json">gpu-prices.json</a> (207 on-demand, 54 marketplace, 45 interruptible, 9 community, 4 reserved, 1 dedicated-monthly). 35 of those rows are marketplace medians (each summarises many listings from Clore.ai, Vast.ai, not one offer; marketplace medians are computed from in-stock listings only.). 4 reserved or term-contract rates are included in the count but left out of the cheapest among tracked providers ranking. Not counted: 89 prices from 21 vendors we're holding back because the page was stale or the marketplace too thin. Also not counted: 2 vendors with no price we could verify.</small></p>
   </section>
   <section aria-labelledby="spread">
     <h2 id="spread"><span data-feed-fresh="Today&#x27;s spread (per GPU-hour, USD)" data-feed-stale="Price spread at the last feed update, 2026-12-25T22:00:06Z (feed stale; per GPU-hour, USD)">Today's spread (per GPU-hour, USD)</span></h2>
@@ -423,6 +460,13 @@ function headlineEligible(r, gpus) {
       el("jp-cmd").textContent='estimate_job_cost(gpu_family="'+o.gpu_family+'", min_vram_gb='+o.min_vram_gb+', gpus_per_job='+g+', job_hours='+h+')';
     }
     ["jp-gpu","jp-gpus","jp-hours"].forEach(id=>{const n=el(id);if(n){n.addEventListener("input",render);n.addEventListener("change",render);}});
+    const homeNav=document.querySelector("details.home-nav");
+    if(homeNav&&window.matchMedia){
+      const mq=window.matchMedia("(max-width: 640px)");
+      const syncNav=()=>{homeNav.open=!mq.matches;};
+      syncNav();
+      if(mq.addEventListener)mq.addEventListener("change",syncNav);
+    }
     const copyBtn=el("jp-copy");
     if(copyBtn){
       copyBtn.addEventListener("click",async()=>{
