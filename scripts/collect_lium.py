@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import sys
 import urllib.request
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -51,6 +52,13 @@ TIERS = {"secure": "Marketplace secure node",
 LOWMIN_TIERS = {"secure": "Marketplace secure node (lowest minimum bill)",
                 "spot": "Marketplace spot node (interruptible; lowest minimum bill)"}
 EXTRA = {"status": "unknown", "text": "Not verified in this pass.", "source_url": "https://lium.io/pricing"}
+LIUM_RECEIPT_PREFIX = "lium-collect"
+
+
+def new_check_request_id(started: datetime | None = None) -> str:
+    """P103 per-attempt price-check receipt id: lium-collect-<YYYYMMDDTHHMMSSZ>-<8 hex>."""
+    t = (started or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    return f"{LIUM_RECEIPT_PREFIX}-{t.strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}"
 
 
 
@@ -114,6 +122,7 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
     age = now - datetime.fromisoformat(gen)
     if age > timedelta(minutes=MAX_AGE_MIN):
         raise SystemExit(f"refused: nodes snapshot generated_at {gen} is {int(age.total_seconds() // 60)} min old (> {MAX_AGE_MIN})")
+    req_id = new_check_request_id(datetime.fromisoformat(gen))
     groups, unmatched = derive(payload)
     seen = {}  # model-level VRAM notes = the same note on rows from >= 2 vendor files
     for f in sorted(PATH.parent.glob("*.json")):
@@ -139,6 +148,7 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
         r = {"vendor": "Lium", "gpu": fg, "vram_gb": vram, "price_usd": p, "billing_unit": "hourly", "hourly_usd": p,
              "interruptible": tier == "spot", "tier": TIERS[tier], "form_factor": ff,
              "quote": q, "source_url": NODES_URL, "checked_at": gen, "verified_at": gen,
+             "check_request_id": req_id,
              "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
              "lium_model": b["gpu_model"], "node_memory_gb": b.get("gpu_memory_gb"), "rent_url": b.get("rent_url"),
              "node_verified_at": b.get("last_verified_at"), "available_nodes": g["node_count"],
@@ -174,6 +184,7 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
         r = {"vendor": "Lium", "gpu": fg, "vram_gb": vram, "price_usd": p, "billing_unit": "hourly", "hourly_usd": p,
              "interruptible": tier == "spot", "tier": LOWMIN_TIERS[tier], "form_factor": ff,
              "quote": q, "source_url": NODES_URL, "checked_at": gen, "verified_at": gen,
+             "check_request_id": req_id,
              "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
              "lium_model": b["gpu_model"], "node_memory_gb": b.get("gpu_memory_gb"), "rent_url": b.get("rent_url"),
              "node_verified_at": b.get("last_verified_at"), "available_nodes": 1,
@@ -201,6 +212,7 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
         # quote/evidence stay the last captured ask (evidence = last parsed price); the price itself is withdrawn
         r.pop("server_hourly_usd", None)
         r.update(price_usd=None, hourly_usd=None, checked_at=gen,
+                 check_request_id=req_id,
                  collection_presence="absent",  # P81: carried / not in this collection
                  availability={"in_stock": False, "checked_at": gen, "source": NODES_URL, "same_capture_as_price": True,
                                "stock_level": "0 GPUs free", "note": "No available node in the Lium public nodes feed"},

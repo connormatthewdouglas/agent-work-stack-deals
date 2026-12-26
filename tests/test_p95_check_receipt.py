@@ -987,7 +987,7 @@ def _published_files():
         rel = p.relative_to(ROOT)
         if not p.is_file() or p.suffix not in exts or set(rel.parts) & skip:
             continue
-        if rel.parts[:2] == ("data", "gpu_availability"):
+        if rel.parts[:2] in (("data", "gpu_availability"), ("data", "gpu_pricing")):
             continue  # the engine's input file, removed from the site at deploy
         yield p
 

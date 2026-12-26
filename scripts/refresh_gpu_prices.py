@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import uuid
 import statistics
 import sys
 import time
@@ -182,6 +183,19 @@ def price_index(r: dict, quote: str) -> int | None:
         if len(hit) == 1:
             return hit[0]
     return None
+
+
+# Scout wider-GPU batch rows (price_check "batch", written by scripts/import_scout_wider.py) are re-read only when Scout
+# pushes a batch. Refresh must not fetch, judge, hold, or stamp them.
+REFRESH_SKIP_PRICE_CHECKS = frozenset({"batch"})
+PRICE_REFRESH_RECEIPT_PREFIX = "price-refresh"
+
+
+def new_price_check_request_id(vendor: str, started: datetime | None = None) -> str:
+    """P103 per-vendor-source price-check receipt id: price-refresh-<vendor-slug>-<YYYYMMDDTHHMMSSZ>-<8 hex>."""
+    t = (started or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    slug = re.sub(r"[^a-z0-9]+", "-", str(vendor).split(" (formerly")[0].lower()).strip("-") or "vendor"
+    return f"{PRICE_REFRESH_RECEIPT_PREFIX}-{slug}-{t.strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}"
 
 
 ROTATING = "rotating snapshot"  # price_check value: the page rotates the spec words (RAM/vCPU/NVMe) on every read
@@ -646,6 +660,7 @@ def refresh(docs: list[dict], fetcher, now: datetime, stale_days: int = STALE_DA
              confirmations: list[dict] | None = None) -> list[dict]:
     """Mutates docs in place. Returns one result row per record (for the run report)."""
     stamp, report = _iso(now), []
+    source_receipt_ids: dict[tuple[str, str], str] = {}
     if confirmations is None:
         confirmations = load_price_confirmations()
     for doc in docs:
@@ -673,6 +688,11 @@ def refresh(docs: list[dict], fetcher, now: datetime, stale_days: int = STALE_DA
         # A partial read (one row parsed, another unreachable or over the auto-change cap) leaves it unchanged.
         attempted = succeeded = 0
         for r in doc["records"]:
+            if r.get("price_check") in REFRESH_SKIP_PRICE_CHECKS:
+                # Untouched: no fetch, no verdict, no auto-hold, no stamp, no receipt id. Scout's next batch re-reads it.
+                report.append({"vendor": doc["vendor"], "gpu": r["gpu"], "tier": r["tier"], "old": r["hourly_usd"],
+                               "result": f"skipped ({r['price_check']} row, re-read only by Scout batch)"})
+                continue
             row = {"vendor": doc["vendor"], "gpu": r["gpu"], "tier": r["tier"], "old": r["hourly_usd"]}
             r.setdefault("verified_at", r["evidence"]["checked_at"])
             text = None
@@ -789,6 +809,10 @@ def refresh(docs: list[dict], fetcher, now: datetime, stale_days: int = STALE_DA
                     # AWS Price List Version, Publication Date and RateCode stay in evidence.quote
                     # (allowed field). Do not add extra evidence keys — record_problems rejects them.
                     r["verified_at"] = r["checked_at"] = fstamp
+                    src_key = (doc["vendor"], r["source_url"])
+                    if src_key not in source_receipt_ids:
+                        source_receipt_ids[src_key] = new_price_check_request_id(doc["vendor"], fat or now)
+                    r["check_request_id"] = source_receipt_ids[src_key]
                     if r.get("stale", {}).get("auto"):
                         del r["stale"]
                     row.update(result="changed" if abs(new - old) > 1e-9 else "unchanged", new=r["hourly_usd"])
