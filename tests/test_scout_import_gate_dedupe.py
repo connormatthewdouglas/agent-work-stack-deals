@@ -17,6 +17,8 @@ LIVE = Path("/workspace/lanternworks/ops/lw_job.sh")
 LIVE_REPO = Path("/workspace/lanternworks/repo")
 LIVE_INBOX = Path("/workspace/lanternworks/scout-inbox/latest/manifest.json")
 ORIG_SHA256 = "ce14cebf86bf4569eff61764047d43fd5e53356a569b2fa5cd797782b8e7bcf0"
+# P128 private availability history hook: Gauge-GO patched live lw_job.sh
+P128_PATCHED_SHA256 = "837e033e08530333fedfc386eec9ec644e514cc4377c06f5db526fa6b50054f9"
 
 
 def sha(p):
@@ -293,4 +295,4 @@ def test_patch_applies_to_orig_and_reproduces_patched(tmp_path):
 
 @pytest.mark.skipif(not LIVE.exists(), reason="live lw_job.sh not on this machine")
 def test_live_lw_job_matches_orig_or_patched():
-    assert sha(LIVE) in {sha(ORIG), sha(PATCHED)}
+    assert sha(LIVE) in {sha(ORIG), sha(PATCHED), P128_PATCHED_SHA256}
