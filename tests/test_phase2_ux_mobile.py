@@ -94,3 +94,26 @@ def test_receipts_naming_disambiguation_across_key_pages():
     assert "GPU quote verification receipts" in rec
     assert "MCP server test reports" in home and "GPU quote verification receipts" in home
     assert "MCP server test reports" in meth and "GPU quote verification receipts" in meth
+
+
+def test_initial_and_interactive_homepage_commands_match_estimator():
+    """Check both generated expressions against the actual Python tool signature."""
+    import ast
+    import html
+    import inspect
+    from mcp_server import server
+
+    option = {"id": "h100-80", "label": "H100", "gpu_family": "H100", "min_vram_gb": 80,
+              "lowest": {"vendor": "Example", "hourly": 2.0, "verified_at": "",
+                         "source_url": "https://example.org", "stock_label": "Unknown"},
+              "compare_url": "/gpu/", "in_stock": None}
+    markup = home_page._job_pricer_html([option], "", html.escape, "today") + home_page.JOB_PRICER_JS
+    commands = re.findall(r"estimate_job_cost\([^)]*\)", html.unescape(markup))
+    assert len(commands) == 2
+    for command in commands:
+        keys = re.findall(r"(\w+)=", command)
+        assert "gpus_per_job" in keys
+        inspect.signature(server.estimate_job_cost).bind(**dict.fromkeys(keys, 1))
+    initial = ast.parse(commands[0], mode="eval").body
+    assert {kw.arg: ast.literal_eval(kw.value) for kw in initial.keywords} == {
+        "gpu_family": "H100", "min_vram_gb": 80, "gpus_per_job": 1, "job_hours": 8}
