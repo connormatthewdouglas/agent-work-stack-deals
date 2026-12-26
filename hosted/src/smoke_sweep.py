@@ -1,6 +1,6 @@
-"""CMEE-66 (Delve caller audit, 2026-12-24): tag the untagged 26-call smoke sweep in /stats.json.
+"""Caller audit, 2026-12-24: tag the untagged 26-call smoke sweep in /stats.json.
 
-Delve found that 260 of 265 external tools/call hits in 2026-W51 were 10 identical 26-call sweeps across
+The audit found that 260 of 265 external tools/call hits in 2026-W51 were 10 identical 26-call sweeps across
 all 19 hosted tools (ref=none, ua_class=other, src_class=other), sent as stateless tools/call requests.
 hits stores only daily aggregates, so the sweep cannot be re-tagged at write time and no stored row is
 changed or deleted. Instead /stats.json publishes an additive "smoke_sweep" block computed from the same
@@ -20,8 +20,8 @@ SWEEP_SIGNATURE = {
 }
 SWEEP_CALLS = sum(SWEEP_SIGNATURE.values())
 TAG = "smoke-sweep-26"
-NOTE = ("CMEE-66: additive estimate of the untagged 26-call smoke sweep (all 19 hosted tools in a fixed mix, "
-        "ref=none, ua_class=other, src_class=other; Delve audit 2026-12-24). Per UTC day, sweep_passes is the "
+NOTE = ("Additive estimate of the untagged 26-call smoke sweep (all 19 hosted tools in a fixed mix, "
+        "ref=none, ua_class=other, src_class=other; caller audit 2026-12-24). Per UTC day, sweep_passes is the "
         "largest k such that k times the signature fits inside that day's untagged tool hits; sweep_tool_calls "
         "= 26 x sweep_passes; untagged_tool_calls_excluding_sweep = untagged_tool_calls - sweep_tool_calls. "
         "Stored hits rows are unchanged; this is a read-time tag, labelled smoke-sweep-26.")
