@@ -2,9 +2,9 @@
   "schema": "lantern-works-coverage/1",
   "license": "CC BY 4.0",
   "source": "/api/v1/gpu-prices.json",
-  "feed_updated_at": "2026-12-26T18:07:33Z",
-  "generation_id": "20261226T175452Z-895db4d1",
-  "as_of": "2026-12-26T18:07:33Z",
+  "feed_updated_at": "2026-12-26T18:20:25Z",
+  "generation_id": "20261226T181239Z-135874f2",
+  "as_of": "2026-12-26T18:20:25Z",
   "cell_values": {
     "in stock": "sourced rate and a current in-stock claim at build time",
     "priced": "sourced rate; no current in-stock claim (unknown is not sold out)",
@@ -28,7 +28,6 @@
       "GB300",
       "MI325X",
       "MI355X",
-      "Quadro RTX 6000",
       "RTX A5000",
       "T4"
     ],
@@ -86,6 +85,111 @@
   ],
   "models": [
     {
+      "model": "H100",
+      "family": "h100",
+      "status": "tracked",
+      "variants": [
+        "H100 80GB",
+        "H100 NVLink 80GB",
+        "H100 PCIe 80GB",
+        "H100 SXM 80GB"
+      ],
+      "vendors": {
+        "Civo": {
+          "status": "in stock",
+          "rows": 1,
+          "checked_at": "2026-12-25T19:32:04Z",
+          "stock_checked_at": "2026-12-26T18:09:55Z"
+        },
+        "CoreWeave": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-25T19:32:20Z"
+        },
+        "DigitalOcean GPU Droplets": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-25T19:32:26Z"
+        },
+        "E2E Networks": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-25T19:32:32Z"
+        },
+        "EverXCloud": {
+          "status": "priced",
+          "rows": 4,
+          "checked_at": "2026-12-26T18:11:12Z"
+        },
+        "Hyperstack": {
+          "status": "priced",
+          "rows": 3,
+          "checked_at": "2026-12-25T19:32:50Z"
+        },
+        "Lambda": {
+          "status": "in stock",
+          "rows": 2,
+          "checked_at": "2026-12-25T19:33:08Z",
+          "stock_checked_at": "2026-12-26T18:09:54Z"
+        },
+        "Lium": {
+          "status": "in stock",
+          "rows": 3,
+          "checked_at": "2026-12-26T16:39:22Z",
+          "stock_checked_at": "2026-12-26T16:39:22Z"
+        },
+        "Lyceum": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-12-25T19:33:14Z"
+        },
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-12-25T19:33:20Z"
+        },
+        "Nebius": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-25T14:54:59Z"
+        },
+        "Oblivus": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-25T19:33:50Z"
+        },
+        "Runcrate": {
+          "status": "priced",
+          "rows": 9,
+          "checked_at": "2026-12-26T18:12:49Z"
+        },
+        "Thunder Compute": {
+          "status": "in stock",
+          "rows": 1,
+          "checked_at": "2026-12-25T19:34:47Z",
+          "stock_checked_at": "2026-12-26T18:10:00Z"
+        },
+        "Vast.ai": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-26T18:12:52Z"
+        },
+        "Verda (formerly DataCrunch)": {
+          "status": "in stock",
+          "rows": 2,
+          "checked_at": "2026-12-25T19:35:08Z",
+          "stock_checked_at": "2026-12-26T18:09:51Z"
+        }
+      },
+      "vendor_lists": {
+        "Oblivus": "listed",
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 16,
+      "in_stock_vendor_count": 5
+    },
+    {
       "model": "A100",
       "family": "a100",
       "status": "tracked",
@@ -100,9 +204,10 @@
       ],
       "vendors": {
         "Civo": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-12-25T19:32:04Z"
+          "checked_at": "2026-12-25T19:32:04Z",
+          "stock_checked_at": "2026-12-26T18:09:55Z"
         },
         "E2E Networks": {
           "status": "priced",
@@ -112,7 +217,7 @@
         "EverXCloud": {
           "status": "priced",
           "rows": 7,
-          "checked_at": "2026-12-26T09:32:04Z"
+          "checked_at": "2026-12-26T18:11:12Z"
         },
         "Hyperstack": {
           "status": "priced",
@@ -128,7 +233,7 @@
           "status": "in stock",
           "rows": 2,
           "checked_at": "2026-12-25T19:33:08Z",
-          "stock_checked_at": "2026-12-26T17:51:26Z"
+          "stock_checked_at": "2026-12-26T18:09:54Z"
         },
         "Lium": {
           "status": "in stock",
@@ -158,26 +263,26 @@
         },
         "Runcrate": {
           "status": "priced",
-          "rows": 17,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "rows": 16,
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "Thunder Compute": {
           "status": "in stock",
           "rows": 1,
           "checked_at": "2026-12-25T19:34:47Z",
-          "stock_checked_at": "2026-12-26T17:51:30Z"
+          "stock_checked_at": "2026-12-26T18:10:00Z"
         },
         "Vast.ai": {
           "status": "in stock",
           "rows": 1,
           "checked_at": "2026-12-25T19:34:59Z",
-          "stock_checked_at": "2026-12-26T17:51:13Z"
+          "stock_checked_at": "2026-12-26T18:04:19Z"
         },
         "Verda (formerly DataCrunch)": {
           "status": "in stock",
           "rows": 4,
           "checked_at": "2026-12-25T19:35:08Z",
-          "stock_checked_at": "2026-12-26T17:51:26Z"
+          "stock_checked_at": "2026-12-26T18:09:51Z"
         }
       },
       "vendor_lists": {
@@ -187,107 +292,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 15,
-      "in_stock_vendor_count": 5
-    },
-    {
-      "model": "H100",
-      "family": "h100",
-      "status": "tracked",
-      "variants": [
-        "H100 80GB",
-        "H100 NVLink 80GB",
-        "H100 PCIe 80GB",
-        "H100 SXM 80GB"
-      ],
-      "vendors": {
-        "Civo": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-25T19:32:04Z"
-        },
-        "CoreWeave": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-25T19:32:20Z"
-        },
-        "DigitalOcean GPU Droplets": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-25T19:32:26Z"
-        },
-        "E2E Networks": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-25T19:32:32Z"
-        },
-        "EverXCloud": {
-          "status": "priced",
-          "rows": 4,
-          "checked_at": "2026-12-26T09:32:04Z"
-        },
-        "Hyperstack": {
-          "status": "priced",
-          "rows": 3,
-          "checked_at": "2026-12-25T19:32:50Z"
-        },
-        "Lambda": {
-          "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-12-25T19:33:08Z",
-          "stock_checked_at": "2026-12-26T17:51:26Z"
-        },
-        "Lium": {
-          "status": "in stock",
-          "rows": 3,
-          "checked_at": "2026-12-26T16:39:22Z",
-          "stock_checked_at": "2026-12-26T16:39:22Z"
-        },
-        "Lyceum": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-12-25T19:33:14Z"
-        },
-        "Massed Compute": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-12-25T19:33:20Z"
-        },
-        "Nebius": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-25T14:54:59Z"
-        },
-        "Oblivus": {
-          "status": "in stock",
-          "rows": 1,
-          "checked_at": "2026-12-25T19:33:50Z",
-          "stock_checked_at": "2026-12-26T17:51:23Z"
-        },
-        "Runcrate": {
-          "status": "priced",
-          "rows": 9,
-          "checked_at": "2026-12-26T09:28:44Z"
-        },
-        "Thunder Compute": {
-          "status": "in stock",
-          "rows": 1,
-          "checked_at": "2026-12-25T19:34:47Z",
-          "stock_checked_at": "2026-12-26T17:51:30Z"
-        },
-        "Verda (formerly DataCrunch)": {
-          "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-12-25T19:35:08Z",
-          "stock_checked_at": "2026-12-26T17:51:26Z"
-        }
-      },
-      "vendor_lists": {
-        "Oblivus": "listed",
-        "RunPod": "listed",
-        "Vast.ai": "listed"
-      },
-      "vendor_count": 15,
-      "in_stock_vendor_count": 5
+      "in_stock_vendor_count": 6
     },
     {
       "model": "L40S",
@@ -300,7 +305,7 @@
         "99Stack Cloud": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-26T09:33:38Z"
+          "checked_at": "2026-12-26T18:12:54Z"
         },
         "CloudRift": {
           "status": "priced",
@@ -320,7 +325,7 @@
         "EverXCloud": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:32:04Z"
+          "checked_at": "2026-12-26T18:11:12Z"
         },
         "Lyceum": {
           "status": "priced",
@@ -345,7 +350,7 @@
         "Runcrate": {
           "status": "priced",
           "rows": 4,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "Spheron": {
           "status": "priced",
@@ -374,15 +379,14 @@
       ],
       "vendors": {
         "Clore.ai": {
-          "status": "in stock",
+          "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-26T09:33:36Z",
-          "stock_checked_at": "2026-12-26T17:51:28Z"
+          "checked_at": "2026-12-26T18:12:52Z"
         },
         "EverXCloud": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-26T09:32:04Z"
+          "checked_at": "2026-12-26T18:11:12Z"
         },
         "Lium": {
           "status": "in stock",
@@ -398,7 +402,7 @@
         "Oblivus": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-26T09:33:41Z"
+          "checked_at": "2026-12-26T18:12:57Z"
         },
         "Packet.ai": {
           "status": "priced",
@@ -412,8 +416,8 @@
         },
         "Runcrate": {
           "status": "priced",
-          "rows": 4,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "rows": 3,
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "SaladCloud": {
           "status": "priced",
@@ -424,7 +428,7 @@
           "status": "in stock",
           "rows": 1,
           "checked_at": "2026-12-25T19:35:05Z",
-          "stock_checked_at": "2026-12-26T17:51:19Z"
+          "stock_checked_at": "2026-12-26T18:04:25Z"
         }
       },
       "vendor_lists": {
@@ -434,7 +438,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 10,
-      "in_stock_vendor_count": 3
+      "in_stock_vendor_count": 2
     },
     {
       "model": "H200",
@@ -458,7 +462,7 @@
         "EverXCloud": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:32:04Z"
+          "checked_at": "2026-12-26T18:11:12Z"
         },
         "Hyperstack": {
           "status": "priced",
@@ -484,7 +488,7 @@
         "Runcrate": {
           "status": "priced",
           "rows": 4,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "Verda (formerly DataCrunch)": {
           "status": "priced",
@@ -512,12 +516,12 @@
         "EverXCloud": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:32:04Z"
+          "checked_at": "2026-12-26T18:11:12Z"
         },
         "Lambda": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-26T09:33:50Z"
+          "checked_at": "2026-12-26T18:13:04Z"
         },
         "Lium": {
           "status": "in stock",
@@ -533,22 +537,22 @@
         "Runcrate": {
           "status": "priced",
           "rows": 4,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "RunPod": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:23Z"
+          "checked_at": "2026-12-26T18:12:39Z"
         },
         "Vast.ai": {
           "status": "priced",
           "rows": 4,
-          "checked_at": "2026-12-26T09:33:34Z"
+          "checked_at": "2026-12-26T18:12:52Z"
         },
         "Verda (formerly DataCrunch)": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:49Z"
+          "checked_at": "2026-12-26T18:13:03Z"
         }
       },
       "vendor_lists": {
@@ -573,8 +577,8 @@
         },
         "EverXCloud": {
           "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-12-26T09:32:04Z"
+          "rows": 1,
+          "checked_at": "2026-12-26T18:11:12Z"
         },
         "Lium": {
           "status": "in stock",
@@ -589,23 +593,23 @@
         },
         "Runcrate": {
           "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "rows": 4,
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "RunPod": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:23Z"
+          "checked_at": "2026-12-26T18:12:39Z"
         },
         "Vast.ai": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-26T09:33:34Z"
+          "checked_at": "2026-12-26T18:12:52Z"
         },
         "Verda (formerly DataCrunch)": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:49Z"
+          "checked_at": "2026-12-26T18:13:03Z"
         }
       },
       "vendor_lists": {
@@ -626,12 +630,12 @@
         "EverXCloud": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:32:04Z"
+          "checked_at": "2026-12-26T18:11:12Z"
         },
         "Lambda": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:50Z"
+          "checked_at": "2026-12-26T18:13:04Z"
         },
         "Lium": {
           "status": "in stock",
@@ -642,22 +646,22 @@
         "Runcrate": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "RunPod": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:23Z"
+          "checked_at": "2026-12-26T18:12:39Z"
         },
         "Vast.ai": {
           "status": "priced",
           "rows": 3,
-          "checked_at": "2026-12-26T09:33:34Z"
+          "checked_at": "2026-12-26T18:12:52Z"
         },
         "Verda (formerly DataCrunch)": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:49Z"
+          "checked_at": "2026-12-26T18:13:03Z"
         }
       },
       "vendor_lists": {
@@ -678,8 +682,8 @@
       "vendors": {
         "EverXCloud": {
           "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-12-26T09:32:04Z"
+          "rows": 1,
+          "checked_at": "2026-12-26T18:11:12Z"
         },
         "Lambda": {
           "status": "priced",
@@ -700,7 +704,7 @@
         "Runcrate": {
           "status": "priced",
           "rows": 3,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "Thunder Compute": {
           "status": "priced",
@@ -735,7 +739,7 @@
         "EverXCloud": {
           "status": "priced",
           "rows": 3,
-          "checked_at": "2026-12-26T09:32:04Z"
+          "checked_at": "2026-12-26T18:11:12Z"
         },
         "Lium": {
           "status": "in stock",
@@ -751,22 +755,22 @@
         "Runcrate": {
           "status": "priced",
           "rows": 4,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "RunPod": {
           "status": "priced",
           "rows": 5,
-          "checked_at": "2026-12-26T09:33:23Z"
+          "checked_at": "2026-12-26T18:12:39Z"
         },
         "Vast.ai": {
           "status": "priced",
-          "rows": 10,
-          "checked_at": "2026-12-26T09:33:34Z"
+          "rows": 8,
+          "checked_at": "2026-12-26T18:12:52Z"
         },
         "Verda (formerly DataCrunch)": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:49Z"
+          "checked_at": "2026-12-26T18:13:03Z"
         }
       },
       "vendor_lists": {
@@ -789,7 +793,7 @@
         "Clore.ai": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-26T09:33:36Z"
+          "checked_at": "2026-12-26T18:12:52Z"
         },
         "CloudRift": {
           "status": "priced",
@@ -804,8 +808,8 @@
         },
         "Runcrate": {
           "status": "priced",
-          "rows": 3,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "rows": 2,
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "Ucartz": {
           "status": "priced",
@@ -815,7 +819,7 @@
         "Vast.ai": {
           "status": "priced",
           "rows": 3,
-          "checked_at": "2026-12-26T09:33:34Z"
+          "checked_at": "2026-12-26T18:12:52Z"
         }
       },
       "vendor_lists": {
@@ -826,47 +830,6 @@
       },
       "vendor_count": 6,
       "in_stock_vendor_count": 1
-    },
-    {
-      "model": "L4",
-      "family": "l4",
-      "status": "tracked",
-      "variants": [
-        "L4 24GB"
-      ],
-      "vendors": {
-        "99Stack Cloud": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-26T09:33:38Z"
-        },
-        "EverXCloud": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-26T09:32:04Z"
-        },
-        "Runcrate": {
-          "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-12-26T09:28:44Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-26T09:33:23Z"
-        },
-        "Vast.ai": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-26T09:33:34Z"
-        }
-      },
-      "vendor_lists": {
-        "Clore.ai": "listed",
-        "RunPod": "listed"
-      },
-      "vendor_count": 5,
-      "in_stock_vendor_count": 0
     },
     {
       "model": "V100",
@@ -887,22 +850,22 @@
         "Runcrate": {
           "status": "priced",
           "rows": 7,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "RunPod": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-26T09:33:23Z"
+          "checked_at": "2026-12-26T18:12:39Z"
         },
         "Vast.ai": {
           "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-12-26T09:33:34Z"
+          "rows": 3,
+          "checked_at": "2026-12-26T18:12:52Z"
         },
         "Verda (formerly DataCrunch)": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:49Z"
+          "checked_at": "2026-12-26T18:13:03Z"
         }
       },
       "vendor_lists": {
@@ -910,41 +873,6 @@
         "RunPod": "listed"
       },
       "vendor_count": 5,
-      "in_stock_vendor_count": 0
-    },
-    {
-      "model": "A40",
-      "family": "a40",
-      "status": "tracked",
-      "variants": [
-        "A40 48GB"
-      ],
-      "vendors": {
-        "EverXCloud": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-26T09:32:04Z"
-        },
-        "Runcrate": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-26T09:28:44Z"
-        },
-        "RunPod": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-26T09:33:23Z"
-        },
-        "Vast.ai": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-26T09:33:34Z"
-        }
-      },
-      "vendor_lists": {
-        "RunPod": "listed"
-      },
-      "vendor_count": 4,
       "in_stock_vendor_count": 0
     },
     {
@@ -963,7 +891,7 @@
         "EverXCloud": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-26T09:32:04Z"
+          "checked_at": "2026-12-26T18:11:12Z"
         },
         "Lambda": {
           "status": "priced",
@@ -973,7 +901,7 @@
         "Runcrate": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "checked_at": "2026-12-26T18:12:49Z"
         }
       },
       "vendor_lists": {},
@@ -981,41 +909,40 @@
       "in_stock_vendor_count": 0
     },
     {
-      "model": "H200 NVL",
-      "family": "h200-nvl",
+      "model": "L4",
+      "family": "l4",
       "status": "tracked",
       "variants": [
-        "H200 NVL 141GB"
+        "L4 24GB"
       ],
       "vendors": {
+        "99Stack Cloud": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-26T18:12:54Z"
+        },
         "EverXCloud": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-26T09:32:04Z"
-        },
-        "Lium": {
-          "status": "in stock",
-          "rows": 2,
-          "checked_at": "2026-12-26T16:39:22Z",
-          "stock_checked_at": "2026-12-26T16:39:22Z"
-        },
-        "Massed Compute": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-25T19:33:20Z"
+          "checked_at": "2026-12-26T18:11:12Z"
         },
         "Runcrate": {
           "status": "priced",
-          "rows": 2,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "rows": 1,
+          "checked_at": "2026-12-26T18:12:49Z"
+        },
+        "RunPod": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-26T18:12:39Z"
         }
       },
       "vendor_lists": {
-        "RunPod": "listed",
-        "Vast.ai": "listed"
+        "Clore.ai": "listed",
+        "RunPod": "listed"
       },
       "vendor_count": 4,
-      "in_stock_vendor_count": 1
+      "in_stock_vendor_count": 0
     },
     {
       "model": "L40",
@@ -1028,7 +955,7 @@
         "EverXCloud": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:32:04Z"
+          "checked_at": "2026-12-26T18:11:12Z"
         },
         "Massed Compute": {
           "status": "priced",
@@ -1037,8 +964,8 @@
         },
         "Runcrate": {
           "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "rows": 3,
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "Thunder Compute": {
           "status": "priced",
@@ -1074,12 +1001,12 @@
         "Runcrate": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "RunPod": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-26T09:33:23Z"
+          "checked_at": "2026-12-26T18:12:39Z"
         }
       },
       "vendor_lists": {
@@ -1104,17 +1031,17 @@
         "Runcrate": {
           "status": "priced",
           "rows": 3,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "checked_at": "2026-12-26T18:12:49Z"
         },
         "RunPod": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:23Z"
+          "checked_at": "2026-12-26T18:12:39Z"
         },
         "Vast.ai": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:34Z"
+          "checked_at": "2026-12-26T18:12:52Z"
         }
       },
       "vendor_lists": {
@@ -1122,34 +1049,6 @@
         "RunPod": "listed"
       },
       "vendor_count": 4,
-      "in_stock_vendor_count": 0
-    },
-    {
-      "model": "A10",
-      "family": "a10",
-      "status": "tracked",
-      "variants": [
-        "A10 24GB"
-      ],
-      "vendors": {
-        "EverXCloud": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-26T09:32:04Z"
-        },
-        "Lambda": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-25T19:33:08Z"
-        },
-        "Runcrate": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-26T09:28:44Z"
-        }
-      },
-      "vendor_lists": {},
-      "vendor_count": 3,
       "in_stock_vendor_count": 0
     },
     {
@@ -1169,16 +1068,134 @@
         "RunPod": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:23Z"
+          "checked_at": "2026-12-26T18:12:39Z"
+        },
+        "Vast.ai": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-26T18:12:52Z"
         },
         "Verda (formerly DataCrunch)": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:49Z"
+          "checked_at": "2026-12-26T18:13:03Z"
+        }
+      },
+      "vendor_lists": {},
+      "vendor_count": 4,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "A10",
+      "family": "a10",
+      "status": "tracked",
+      "variants": [
+        "A10 24GB"
+      ],
+      "vendors": {
+        "EverXCloud": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-26T18:11:12Z"
+        },
+        "Lambda": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-25T19:33:08Z"
+        },
+        "Runcrate": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-26T18:12:49Z"
         }
       },
       "vendor_lists": {},
       "vendor_count": 3,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "A40",
+      "family": "a40",
+      "status": "tracked",
+      "variants": [
+        "A40 48GB"
+      ],
+      "vendors": {
+        "EverXCloud": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-26T18:11:12Z"
+        },
+        "Runcrate": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-26T18:12:49Z"
+        },
+        "RunPod": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-26T18:12:39Z"
+        }
+      },
+      "vendor_lists": {
+        "RunPod": "listed"
+      },
+      "vendor_count": 3,
+      "in_stock_vendor_count": 0
+    },
+    {
+      "model": "H200 NVL",
+      "family": "h200-nvl",
+      "status": "tracked",
+      "variants": [
+        "H200 NVL 141GB"
+      ],
+      "vendors": {
+        "Lium": {
+          "status": "in stock",
+          "rows": 2,
+          "checked_at": "2026-12-26T16:39:22Z",
+          "stock_checked_at": "2026-12-26T16:39:22Z"
+        },
+        "Massed Compute": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-25T19:33:20Z"
+        },
+        "Runcrate": {
+          "status": "priced",
+          "rows": 2,
+          "checked_at": "2026-12-26T18:12:49Z"
+        }
+      },
+      "vendor_lists": {
+        "RunPod": "listed",
+        "Vast.ai": "listed"
+      },
+      "vendor_count": 3,
+      "in_stock_vendor_count": 1
+    },
+    {
+      "model": "Quadro RTX 6000",
+      "family": "quadro-rtx-6000",
+      "status": "tracked",
+      "variants": [
+        "Quadro RTX 6000 24GB"
+      ],
+      "vendors": {
+        "EverXCloud": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-26T18:11:12Z"
+        },
+        "Lambda": {
+          "status": "priced",
+          "rows": 1,
+          "checked_at": "2026-12-25T19:33:08Z"
+        }
+      },
+      "vendor_lists": {},
+      "vendor_count": 2,
       "in_stock_vendor_count": 0
     },
     {
@@ -1198,7 +1215,7 @@
         "Runcrate": {
           "status": "priced",
           "rows": 3,
-          "checked_at": "2026-12-26T09:28:44Z"
+          "checked_at": "2026-12-26T18:12:49Z"
         }
       },
       "vendor_lists": {
@@ -1220,12 +1237,12 @@
         "RunPod": {
           "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-26T09:33:23Z"
+          "checked_at": "2026-12-26T18:12:39Z"
         },
         "Vast.ai": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:34Z"
+          "checked_at": "2026-12-26T18:12:52Z"
         }
       },
       "vendor_lists": {},
@@ -1243,12 +1260,12 @@
         "RunPod": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:23Z"
+          "checked_at": "2026-12-26T18:12:39Z"
         },
         "Vast.ai": {
           "status": "priced",
           "rows": 3,
-          "checked_at": "2026-12-26T09:33:34Z"
+          "checked_at": "2026-12-26T18:12:52Z"
         }
       },
       "vendor_lists": {},
@@ -1284,7 +1301,7 @@
         "Verda (formerly DataCrunch)": {
           "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-26T09:33:49Z"
+          "checked_at": "2026-12-26T18:13:03Z"
         }
       },
       "vendor_lists": {},
@@ -1321,24 +1338,6 @@
           "status": "priced",
           "rows": 1,
           "checked_at": "2026-12-25T19:32:26Z"
-        }
-      },
-      "vendor_lists": {},
-      "vendor_count": 1,
-      "in_stock_vendor_count": 0
-    },
-    {
-      "model": "Quadro RTX 6000",
-      "family": "quadro-rtx-6000",
-      "status": "tracked",
-      "variants": [
-        "Quadro RTX 6000 24GB"
-      ],
-      "vendors": {
-        "Lambda": {
-          "status": "priced",
-          "rows": 1,
-          "checked_at": "2026-12-25T19:33:08Z"
         }
       },
       "vendor_lists": {},

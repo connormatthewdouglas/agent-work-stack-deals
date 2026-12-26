@@ -24763,14 +24763,14 @@
   {
    "date": "2026-12-26",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-12-26.json",
-   "snapshot_sha256": "9d57f2bfffab65c4c0edb5844b5f15126cc4bf3781c20f1469b1412dfe5d0aad",
-   "feed_commit_for_listing_counts": "173a380e44d6e388be72b57679b69a694878a19e",
+   "snapshot_sha256": "3cbe95f4621c3f69feb7a13af0ba98b676a1bf4702c23cdb38d7d637abd2568d",
+   "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
-     "median_usd_per_gpu_hour": 3.83,
-     "monthly_basis_usd": 2795.9,
+     "median_usd_per_gpu_hour": 3.72,
+     "monthly_basis_usd": 2715.6,
      "min_usd_per_gpu_hour": 2.7,
-     "vendors": 14,
+     "vendors": 15,
      "vendor_prices": {
       "Civo": 2.99,
       "CoreWeave": 8.07,
@@ -24783,16 +24783,17 @@
       "Massed Compute": 3.1,
       "Nebius": 4.5,
       "Oblivus": 3.5,
-      "Runcrate": 3.87,
+      "Runcrate": 3.72,
       "Thunder Compute": 3.2,
+      "Vast.ai": 3.0022,
       "Verda (formerly DataCrunch)": 5.675
      },
      "low_coverage": false
     },
     "A100": {
-     "median_usd_per_gpu_hour": 1.58,
-     "monthly_basis_usd": 1153.4,
-     "min_usd_per_gpu_hour": 1.09,
+     "median_usd_per_gpu_hour": 1.47,
+     "monthly_basis_usd": 1073.1,
+     "min_usd_per_gpu_hour": 0.93,
      "vendors": 11,
      "vendor_prices": {
       "Civo": 1.79,
@@ -24802,7 +24803,7 @@
       "Lyceum": 2.79,
       "Massed Compute": 1.39,
       "Oblivus": 1.47,
-      "Runcrate": 1.58,
+      "Runcrate": 0.93,
       "Thunder Compute": 1.09,
       "Vast.ai": 1.1766,
       "Verda (formerly DataCrunch)": 2.067
@@ -24810,8 +24811,8 @@
      "low_coverage": false
     },
     "H200": {
-     "median_usd_per_gpu_hour": 5.205,
-     "monthly_basis_usd": 3799.65,
+     "median_usd_per_gpu_hour": 5.2,
+     "monthly_basis_usd": 3796.0,
      "min_usd_per_gpu_hour": 4.47,
      "vendors": 8,
      "vendor_prices": {
@@ -24821,14 +24822,14 @@
       "Hyperstack": 5.0,
       "Lyceum": 7.99,
       "Nebius": 5.4,
-      "Runcrate": 5.01,
+      "Runcrate": 4.85,
       "Verda (formerly DataCrunch)": 7.976
      },
      "low_coverage": false
     },
     "L40S": {
-     "median_usd_per_gpu_hour": 1.57,
-     "monthly_basis_usd": 1146.1,
+     "median_usd_per_gpu_hour": 1.55,
+     "monthly_basis_usd": 1131.5,
      "min_usd_per_gpu_hour": 0.65,
      "vendors": 11,
      "vendor_prices": {
@@ -24836,12 +24837,12 @@
       "CloudRift": 0.65,
       "CoreWeave": 3.3,
       "DigitalOcean GPU Droplets": 1.57,
-      "EverXCloud": 1.8,
+      "EverXCloud": 1.18,
       "Lyceum": 2.39,
       "Massed Compute": 0.97,
       "Nebius": 1.55,
       "OVHcloud (US)": 1.8,
-      "Runcrate": 0.93,
+      "Runcrate": 1.41,
       "Verda (formerly DataCrunch)": 1.49
      },
      "low_coverage": false
@@ -24849,29 +24850,29 @@
     "RTX 4090": {
      "median_usd_per_gpu_hour": 0.4315,
      "monthly_basis_usd": 315.0,
-     "min_usd_per_gpu_hour": 0.4167,
+     "min_usd_per_gpu_hour": 0.41,
      "vendors": 7,
      "vendor_prices": {
-      "Clore.ai": 0.4167,
+      "Clore.ai": 0.4558,
       "EverXCloud": 0.54,
       "Nova Cloud": 0.42,
       "Oblivus": 0.64,
       "RunC.AI": 0.42,
-      "Runcrate": 0.51,
+      "Runcrate": 0.41,
       "Vast.ai": 0.4315
      },
      "low_coverage": false
     },
     "RTX 5090": {
-     "median_usd_per_gpu_hour": 0.6439,
-     "monthly_basis_usd": 470.05,
+     "median_usd_per_gpu_hour": 0.6587,
+     "monthly_basis_usd": 480.85,
      "min_usd_per_gpu_hour": 0.625,
      "vendors": 4,
      "vendor_prices": {
       "Clore.ai": 0.625,
       "CloudRift": 0.65,
       "Runcrate": 0.72,
-      "Vast.ai": 0.6378
+      "Vast.ai": 0.6674
      },
      "low_coverage": false
     }
@@ -24956,14 +24957,13 @@
     "Runcrate|L40S|On-demand instance (8x GPU)|48|8",
     "Runcrate|RTX 4090|On-demand instance (1x GPU)|24|1",
     "Runcrate|RTX 4090|On-demand instance (2x GPU)|24|2",
-    "Runcrate|RTX 4090|On-demand instance (4x GPU)|24|4",
     "Runcrate|RTX 4090|On-demand instance (8x GPU)|24|8",
     "Runcrate|RTX 5090|On-demand instance (1x GPU)|32|1",
-    "Runcrate|RTX 5090|On-demand instance (2x GPU)|32|2",
     "Runcrate|RTX 5090|On-demand instance (8x GPU)|32|8",
     "Thunder Compute|A100|On-demand|80|1",
     "Thunder Compute|H100 SXM|On-demand|80|1",
     "Vast.ai|A100 SXM|Marketplace on-demand (verified; median per GPU)|80|1",
+    "Vast.ai|H100 SXM|Marketplace on-demand (verified)|80|1",
     "Vast.ai|RTX 4090|Marketplace on-demand (verified; median per GPU)|24|1",
     "Vast.ai|RTX 5090|Marketplace on-demand (verified)|32|1",
     "Vast.ai|RTX 5090|Marketplace on-demand (verified, 2x GPU)|32|2",
@@ -25329,36 +25329,34 @@
    ],
    "vs_previous_day_matched": {
     "H100": {
-     "matched_vendors": 14,
-     "matched_median_prev": 3.755,
-     "matched_median_cur": 3.83,
-     "matched_change_pct": 2.0,
+     "matched_vendors": 15,
+     "matched_median_prev": 3.72,
+     "matched_median_cur": 3.72,
+     "matched_change_pct": 0.0,
      "vendors_added": [],
-     "vendors_dropped": [
-      "Vast.ai"
-     ]
+     "vendors_dropped": []
     },
     "A100": {
      "matched_vendors": 11,
      "matched_median_prev": 1.58,
-     "matched_median_cur": 1.58,
-     "matched_change_pct": 0.0,
+     "matched_median_cur": 1.47,
+     "matched_change_pct": -6.96,
      "vendors_added": [],
      "vendors_dropped": []
     },
     "H200": {
      "matched_vendors": 8,
      "matched_median_prev": 5.265,
-     "matched_median_cur": 5.205,
-     "matched_change_pct": -1.14,
+     "matched_median_cur": 5.2,
+     "matched_change_pct": -1.23,
      "vendors_added": [],
      "vendors_dropped": []
     },
     "L40S": {
      "matched_vendors": 11,
      "matched_median_prev": 1.55,
-     "matched_median_cur": 1.57,
-     "matched_change_pct": 1.29,
+     "matched_median_cur": 1.55,
+     "matched_change_pct": 0.0,
      "vendors_added": [],
      "vendors_dropped": []
     },
@@ -25373,8 +25371,8 @@
     "RTX 5090": {
      "matched_vendors": 4,
      "matched_median_prev": 0.6375,
-     "matched_median_cur": 0.6439,
-     "matched_change_pct": 1.0,
+     "matched_median_cur": 0.6587,
+     "matched_change_pct": 3.33,
      "vendors_added": [],
      "vendors_dropped": []
     }
