@@ -224,3 +224,65 @@ def test_page_direct_link_unchanged_for_other_vendors_and_non_feed_links():
     assert sp.lium_direct_url(already) is None
     assert 'href="https://lium.io/pricing"' in sp.link_cell(_Gen, already)
     assert sp.link_cell(_Gen, {"advertiser": "X"}) == "Direct link"
+
+
+# ---- table placement (scripts/spec_pages.py bucket) ----
+FLEX_LABEL = "Marketplace flex node (on-demand; provider cannot reclaim it; may move to other GPUs of the same model and count, with a short break)"
+
+
+def test_bucket_lium_secure_is_on_demand():
+    sp = _spec_pages()
+    for tier in ("Marketplace secure node", "Marketplace secure node (lowest minimum bill)"):
+        assert sp.bucket({"advertiser": "Lium", "tier": tier, "interruptible": False,
+                          "price_status": "listed", "tier_class": "marketplace"}) == "On-demand"
+
+
+def test_bucket_lium_flex_is_on_demand_and_keeps_migration_caveat():
+    sp = _spec_pages()
+    row = {"advertiser": "Lium", "tier": FLEX_LABEL, "interruptible": False,
+           "price_status": "listed", "tier_class": "marketplace"}
+    assert sp.bucket(row) == "On-demand"
+    assert "may move to other GPUs of the same model" in row["tier"] and "short break" in row["tier"]
+    assert CL.TIERS["flex"] == FLEX_LABEL
+    low = dict(row, tier=CL.LOWMIN_TIERS["flex"])
+    assert sp.bucket(low) == "On-demand" and "short break" in low["tier"]
+
+
+def test_bucket_lium_spot_stays_spot_and_community():
+    sp = _spec_pages()
+    for tier in ("Marketplace spot node (interruptible)", "Marketplace spot node (interruptible; lowest minimum bill)"):
+        assert sp.bucket({"advertiser": "Lium", "tier": tier, "interruptible": True,
+                          "price_status": "listed", "tier_class": "interruptible"}) == "Spot & community"
+
+
+def test_bucket_other_marketplaces_unchanged():
+    sp = _spec_pages()
+    others = [
+        {"advertiser": "Vast.ai", "tier": "Marketplace on-demand (verified)", "interruptible": False,
+         "price_status": "marketplace", "tier_class": "marketplace"},
+        {"advertiser": "Clore.ai", "tier": "Marketplace on-demand (host USD listings; median per GPU)",
+         "interruptible": False, "price_status": "marketplace", "tier_class": "marketplace"},
+        {"advertiser": "RunPod", "tier": "On-demand (Community Cloud)", "interruptible": False,
+         "price_status": "listed", "tier_class": "community"},
+        {"advertiser": "EverXCloud", "tier": "On-demand (Marketplace)", "interruptible": False,
+         "price_status": "listed", "tier_class": "marketplace"},
+        {"advertiser": "Spheron", "tier": "Marketplace/aggregator listing (on-demand)", "interruptible": False,
+         "price_status": "listed", "tier_class": "marketplace"},
+    ]
+    for r in others:
+        assert sp.bucket(r) == "Spot & community", r
+    assert sp.bucket({"advertiser": "Lambda", "tier": "On-demand", "interruptible": False}) == "On-demand"
+
+
+def test_bucket_live_feed_only_lium_non_interruptible_rows_move():
+    sp = _spec_pages()
+    feed = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text(encoding="utf-8"))
+    moved = [r for r in feed["rates"] if r.get("advertiser") == "Lium" and r.get("interruptible") is False
+             and r.get("tier_class") != "reserved" and r.get("billing_unit") != "monthly"
+             and "Serverless" not in (r.get("tier") or "")]
+    assert moved, "feed has no Lium non-interruptible rows"
+    for r in moved:
+        assert sp.bucket(r) == "On-demand", r["tier"]
+    for r in feed["rates"]:
+        if r.get("advertiser") == "Lium" and r.get("interruptible"):
+            assert sp.bucket(r) == "Spot & community", r["tier"]

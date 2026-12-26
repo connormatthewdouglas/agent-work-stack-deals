@@ -77,6 +77,10 @@ def bucket(r) -> str:
         return "Monthly"
     if "Serverless" in t:
         return "Serverless"
+    # SDPE-83 (Bjorn 1226): Lium secure and flex are on-demand / non-interruptible node rentals even though the
+    # tier label says "Marketplace". Lium spot (interruptible) and every other marketplace stay in Spot & community.
+    if (r.get("advertiser") or r.get("provider")) == "Lium" and r.get("interruptible") is False:
+        return "On-demand"
     if r.get("interruptible") or any(w in t for w in ("Spot", "Community", "Marketplace")) or r.get("price_status") == "marketplace":
         return "Spot & community"
     return "On-demand"
