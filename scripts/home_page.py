@@ -513,6 +513,13 @@ JOB_PRICER_JS = """  <script>
       el("jp-cmd").textContent='estimate_job_cost(gpu_family="'+o.gpu_family+'", min_vram_gb='+o.min_vram_gb+', gpus_per_job='+g+', job_hours='+h+')';
     }
     ["jp-gpu","jp-gpus","jp-hours"].forEach(id=>{const n=el(id);if(n){n.addEventListener("input",render);n.addEventListener("change",render);}});
+    const homeNav=document.querySelector("details.home-nav");
+    if(homeNav&&window.matchMedia){
+      const mq=window.matchMedia("(max-width: 640px)");
+      const syncNav=()=>{homeNav.open=!mq.matches;};
+      syncNav();
+      if(mq.addEventListener)mq.addEventListener("change",syncNav);
+    }
     const copyBtn=el("jp-copy");
     if(copyBtn){
       copyBtn.addEventListener("click",async()=>{
@@ -525,6 +532,18 @@ JOB_PRICER_JS = """  <script>
   })();
   </script>
 """
+
+
+def _home_nav(nav: str) -> str:
+    """Homepage only: put the two shared nav rows in a <details> that starts collapsed on phones
+    (keeps the calculator above the fold) and is shown open on wider screens."""
+    start = nav.find('  <nav class="sitenav"')
+    if start < 0:
+        return nav
+    end = nav.rfind("</nav>") + len("</nav>")
+    inner = nav[start:end]
+    return (nav[:start] + '  <details class="home-nav" open>\n    <summary>Menu</summary>\n' + inner
+            + "\n  </details>\n" + nav[end:].lstrip("\n"))
 
 
 def write(gen, deals: list[dict], feed_updated: str) -> Path:
@@ -562,14 +581,16 @@ def write(gen, deals: list[dict], feed_updated: str) -> Path:
     _cs = checked_dates.checked_range_short(rates, feed_updated)
     title = TITLE.format(checked_short=f"checked {_cs}" if _cs else "checked dates shown")
     desc = DESC.format(checked_short=f"checked {_cs}" if _cs else "checked dates shown")
-    body = f"""  <header>
+    body = f"""  <header class="home-hero">
     <h1>{esc(HERO)}</h1>
+  </header>
+  <main id="content">
+{_job_pricer_html(job_pricer_options(rates, BASE), BASE, esc, fresh)}  <section class="home-intro" aria-label="About these prices">
     <p>{esc(IDENTITY)}</p>
     <p>Hourly GPU rental prices, with the quote, source link and check date for every rate. <strong><span data-live-count>{count}</span> rates</strong> from {esc(vendors)}, newest check {esc(fresh)}. "Cheapest" always means cheapest among tracked providers.</p>
     <p class="meta"><small>{__import__("gpu_pages").rate_count_note(gen, deals)}</small></p>
-  </header>
-  <main id="content">
-{_job_pricer_html(job_pricer_options(rates, BASE), BASE, esc, fresh)}  <section aria-labelledby="spread">
+  </section>
+  <section aria-labelledby="spread">
     <h2 id="spread">Today's spread (per GPU-hour, USD)</h2>
     <div class="tscroll"><table class="howto"><thead><tr><th>GPU</th><th>Cheapest</th><th>Median</th><th>Highest</th><th>Rates</th><th>Cheapest offer</th></tr></thead>
     <tbody>{rows}</tbody></table></div>
@@ -612,8 +633,8 @@ def write(gen, deals: list[dict], feed_updated: str) -> Path:
   </script>
   <style>{gen.CSS}</style>
 {REDIRECT_JS}</head>
-<body>
-{gen.site_ui.nav_html(BASE, BASE + "/")}{body}
+<body class="home">
+{_home_nav(gen.site_ui.nav_html(BASE, BASE + "/"))}{body}
 {JS}{JOB_PRICER_JS}  <footer><p>Prices are refreshed regularly, with each price's age shown; confirm on the vendor page before you rent. Some result links are referral links (marked); Lantern Works may earn a commission. That never changes ranking or your price. <a href="{BASE}/disclosure/">Affiliate disclosure</a>.</p>
     <p><strong>Lantern Works</strong> · <a href="{BASE}/gpu/">GPU prices</a> · <a href="{BASE}/deals/">Deals</a> · <a href="{BASE}/lanternworks/">About</a> · <a href="{BASE}/changelog/">Changelog</a> · <a href="{BASE}/privacy/">Privacy</a> · <a href="{BASE}/api/">API</a> · Contact <a href="{BASE}/report-price/">report a price or correction</a></p>
   </footer>
