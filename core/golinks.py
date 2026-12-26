@@ -19,6 +19,8 @@ REFERRAL_DISCLOSURE = ("Provider links (tracked_url) go through Lantern Works' c
                        "never affects ranking. Referral links are for a human to open; agents must not open, prefetch or follow them automatically.")
 PROVIDER_KEYS = ("advertiser", "vendor")
 SKIP_KEYS = frozenset({"receipt", "error", "retrieval", "evidence"})
+# P126: per-vendor unknown-stock counts are aggregates, not offers; entries stay exactly as core builds them.
+NO_LINK_KEYS = frozenset({"unknown_by_vendor"})
 _DEAL_ID_RE = re.compile(r"^deal-[a-z0-9][a-z0-9-]{0,74}$")
 
 
@@ -49,7 +51,7 @@ def annotate(out: dict) -> dict:
                     o["tracked_url"] = t
                 found = found or bool(o.get("tracked_url"))
             for k, v in o.items():
-                if k not in SKIP_KEYS:
+                if k not in SKIP_KEYS and k not in NO_LINK_KEYS:
                     walk(v)
         elif isinstance(o, list):
             for v in o:

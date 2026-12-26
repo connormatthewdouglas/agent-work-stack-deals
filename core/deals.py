@@ -1357,6 +1357,99 @@ def _live_item(r: dict, av: dict, reason: str | None = None, now=None, from_rate
         item["price_check_request_id_null_reason"] = ROW_NOT_IN_RATES
     return item
 
+UNKNOWN_BY_VENDOR_RULE = (
+    "unknown_by_vendor: one entry per advertiser with at least one unknown row, sorted by advertiser "
+    "(case-insensitive), built from every unknown row before include_unknown=false or compact mode omits the rows, "
+    "so the counts of each entry sum to unknown_total and each by_reason sums to unknown_by_reason. "
+    "probe_attempted_at is the newest stock_check_at (the stock-check receipt time) among that vendor's unknown rows, "
+    "with probe_attempted_at_basis from the row that supplied it; it is never the price checked_at and never the "
+    "crashed-probe probe_attempted_at. It is null with probe_attempted_at_null_reason (never_checked when no row was "
+    "checked, otherwise no_attempt_time_recorded) when no unknown row of the vendor has a stock_check_at. "
+    "stale_after is the earliest availability_expires_at among that vendor's unknown rows, or null with "
+    "stale_after_null_reason (never_read when every unknown row of the vendor was never read, otherwise "
+    "no_expiry_recorded). No timestamp is invented. Unknown is not sold out."
+)
+_UNKNOWN_READ_STATE_ORDER = ("never_read", "read", "read_expired")
+
+
+def _count_values(rows: list, key: str, default: str | None = None) -> dict:
+    counts: dict[str, int] = {}
+    for x in rows:
+        v = x.get(key) if isinstance(x, dict) else None
+        if v is None:
+            v = default
+        v = "null" if v is None else str(v)
+        counts[v] = counts.get(v, 0) + 1
+    return counts
+
+
+def unknown_by_vendor(unknown_rows: list) -> list:
+    """P126: per-vendor roll-up of the unknown bucket (counts, read states, stock-check receipt, expiry)."""
+    groups: dict = {}
+    for x in unknown_rows:
+        if not isinstance(x, dict):
+            continue
+        v = x.get("advertiser") or x.get("vendor")
+        groups.setdefault(v, []).append(x)
+    out = []
+    for v in sorted(groups, key=lambda s: ((s or "").lower(), s or "")):
+        g = groups[v]
+        states = _count_values(g, "stock_read_state")
+        by_state = {s: states[s] for s in _UNKNOWN_READ_STATE_ORDER if states.get(s)}
+        by_state.update({s: n for s, n in sorted(states.items()) if s not in _UNKNOWN_READ_STATE_ORDER})
+        checked = []
+        for x in g:
+            ts = _parse_dt(x.get("stock_check_at"))
+            if ts is not None:
+                checked.append((ts, x))
+        exp = []
+        for x in g:
+            ts = _parse_dt(x.get("availability_expires_at"))
+            if ts is not None:
+                exp.append((ts, x))
+        e = {
+            "advertiser": v,
+            "count": len(g),
+            "by_reason": dict(sorted(_count_values(g, "reason", "no_signal").items())),
+            "by_read_state": by_state,
+            "by_recoverability": dict(sorted(_count_values_recoverability(g).items())),
+        }
+        if checked:
+            _, src = max(checked, key=lambda t: t[0])
+            e["probe_attempted_at"] = src.get("stock_check_at")
+            e["probe_attempted_at_basis"] = src.get("stock_check_at_basis")
+            e["probe_attempted_at_null_reason"] = None
+        else:
+            reasons = {x.get("stock_check_at_null_reason") for x in g}
+            e["probe_attempted_at"] = None
+            e["probe_attempted_at_basis"] = None
+            e["probe_attempted_at_null_reason"] = (
+                "never_checked" if reasons <= {None, "never_checked"} else "no_attempt_time_recorded")
+        e["by_answer_class"] = dict(sorted(_count_values(g, "stock_check_outcome", "unknown").items()))
+        e["by_stock_read_outcome"] = dict(sorted(_count_values(g, "stock_read_outcome", "unknown").items()))
+        if exp:
+            _, src = min(exp, key=lambda t: t[0])
+            e["stale_after"] = src.get("availability_expires_at")
+            e["stale_after_null_reason"] = None
+        else:
+            e["stale_after"] = None
+            e["stale_after_null_reason"] = (
+                "never_read" if all(x.get("stock_read_state") == "never_read" for x in g) else "no_expiry_recorded")
+        e["rows_with_stock_check_at"] = len(checked)
+        e["rows_with_availability_expires_at"] = len(exp)
+        out.append(e)
+    return out
+
+
+def _count_values_recoverability(rows: list) -> dict:
+    counts: dict[str, int] = {}
+    for x in rows:
+        reason = (x.get("reason") if isinstance(x, dict) else None) or "no_signal"
+        v = x.get("unknown_recoverability") or unknown_recoverability(reason)
+        counts[v] = counts.get(v, 0) + 1
+    return counts
+
+
 
 def find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
                         on_demand_only: bool = True, region: str | None = None,
@@ -1562,6 +1655,7 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
     sold_out.sort(key=_fresh_key)
     unknown.sort(key=lambda x: (x.get("reason") or "", x.get("advertiser") or "", x.get("gpu") or ""))
     unknown_counts = unknown_reason_counts(unknown)
+    unknown_vendor_rollup = unknown_by_vendor(unknown)
 
     if cutoff is not None:
         # P109 (c): narrow before the horizon buckets and the limit, so every count reflects the cutoff.
@@ -1570,6 +1664,7 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         unknown = sorted(unknown + _moved_rows,
                          key=lambda x: (x.get("reason") or "", x.get("advertiser") or "", x.get("gpu") or ""))
         unknown_counts = unknown_reason_counts(unknown)  # P108 counts include rows moved by the cutoff
+        unknown_vendor_rollup = unknown_by_vendor(unknown)  # P126 roll-up includes rows moved by the cutoff
 
     horizon = annotate_available(
         available, needed_from=needed_from_dt, needed_until=needed_until_dt, limit=limit,
@@ -1620,6 +1715,9 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
     # P108: outages are attached from every unknown row, even when include_unknown=false omits the rows.
     _attach_provider_outages(out, data, (out.get("available") or []) + (out.get("sold_out") or []) + list(unknown))
     out.update(unknown_counts)
+    # P126: per-vendor unknown roll-up, attached before include_unknown=false omits the rows.
+    out["unknown_by_vendor"] = unknown_vendor_rollup
+    out["unknown_by_vendor_rule"] = UNKNOWN_BY_VENDOR_RULE
     out["include_unknown"] = include_unknown
     out["unknown_rows_included"] = bool(include_unknown)
     if not include_unknown:
