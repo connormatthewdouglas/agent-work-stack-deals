@@ -410,7 +410,7 @@ def _job_pricer_html(options: list[dict], base: str, esc, fresh: str) -> str:
         f'<option value="{esc(o["id"])}"{" selected" if i == 0 else ""}>{esc(o["label"])}</option>'
         for i, o in enumerate(options)
     )
-    mcp_cmd = f'estimate_job_cost(gpu_family="{d["gpu_family"]}", min_vram_gb={d["min_vram_gb"]}, gpu_count={gpus}, job_hours={hours})'
+    mcp_cmd = f'estimate_job_cost(gpu_family="{d["gpu_family"]}", min_vram_gb={d["min_vram_gb"]}, gpus_per_job={gpus}, job_hours={hours})'
     calc_url = f'{base}/tools/gpu-cost-calculator/?gpu={d["gpu_family"]}&gpus={gpus}&hours={hours}&vram={d["min_vram_gb"]}&tier=on-demand'
     payload = json.dumps(options, separators=(",", ":")).replace("</", "<\\/")
     return f"""  <section class="job-pricer" aria-labelledby="job-pricer-heading">
@@ -469,6 +469,7 @@ JOB_PRICER_JS = """  <script>
       const gRaw=Number(el("jp-gpus").value);
       const hRaw=Number(el("jp-hours").value);
       const ok=Number.isInteger(gRaw)&&gRaw>=1&&gRaw<=64&&Number.isInteger(hRaw)&&hRaw>=1&&hRaw<=730;
+      el("jp-copy").disabled=!ok;
       if(!ok){
         el("jp-note").textContent="Enter a whole number of GPUs (1–64) and whole hours (1–730).";
         el("jp-lo-price").textContent="—";
@@ -509,7 +510,7 @@ JOB_PRICER_JS = """  <script>
       el("jp-compare").href=o.compare_url;
       const q=new URLSearchParams({gpu:o.gpu_family,gpus:String(g),hours:String(h),vram:String(o.min_vram_gb),tier:"on-demand"});
       if(el("jp-calc"))el("jp-calc").href=baseCalc+"?"+q.toString();
-      el("jp-cmd").textContent='estimate_job_cost(gpu_family="'+o.gpu_family+'", min_vram_gb='+o.min_vram_gb+', gpu_count='+g+', job_hours='+h+')';
+      el("jp-cmd").textContent='estimate_job_cost(gpu_family="'+o.gpu_family+'", min_vram_gb='+o.min_vram_gb+', gpus_per_job='+g+', job_hours='+h+')';
     }
     ["jp-gpu","jp-gpus","jp-hours"].forEach(id=>{const n=el(id);if(n){n.addEventListener("input",render);n.addEventListener("change",render);}});
     const copyBtn=el("jp-copy");
