@@ -668,7 +668,8 @@ def _build_rates_uncached(deals: list[dict], vendor_docs: list[dict] | None = No
                 # Brain #247 (additive): every tracked vendor quotes in USD, so no FX conversion is applied (fx_date null);
                 # last_verified = when the price itself was last confirmed on the vendor page (same as verified_at).
                 "quote_currency": "USD", "fx_date": None, "last_verified": r.get("verified_at") or r["checked_at"],
-                "redeem_url": d.get("redeem_url") or r["source_url"], "basis": r["quote"], "evidence": r["evidence"],
+                "redeem_url": d.get("redeem_url") or (r["listing_url"].strip() if isinstance(r.get("listing_url"), str) else "")
+                or r["source_url"], "basis": r["quote"], "evidence": r["evidence"],
                 # availability has its own timestamp/cadence, separate from the daily price check (verified_at)
                 "availability": availability_for(r["vendor"], r["gpu"], r["vram_gb"], r["tier"], r.get("availability"), price_rec=r,
                                                  inputs_out=_p95_inputs),

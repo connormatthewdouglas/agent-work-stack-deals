@@ -17,6 +17,30 @@ UNIT_FIELDS = ("billing_unit", "billing", "unit", "price_unit")
 REASON = "serverless/per-second price: not a dedicated instance rate"
 
 
+# Lium's "flex" tier is on-demand (the provider cannot reclaim the node), not serverless, so the bare word "flex" is
+# not a serverless signal on Lium rows. Every other signal still holds a Lium row, including an explicit "serverless".
+# The exemption needs the row to name Lium (advertiser / vendor / provider); a row with no vendor keeps the old rule.
+LIUM_VENDOR = "lium"
+VENDOR_FIELDS = ("advertiser", "vendor", "provider")
+
+
+def _lium_on_demand(r: dict) -> bool:
+    for k in VENDOR_FIELDS:
+        v = r.get(k)
+        if isinstance(v, str) and v.strip():
+            return v.strip().casefold() == LIUM_VENDOR
+    return False
+
+
+def _first_signal(pattern: re.Pattern, text: str, lium: bool):
+    """First serverless signal in text; on a Lium row a bare "flex" match is skipped, later signals still count."""
+    for m in pattern.finditer(text):
+        if lium and m.group(0).casefold() == "flex":
+            continue
+        return m
+    return None
+
+
 def _strings(x):
     if isinstance(x, str):
         yield x
@@ -41,8 +65,9 @@ def row_reason(r: dict) -> str | None:
     for k in UNIT_FIELDS:
         if isinstance(r.get(k), str) and PER_SECOND_UNIT_RE.match(r[k]):
             return f"{REASON} ({k}: {r[k]!r})"
+    lium = _lium_on_demand(r)
     for txt in _strings(r):
-        m = SERVERLESS_WORD_RE.search(txt)
+        m = _first_signal(SERVERLESS_WORD_RE, txt, lium)
         if m:
             return f"{REASON} ({m.group(0)!r} in row)"
     return None
@@ -54,12 +79,13 @@ RATE_FIELDS = ("tier", "billing_unit", "billing", "price_basis_label", "price_ba
 
 def rate_reason(r: dict) -> str | None:
     """Feed side (gpu-prices.json rates): per-second billing, a per-second price, or a serverless tier/label."""
+    lium = _lium_on_demand(r)
     if r.get("price_per_second_usd") not in (None, "", 0):
         return f"{REASON} (price_per_second_usd)"
     for k in RATE_FIELDS:
         v = r.get(k)
         if isinstance(v, str):
-            m = SERVERLESS_RE.search(v)
+            m = _first_signal(SERVERLESS_RE, v, lium)
             if m:
                 return f"{REASON} ({k}: {m.group(0)!r})"
     return None
