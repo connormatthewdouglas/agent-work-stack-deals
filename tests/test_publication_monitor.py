@@ -56,6 +56,23 @@ def write(tmp_path, name, obj):
     return p
 
 
+@pytest.fixture
+def frozen_monitor_clock(monkeypatch):
+    """Pin the monitor's default (no --at) clock to the fixture NOW.
+
+    main() falls back to datetime.now(timezone.utc) when --at is omitted, so a test that
+    calls main([]) would otherwise compare the fixed fixture timestamps with the real wall
+    clock and flip from OK to ADVISORY once the fixture row expires (2026-12-26T06:00:00Z).
+    Only now() is overridden; fromisoformat/strptime keep working for parse_time.
+    """
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return NOW if tz is None else NOW.astimezone(tz)
+
+    monkeypatch.setattr(M, "datetime", FrozenDatetime)
+
+
 def run(argv, fetch=urllib.request.urlopen):
     return M.main(argv, fetch=fetch)
 
@@ -186,7 +203,7 @@ def test_public_fetch_sends_ci_user_agent():
     assert timeout == 25
 
 
-def test_cli_live_default_uses_public_url_and_ci_user_agent(tmp_path, monkeypatch, capsys):
+def test_cli_live_default_uses_public_url_and_ci_user_agent(tmp_path, monkeypatch, capsys, frozen_monitor_clock):
     monkeypatch.delenv("LW_PUBLIC_FEED", raising=False)
     monkeypatch.setenv("LW_SCOUT_FEED", str(write(tmp_path, "scout.json", scout())))
     seen = []
@@ -201,7 +218,7 @@ def test_cli_live_default_uses_public_url_and_ci_user_agent(tmp_path, monkeypatc
     assert seen[0].get_header("User-agent") == "lantern-works-ci"
 
 
-def test_cli_transport_error_is_exit_2_json(monkeypatch, capsys):
+def test_cli_transport_error_is_exit_2_json(monkeypatch, capsys, frozen_monitor_clock):
     monkeypatch.setenv("LW_SCOUT_FEED", "/nonexistent/scout.json")
 
     def fetch(request, timeout):
@@ -253,7 +270,7 @@ def test_cli_text_summary_goes_to_stderr(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("kind", ["missing", "malformed"])
-def test_cli_missing_or_malformed_feed_is_exit_2(tmp_path, monkeypatch, capsys, kind):
+def test_cli_missing_or_malformed_feed_is_exit_2(tmp_path, monkeypatch, capsys, kind, frozen_monitor_clock):
     _offline_env(monkeypatch)
     f = tmp_path / "feed.json" if kind == "missing" else write(tmp_path, "feed.json", "{not json")
     assert run(["--feed", str(f), "--no-scout"]) == 2
@@ -261,7 +278,7 @@ def test_cli_missing_or_malformed_feed_is_exit_2(tmp_path, monkeypatch, capsys, 
     assert out["status"] == "ERROR" and out["error"]
 
 
-def test_cli_explicit_missing_scout_is_exit_2(tmp_path, monkeypatch, capsys):
+def test_cli_explicit_missing_scout_is_exit_2(tmp_path, monkeypatch, capsys, frozen_monitor_clock):
     _offline_env(monkeypatch)
     f = write(tmp_path, "feed.json", feed())
     assert run(["--feed", str(f), "--scout", str(tmp_path / "nope.json")]) == 2
