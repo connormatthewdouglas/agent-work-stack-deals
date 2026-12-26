@@ -87,9 +87,38 @@ def test_over_budget_is_not_actionable_and_verdict_stays_over(mode, _over_budget
     _valid("estimate_job_cost", out)
 
 
+WITHIN_BUDGET_NOW = OVER_BUDGET_NOW
+
+
+@pytest.fixture
+def _within_budget_fixture(monkeypatch, tmp_path):
+    """Self-contained synthetic feed and fixed clock, so the within-budget case does not depend on live A100 prices
+    or on which live rows happen to be rentable_now. One rentable A100 SXM 80 GB row at $0.87/GPU-h: 8 h = $6.96,
+    within cost_cap_usd 10. When the live recommended A100 row costs more than the cap, the answer is legitimately
+    over budget and carries a "Next step:" reason, which made this test fail on live price drift."""
+    feed = json.loads(OVER_BUDGET_FEED.read_text(encoding="utf-8"))
+    feed["_fixture_note"] = ("Self-contained synthetic GPU feed for the Astra Phase 2 within-budget contract test: "
+                             "one A100 SXM 80 GB on-demand row at $0.87/GPU-h, checked 2026-12-25T22:00:00Z. "
+                             "1 GPU x 8 h = $6.96, within cost_cap_usd 10. Not live data.")
+    row = feed["rates"][0]
+    row.update(gpu="A100 SXM", canonical_model="A100", vram_gb=80, price_usd=0.87, hourly_equiv_usd=0.87,
+               basis="A100 SXM 80 GB synthetic")
+    row["availability"]["price_at_claim_usd"] = 0.87
+    path = tmp_path / "within_budget_feed.json"
+    path.write_text(json.dumps(feed), encoding="utf-8")
+    S = _srv()
+    monkeypatch.setattr(S.gpu_loader, "file", str(path))
+    monkeypatch.setattr(S.gpu_loader, "_cache", None)
+    monkeypatch.setenv("LW_AVAIL_NOW", WITHIN_BUDGET_NOW)
+    yield
+    S.gpu_loader._cache = None
+
+
 @pytest.mark.parametrize("mode", MODES)
-def test_within_budget_stays_actionable(mode):
+def test_within_budget_stays_actionable(mode, _within_budget_fixture):
     out = _srv().estimate_job_cost(gpu_family="A100", job_hours=8, min_vram_gb=80, cost_cap_usd=10, mode=mode)
+    assert out["budget_verdict"] == "within"
+    assert out.get("rentable_now_count"), out.get("rentable_now_count")
     assert out["ok"] is True
     if out["budget_verdict"] == "within" and out.get("rentable_now_count"):
         assert out["actionable"] is True
