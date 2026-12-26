@@ -2016,6 +2016,109 @@
           "stock_check_outcome_reason": null
         }
       ]
+    },
+    {
+      "episode_id": "Hyperstack|On-demand|episode|3",
+      "record_id": "Hyperstack|On-demand",
+      "kind": "full",
+      "provider": "Hyperstack",
+      "tier": "On-demand",
+      "reason": "check_failed_http:http_401",
+      "status": "active",
+      "detected_at": "2026-12-15T03:50:39Z",
+      "detected_at_basis": "record_first_failure_at",
+      "detected_at_null_reason": null,
+      "first_seen_at": "2026-12-26T03:20:09Z",
+      "first_seen_at_null_reason": null,
+      "last_seen_at": "2026-12-26T03:20:09Z",
+      "last_record": {
+        "id": "Hyperstack|On-demand",
+        "provider": "Hyperstack",
+        "tier": "On-demand",
+        "reason": "check_failed_http:http_401",
+        "affected_keys": [
+          "Hyperstack|A100 NVLink|On-demand|80|1",
+          "Hyperstack|A100 PCIe|On-demand|80|1",
+          "Hyperstack|A100 SXM|On-demand|80|1",
+          "Hyperstack|H100 NVLink|On-demand|80|1",
+          "Hyperstack|H100 PCIe|On-demand|80|1",
+          "Hyperstack|H100 SXM|On-demand|80|1"
+        ],
+        "affected_count": 6,
+        "since": null,
+        "since_null_reason": "failure_not_visible_in_committed_history",
+        "last_attempt_at": "2026-12-15T03:50:39Z",
+        "last_usable_read_at": "2026-12-15T03:50:39Z",
+        "last_usable_read_at_null_reason": null,
+        "first_failure_at": "2026-12-15T03:50:39Z",
+        "last_failed_attempt_at": "2026-12-15T03:50:39Z",
+        "failures_contiguous": true,
+        "failures_contiguous_null_reason": null,
+        "intervening_success_at": null,
+        "intervening_success_key": null,
+        "status": "full_outage",
+        "rows_n": 8,
+        "probed_rows_n": 6,
+        "failed_rows_n": 6,
+        "usable_rows_n": 0,
+        "unprobed_rows_n": 2,
+        "affected_last_known": [
+          {
+            "key": "Hyperstack|A100 NVLink|On-demand|80|1",
+            "last_known_stock": "out_of_stock",
+            "last_known_stock_read_at": "2026-12-15T03:50:39Z",
+            "last_known_stock_age_hours": 263.5,
+            "last_known_stock_stale": true,
+            "last_known_stock_null_reason": null
+          },
+          {
+            "key": "Hyperstack|A100 PCIe|On-demand|80|1",
+            "last_known_stock": "in_stock",
+            "last_known_stock_read_at": "2026-12-15T03:50:39Z",
+            "last_known_stock_age_hours": 263.5,
+            "last_known_stock_stale": true,
+            "last_known_stock_null_reason": null
+          },
+          {
+            "key": "Hyperstack|A100 SXM|On-demand|80|1",
+            "last_known_stock": "in_stock",
+            "last_known_stock_read_at": "2026-12-15T03:50:39Z",
+            "last_known_stock_age_hours": 263.5,
+            "last_known_stock_stale": true,
+            "last_known_stock_null_reason": null
+          },
+          {
+            "key": "Hyperstack|H100 NVLink|On-demand|80|1",
+            "last_known_stock": "out_of_stock",
+            "last_known_stock_read_at": "2026-12-15T03:50:39Z",
+            "last_known_stock_age_hours": 263.5,
+            "last_known_stock_stale": true,
+            "last_known_stock_null_reason": null
+          },
+          {
+            "key": "Hyperstack|H100 PCIe|On-demand|80|1",
+            "last_known_stock": "in_stock",
+            "last_known_stock_read_at": "2026-12-15T03:50:39Z",
+            "last_known_stock_age_hours": 263.5,
+            "last_known_stock_stale": true,
+            "last_known_stock_null_reason": null
+          },
+          {
+            "key": "Hyperstack|H100 SXM|On-demand|80|1",
+            "last_known_stock": "out_of_stock",
+            "last_known_stock_read_at": "2026-12-15T03:50:39Z",
+            "last_known_stock_age_hours": 263.5,
+            "last_known_stock_stale": true,
+            "last_known_stock_null_reason": null
+          }
+        ],
+        "stock_check_outcome": "failed",
+        "stock_check_at": "2026-12-26T03:10:39Z",
+        "stock_check_at_basis": "collector_attempted_at",
+        "stock_check_at_null_reason": null,
+        "stock_check_request_id": "hyperstack-20261226T031039Z-4e885a98",
+        "stock_check_request_id_null_reason": null
+      }
     }
   ],
   "tracking_started_at": "2026-12-05T20:34:39Z",
