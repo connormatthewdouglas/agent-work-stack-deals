@@ -164,7 +164,7 @@ def build_rekey_events(snapshots: list[dict], snap_ids: dict[str, str], profiles
             **h.aggregate_change_fields(o, n),
             **node_change_fields(o, n),
             **departed_node_fields(o, n),  # P98
-            **node_series.old_side_cause_fields(o, prev_of.get(day), profiles),  # P94
+            **node_series.old_side_cause_fields(o, prev_of.get(day), profiles, n, day),  # P94, P102
             **offer_change_fields(o, n),
             "status": n.get("status"), "source_url": source,
             **({"evidence": request} if request else {}),
