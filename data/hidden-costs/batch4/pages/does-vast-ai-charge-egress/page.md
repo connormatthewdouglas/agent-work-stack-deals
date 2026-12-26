@@ -3,7 +3,7 @@ title: "Does Vast.ai charge for egress? (read Nov 29, 2026)"
 meta_description: "Vast.ai docs (read 2026-11-29) say data transfer costs vary by host, cover upload and download, and are charged per byte. No single rate."
 slug: /hidden-costs/does-vast-ai-charge-egress/
 h1: "Does Vast.ai charge for egress?"
-feed_updated_at: 2026-12-26T04:50:50Z
+feed_updated_at: 2026-12-26T15:08:37Z
 vendor_pages_read: 2026-11-29
 ---
 
@@ -30,13 +30,13 @@ A 2026-11-28 research read quoted the same “vary by host” / “per byte tran
 
 ## This vendor's rates in the Lantern Works feed
 
-This vendor has no H100 row in the snapshot. Each row is this vendor's lowest tracked rate in that tier, not an H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 25, 2026, 11:50 PM ET (2026-12-26 04:50 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
+This vendor has no H100 row in the snapshot. Each row is this vendor's lowest tracked rate in that tier, not an H100. Prices are a dated snapshot of the Lantern Works GPU price feed, last updated **Dec 26, 2026, 10:08 AM ET (2026-12-26 15:08 UTC)**, not today's verified prices. Each row has its own price date. **GPU-hour price only:** taxes and extra resources are not in these rates. Spot, community, marketplace and on-demand are kept in separate tables. Times labelled ET are America/New_York.
 
 ### Marketplace
 
 | GPU | Tier | $/GPU-hr | Price date (ET) | GPUs in row | Source | Referral |
 |---|---|---|---|---|---|---|
-| RTX A4000 | Marketplace on-demand (verified) | $0.1067 | Dec 25, 2026, 4:24 PM ET | 1 | [Vendor page](https://vast.ai/pricing) | Yes |
+| RTX A4000 | Marketplace on-demand (verified) | $0.0956 | Dec 26, 2026, 4:33 AM ET | 1 | [Vendor page](https://vast.ai/pricing) | Yes |
 
 ## Referral disclosure
 

@@ -15,7 +15,7 @@
   "cheapest_grouping": "cheapest[bucket] has one row per (vram_gb, form_factor, tier) group, sorted by vram_gb then price; SXM vs PCIe and vendor tiers (e.g. RunPod Community vs Secure) are never mixed. form_factor is 'unknown' when the source does not say.",
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
-  "last_checked": "2026-12-25T21:24:05Z",
+  "last_checked": "2026-12-26T09:33:38Z",
   "row_count": 6,
   "providers": [
     "99Stack Cloud",
@@ -40,7 +40,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-25T21:22:46Z",
+        "verified_at": "2026-12-26T09:28:44Z",
         "source_url": "https://www.runcrate.ai/api/gpu-pricing",
         "quote": "Runcrate offers[]: L4 24GB 1x, region Frosinone, Italy, on_demand, $0.58/GPU-hr",
         "availability": {
@@ -75,7 +75,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-25T21:23:50Z",
+        "verified_at": "2026-12-26T09:33:23Z",
         "source_url": "https://api.runpod.io/graphql",
         "quote": "gpuTypes.securePrice (list price, 1 GPU): $0.69",
         "availability": {
@@ -115,7 +115,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-25T21:24:05Z",
+        "verified_at": "2026-12-26T09:33:38Z",
         "source_url": "https://www.99stack.com/products/nvme-vps-gpu-nvidia-l4",
         "quote": "G4 gpu NVIDIA L4 (1 GPU): G4-gpu-l4-c1-64m-8c (1280 GiB, 64 GB, 8 vCPUs, 16 TB) $1.0822 /hr",
         "availability": {
@@ -150,7 +150,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-25T21:23:04Z",
+        "verified_at": "2026-12-26T09:32:04Z",
         "source_url": "https://everxcloud.ai/pricing.md",
         "quote": "EverXCloud offers[]: l4-24gb-premium | L4 (premium, on-demand, Europe Central), $1.14/GPU-hr",
         "availability": {
@@ -181,16 +181,16 @@
         "tier_class": "marketplace",
         "bucket": "spot-community",
         "interruptible": false,
-        "hourly_usd_per_gpu": 0.3252,
+        "hourly_usd_per_gpu": 0.3356,
         "unit": "hour",
-        "price_usd": 0.3252,
+        "price_usd": 0.3356,
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "marketplace",
         "vram_note": "vendor reports 22GB (5 offers); official spec 24GB",
-        "verified_at": "2026-12-25T21:24:03Z",
+        "verified_at": "2026-12-26T09:33:34Z",
         "source_url": "https://vast.ai/pricing",
-        "quote": "Vast offers API: 5 verified L4 listings (5 offers on 5 machines); median $0.3252/hr, min $0.2151/hr",
+        "quote": "Vast offers API: 5 verified L4 listings (5 offers on 5 machines); median $0.3356/hr, min $0.2151/hr",
         "availability": {
           "status": "unknown",
           "in_stock": null,
@@ -220,16 +220,16 @@
       "tier_class": "marketplace",
       "bucket": "spot-community",
       "interruptible": false,
-      "hourly_usd_per_gpu": 0.3252,
+      "hourly_usd_per_gpu": 0.3356,
       "unit": "hour",
-      "price_usd": 0.3252,
+      "price_usd": 0.3356,
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "marketplace",
       "vram_note": "vendor reports 22GB (5 offers); official spec 24GB",
-      "verified_at": "2026-12-25T21:24:03Z",
+      "verified_at": "2026-12-26T09:33:34Z",
       "source_url": "https://vast.ai/pricing",
-      "quote": "Vast offers API: 5 verified L4 listings (5 offers on 5 machines); median $0.3252/hr, min $0.2151/hr",
+      "quote": "Vast offers API: 5 verified L4 listings (5 offers on 5 machines); median $0.3356/hr, min $0.2151/hr",
       "availability": {
         "status": "unknown",
         "in_stock": null,
@@ -257,7 +257,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-25T21:22:46Z",
+      "verified_at": "2026-12-26T09:28:44Z",
       "source_url": "https://www.runcrate.ai/api/gpu-pricing",
       "quote": "Runcrate offers[]: L4 24GB 1x, region Frosinone, Italy, on_demand, $0.58/GPU-hr",
       "availability": {
@@ -287,7 +287,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-25T21:23:50Z",
+      "verified_at": "2026-12-26T09:33:23Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.securePrice (list price, 1 GPU): $0.69",
       "availability": {
@@ -322,7 +322,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-25T21:24:05Z",
+      "verified_at": "2026-12-26T09:33:38Z",
       "source_url": "https://www.99stack.com/products/nvme-vps-gpu-nvidia-l4",
       "quote": "G4 gpu NVIDIA L4 (1 GPU): G4-gpu-l4-c1-64m-8c (1280 GiB, 64 GB, 8 vCPUs, 16 TB) $1.0822 /hr",
       "availability": {
@@ -352,7 +352,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-25T21:23:04Z",
+      "verified_at": "2026-12-26T09:32:04Z",
       "source_url": "https://everxcloud.ai/pricing.md",
       "quote": "EverXCloud offers[]: l4-24gb-premium | L4 (premium, on-demand, Europe Central), $1.14/GPU-hr",
       "availability": {
@@ -383,9 +383,9 @@
       "server_hourly_usd": 2.72,
       "min_gpus": 2,
       "price_status": "listed",
-      "verified_at": "2026-12-25T21:22:46Z",
+      "verified_at": "2026-12-26T09:28:44Z",
       "source_url": "https://www.runcrate.ai/api/gpu-pricing",
-      "quote": "Runcrate offers[]: L4 24GB 2x, region Warsaw, Poland, on_demand, $1.36/GPU-hr (2 GPUs = $2.72/hr, importer-derived: price_per_gpu_hour x 2)",
+      "quote": "Runcrate offers[]: L4 24GB 2x, region Paris, France, on_demand, $1.36/GPU-hr (2 GPUs = $2.72/hr, importer-derived: price_per_gpu_hour x 2)",
       "availability": {
         "status": "unknown",
         "in_stock": null,
@@ -402,6 +402,6 @@
   ],
   "full_feed": "https://thelanternworks.com/api/v1/gpu-prices.json",
   "history": "https://thelanternworks.com/api/v1/gpu-prices/history.json",
-  "generation_id": "20261226T043443Z-c6b8a4a6",
-  "feed_updated_at": "2026-12-26T04:50:50Z"
+  "generation_id": "20261226T145420Z-da43596d",
+  "feed_updated_at": "2026-12-26T15:08:37Z"
 }
