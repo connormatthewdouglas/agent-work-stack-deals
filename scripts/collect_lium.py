@@ -8,8 +8,9 @@ explicit alias table (no fuzzy matching; unmatched strings are quarantined and r
 row price = min price_per_gpu_hour, stock = sum available_gpu_count; the winning node supplies min rental size,
 location, rent_url and last_verified_at. Spot, secure and flex stay separate rows (A5). Flex is on-demand (the provider
 cannot reclaim it) but may move to other GPUs of the same model and count with a short break, so its label says so.
-Each row also carries listing_url, the human rent page for the "Direct link": the winning node's own rent_url when it is a
-clean https://lium.io/browse-pods/<id> URL (verbatim), otherwise a GPU-wide Lium rent page. source_url and
+Each row also carries listing_url, the human rent page for the "Direct link": Lium's live filtered search URL for the
+row's Lium gpu_model and the row's GPU count (SDPE-84; Lium asked for this because per-node browse-pods/<id> pages go
+stale once that node is rented). The node's rent_url is kept verbatim as captured evidence. source_url and
 evidence.source_url stay the nodes API (provenance). A model/tier with no available node
 keeps its record but withdraws the price behind a stale hold (A9 flicker; never republished as live). Payload age is
 computed from generated_at, not the vendor flag; older than MAX_AGE_MIN -> nothing is written (A7).
@@ -50,6 +51,14 @@ ALIASES = {
     "RTX A6000": ("RTX A6000", 48, None),
     "RTX 6000 Ada Generation": ("RTX 6000 Ada", 48, None),
     "RTX PRO 6000 Blackwell Server Edition": ("RTX PRO 6000 Server", 96, None),
+    # SDPE-84 (Lium Support 2026-12-27): exact feed strings. Workstation and Max-Q keep the GPU names other vendors
+    # already publish ("RTX PRO 6000 Workstation" / "RTX PRO 6000 Max-Q"), so they stay distinct rows with distinct
+    # rate_ids and list on the RTX PRO 6000 pages. "A100 80GB PCIe" is A100 PCIe (form PCIe), never A100 SXM.
+    "RTX PRO 6000 Blackwell Workstation Edition": ("RTX PRO 6000 Workstation", 96, None),
+    "RTX PRO 6000 Blackwell Max-Q Workstation Edition": ("RTX PRO 6000 Max-Q", 96, None),
+    "RTX PRO 4500 Blackwell": ("RTX PRO 4500", 32, None),
+    "RTX A4000": ("RTX A4000", 16, None),
+    "A100 80GB PCIe": ("A100 PCIe", 80, "PCIe"),
 }
 # SDPE-83: Lium docs (https://docs.lium.io/developers/partners, "Price tiers"): flex is "On-demand: the provider cannot
 # reclaim the node, but it may move to other GPUs of the same model and count, with a short break." The label names the
@@ -63,7 +72,25 @@ TIERS = {"secure": "Marketplace secure node",
 LOWMIN_TIERS = {"secure": "Marketplace secure node (lowest minimum bill)",
                 "spot": "Marketplace spot node (interruptible; lowest minimum bill)",
                 "flex": f"Marketplace flex node (on-demand; provider cannot reclaim it; {FLEX_CAVEAT}; lowest minimum bill)"}
-EXTRA = {"status": "unknown", "text": "Not verified in this pass.", "source_url": "https://lium.io/pricing"}
+# SDPE-84: Lium publishes egress, storage and billing terms (docs updated Dec 25, 2026). Wording quotes those pages.
+# Egress: the Volumes page prices only network-volume reads/downloads; the Billing "What is charged" table lists only
+# the pod hourly price, volumes and backups. Lium Support (Dec 27, 2026) states the pod's own traffic is not billed.
+BILLING_DOCS = "https://docs.lium.io/pod-users/billing"
+VOLUMES_DOCS = "https://docs.lium.io/pod-users/volumes"
+EXTRAS = {
+    "egress": {"status": "published", "source_url": VOLUMES_DOCS,
+               "text": ("Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB "
+                        "at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a "
+                        "charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups "
+                        f"({BILLING_DOCS}).")},
+    "storage": {"status": "published", "source_url": VOLUMES_DOCS,
+                "text": ("Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk "
+                         "included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour "
+                         "(about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).")},
+}
+BILLING_NOTE = (" Billing: \"Pods are billed per second at their hourly price in USD, with no minimum.\" "
+                f"({BILLING_DOCS}).")
+BILLING_GRANULARITY = "per-second"
 LIUM_RECEIPT_PREFIX = "lium-collect"
 
 
@@ -82,6 +109,8 @@ def _node_id_of(value):
 
 # SDPE-83: human-facing rent links. Lium docs list the nodes feed's per-node rent_url as the link for a rentable node.
 # Live feed (2026-12-26): every node carries rent_url = https://lium.io/browse-pods/<node id>, no query string.
+# SDPE-84 (Lium Support 2026-12-27): those per-node pages go stale ("currently rented out") once the node is rented,
+# so listing_url is now Lium's live filtered search URL, which always lists free machines, cheapest first.
 RENT_URL_RE = re.compile(r"^https://lium\.io/browse-pods/[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
 RENT_PAGE = "https://lium.io/"
 LISTING_UTM = (("utm_source", "lanternworks"), ("utm_medium", "listing"))
@@ -92,6 +121,11 @@ RENT_PAGE_GPU = {
     "L40": "L40", "L40S": "L40S", "RTX 3090": "RTX 3090", "RTX 4090": "RTX 4090", "RTX 5090": "RTX 5090",
     "RTX A6000": "RTX A6000", "RTX 6000 Ada": "RTX 6000 Ada Generation",
     "RTX PRO 6000 Server": "RTX PRO 6000 Blackwell Server Edition",
+    "RTX PRO 6000 Workstation": "RTX PRO 6000 Blackwell Workstation Edition",
+    "RTX PRO 6000 Max-Q": "RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+    "RTX PRO 4500": "RTX PRO 4500 Blackwell",
+    "RTX A4000": "RTX A4000",
+    "A100 PCIe": "A100 80GB PCIe",
 }
 
 
@@ -103,16 +137,48 @@ def valid_rent_url(value) -> str | None:
     return v if RENT_URL_RE.match(v) else None
 
 
-def fallback_rent_page(gpu: str, lium_model: str | None = None) -> str:
-    """GPU-wide Lium rent page (never the JSON feed). No gpu_count: a fixed count would hide other listings."""
-    name = RENT_PAGE_GPU.get(gpu) or lium_model or gpu
-    q = [("gpu", name), ("price_mode", "gpu"), ("sort", "price"), *LISTING_UTM]
-    return RENT_PAGE + "?" + urllib.parse.urlencode(q)
+def _count(v) -> int | None:
+    """A known GPU count (>= 1), else None."""
+    if isinstance(v, bool):
+        return None
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        return None
+    return n if n >= 1 and (isinstance(v, int) or str(v).strip() == str(n)) else None
 
 
-def listing_url_for(rent_url, gpu: str, lium_model: str | None = None) -> str:
-    """Per-machine rent_url when valid, else the GPU-wide rent page."""
-    return valid_rent_url(rent_url) or fallback_rent_page(gpu, lium_model)
+def row_gpu_count(r: dict) -> int | None:
+    """The GPU count a Lium row is sold at: gpu_count / min_gpus (whole-node rows), else min_rentable_gpu_count."""
+    for k in ("gpu_count", "min_gpus", "min_rentable_gpu_count"):
+        n = _count(r.get(k))
+        if n is not None:
+            return n
+    return None
+
+
+def search_url(gpu: str, lium_model: str | None = None, gpu_count=None) -> str:
+    """Lium live filtered search for this row's Lium gpu_model (never the JSON feed, never a per-node page).
+    gpu_count is included when the row's count is known and omitted only when it is genuinely unknown."""
+    name = lium_model or RENT_PAGE_GPU.get(gpu) or gpu
+    q = [("gpu", name)]
+    n = _count(gpu_count)
+    if n is not None:
+        q.append(("gpu_count", str(n)))
+    q += [("price_mode", "gpu"), ("sort", "price"), *LISTING_UTM]
+    return RENT_PAGE + "?" + urllib.parse.urlencode(q, quote_via=urllib.parse.quote)
+
+
+def fallback_rent_page(gpu: str, lium_model: str | None = None, gpu_count=None) -> str:
+    """Kept name (SDPE-83 fallback rent page); now the filtered search URL."""
+    return search_url(gpu, lium_model, gpu_count)
+
+
+def listing_url_for(rent_url, gpu: str, lium_model: str | None = None, gpu_count=None) -> str:
+    """SDPE-84: always the live filtered search URL. rent_url is accepted for call compatibility and kept on the
+    row as captured evidence, but per-node browse-pods pages are no longer used as the Direct link."""
+    del rent_url
+    return search_url(gpu, lium_model, gpu_count)
 
 
 def fetch() -> dict:
@@ -198,7 +264,7 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
              "check_request_id": req_id,
              "price_basis": "lowest price_per_gpu_hour among available nodes in the public nodes feed (never pricing.json reference prices)",
              "lium_model": b["gpu_model"], "node_memory_gb": b.get("gpu_memory_gb"), "rent_url": b.get("rent_url"),
-             "listing_url": listing_url_for(b.get("rent_url"), fg, b.get("gpu_model")),
+             "listing_url": listing_url_for(b.get("rent_url"), fg, b.get("gpu_model"), mg),
              "node_verified_at": b.get("last_verified_at"), "available_nodes": g["node_count"],
              "availability": {"in_stock": True, "checked_at": gen, "source": NODES_URL, "same_capture_as_price": True,
                               "stock_level": f"{g['stock']} GPUs free on {g['node_count']} nodes",
@@ -235,7 +301,7 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
              "check_request_id": req_id,
              "price_basis": "lowest minimum bill (price_per_gpu_hour x min_rentable_gpu_count) among rentable nodes in the public nodes feed (never pricing.json reference prices)",
              "lium_model": b["gpu_model"], "node_memory_gb": b.get("gpu_memory_gb"), "rent_url": b.get("rent_url"),
-             "listing_url": listing_url_for(b.get("rent_url"), fg, b.get("gpu_model")),
+             "listing_url": listing_url_for(b.get("rent_url"), fg, b.get("gpu_model"), mg),
              "node_verified_at": b.get("last_verified_at"), "available_nodes": 1,
              "availability": {"in_stock": True, "checked_at": gen, "source": NODES_URL, "same_capture_as_price": True,
                               "stock_level": f"{b['available_gpu_count']} GPUs free on 1 node",
@@ -263,7 +329,7 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
             continue  # P78: this model/tier is still listed but no node undercuts its minimum bill now; row dropped, not held
         # quote/evidence stay the last captured ask (evidence = last parsed price); the price itself is withdrawn
         r.pop("server_hourly_usd", None)
-        r["listing_url"] = listing_url_for(r.get("rent_url"), r["gpu"], r.get("lium_model"))
+        r["listing_url"] = listing_url_for(r.get("rent_url"), r["gpu"], r.get("lium_model"), row_gpu_count(r))
         r.update(price_usd=None, hourly_usd=None, checked_at=gen,
                  check_request_id=req_id,
                  collection_presence="absent",  # P81: carried / not in this collection
@@ -272,13 +338,13 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
                  stale={"reason": f"no available Lium node at {gen}; price withheld until a node is listed again", "auto": True})
         recs[k] = r
         log.append(f"{r['gpu']} [{r['tier']}]: no available node, held")
-    ex = {k: dict(EXTRA, checked_at=gen) for k in ("egress", "storage")}
+    ex = {k: dict(v, checked_at=gen) for k, v in EXTRAS.items()}
     ex["interruption"] = {"status": "published", "source_url": NODES_URL, "checked_at": gen,
                           "text": ("Secure tier rows are on-demand node rentals; flex tier rows are on-demand (the provider cannot reclaim the node) "
                                   "but may move to other GPUs of the same model and count, with a short break; "
-                                  "spot tier rows are interruptible capacity.")}
+                                  "spot tier rows are interruptible capacity." + BILLING_NOTE)}
     doc = {"vendor": "Lium", "deal_id": None, "source_url": "https://lium.io/", "checked_at": gen,
-           "billing_granularity": None, "extras": ex,
+           "billing_granularity": BILLING_GRANULARITY, "extras": ex,
            "manual_snapshot": {"reason": "Collected by scripts/collect_lium.py (own workflow, lium-collect.yml), not by the daily page refresh; auto-holds after 7 days without a new capture."},
            "market_note": ("Lium is a GPU marketplace (Bittensor subnet 51). Each row is the cheapest available node per model and tier "
                            "in the public nodes feed, with free-GPU stock and the minimum rental size of that node. "
