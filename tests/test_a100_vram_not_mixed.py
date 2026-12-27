@@ -154,7 +154,12 @@ def test_live_a100_pages_label_40gb_and_do_not_headline_it_as_plain_a100():
     if 40 in page_sizes and 80 in page_sizes:
         rental = (ROOT / "gpu" / "a100-rental-price" / "index.html").read_text(encoding="utf-8")
         assert "A100 40GB" in rental
-        assert "memory sizes differ" in rental
+        # gpu_pages._mem_note (J8) adds "memory sizes differ" only when the cheapest on-demand card is not the
+        # largest memory size. Since Lium secure rows count as on-demand (SDPE-83), that card can be an 80GB row.
+        card = re.search(r"Cheapest on-demand among tracked providers</h2>(.*?)</div>", rental, re.S)
+        card_is_largest = bool(card) and re.search(r"A100[^<]*80 ?GB", re.sub(r'title="[^"]*"', "", card.group(1)))
+        if not card_is_largest:
+            assert "memory sizes differ" in rental
         cheapest = (ROOT / "gpu" / "cheapest-a100-rental" / "index.html").read_text(encoding="utf-8")
         assert "form not stated 40 GB" in cheapest and "form not stated 80 GB" in cheapest
 
