@@ -3,25 +3,25 @@
   "deal_id": null,
   "source_url": "https://lium.io/",
   "checked_at": "2026-12-27T01:55:41+00:00",
-  "billing_granularity": null,
+  "billing_granularity": "per-second",
   "extras": {
     "egress": {
-      "status": "unknown",
-      "text": "Not verified in this pass.",
-      "source_url": "https://lium.io/pricing",
+      "status": "published",
+      "source_url": "https://docs.lium.io/pod-users/volumes",
+      "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
       "checked_at": "2026-12-27T01:55:41+00:00"
     },
     "storage": {
-      "status": "unknown",
-      "text": "Not verified in this pass.",
-      "source_url": "https://lium.io/pricing",
+      "status": "published",
+      "source_url": "https://docs.lium.io/pod-users/volumes",
+      "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
       "checked_at": "2026-12-27T01:55:41+00:00"
     },
     "interruption": {
       "status": "published",
       "source_url": "https://lium.io/api/public/v1/nodes",
       "checked_at": "2026-12-27T01:55:41+00:00",
-      "text": "Secure tier rows are on-demand node rentals; flex tier rows are on-demand (the provider cannot reclaim the node) but may move to other GPUs of the same model and count, with a short break; spot tier rows are interruptible capacity."
+      "text": "Secure tier rows are on-demand node rentals; flex tier rows are on-demand (the provider cannot reclaim the node) but may move to other GPUs of the same model and count, with a short break; spot tier rows are interruptible capacity. Billing: \"Pods are billed per second at their hourly price in USD, with no minimum.\" (https://docs.lium.io/pod-users/billing)."
     }
   },
   "manual_snapshot": {
@@ -48,7 +48,7 @@
       "lium_model": "A100-SXM4-80GB",
       "node_memory_gb": 80,
       "rent_url": "https://lium.io/browse-pods/dab706dd-0dba-481e-a9f2-9ffda9400e24",
-      "listing_url": "https://lium.io/browse-pods/dab706dd-0dba-481e-a9f2-9ffda9400e24",
+      "listing_url": "https://lium.io/?gpu=A100-SXM4-80GB&gpu_count=3&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:16.637155Z",
       "available_nodes": 1,
       "availability": {
@@ -114,7 +114,7 @@
         "auto": true
       },
       "check_request_id": "lium-collect-20261227T015541Z-1446ca2b",
-      "listing_url": "https://lium.io/browse-pods/3320626b-ca3e-454d-8b85-744ef3d7e2a8"
+      "listing_url": "https://lium.io/?gpu=A100-SXM4-80GB&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing"
     },
     {
       "vendor": "Lium",
@@ -159,7 +159,7 @@
         "auto": true
       },
       "check_request_id": "lium-collect-20261227T015541Z-1446ca2b",
-      "listing_url": "https://lium.io/browse-pods/80cc7015-a0cf-40b9-8c0a-ba1c1eec30f6"
+      "listing_url": "https://lium.io/?gpu=B200&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing"
     },
     {
       "vendor": "Lium",
@@ -180,7 +180,7 @@
       "lium_model": "B200",
       "node_memory_gb": 179,
       "rent_url": "https://lium.io/browse-pods/27c088e6-76b1-4ad0-9ec2-da6ded45e3a6",
-      "listing_url": "https://lium.io/browse-pods/27c088e6-76b1-4ad0-9ec2-da6ded45e3a6",
+      "listing_url": "https://lium.io/?gpu=B200&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:13.599738Z",
       "available_nodes": 1,
       "availability": {
@@ -224,7 +224,7 @@
       "lium_model": "B300 SXM6 AC",
       "node_memory_gb": 269,
       "rent_url": "https://lium.io/browse-pods/11955807-c4ec-47ba-a73d-218409ff5b76",
-      "listing_url": "https://lium.io/browse-pods/11955807-c4ec-47ba-a73d-218409ff5b76",
+      "listing_url": "https://lium.io/?gpu=B300%20SXM6%20AC&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:13.645520Z",
       "available_nodes": 2,
       "availability": {
@@ -267,7 +267,7 @@
       "lium_model": "B300 SXM6 AC",
       "node_memory_gb": 269,
       "rent_url": "https://lium.io/browse-pods/cdc928b0-67ea-43b7-8516-2f9f96ef551e",
-      "listing_url": "https://lium.io/browse-pods/cdc928b0-67ea-43b7-8516-2f9f96ef551e",
+      "listing_url": "https://lium.io/?gpu=B300%20SXM6%20AC&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:14.095172Z",
       "available_nodes": 1,
       "availability": {
@@ -310,7 +310,7 @@
       "lium_model": "B300 SXM6 AC",
       "node_memory_gb": 269,
       "rent_url": "https://lium.io/browse-pods/eb193786-2e3d-4feb-95a1-99851e236981",
-      "listing_url": "https://lium.io/browse-pods/eb193786-2e3d-4feb-95a1-99851e236981",
+      "listing_url": "https://lium.io/?gpu=B300%20SXM6%20AC&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:19.079667Z",
       "available_nodes": 1,
       "availability": {
@@ -350,7 +350,7 @@
       "lium_model": "B300 SXM6 AC",
       "node_memory_gb": 269,
       "rent_url": "https://lium.io/browse-pods/d88258e6-b961-48a7-aec0-b16c193a3b6e",
-      "listing_url": "https://lium.io/browse-pods/d88258e6-b961-48a7-aec0-b16c193a3b6e",
+      "listing_url": "https://lium.io/?gpu=B300%20SXM6%20AC&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:33.960058Z",
       "available_nodes": 2,
       "availability": {
@@ -393,7 +393,7 @@
       "lium_model": "H100 PCIe",
       "node_memory_gb": 80,
       "rent_url": "https://lium.io/browse-pods/28564b53-e4e3-470c-9304-da63946bf765",
-      "listing_url": "https://lium.io/browse-pods/28564b53-e4e3-470c-9304-da63946bf765",
+      "listing_url": "https://lium.io/?gpu=H100%20PCIe&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:17.417000Z",
       "available_nodes": 2,
       "availability": {
@@ -456,7 +456,7 @@
         "auto": true
       },
       "check_request_id": "lium-collect-20261227T015541Z-1446ca2b",
-      "listing_url": "https://lium.io/browse-pods/923723d5-31be-4b93-bb58-415966e95915"
+      "listing_url": "https://lium.io/?gpu=H100%20PCIe&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing"
     },
     {
       "vendor": "Lium",
@@ -477,7 +477,7 @@
       "lium_model": "H100 80GB HBM3",
       "node_memory_gb": 80,
       "rent_url": "https://lium.io/browse-pods/1318c84f-f1ee-4080-8a54-b17e09f3d364",
-      "listing_url": "https://lium.io/browse-pods/1318c84f-f1ee-4080-8a54-b17e09f3d364",
+      "listing_url": "https://lium.io/?gpu=H100%2080GB%20HBM3&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:30:29.377576Z",
       "available_nodes": 1,
       "availability": {
@@ -521,7 +521,7 @@
       "lium_model": "H100 80GB HBM3",
       "node_memory_gb": 80,
       "rent_url": "https://lium.io/browse-pods/3c532df5-9468-414b-a3f4-8a1d8bb009a4",
-      "listing_url": "https://lium.io/browse-pods/3c532df5-9468-414b-a3f4-8a1d8bb009a4",
+      "listing_url": "https://lium.io/?gpu=H100%2080GB%20HBM3&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:24.979621Z",
       "available_nodes": 1,
       "availability": {
@@ -561,7 +561,7 @@
       "lium_model": "H100 80GB HBM3",
       "node_memory_gb": 80,
       "rent_url": "https://lium.io/browse-pods/838ed2b6-8f4f-45ca-a0ed-093f36124d0b",
-      "listing_url": "https://lium.io/browse-pods/838ed2b6-8f4f-45ca-a0ed-093f36124d0b",
+      "listing_url": "https://lium.io/?gpu=H100%2080GB%20HBM3&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:22.751667Z",
       "available_nodes": 3,
       "availability": {
@@ -604,7 +604,7 @@
       "lium_model": "H200",
       "node_memory_gb": 140,
       "rent_url": "https://lium.io/browse-pods/be8c1b68-0010-49da-a1a2-5d61555c6d60",
-      "listing_url": "https://lium.io/browse-pods/be8c1b68-0010-49da-a1a2-5d61555c6d60",
+      "listing_url": "https://lium.io/?gpu=H200&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:13.473909Z",
       "available_nodes": 1,
       "availability": {
@@ -647,7 +647,7 @@
       "lium_model": "H200",
       "node_memory_gb": 140,
       "rent_url": "https://lium.io/browse-pods/cd6fe737-0a05-45d2-b7f0-f41f5dcae6c8",
-      "listing_url": "https://lium.io/browse-pods/cd6fe737-0a05-45d2-b7f0-f41f5dcae6c8",
+      "listing_url": "https://lium.io/?gpu=H200&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:17.413937Z",
       "available_nodes": 6,
       "availability": {
@@ -687,7 +687,7 @@
       "lium_model": "H200",
       "node_memory_gb": 140,
       "rent_url": "https://lium.io/browse-pods/242f1aae-6e9e-4b4e-a4dd-fd1b60a5222f",
-      "listing_url": "https://lium.io/browse-pods/242f1aae-6e9e-4b4e-a4dd-fd1b60a5222f",
+      "listing_url": "https://lium.io/?gpu=H200&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:18.674574Z",
       "available_nodes": 1,
       "availability": {
@@ -730,7 +730,7 @@
       "lium_model": "H200 NVL",
       "node_memory_gb": 140,
       "rent_url": "https://lium.io/browse-pods/f587e2c5-8604-4faf-a4d3-503f0543e4e3",
-      "listing_url": "https://lium.io/browse-pods/f587e2c5-8604-4faf-a4d3-503f0543e4e3",
+      "listing_url": "https://lium.io/?gpu=H200%20NVL&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:29.058214Z",
       "available_nodes": 2,
       "availability": {
@@ -791,7 +791,7 @@
       "collection_presence": "absent",
       "min_gpus": 4,
       "gpu_count": 4,
-      "listing_url": "https://lium.io/browse-pods/93d57490-a0c8-4c3b-b127-514f49d833e0",
+      "listing_url": "https://lium.io/?gpu=H200%20NVL&gpu_count=4&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "stale": {
         "reason": "no available Lium node at 2026-12-27T01:55:41+00:00; price withheld until a node is listed again",
         "auto": true
@@ -839,7 +839,7 @@
         "reason": "no available Lium node at 2026-12-27T01:55:41+00:00; price withheld until a node is listed again",
         "auto": true
       },
-      "listing_url": "https://lium.io/browse-pods/60faf04f-8551-4f09-a836-c4c924ab7ec9"
+      "listing_url": "https://lium.io/?gpu=L40&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing"
     },
     {
       "vendor": "Lium",
@@ -882,7 +882,7 @@
       },
       "collection_presence": "absent",
       "check_request_id": "lium-collect-20261227T015541Z-1446ca2b",
-      "listing_url": "https://lium.io/browse-pods/817a68f4-abae-41cf-a736-16e53be20caf"
+      "listing_url": "https://lium.io/?gpu=L40&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing"
     },
     {
       "vendor": "Lium",
@@ -903,7 +903,7 @@
       "lium_model": "L40S",
       "node_memory_gb": 45,
       "rent_url": "https://lium.io/browse-pods/b1bd3c6d-e182-4b38-86cf-7825d5969deb",
-      "listing_url": "https://lium.io/browse-pods/b1bd3c6d-e182-4b38-86cf-7825d5969deb",
+      "listing_url": "https://lium.io/?gpu=L40S&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:30:19.891969Z",
       "available_nodes": 3,
       "availability": {
@@ -972,7 +972,7 @@
         "reason": "no available Lium node at 2026-12-27T01:55:41+00:00; price withheld until a node is listed again",
         "auto": true
       },
-      "listing_url": "https://lium.io/browse-pods/89d85a0e-d0c3-48e3-a934-18cf6d65e27d"
+      "listing_url": "https://lium.io/?gpu=L40S&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing"
     },
     {
       "vendor": "Lium",
@@ -993,7 +993,7 @@
       "lium_model": "RTX 3090",
       "node_memory_gb": 24,
       "rent_url": "https://lium.io/browse-pods/81d82871-e6f4-4424-92b3-bee1bec67839",
-      "listing_url": "https://lium.io/browse-pods/81d82871-e6f4-4424-92b3-bee1bec67839",
+      "listing_url": "https://lium.io/?gpu=RTX%203090&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:19.533968Z",
       "available_nodes": 1,
       "availability": {
@@ -1033,7 +1033,7 @@
       "lium_model": "RTX 3090",
       "node_memory_gb": 24,
       "rent_url": "https://lium.io/browse-pods/10d4bf4e-0334-4e36-b9f9-00bad2787df3",
-      "listing_url": "https://lium.io/browse-pods/10d4bf4e-0334-4e36-b9f9-00bad2787df3",
+      "listing_url": "https://lium.io/?gpu=RTX%203090&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:32.144609Z",
       "available_nodes": 15,
       "availability": {
@@ -1076,7 +1076,7 @@
       "lium_model": "RTX 3090",
       "node_memory_gb": 24,
       "rent_url": "https://lium.io/browse-pods/0e7096ce-28df-4fd3-86a5-12b72d1a5111",
-      "listing_url": "https://lium.io/browse-pods/0e7096ce-28df-4fd3-86a5-12b72d1a5111",
+      "listing_url": "https://lium.io/?gpu=RTX%203090&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:19.522010Z",
       "available_nodes": 13,
       "availability": {
@@ -1116,7 +1116,7 @@
       "lium_model": "RTX 4090",
       "node_memory_gb": 24,
       "rent_url": "https://lium.io/browse-pods/5e751d20-5750-411a-97f7-f69a657c4a70",
-      "listing_url": "https://lium.io/browse-pods/5e751d20-5750-411a-97f7-f69a657c4a70",
+      "listing_url": "https://lium.io/?gpu=RTX%204090&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:23.488257Z",
       "available_nodes": 17,
       "availability": {
@@ -1156,7 +1156,7 @@
       "lium_model": "RTX 4090",
       "node_memory_gb": 24,
       "rent_url": "https://lium.io/browse-pods/23cf477f-6979-473b-b06c-5253693d78b1",
-      "listing_url": "https://lium.io/browse-pods/23cf477f-6979-473b-b06c-5253693d78b1",
+      "listing_url": "https://lium.io/?gpu=RTX%204090&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:26.283436Z",
       "available_nodes": 4,
       "availability": {
@@ -1196,7 +1196,7 @@
       "lium_model": "RTX 5090",
       "node_memory_gb": 32,
       "rent_url": "https://lium.io/browse-pods/af251e53-7983-475f-bf3d-ebb52ce1a9ba",
-      "listing_url": "https://lium.io/browse-pods/af251e53-7983-475f-bf3d-ebb52ce1a9ba",
+      "listing_url": "https://lium.io/?gpu=RTX%205090&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:17.407306Z",
       "available_nodes": 45,
       "availability": {
@@ -1236,7 +1236,7 @@
       "lium_model": "RTX 5090",
       "node_memory_gb": 32,
       "rent_url": "https://lium.io/browse-pods/4d8266f1-6b16-40b5-b1db-dc17137efa85",
-      "listing_url": "https://lium.io/browse-pods/4d8266f1-6b16-40b5-b1db-dc17137efa85",
+      "listing_url": "https://lium.io/?gpu=RTX%205090&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:30.819462Z",
       "available_nodes": 1,
       "availability": {
@@ -1276,7 +1276,7 @@
       "lium_model": "RTX 5090",
       "node_memory_gb": 32,
       "rent_url": "https://lium.io/browse-pods/41494511-f8e0-4716-b47e-b9c98784bbf4",
-      "listing_url": "https://lium.io/browse-pods/41494511-f8e0-4716-b47e-b9c98784bbf4",
+      "listing_url": "https://lium.io/?gpu=RTX%205090&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:30.279240Z",
       "available_nodes": 27,
       "availability": {
@@ -1319,7 +1319,7 @@
       "lium_model": "RTX 6000 Ada Generation",
       "node_memory_gb": 48,
       "rent_url": "https://lium.io/browse-pods/8e7047ad-49e1-41b8-bca4-5e243788a603",
-      "listing_url": "https://lium.io/browse-pods/8e7047ad-49e1-41b8-bca4-5e243788a603",
+      "listing_url": "https://lium.io/?gpu=RTX%206000%20Ada%20Generation&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:15.021022Z",
       "available_nodes": 5,
       "availability": {
@@ -1382,7 +1382,7 @@
         "auto": true
       },
       "check_request_id": "lium-collect-20261227T015541Z-1446ca2b",
-      "listing_url": "https://lium.io/browse-pods/c161e3b0-f007-4a38-83e4-c844d504b254"
+      "listing_url": "https://lium.io/?gpu=RTX%206000%20Ada%20Generation&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing"
     },
     {
       "vendor": "Lium",
@@ -1403,7 +1403,7 @@
       "lium_model": "RTX A6000",
       "node_memory_gb": 48,
       "rent_url": "https://lium.io/browse-pods/542d9f68-801b-4757-bede-4299a4e27564",
-      "listing_url": "https://lium.io/browse-pods/542d9f68-801b-4757-bede-4299a4e27564",
+      "listing_url": "https://lium.io/?gpu=RTX%20A6000&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:24.660293Z",
       "available_nodes": 7,
       "availability": {
@@ -1443,7 +1443,7 @@
       "lium_model": "RTX A6000",
       "node_memory_gb": 45,
       "rent_url": "https://lium.io/browse-pods/bdfa3938-8711-4023-b7e2-bd913b7748bb",
-      "listing_url": "https://lium.io/browse-pods/bdfa3938-8711-4023-b7e2-bd913b7748bb",
+      "listing_url": "https://lium.io/?gpu=RTX%20A6000&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:24.193858Z",
       "available_nodes": 1,
       "availability": {
@@ -1483,7 +1483,7 @@
       "lium_model": "RTX PRO 6000 Blackwell Server Edition",
       "node_memory_gb": 96,
       "rent_url": "https://lium.io/browse-pods/154309d0-9e00-4261-8d7d-6dfb953951f4",
-      "listing_url": "https://lium.io/browse-pods/154309d0-9e00-4261-8d7d-6dfb953951f4",
+      "listing_url": "https://lium.io/?gpu=RTX%20PRO%206000%20Blackwell%20Server%20Edition&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:22.799338Z",
       "available_nodes": 1,
       "availability": {
@@ -1523,7 +1523,7 @@
       "lium_model": "RTX PRO 6000 Blackwell Server Edition",
       "node_memory_gb": 96,
       "rent_url": "https://lium.io/browse-pods/45dce0a9-6e3c-4a3d-bdce-33719478ba3b",
-      "listing_url": "https://lium.io/browse-pods/45dce0a9-6e3c-4a3d-bdce-33719478ba3b",
+      "listing_url": "https://lium.io/?gpu=RTX%20PRO%206000%20Blackwell%20Server%20Edition&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:33.581629Z",
       "available_nodes": 8,
       "availability": {
@@ -1566,7 +1566,7 @@
       "lium_model": "RTX PRO 6000 Blackwell Server Edition",
       "node_memory_gb": 96,
       "rent_url": "https://lium.io/browse-pods/bd1da993-c9f2-46fd-9f42-a110fff3ab8f",
-      "listing_url": "https://lium.io/browse-pods/bd1da993-c9f2-46fd-9f42-a110fff3ab8f",
+      "listing_url": "https://lium.io/?gpu=RTX%20PRO%206000%20Blackwell%20Server%20Edition&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "node_verified_at": "2026-12-27T01:45:30.921309Z",
       "available_nodes": 1,
       "availability": {

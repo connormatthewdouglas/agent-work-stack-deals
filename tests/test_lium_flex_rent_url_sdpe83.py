@@ -74,7 +74,8 @@ def test_secure_and_spot_rows_unchanged_beside_flex():
     assert t5["Marketplace spot node (interruptible)"]["hourly_usd"] == 0.38
     f5 = t5[CL.TIERS["flex"]]
     assert f5["hourly_usd"] == 0.6 and f5["interruptible"] is False and "min_gpus" not in f5
-    assert f5["listing_url"] == "https://lium.io/browse-pods/540e4f1c-420b-42fc-b298-710966ab3ca8"
+    # SDPE-84: Direct link is the live filtered search URL, not the per-node browse-pods page.
+    assert f5["listing_url"] == search("RTX 5090", 1)
 
 
 def test_flex_rows_sort_before_secure_so_interruptible_keyed_consumers_keep_secure():
@@ -96,7 +97,7 @@ def test_flex_lowest_minimum_bill_row_is_separate_and_non_interruptible():
     t = by_tier(doc, "RTX 5090")
     low = t[CL.LOWMIN_TIERS["flex"]]
     assert low["interruptible"] is False and low["hourly_usd"] == 0.58
-    assert low["listing_url"] == "https://lium.io/browse-pods/f2"
+    assert low["listing_url"] == search("RTX 5090", 1)
     assert t[CL.TIERS["flex"]]["hourly_usd"] == 0.50
     rows = [r for r in doc["records"] if r["gpu"] == "RTX 5090"]
     assert [r["tier"] for r in rows][-1] == "Marketplace secure node"
@@ -117,16 +118,28 @@ def test_flex_row_held_not_republished_when_flex_nodes_vanish_without_restamp():
     assert held["price_usd"] is None and held["hourly_usd"] is None and held["stale"]["auto"] is True
     assert held["verified_at"] == GEN_ISO  # last real verification kept
     assert held["collection_presence"] == "absent"
-    assert held["listing_url"] == B300_FLEX
+    assert held["listing_url"] == search("B300 SXM6 AC", 8)  # SDPE-84 search URL; held price still withdrawn
 
 
-def test_listing_url_prefers_valid_per_machine_rent_url_verbatim():
+def search(model, count):
+    gc = f"&gpu_count={count}" if count is not None else ""
+    return (f"https://lium.io/?gpu={model.replace(' ', '%20')}{gc}&price_mode=gpu&sort=price"
+            "&utm_source=lanternworks&utm_medium=listing")
+
+
+def test_listing_url_is_live_filtered_search_url_not_per_node_page():
+    """SDPE-84 (Lium Support 2026-12-27): per-node browse-pods pages go stale once rented; use the search URL."""
     doc, _ = build(live_like())
     for r in doc["records"]:
-        assert r["listing_url"] == r["rent_url"]
-        assert r["listing_url"].startswith("https://lium.io/browse-pods/")
-        assert "utm_" not in r["listing_url"]
-        # provenance stays the API feed
+        assert r["listing_url"].startswith("https://lium.io/?gpu=")
+        assert "browse-pods" not in r["listing_url"]
+        q = parse_qs(urlsplit(r["listing_url"]).query)
+        assert q["gpu"] == [r["lium_model"]]
+        assert q["gpu_count"] == [str(CL.row_gpu_count(r))]
+        assert q["price_mode"] == ["gpu"] and q["sort"] == ["price"]
+        assert q["utm_source"] == ["lanternworks"] and q["utm_medium"] == ["listing"]
+        # the captured per-node rent_url stays on the row as evidence; provenance stays the API feed
+        assert r["rent_url"].startswith("https://lium.io/browse-pods/")
         assert r["source_url"] == CL.NODES_URL and r["evidence"]["source_url"] == CL.NODES_URL
 
 
@@ -142,18 +155,19 @@ def test_listing_url_falls_back_to_gpu_rent_page_never_json_feed():
         u = urlsplit(r["listing_url"])
         assert (u.scheme, u.netloc, u.path) == ("https", "lium.io", "/"), b
         q = parse_qs(u.query)
-        assert q["gpu"] == ["B300"] and "gpu_count" not in q, b
+        assert q["gpu"] == ["B300 SXM6 AC"] and q["gpu_count"] == ["8"], b  # SDPE-84: row count included when known
         assert q["utm_source"] == ["lanternworks"] and q["utm_medium"] == ["listing"]
         assert "api/public" not in r["listing_url"] and not r["listing_url"].endswith(".json")
         assert r["source_url"] == CL.NODES_URL
         assert r["rent_url"] == b  # captured value preserved as evidence, not rewritten
 
 
-def test_fallback_rent_page_uses_lium_gpu_names_and_no_gpu_count():
+def test_fallback_rent_page_uses_lium_gpu_names_and_omits_unknown_gpu_count():
     for gpu, want in (("H100 SXM", "H100 80GB HBM3"), ("RTX 4090", "RTX 4090"), ("RTX 5090", "RTX 5090"),
                       ("B200", "B200"), ("H200", "H200")):
         q = parse_qs(urlsplit(CL.fallback_rent_page(gpu)).query)
-        assert q["gpu"] == [want] and "gpu_count" not in q
+        assert q["gpu"] == [want] and "gpu_count" not in q  # count genuinely unknown here
+        assert parse_qs(urlsplit(CL.fallback_rent_page(gpu, None, 2)).query)["gpu_count"] == ["2"]
     assert CL.valid_rent_url(" https://lium.io/browse-pods/abc-123 ") == "https://lium.io/browse-pods/abc-123"
 
 
@@ -188,16 +202,17 @@ def test_lium_flex_not_in_held_serverless_of_compare_gpu_prices():
 
 
 def test_page_direct_link_uses_core_redeem_url_when_it_is_already_the_rent_page():
-    """Post-Core (#438): redeem_url is the listing_url rent page; link_cell uses it as-is."""
+    """Post-Core (#438): redeem_url is the collector's listing_url. SDPE-84: that is the search URL, used as-is."""
     sp = _spec_pages()
-    rent = "https://lium.io/browse-pods/11955807-c4ec-47ba-a73d-218409ff5b76"
-    r = _lium_rate(redeem_url=rent)
+    rent = search("B300 SXM6 AC", 8)
+    r = _lium_rate(redeem_url=rent, gpu_count=8)
     assert sp.lium_direct_url(r) is None
     cell = sp.link_cell(_Gen, r)
-    assert f'href="{rent}"' in cell and "api/public" not in cell
-    # Older rows whose redeem_url is still the nodes API are upgraded from node_id.
-    old = sp.link_cell(_Gen, _lium_rate())
-    assert f'href="{rent}"' in old and "api/public" not in old
+    assert f'href="{rent.replace("&", "&amp;")}"' in cell and "api/public" not in cell
+    # Older rows whose redeem_url is still the nodes API or a per-node browse-pods page get the search URL.
+    for stale in ("https://lium.io/api/public/v1/nodes", "https://lium.io/browse-pods/11955807-c4ec-47ba-a73d-218409ff5b76"):
+        old = sp.link_cell(_Gen, _lium_rate(redeem_url=stale))
+        assert f'href="{search("B300", None).replace("&", "&amp;")}"' in old and "browse-pods" not in old and "api/public" not in old
 
 
 def test_record_problems_accept_flex_rows():
@@ -235,19 +250,20 @@ def _lium_rate(**kw):
 def test_page_direct_link_for_lium_uses_per_machine_rent_page():
     sp = _spec_pages()
     cell = sp.link_cell(_Gen, _lium_rate())
-    assert 'href="https://lium.io/browse-pods/11955807-c4ec-47ba-a73d-218409ff5b76"' in cell
+    assert f'href="{search("B300", None).replace("&", "&amp;")}"' in cell and "browse-pods" not in cell
     assert "Direct link" in cell and "api/public" not in cell
 
 
-def test_page_direct_link_for_lium_without_node_id_uses_gpu_rent_page_without_gpu_count():
+def test_page_direct_link_for_lium_uses_search_url_with_row_gpu_count():
     sp = _spec_pages()
     for nid in (None, "", "  ", "bad/id", "../x"):
         url = sp.lium_direct_url(_lium_rate(node_id=nid))
         q = parse_qs(urlsplit(url).query)
-        assert url.startswith("https://lium.io/?") and q["gpu"] == ["B300"] and "gpu_count" not in q
+        assert url.startswith("https://lium.io/?") and q["gpu"] == ["B300"] and "gpu_count" not in q  # count unknown
         assert q["utm_source"] == ["lanternworks"] and q["utm_medium"] == ["listing"]
-    q = parse_qs(urlsplit(sp.lium_direct_url(_lium_rate(node_id=None, gpu="H100 SXM"))).query)
-    assert q["gpu"] == ["H100 80GB HBM3"]
+    assert sp.lium_direct_url(_lium_rate(gpu_count=8)) == search("B300", 8)
+    q = parse_qs(urlsplit(sp.lium_direct_url(_lium_rate(node_id=None, gpu="H100 SXM", gpu_count=1))).query)
+    assert q["gpu"] == ["H100 80GB HBM3"] and q["gpu_count"] == ["1"]
 
 
 def test_page_direct_link_unchanged_for_other_vendors_and_non_feed_links():

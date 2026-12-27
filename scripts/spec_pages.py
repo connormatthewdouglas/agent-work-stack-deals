@@ -27,6 +27,9 @@ SCHEMAS = {"prices": ("gpu-prices.json", ("lantern-works-gpu-prices/1",)),
 FAMILY_MAP = {"H100": "H100", "H100 SXM": "H100", "H100 PCIe": "H100", "H100 NVLink": "H100", "H100 NVL": "H100",  # every H100 form on one page (Gauge Nov 1)
               "H200": "H200", "H200 SXM": "H200",
               "A100": "A100", "A100 SXM": "A100", "A100 PCIe": "A100", "A100 NVLink": "A100",
+              # SDPE-84: RTX PRO 6000 Workstation / Max-Q rows (Vast.ai, RunPod, Lium) list on the RTX PRO 6000 page,
+              # labelled by their own GPU name in the Variant column. "RTX PRO 6000 Server" keeps its own page.
+              "RTX PRO 6000 Workstation": "RTX PRO 6000", "RTX PRO 6000 Max-Q": "RTX PRO 6000",
               "V100": "V100", "V100 PCIe": "V100", "V100 SXM2": "V100", "V100 SXM": "V100"}  # T73: RunPod V100 forms on the V100 page
 MIN_VENDORS = 3
 ALWAYS_PAGE = {"B300", "MI300X", "L4"}  # Pulse report 2026-11-02: page these models whenever the feed has rows, even under MIN_VENDORS
@@ -170,33 +173,61 @@ def link_word(r) -> str:
 
 
 LIUM_NODES_API = "https://lium.io/api/public/v1/nodes"
-_LIUM_NODE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
+
+
+def _lium_count(r) -> int | None:
+    """The GPU count a Lium feed row is sold at (gpu_count, else min_gpus, else min_rentable_gpu_count)."""
+    for k in ("gpu_count", "min_gpus", "min_rentable_gpu_count"):
+        v = r.get(k)
+        if isinstance(v, bool) or v is None:
+            continue
+        try:
+            n = int(v)
+        except (TypeError, ValueError):
+            continue
+        if n >= 1:
+            return n
+    return None
+
+
+LIUM_SEARCH_GPU = {"H100 SXM": "H100 80GB HBM3", "A100 SXM": "A100-SXM4-80GB", "RTX 6000 Ada": "RTX 6000 Ada Generation",
+                   "RTX PRO 6000 Server": "RTX PRO 6000 Blackwell Server Edition",
+                   "RTX PRO 6000 Workstation": "RTX PRO 6000 Blackwell Workstation Edition",
+                   "RTX PRO 6000 Max-Q": "RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+                   "RTX PRO 4500": "RTX PRO 4500 Blackwell", "RTX A4000": "RTX A4000", "A100 PCIe": "A100 80GB PCIe"}
+LIUM_SEARCH_PREFIX = "https://lium.io/?"
+LIUM_BROWSE_PODS = "https://lium.io/browse-pods/"
+
+
+def lium_search_url(r) -> str:
+    """SDPE-84: Lium's live filtered search URL for this row (free machines, cheapest first, UTM attribution)."""
+    from urllib.parse import quote, urlencode
+    gpu_name = LIUM_SEARCH_GPU.get(r.get("gpu"), r.get("gpu") or "")
+    q = ([("gpu", gpu_name)] if gpu_name else [])
+    n = _lium_count(r)
+    if n is not None:
+        q.append(("gpu_count", str(n)))
+    q += [("price_mode", "gpu"), ("sort", "price"), ("utm_source", "lanternworks"), ("utm_medium", "listing")]
+    return LIUM_SEARCH_PREFIX + urlencode(q, quote_via=quote)
 
 
 def lium_direct_url(r) -> str | None:
-    """SDPE-83: human rent page for a Lium row whose redeem_url is the raw nodes JSON feed.
+    """Human rent page for a Lium row.
 
-    core/gpu.py sets redeem_url = source_url for Lium (no deal), and source_url is the API feed (provenance).
-    The feed does not carry the collector's rent_url/listing_url, but it does carry node_id, and every live
-    rent_url is https://lium.io/browse-pods/<node id>. Use that per-machine page; without a usable node_id use
-    the GPU-wide Lium rent page (no gpu_count, so no listing is hidden). None = leave the link unchanged.
+    SDPE-84 (Lium Support 2026-12-27): per-node browse-pods/<id> pages go stale once that node is rented, so the
+    Direct link is Lium's live filtered search URL for the row's Lium gpu_model and GPU count. A redeem_url that is
+    already that search URL (Core publishes the collector's listing_url as redeem_url) is used as-is. Older rows whose
+    redeem_url is still a browse-pods page or the nodes API get the search URL built from the row. source_url and
+    evidence.source_url stay the nodes API (provenance). None = leave the link unchanged (not Lium, or a referral).
     """
     if (r.get("advertiser") or r.get("provider")) != "Lium" or r.get("affiliate") or r.get("referral_label"):
         return None
-    if r.get("redeem_url") != LIUM_NODES_API:
+    redeem = r.get("redeem_url")
+    if isinstance(redeem, str) and redeem.startswith(LIUM_SEARCH_PREFIX) and "gpu=" in redeem:
         return None
-    listing = r.get("listing_url")
-    if isinstance(listing, str) and listing.startswith("https://lium.io/") and "/api/" not in listing:
-        return listing
-    nid = r.get("node_id")
-    if isinstance(nid, str) and _LIUM_NODE_ID_RE.match(nid.strip()):
-        return "https://lium.io/browse-pods/" + nid.strip()
-    from urllib.parse import urlencode
-    gpu_name = {"H100 SXM": "H100 80GB HBM3", "A100 SXM": "A100-SXM4-80GB", "RTX 6000 Ada": "RTX 6000 Ada Generation",
-                "RTX PRO 6000 Server": "RTX PRO 6000 Blackwell Server Edition"}.get(r.get("gpu"), r.get("gpu") or "")
-    q = ([("gpu", gpu_name)] if gpu_name else []) + [("price_mode", "gpu"), ("sort", "price"),
-                                                    ("utm_source", "lanternworks"), ("utm_medium", "listing")]
-    return "https://lium.io/?" + urlencode(q)
+    if isinstance(redeem, str) and redeem and redeem != LIUM_NODES_API and not redeem.startswith(LIUM_BROWSE_PODS):
+        return None  # some other Lium page (e.g. a deal link): leave it unchanged
+    return lium_search_url(r)
 
 
 def link_cell(gen, r) -> str:

@@ -9629,6 +9629,16 @@
       "canonical_model": "A100",
       "form_factor": "SXM",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "dab706dd-0dba-481e-a9f2-9ffda9400e24",
       "min_rentable_gpu_count": 3,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -9651,7 +9661,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/dab706dd-0dba-481e-a9f2-9ffda9400e24",
+      "redeem_url": "https://lium.io/?gpu=A100-SXM4-80GB&gpu_count=3&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 1 available A100-SXM4-80GB secure nodes, 3 GPUs free; lowest price_per_gpu_hour $1.47 (min 3 GPUs = $4.41/hr, Irving, United States)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -9756,6 +9766,16 @@
       "canonical_model": "B200",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
       "node_id": "27c088e6-76b1-4ad0-9ec2-da6ded45e3a6",
       "min_rentable_gpu_count": 8,
@@ -9779,7 +9799,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/27c088e6-76b1-4ad0-9ec2-da6ded45e3a6",
+      "redeem_url": "https://lium.io/?gpu=B200&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 1 available B200 spot nodes, 8 GPUs free; lowest price_per_gpu_hour $5.5 (min 8 GPUs = $44/hr, Reston, United States)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -9884,6 +9904,16 @@
       "canonical_model": "B300",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "11955807-c4ec-47ba-a73d-218409ff5b76",
       "min_rentable_gpu_count": 8,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -9906,7 +9936,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/11955807-c4ec-47ba-a73d-218409ff5b76",
+      "redeem_url": "https://lium.io/?gpu=B300%20SXM6%20AC&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 2 available B300 SXM6 AC flex nodes, 16 GPUs free; lowest price_per_gpu_hour $7.15 (min 8 GPUs = $57.2/hr, Hyderabad, India)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -10011,6 +10041,16 @@
       "canonical_model": "B300",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "cdc928b0-67ea-43b7-8516-2f9f96ef551e",
       "min_rentable_gpu_count": 8,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -10033,7 +10073,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/cdc928b0-67ea-43b7-8516-2f9f96ef551e",
+      "redeem_url": "https://lium.io/?gpu=B300%20SXM6%20AC&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 1 available B300 SXM6 AC secure nodes, 8 GPUs free; lowest price_per_gpu_hour $11.5 (min 8 GPUs = $92/hr, Helsinki, Finland)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -10138,6 +10178,16 @@
       "canonical_model": "B300",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "eb193786-2e3d-4feb-95a1-99851e236981",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -10160,7 +10210,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/eb193786-2e3d-4feb-95a1-99851e236981",
+      "redeem_url": "https://lium.io/?gpu=B300%20SXM6%20AC&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: lowest minimum bill among 2 available B300 SXM6 AC spot nodes: min 1 GPU = $7/hr (price_per_gpu_hour $7, 1 GPUs free, Sandston, United States)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -10265,6 +10315,16 @@
       "canonical_model": "B300",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "d88258e6-b961-48a7-aec0-b16c193a3b6e",
       "min_rentable_gpu_count": 8,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -10287,7 +10347,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/d88258e6-b961-48a7-aec0-b16c193a3b6e",
+      "redeem_url": "https://lium.io/?gpu=B300%20SXM6%20AC&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 2 available B300 SXM6 AC spot nodes, 9 GPUs free; lowest price_per_gpu_hour $5.21 (min 8 GPUs = $41.68/hr, Hyderabad, India)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -10393,6 +10453,16 @@
       "form_factor": "PCIe",
       "form_class": "PCIe",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "28564b53-e4e3-470c-9304-da63946bf765",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -10415,7 +10485,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/28564b53-e4e3-470c-9304-da63946bf765",
+      "redeem_url": "https://lium.io/?gpu=H100%20PCIe&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 2 available H100 PCIe secure nodes, 2 GPUs free; lowest price_per_gpu_hour $1.99 (min rental 1 GPU, Europe)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -10521,6 +10591,16 @@
       "form_factor": "SXM",
       "form_class": "SXM",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "3c532df5-9468-414b-a3f4-8a1d8bb009a4",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -10543,7 +10623,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/3c532df5-9468-414b-a3f4-8a1d8bb009a4",
+      "redeem_url": "https://lium.io/?gpu=H100%2080GB%20HBM3&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: lowest minimum bill among 3 available H100 80GB HBM3 spot nodes: min 1 GPU = $2/hr (price_per_gpu_hour $2, 1 GPUs free, Spring, United States)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -10649,6 +10729,16 @@
       "form_factor": "SXM",
       "form_class": "SXM",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "838ed2b6-8f4f-45ca-a0ed-093f36124d0b",
       "min_rentable_gpu_count": 8,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -10671,7 +10761,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/838ed2b6-8f4f-45ca-a0ed-093f36124d0b",
+      "redeem_url": "https://lium.io/?gpu=H100%2080GB%20HBM3&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 3 available H100 80GB HBM3 spot nodes, 17 GPUs free; lowest price_per_gpu_hour $1.94 (min 8 GPUs = $15.52/hr, Pruszków, Poland)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -10776,6 +10866,16 @@
       "canonical_model": "H200",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "be8c1b68-0010-49da-a1a2-5d61555c6d60",
       "min_rentable_gpu_count": 8,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -10798,7 +10898,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/be8c1b68-0010-49da-a1a2-5d61555c6d60",
+      "redeem_url": "https://lium.io/?gpu=H200&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 1 available H200 flex nodes, 8 GPUs free; lowest price_per_gpu_hour $4.1 (min 8 GPUs = $32.8/hr, Montreal, Canada)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -10903,6 +11003,16 @@
       "canonical_model": "H200",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "cd6fe737-0a05-45d2-b7f0-f41f5dcae6c8",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -10925,7 +11035,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/cd6fe737-0a05-45d2-b7f0-f41f5dcae6c8",
+      "redeem_url": "https://lium.io/?gpu=H200&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 6 available H200 secure nodes, 23 GPUs free; lowest price_per_gpu_hour $3.85 (min rental 1 GPU, Europe)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -11030,6 +11140,16 @@
       "canonical_model": "H200",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "242f1aae-6e9e-4b4e-a4dd-fd1b60a5222f",
       "min_rentable_gpu_count": 8,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -11052,7 +11172,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/242f1aae-6e9e-4b4e-a4dd-fd1b60a5222f",
+      "redeem_url": "https://lium.io/?gpu=H200&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 1 available H200 spot nodes, 8 GPUs free; lowest price_per_gpu_hour $3.75 (min 8 GPUs = $30/hr, Paris, France)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -11157,6 +11277,16 @@
       "canonical_model": "H200 NVL",
       "form_factor": "NVL",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "f587e2c5-8604-4faf-a4d3-503f0543e4e3",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -11179,7 +11309,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/f587e2c5-8604-4faf-a4d3-503f0543e4e3",
+      "redeem_url": "https://lium.io/?gpu=H200%20NVL&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 2 available H200 NVL secure nodes, 3 GPUs free; lowest price_per_gpu_hour $3.39 (min rental 1 GPU, Singapore, Singapore)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -11284,6 +11414,16 @@
       "canonical_model": "RTX 3090",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "81d82871-e6f4-4424-92b3-bee1bec67839",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -11306,7 +11446,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/81d82871-e6f4-4424-92b3-bee1bec67839",
+      "redeem_url": "https://lium.io/?gpu=RTX%203090&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: lowest minimum bill among 15 available RTX 3090 secure nodes: min 1 GPU = $0.16/hr (price_per_gpu_hour $0.16, 2 GPUs free, Río Ceballos, Argentina)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -11411,6 +11551,16 @@
       "canonical_model": "RTX 3090",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "10d4bf4e-0334-4e36-b9f9-00bad2787df3",
       "min_rentable_gpu_count": 8,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -11433,7 +11583,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/10d4bf4e-0334-4e36-b9f9-00bad2787df3",
+      "redeem_url": "https://lium.io/?gpu=RTX%203090&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 15 available RTX 3090 secure nodes, 61 GPUs free; lowest price_per_gpu_hour $0.16 (min 8 GPUs = $1.28/hr, Chiyoda City, Japan)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -11538,6 +11688,16 @@
       "canonical_model": "RTX 3090",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "0e7096ce-28df-4fd3-86a5-12b72d1a5111",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -11560,7 +11720,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/0e7096ce-28df-4fd3-86a5-12b72d1a5111",
+      "redeem_url": "https://lium.io/?gpu=RTX%203090&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 13 available RTX 3090 spot nodes, 24 GPUs free; lowest price_per_gpu_hour $0.13 (min rental 1 GPU, Seo-gu, South Korea)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -11665,6 +11825,16 @@
       "canonical_model": "RTX 4090",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "5e751d20-5750-411a-97f7-f69a657c4a70",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -11687,7 +11857,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/5e751d20-5750-411a-97f7-f69a657c4a70",
+      "redeem_url": "https://lium.io/?gpu=RTX%204090&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 17 available RTX 4090 secure nodes, 33 GPUs free; lowest price_per_gpu_hour $0.32 (min rental 1 GPU, Abu Dhabi, United Arab Emirates)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -11792,6 +11962,16 @@
       "canonical_model": "RTX 4090",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "23cf477f-6979-473b-b06c-5253693d78b1",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -11814,7 +11994,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/23cf477f-6979-473b-b06c-5253693d78b1",
+      "redeem_url": "https://lium.io/?gpu=RTX%204090&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 4 available RTX 4090 spot nodes, 18 GPUs free; lowest price_per_gpu_hour $0.3 (min rental 1 GPU, Greensboro, United States)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -11919,6 +12099,16 @@
       "canonical_model": "RTX 5090",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "af251e53-7983-475f-bf3d-ebb52ce1a9ba",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -11941,7 +12131,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/af251e53-7983-475f-bf3d-ebb52ce1a9ba",
+      "redeem_url": "https://lium.io/?gpu=RTX%205090&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 45 available RTX 5090 secure nodes, 202 GPUs free; lowest price_per_gpu_hour $0.48 (min rental 1 GPU, Senec, Slovakia)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -12046,6 +12236,16 @@
       "canonical_model": "RTX 5090",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "4d8266f1-6b16-40b5-b1db-dc17137efa85",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -12068,7 +12268,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/4d8266f1-6b16-40b5-b1db-dc17137efa85",
+      "redeem_url": "https://lium.io/?gpu=RTX%205090&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: lowest minimum bill among 27 available RTX 5090 spot nodes: min 1 GPU = $0.5/hr (price_per_gpu_hour $0.5, 1 GPUs free, Atlanta, United States)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -12173,6 +12373,16 @@
       "canonical_model": "RTX 5090",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "41494511-f8e0-4716-b47e-b9c98784bbf4",
       "min_rentable_gpu_count": 8,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -12195,7 +12405,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/41494511-f8e0-4716-b47e-b9c98784bbf4",
+      "redeem_url": "https://lium.io/?gpu=RTX%205090&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 27 available RTX 5090 spot nodes, 142 GPUs free; lowest price_per_gpu_hour $0.38 (min 8 GPUs = $3.04/hr, Asia)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -12300,6 +12510,16 @@
       "canonical_model": "RTX 6000 Ada",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "8e7047ad-49e1-41b8-bca4-5e243788a603",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -12322,7 +12542,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/8e7047ad-49e1-41b8-bca4-5e243788a603",
+      "redeem_url": "https://lium.io/?gpu=RTX%206000%20Ada%20Generation&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 5 available RTX 6000 Ada Generation secure nodes, 12 GPUs free; lowest price_per_gpu_hour $0.6 (min rental 1 GPU, Athens, Greece)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -12427,6 +12647,16 @@
       "canonical_model": "RTX A6000",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "542d9f68-801b-4757-bede-4299a4e27564",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -12449,7 +12679,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/542d9f68-801b-4757-bede-4299a4e27564",
+      "redeem_url": "https://lium.io/?gpu=RTX%20A6000&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 7 available RTX A6000 secure nodes, 8 GPUs free; lowest price_per_gpu_hour $0.42 (min rental 1 GPU, Almaty, Kazakhstan)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -12554,6 +12784,16 @@
       "canonical_model": "RTX A6000",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "bdfa3938-8711-4023-b7e2-bd913b7748bb",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -12576,7 +12816,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/bdfa3938-8711-4023-b7e2-bd913b7748bb",
+      "redeem_url": "https://lium.io/?gpu=RTX%20A6000&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 1 available RTX A6000 spot nodes, 1 GPUs free; lowest price_per_gpu_hour $0.4 (min rental 1 GPU, Fremont, United States)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -12681,6 +12921,16 @@
       "canonical_model": "RTX PRO 6000",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "154309d0-9e00-4261-8d7d-6dfb953951f4",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -12703,7 +12953,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/154309d0-9e00-4261-8d7d-6dfb953951f4",
+      "redeem_url": "https://lium.io/?gpu=RTX%20PRO%206000%20Blackwell%20Server%20Edition&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: lowest minimum bill among 8 available RTX PRO 6000 Blackwell Server Edition secure nodes: min 1 GPU = $1.49/hr (price_per_gpu_hour $1.49, 5 GPUs free)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -12808,6 +13058,16 @@
       "canonical_model": "RTX PRO 6000",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "45dce0a9-6e3c-4a3d-bdce-33719478ba3b",
       "min_rentable_gpu_count": 8,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -12830,7 +13090,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/45dce0a9-6e3c-4a3d-bdce-33719478ba3b",
+      "redeem_url": "https://lium.io/?gpu=RTX%20PRO%206000%20Blackwell%20Server%20Edition&gpu_count=8&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 8 available RTX PRO 6000 Blackwell Server Edition secure nodes, 54 GPUs free; lowest price_per_gpu_hour $1.4 (min 8 GPUs = $11.2/hr, Asia)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -12935,6 +13195,16 @@
       "canonical_model": "RTX PRO 6000",
       "form_factor": "not stated",
       "price_scope": "gpu_hour_only",
+      "storage": {
+        "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
+      "egress": {
+        "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
+        "source_url": "https://docs.lium.io/pod-users/volumes",
+        "checked_at": "2026-12-27T01:55:41Z"
+      },
       "node_id": "bd1da993-c9f2-46fd-9f42-a110fff3ab8f",
       "min_rentable_gpu_count": 1,
       "min_rentable_read_at": "2026-12-27T01:55:41Z",
@@ -12957,7 +13227,7 @@
       "quote_currency": "USD",
       "fx_date": null,
       "last_verified": "2026-12-27T01:55:41Z",
-      "redeem_url": "https://lium.io/browse-pods/bd1da993-c9f2-46fd-9f42-a110fff3ab8f",
+      "redeem_url": "https://lium.io/?gpu=RTX%20PRO%206000%20Blackwell%20Server%20Edition&gpu_count=1&price_mode=gpu&sort=price&utm_source=lanternworks&utm_medium=listing",
       "basis": "Lium nodes API 2026-12-27T01:55:41+00:00: 1 available RTX PRO 6000 Blackwell Server Edition spot nodes, 7 GPUs free; lowest price_per_gpu_hour $1.29 (min rental 1 GPU, Taoyuan, Taiwan)",
       "evidence": {
         "source_url": "https://lium.io/api/public/v1/nodes",
@@ -35868,25 +36138,25 @@
       "deal_id": null,
       "source_url": "https://lium.io/",
       "checked_at": "2026-12-27T01:55:41Z",
-      "billing_granularity": null,
+      "billing_granularity": "per-second",
       "extras": {
         "egress": {
-          "status": "unknown",
-          "text": "Not verified in this pass.",
-          "source_url": "https://lium.io/pricing",
+          "status": "published",
+          "source_url": "https://docs.lium.io/pod-users/volumes",
+          "text": "Network volume (mounted at /mnt): \"Egress: every read from /mnt and every download is billed per GB at what AWS charges Lium. Writes are free.\" (Volumes docs). The pod's own traffic is not listed as a charge: the Billing \"What is charged\" table lists only the pod hourly price, volumes and backups (https://docs.lium.io/pod-users/billing).",
           "checked_at": "2026-12-27T01:55:41Z"
         },
         "storage": {
-          "status": "unknown",
-          "text": "Not verified in this pass.",
-          "source_url": "https://lium.io/pricing",
+          "status": "published",
+          "source_url": "https://docs.lium.io/pod-users/volumes",
+          "text": "Pricing page FAQ, \"Do the prices include storage or a platform fee?\": \"The price is per GPU-hour, local disk included\" (https://lium.io/pricing). Optional network volumes: \"Storage: $0.00005 per GB-hour (about $0.036 per GB-month) of data stored, also while detached.\" (Volumes docs).",
           "checked_at": "2026-12-27T01:55:41Z"
         },
         "interruption": {
           "status": "published",
           "source_url": "https://lium.io/api/public/v1/nodes",
           "checked_at": "2026-12-27T01:55:41Z",
-          "text": "Secure tier rows are on-demand node rentals; flex tier rows are on-demand (the provider cannot reclaim the node) but may move to other GPUs of the same model and count, with a short break; spot tier rows are interruptible capacity."
+          "text": "Secure tier rows are on-demand node rentals; flex tier rows are on-demand (the provider cannot reclaim the node) but may move to other GPUs of the same model and count, with a short break; spot tier rows are interruptible capacity. Billing: \"Pods are billed per second at their hourly price in USD, with no minimum.\" (https://docs.lium.io/pod-users/billing)."
         }
       },
       "market_note": "Lium is a GPU marketplace (Bittensor subnet 51). Each row is the cheapest available node per model and tier in the public nodes feed, with free-GPU stock and the minimum rental size of that node. Where a different node has a lower minimum bill (price per GPU x minimum rentable GPUs), a second row labelled 'lowest minimum bill' is carried beside it. Lium's pricing.json reference prices are not used."
@@ -39126,7 +39396,7 @@
     "signal_no_window_yet": 0,
     "earliest_first_check_at": "2026-12-15T02:54:53Z"
   },
-  "content_build_id": "83bed9847ab1d72a",
+  "content_build_id": "d2b60254e436d9e8",
   "provider_outage_history": {
     "available": true,
     "null_reason": null,
