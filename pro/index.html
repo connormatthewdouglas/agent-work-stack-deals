@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lantern Pro ($19/mo): compute checks and alerts</title>
+  <meta name="description" content="Lantern Pro, $19/mo: a personalized compute assessment on signup, price and stock-drop alerts where vendors report stock, and a weekly Stay / Switch / Wait / Verify first compute brief." />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="https://thelanternworks.com/pro/" />
+  <meta property="og:title" content="Lantern Pro ($19/mo): compute checks and alerts" />
+  <meta property="og:description" content="Lantern Pro, $19/mo: a personalized compute assessment on signup, price and stock-drop alerts where vendors report stock, and a weekly Stay / Switch / Wait / Verify first compute brief." />
+  <meta property="og:url" content="https://thelanternworks.com/pro/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Lantern Works" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Lantern Pro ($19/mo): compute checks and alerts" />
+  <meta name="twitter:description" content="Lantern Pro, $19/mo: a personalized compute assessment on signup, price and stock-drop alerts where vendors report stock, and a weekly Stay / Switch / Wait / Verify first compute brief." />
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #111; background: #fafafa; }
+    body { max-width: 52rem; margin: 0 auto; padding: 1.25rem; line-height: 1.45; }
+    h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+    h2 { font-size: 1.25rem; margin: 1.5rem 0 .6rem; }
+    .feed { background: #111; color: #eee; padding: .75rem 1rem; border-radius: 8px; font-size: .9rem; overflow-wrap: anywhere; }
+    .feed a { color: #9cf; }
+    .deal { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 1rem; margin: .75rem 0; }
+    .deal h2, .deal h1 { font-size: 1.1rem; margin: 0 0 .35rem; }
+    .tag, .badge { display: inline-block; background: #eee; border-radius: 999px; padding: .1rem .5rem; font-size: .75rem; margin-right: .25rem; }
+    .badge.agent { background: #e8f5e9; }
+    .badge { background: #fff3cd; }
+    .badge.public { background: #e3f2fd; color: #0d47a1; }
+    .badge.affiliate { background: #e8f5e9; }
+    .badge.example { background: #fce4ec; }
+    .badge.unverified { background: #f1f5f9; color: #475569; }
+    .badge.fresh-new { background: #dcfce7; color: #14532d; }
+    .badge.fresh-updated { background: #ede9fe; color: #4c1d95; }
+    .freshness { font-size: .85rem; color: #555; }
+    .changelog h2 { font-size: 1.15rem; margin: 1.4rem 0 .4rem; }
+    .changelog ul { margin: .25rem 0 .75rem; padding-left: 1.2rem; }
+    .changelog li { margin: .2rem 0; }
+    .section-title { margin-top: 2rem; font-size: 1.25rem; }
+    footer { margin-top: 2rem; color: #666; font-size: .85rem; }
+    code { background: #f0f0f0; padding: .1rem .3rem; border-radius: 4px; }
+    nav a { margin-right: .5rem; }
+    .crumbs { font-size: .9rem; color: #555; margin-bottom: 1rem; }
+    .meta { color: #333; }
+    /* P86: stock-row states use a pattern or edge mark plus a text badge, not colour alone.
+       Opacity is not used, so contrast stays at the same text colour. */
+    tr.stock-silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); }
+    tr.stock-silent td:first-child { border-left: 3px dashed #44403c; }
+    tr.stock-stale { background-color: #fff7ed; }
+    tr.stock-stale td:first-child { border-left: 3px dotted #9a3412; }
+    tr.stock-never-read, tr.no-stock-reading { background-color: #f1f5f9; }
+    tr.no-stock-reading td:first-child, tr.stock-never-read td:first-child { border-left: 3px solid #444; }
+    .stock-reading-label { font-style: italic; font-weight: 600; }
+    .stock-status-badge { display: inline-block; font-size: .75rem; font-weight: 700; line-height: 1.2; border: 1px solid; border-radius: 999px; padding: .12rem .45rem; margin: .1rem 0 0 .35rem; white-space: nowrap; vertical-align: middle; }
+    .stock-status-badge--silent { background: #f5f5f4; color: #1c1917; border-color: #44403c; border-style: dashed; }
+    .stock-status-badge--stale { background: #ffedd5; color: #7c2d12; border-color: #9a3412; border-style: dotted; }
+    .stock-status-badge--never-read { background: #e2e8f0; color: #0f172a; border-color: #334155; }
+    .stock-status-legend { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: .7rem .9rem; margin: .5rem 0 1rem; font-size: .85rem; color: #111; }
+    .stock-status-legend p { margin: 0 0 .45rem; }
+    .stock-status-legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+    @media (min-width: 641px) {
+      .stock-status-legend ul { grid-template-columns: 1fr 1fr; }
+    }
+    .stock-status-legend li { display: flex; gap: .45rem; align-items: flex-start; }
+    .stock-status-swatch { flex: 0 0 1.15rem; width: 1.15rem; height: 1.15rem; margin-top: .15rem; border: 1px solid #444; border-radius: 2px; box-sizing: border-box; }
+    .stock-status-swatch--fresh { background: #fff; }
+    .stock-status-swatch--silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 4px, transparent 4px 8px); border-style: dashed; }
+    .stock-status-swatch--stale { background: #fff7ed; border-left-width: 3px; border-left-style: dotted; border-left-color: #9a3412; }
+    .stock-status-swatch--never-read { background: #f1f5f9; border-left: 3px solid #444; }
+    .tscroll table.sticky1 tr.stock-silent td:first-child { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); }
+    .tscroll table.sticky1 tr.stock-stale td:first-child { background-color: #fff7ed; }
+    .tscroll table.sticky1 tr.no-stock-reading td:first-child,
+    .tscroll table.sticky1 tr.stock-never-read td:first-child { background-color: #f1f5f9; }
+    .verified { font-size: .85rem; color: #555; }
+    a.cta { display: inline-block; margin-top: .5rem; font-weight: 600; }
+    .howto { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 1rem 1.1rem; margin: 1rem 0 1.5rem; }
+    .howto pre { background: #111; color: #eee; padding: .75rem 1rem; border-radius: 8px; overflow-x: auto; font-size: .82rem; }
+    .howto table { width: 100%; border-collapse: collapse; font-size: .9rem; margin: .5rem 0 1rem; }
+    .howto th, .howto td { border: 1px solid #ddd; padding: .35rem .5rem; text-align: left; vertical-align: top; }
+    .howto th { background: #f3f3f3; }
+    /* H8: one table style site-wide (tables outside .howto, e.g. /stack/ results, /deals/ notes) */
+    table:not(.howto) { width: 100%; border-collapse: collapse; background: #fff; font-size: .9rem; margin: .5rem 0 1rem; }
+    table:not(.howto) th, table:not(.howto) td { border: 1px solid #ddd; padding: .35rem .5rem; text-align: left; vertical-align: top; }
+    table:not(.howto) th { background: #f3f3f3; }
+    /* H8: install code blocks */
+    p a, li a, td a, p code, li code { overflow-wrap: anywhere; }
+    pre { overflow-x: auto; max-width: 100%; }
+    .codebox { position: relative; margin: .5rem 0 1rem; }
+    .codebox pre { background: #111827; color: #eee; padding: .75rem 1rem; padding-right: 4.5rem; border-radius: 8px; overflow-x: auto; font-size: .82rem; border-left: 4px solid #f59e0b; }
+    .codebox .copy { position: absolute; top: .4rem; right: .4rem; font-size: .75rem; padding: .2rem .55rem; border: 1px solid #555; border-radius: 6px; background: #1f2937; color: #fff; cursor: pointer; }
+    section.catsec > details > summary { cursor: pointer; }
+    section.catsec > details > summary h2 { display: inline; }
+    .gotchas { background: #fff8e6; border: 1px solid #f0d78c; border-radius: 10px; padding: .85rem 1rem; margin: 1rem 0 1.25rem; }
+    .gotchas h2 { font-size: 1.05rem; margin: 0 0 .45rem; }
+    .gotchas ul { margin: .25rem 0 0; padding-left: 1.2rem; }
+    .gotchas li { margin: .3rem 0; }
+    .gotchas a { font-weight: 600; }
+  
+    details.quote summary { cursor: pointer; color: #1a4d8f; }
+    details.quote[open] summary { display: none; }
+    .brandbar { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .75rem; padding: .6rem 0 .4rem; border-top: 4px solid #f59e0b; }
+    .brand { display: inline-flex; align-items: center; gap: .4rem; font-weight: 800; font-size: 1.15rem; color: #111827; text-decoration: none; }
+    .brand img { border-radius: 4px; }
+    .brand-tag { font-size: .85rem; color: #555; }
+    .tscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+    .tscroll table.sticky1 th:first-child, .tscroll table.sticky1 td:first-child { position: sticky; left: 0; background: #fff; z-index: 1; box-shadow: 1px 0 0 #ddd; }
+    .tscroll table.sticky1 th:first-child { background: #f3f3f3; }
+    @media (max-width: 640px) {
+      .rates-cards table, .rates-cards tbody, .rates-cards tr, .rates-cards td { display: block; width: 100%; }
+      .rates-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      .rates-cards tr { border: 1px solid #ddd; border-radius: 8px; margin: 0 0 .75rem; padding: .25rem .5rem; background: #fff; }
+      .rates-cards tr[hidden] { display: none; }
+      .howto .rates-cards td { border: 0; border-bottom: 1px solid #eee; padding: .22rem 0; overflow-wrap: anywhere; display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .88rem; }
+      .rates-cards td:last-child { border-bottom: 0; }
+      .rates-cards td::before { content: attr(data-label); flex: 0 0 auto; font-size: .74rem; color: #555; font-weight: 600; }
+      .rates-cards tr.stock-silent { background-color: #f5f5f4; background-image: repeating-linear-gradient(-45deg, rgba(0,0,0,0.07) 0 6px, transparent 6px 12px); border-left: 3px dashed #44403c; }
+      .rates-cards tr.stock-stale { background: #fff7ed; border-left: 3px dotted #9a3412; }
+      .rates-cards tr.no-stock-reading,
+      .rates-cards tr.stock-never-read { background: #f1f5f9; border-left: 3px solid #444; }
+      .stock-status-badge { white-space: normal; }
+    }
+    .sitenav { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font-size: .9rem; padding: .5rem 0 .4rem; border-bottom: 0; margin-bottom: 0; }
+    .sitenav-deals { font-size: .85rem; padding-top: .15rem; padding-bottom: .75rem; border-bottom: 1px solid #ddd; margin-bottom: 1rem; }
+    .sitenav a { margin: 0; }
+    .sitenav a[aria-current] { font-weight: 700; color: #111; text-decoration: none; }
+    .skip { position: absolute; left: -999px; } .skip:focus { left: 1rem; top: 1rem; background: #fff; padding: .4rem; z-index: 9; }
+    #filters { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: .75rem 1rem; margin: 1rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem .9rem; align-items: end; }
+    #filters label { display: flex; flex-direction: column; font-size: .85rem; gap: .2rem; }
+    #filters label.check { flex-direction: row; align-items: center; gap: .4rem; }
+    #filters input[type=search], #filters select, #filters input[type=number] { font: inherit; padding: .3rem .4rem; }
+    #filters .wide { grid-column: 1 / -1; }
+    .cmp-pick { font-size: .85rem; margin-left: .5rem; }
+    #cmp-tray { position: sticky; bottom: 0; background: #111; color: #eee; padding: .6rem 1rem; border-radius: 8px 8px 0 0; display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+    #cmp-tray button { font: inherit; }
+    #cmp-view table { width: 100%; border-collapse: collapse; background: #fff; font-size: .9rem; }
+    #cmp-view th, #cmp-view td { border: 1px solid #ddd; padding: .4rem .5rem; text-align: left; vertical-align: top; }
+    #cmp-view th[scope=row] { background: #f3f3f3; width: 9rem; }
+    [hidden] { display: none !important; }
+    .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .gpu-filter-bar { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: .75rem .9rem; margin: .75rem 0 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .5rem .75rem; align-items: end; }
+    .gpu-filter-bar label { display: flex; flex-direction: column; font-size: .82rem; font-weight: 600; color: #333; gap: .2rem; }
+    .gpu-filter-bar label.check { flex-direction: row; align-items: center; gap: .4rem; font-weight: 500; padding: .35rem 0; }
+    .gpu-filter-bar input[type=search], .gpu-filter-bar select { font: inherit; font-weight: 400; padding: .42rem .5rem; border: 1px solid #ccc; border-radius: 6px; background: #fff; min-height: 2.2rem; }
+    .gpu-filter-status { grid-column: 1 / -1; margin: 0; font-size: .85rem; color: #444; }
+    .rates-pager { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .75rem 0 1.25rem; }
+    .rates-pager button { font: inherit; font-size: .9rem; font-weight: 600; padding: .5rem .9rem; border-radius: 8px; border: 1px solid #111827; background: #111827; color: #fff; cursor: pointer; min-height: 2.4rem; }
+    .rates-pager button.secondary { background: #fff; color: #111827; }
+    .rates-pager .pager-meta { font-size: .85rem; color: #555; }
+    details.model-summary { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: .75rem 1rem; margin: 1.25rem 0; }
+    details.model-summary > summary { cursor: pointer; font-weight: 700; list-style: revert; }
+    details.model-summary > summary h2 { display: inline; font-size: 1.15rem; margin: 0; }
+    .job-pricer { background: #fff; border: 1px solid #ddd; border-top: 3px solid #f59e0b; border-radius: 12px; padding: 1rem 1.1rem; margin: .9rem 0 1.35rem; }
+    .job-pricer-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem .75rem; margin-bottom: .75rem; }
+    .job-pricer-head h2 { margin: 0; font-size: 1.2rem; }
+    .job-pricer-head .stamp { font-size: .8rem; color: #555; }
+    .job-pricer-ctrl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .6rem .75rem; align-items: end; margin-bottom: .85rem; }
+    .job-pricer-ctrl label { display: flex; flex-direction: column; font-size: .82rem; font-weight: 600; color: #333; gap: .2rem; }
+    .job-pricer-ctrl select, .job-pricer-ctrl input { font: inherit; font-weight: 400; padding: .45rem .55rem; border: 1px solid #ccc; border-radius: 6px; background: #fff; min-height: 2.35rem; box-sizing: border-box; width: 100%; }
+    .job-pricer-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .job-pricer-primary { display: inline-flex; align-items: center; justify-content: center; padding: .5rem .85rem; border-radius: 8px; background: #111827; color: #fff; text-decoration: none; font-size: .88rem; font-weight: 600; min-height: 2.35rem; box-sizing: border-box; }
+    .job-pricer-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; margin-bottom: .7rem; }
+    .job-card { border: 1px solid #ddd; border-radius: 10px; padding: .8rem .9rem; background: #fafafa; }
+    .job-card.stock-ok { border-color: #16a34a; background: #f0fdf4; }
+    .job-card-tag { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #555; margin-bottom: .25rem; }
+    .job-card.stock-ok .job-card-tag { color: #166534; }
+    .job-card-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem; }
+    .job-card-price { font-size: 1.55rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #111; }
+    .job-card h3 { font-size: 1rem; margin: .25rem 0 .15rem; }
+    .job-card small { display: block; font-size: .82rem; color: #444; margin-bottom: .35rem; overflow-wrap: anywhere; }
+    .job-card a { font-size: .84rem; font-weight: 600; }
+    .job-pricer-note { margin: .35rem 0 .5rem; font-size: .9rem; font-weight: 600; color: #111; }
+    .job-pricer-hint { margin: .25rem 0 .5rem; font-size: .8rem; color: #555; }
+    .job-mcp-box { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; background: #111827; color: #eee; padding: .6rem .75rem; border-radius: 8px; border-left: 4px solid #f59e0b; }
+    .job-mcp-box code { flex: 1 1 14rem; background: transparent; color: #eee; padding: 0; font-size: .82rem; overflow-wrap: anywhere; }
+    .job-mcp-box button { font: inherit; font-size: .82rem; font-weight: 600; padding: .35rem .7rem; border-radius: 6px; border: 1px solid #6b7280; background: #1f2937; color: #fff; cursor: pointer; min-height: 2rem; }
+    /* Homepage: calculator directly under a compact hero; nav rows collapse into Menu on phones. */
+    details.home-nav { margin: 0; }
+    details.home-nav > summary { display: none; }
+    details.home-nav > nav { display: flex; }
+    body.home header.home-hero { margin: 0; }
+    body.home header.home-hero h1 { margin: .9rem 0 .6rem; }
+    .home-intro { margin: .4rem 0 1.2rem; }
+    .fa-quick { display: grid; gap: .7rem; margin: .6rem 0 1rem; }
+    .fa-step { border: 1px solid #ddd; border-radius: 10px; background: #fff; padding: .6rem .8rem .2rem; }
+    .fa-step h3 { margin: 0 0 .3rem; font-size: 1rem; }
+    .fa-step p { margin: .3rem 0; }
+    .fa-step .codebox { margin: .35rem 0 .6rem; }
+    .fa-step .codebox pre, details.fa-ref pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .fa-step .codebox pre code { background: transparent; color: inherit; padding: 0; }
+    table.fa-cheat { width: 100%; }
+    details.fa-ref { border: 1px solid #ddd; border-radius: 10px; background: #fff; padding: .55rem .9rem; margin: .6rem 0; }
+    details.fa-ref > summary { cursor: pointer; font-weight: 700; }
+    details.fa-ref > summary h2, details.fa-ref > summary h3 { display: inline; font-size: 1.05rem; margin: 0; }
+    @media (max-width: 640px) {
+      body.home .brandbar { padding: .35rem 0 .25rem; }
+      body.home .brand-tag { display: none; }
+      body.home details.home-nav { border-bottom: 1px solid #ddd; margin-bottom: .4rem; }
+      body.home details.home-nav > summary { display: list-item; cursor: pointer; font-weight: 600; padding: .35rem 0; }
+      body.home details.home-nav > nav { padding: .2rem 0 .45rem; }
+      body.home details.home-nav > nav.sitenav-deals { border-bottom: 0; margin-bottom: 0; padding-bottom: .45rem; }
+      body.home header.home-hero h1 { font-size: 1.35rem; line-height: 1.25; margin: .55rem 0 .5rem; }
+      body.home .job-pricer { margin-top: .3rem; padding: .75rem .8rem; }
+      body.home .job-pricer-head { margin-bottom: .5rem; }
+      body.home .job-pricer-ctrl { grid-template-columns: 1.6fr 1fr 1fr; gap: .4rem .5rem; margin-bottom: .6rem; }
+      body.home .job-pricer-actions { grid-column: 1 / -1; }
+      body.home .job-pricer-cards { gap: .5rem; }
+    }
+</style>
+  <!-- brand -->
+  <link rel="icon" href="https://thelanternworks.com/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="https://thelanternworks.com/favicon-32.png" />
+  <link rel="apple-touch-icon" href="https://thelanternworks.com/apple-touch-icon.png" />
+  <meta property="og:image" content="https://thelanternworks.com/logo.png" />
+  <meta property="og:image:width" content="400" />
+  <meta property="og:image:height" content="400" />
+  <meta property="og:image:alt" content="Lantern Works lantern logo" />
+  <meta name="twitter:image" content="https://thelanternworks.com/logo.png" />
+  <!-- /brand -->
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="brandbar"><a class="brand" href="https://thelanternworks.com/"><img src="https://thelanternworks.com/favicon-32.png" alt="" width="22" height="22" />Lantern Works</a><span class="brand-tag">GPU prices, refreshed regularly, with each price's age shown</span><a class="gh-star" href="https://github.com/connormatthewdouglas/agent-work-stack-deals" rel="noopener">Star on GitHub</a></header>
+  <nav class="sitenav" aria-label="Site"><a href="https://thelanternworks.com/">Home</a><a href="https://thelanternworks.com/gpu/price-comparison/">GPU price comparison</a><a href="https://thelanternworks.com/tools/gpu-cost-calculator/">GPU calculator</a><a href="https://thelanternworks.com/coverage/">GPU coverage</a><a href="https://thelanternworks.com/stack/">Plan a stack</a><a href="https://thelanternworks.com/tools/stack-optimizer/">Stack optimizer</a><a href="https://thelanternworks.com/install/">Install (MCP)</a><a href="https://thelanternworks.com/methodology/">Methodology</a><a href="https://thelanternworks.com/for-agents/">For agents</a><a href="https://thelanternworks.com/changelog/">Changelog</a></nav>
+  <nav class="sitenav sitenav-deals" aria-label="Deals"><a href="https://thelanternworks.com/deals/">Other deals</a><a href="https://thelanternworks.com/ai-agent-tool-deals/">Deal categories</a></nav>
+<div id="content">
+  <nav class="crumbs"><a href="https://thelanternworks.com/">Lantern Works</a> › Lantern Pro</nav>
+  <h1>Lantern Pro: $19/mo</h1>
+  <p>A personalized compute check for individual builders, founders and ML engineers: see how your current GPU spend compares with verified live market rates, get alerted when prices or stock change, and get a weekly brief that says whether to stay, switch, wait or verify first.</p>
+  <p class="pro-cta"><a class="btn" href="mailto:lanternworks@agentmail.to?subject=Lantern%20Pro%20sample%20assessment"><strong>Request a free sample compute assessment or early access</strong></a></p>
+  <p>Or email <a href="mailto:lanternworks@agentmail.to?subject=Lantern%20Pro%20sample%20assessment">lanternworks@agentmail.to</a> with the subject "Lantern Pro sample assessment". Tell us your workload, GPU family, hours per month and current provider if you like.</p>
+  <p class="meta"><small>Online checkout is not open yet. Early access is arranged by email; nothing is charged from this page.</small></p>
+
+  <h2 id="included">What Lantern Pro includes</h2>
+  <ul>
+    <li><strong>Immediate personalized compute assessment on signup.</strong> Your workload, GPU family, hours per month and current spend, compared with verified live market rates from the <a href="https://thelanternworks.com/gpu/">Lantern Works GPU price feed</a>.</li>
+    <li><strong>Ongoing price and stock-drop alerts.</strong> Price-drop alerts on the rates you follow, and stock-drop alerts only where vendors report stock. Many providers publish no stock data, so stock alerts are not available for every rate.</li>
+    <li><strong>Weekly Stay / Switch / Wait / Verify first compute brief.</strong> Backed by the Lantern Works live feed and its verification history: <strong>Stay</strong> (your current option is still competitive), <strong>Switch</strong> (a comparable option is clearly cheaper and looks obtainable), <strong>Wait</strong> (prices are falling or a cheaper interruptible option fits), <strong>Verify first</strong> (stock, billing or extra costs are not confirmed, so check before acting).</li>
+  </ul>
+
+  <h2 id="sample">What a weekly brief looks like</h2>
+  <p>Each brief uses the same template as the sample assessment: your current provider, GPU, GPU count, tier and monthly hours, with price moves for your GPUs over the last 7 days, comparable alternatives in the same tier, 7-day stock and reliability where providers publish it, and billing, egress and storage notes where verified. Switching costs and your workload requirements are taken into account before any Switch call.</p>
+  <p>On-demand, spot/interruptible and community/marketplace prices are kept separate and never mixed. Prices are USD per GPU-hour, compute only: storage, egress, extra vCPU/RAM and taxes are excluded unless stated. "Cheapest" means cheapest among tracked providers, not the whole market.</p>
+  <p><strong>Stock caveat.</strong> In the current feed, 50 of 328 ranked rates have a current known stock reading, across 8 providers (Clore.ai, EverXCloud, Lambda, Lium, Oblivus, Thunder Compute, Vast.ai and Verda (formerly DataCrunch)). For the other rows, stock is unknown, unreported or from an expired check; unknown does not mean in stock or sold out.</p>
+
+  <h2 id="team">Teams</h2>
+  <p>Lantern Pro Team ($99–$149/mo) is <strong>coming later / on request</strong>. It is not available to buy today; mention it in your email if you are interested.</p>
+
+  <h2 id="request">Request a free sample or early access</h2>
+  <p class="pro-cta"><a class="btn" href="mailto:lanternworks@agentmail.to?subject=Lantern%20Pro%20sample%20assessment"><strong>Request a free sample compute assessment or early access</strong></a></p>
+  <p>Or email <a href="mailto:lanternworks@agentmail.to?subject=Lantern%20Pro%20sample%20assessment">lanternworks@agentmail.to</a> with the subject "Lantern Pro sample assessment". Tell us your workload, GPU family, hours per month and current provider if you like.</p>
+
+  <p class="meta">Some provider links on Lantern Works are referral links; referral status never affects ranking. <a href="https://thelanternworks.com/disclosure/">Affiliate disclosure</a> · <a href="https://thelanternworks.com/methodology/">How prices are checked</a> · Price data is licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Prices and stock change; check the provider's own page before renting.</p>
+
+</div>
+  <footer>
+    <p>Verified-on dates are each offer's own <code>verified_at</code>; offers without one are marked unverified. Affiliate links are marked and use rel="sponsored"; public/non-affiliate badges mark free tiers and vendor-published coupons (no invented codes).</p>
+    <p><strong>Lantern Works</strong> · <a href="https://thelanternworks.com/">GPU prices</a> · <a href="https://thelanternworks.com/deals/">Deals</a> · <a href="https://thelanternworks.com/lanternworks/">About</a> · <a href="https://thelanternworks.com/reports/">Reports</a> · <a href="https://thelanternworks.com/changelog/">Changelog</a> · <a href="https://thelanternworks.com/for-agents/">For agents</a> · <a href="https://thelanternworks.com/privacy/">Privacy</a> · <a href="https://thelanternworks.com/api/">API</a> · Contact <a href="https://thelanternworks.com/report-price/">report a price or correction</a></p>
+    <p><a href="https://thelanternworks.com/disclosure/">Affiliate disclosure</a>: we may earn a commission when you sign up through affiliate links. That never changes the price you pay.</p>
+  </footer>
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "327dc277f310484b93db8d3156c54a0f"}'></script>
+  <script>
+(()=>{
+  const seen=new Set();
+  // push a virtual route (counted once), then step back so history and the address bar are unchanged
+  function lwTrack(name, then){
+    if(seen.has(name)){ if(then) then(); return; } seen.add(name);
+    let done=false; const fin=()=>{ if(done) return; done=true; removeEventListener("popstate",fin); if(then) then(); };
+    try{ history.pushState(history.state,"","/e/"+name+"/"); addEventListener("popstate",fin); history.back(); setTimeout(fin,400); }
+    catch(e){ fin(); }
+  }
+  window.lwTrack=lwTrack;
+  let bypass=false;
+  document.addEventListener("click",ev=>{
+    const a=ev.target.closest&&ev.target.closest("a[href]"); if(!a||bypass) return;
+    try{ const o=new URL(a.href,location.href);  // T51: tag outbound vendor links (utm_source=lanternworks) at click time
+      if(/^https?:$/.test(o.protocol)&&o.hostname!==location.hostname&&!/(^|\.)thelanternworks\.com$/.test(o.hostname)&&!o.searchParams.has("utm_source")){ o.searchParams.set("utm_source","lanternworks"); a.href=o.href; } }catch(e){}
+    let id;
+    if(a.dataset.deal){ id="out/"+a.dataset.deal.replace(/[^a-z0-9-]/gi,"");
+      // route deal links through the counted /go/ redirect (302 to the same stored redeem_url, utm_source kept; aggregate count only)
+      const g=new URL("https://lantern-works-telemetry.lantern-works.workers.dev/go/"+id.slice(4)); g.searchParams.set("src","site");
+      try{ const r=new URLSearchParams(location.search).get("ref"); if(r&&/^[a-z0-9][a-z0-9_-]{0,31}$/.test(r)) g.searchParams.set("ref",r); }catch(e){}
+      a.href=g.href; }
+    else {  // outbound vendor link without a deal id (GPU tables): count by hostname only, never path or query
+      let u; try{ u=new URL(a.href,location.href); }catch(e){ return; }
+      if(!/^https?:$/.test(u.protocol)||u.hostname===location.hostname||/(^|\.)thelanternworks\.com$/.test(u.hostname)) return;
+      id="out/h-"+u.hostname.toLowerCase().replace(/^www\./,"").replace(/[^a-z0-9-]/g,"-").slice(0,60);
+    }
+    const sameTab=ev.button===0&&!ev.metaKey&&!ev.ctrlKey&&!ev.shiftKey&&!ev.altKey&&a.target!=="_blank";
+    if(!sameTab){ lwTrack(id); return; }
+    ev.preventDefault();
+    lwTrack(id,()=>{ bypass=true; a.click(); bypass=false; });  // native navigation keeps rel/referrer behaviour
+  },true);
+  // rel055: a landing ?ref= channel tag (same pattern the hosted worker accepts) counts once as /e/ref/<ref>/; nothing else from the query is sent
+  try{ const r=new URLSearchParams(location.search).get("ref"); if(r&&/^[a-z0-9][a-z0-9_-]{0,31}$/.test(r)) lwTrack("ref/"+r); }catch(e){}
+  document.addEventListener("lw:search",ev=>{ if(ev.detail&&ev.detail.active) lwTrack("search"); });
+  document.addEventListener("lw:event",ev=>lwTrack(String(ev.detail).replace(/[^a-z0-9-]/gi,"")));
+})();
+  </script>
+</body>
+</html>
