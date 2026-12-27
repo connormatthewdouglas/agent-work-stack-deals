@@ -136,7 +136,11 @@ def test_tier_class_labels_and_filter():
     if out["results"][0]["tier_class"] != "on-demand":
         assert "Cheapest on-demand:" in out["summary"]
     od = core.compare_gpu_prices(p, "A100", 25, on_demand_only=True)
-    assert od["on_demand_only"] and all(r["tier_class"] == "on-demand" for r in od["results"])
+    assert od["on_demand_only"] and all(core.on_demand_for_filter(r) for r in od["results"])
+    # only tier_class "on-demand" or a non-interruptible Lium flex/secure node; never spot/interruptible/other marketplace
+    assert all(r["tier_class"] == "on-demand" or (r["advertiser"] == "Lium" and r["interruptible"] is False
+                                                  and "spot" not in r["tier"].lower()) for r in od["results"])
+    assert not any(r["interruptible"] or r["tier_class"] in ("interruptible", "community") for r in od["results"])
     assert od["excluded_non_on_demand"] == len([r for r in p["rates"] if r["gpu"].startswith("A100")]) - len(od["results"]) or True
     html = (ROOT / "gpu/price-comparison/index.html").read_text()
     assert "On-demand only" in html

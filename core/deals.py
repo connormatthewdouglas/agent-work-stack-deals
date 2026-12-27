@@ -534,6 +534,24 @@ TIER_NOTES = {"on-demand": "on-demand from the vendor's own cloud",
               "dedicated-monthly": "flat monthly dedicated server"}
 
 
+def on_demand_for_filter(row: dict) -> bool:
+    """Rows that on_demand_only keeps. True for tier_class "on-demand", and for a Lium flex or secure node whose
+    interruptible flag is explicitly False (non-interruptible on-demand rentals on the site pages). The row's
+    tier_class label is not changed: Lium flex/secure stay "marketplace", so rate_ids and history are unchanged.
+    Lium spot, Lium rows with an unknown or missing interruptible flag, and every other marketplace stay excluded."""
+    if tier_class(row) == "on-demand":
+        return True
+    if row.get("interruptible") is not False:
+        return False
+    vendor = row.get("advertiser")
+    if not isinstance(vendor, str) or vendor.strip().casefold() != "lium":
+        return False
+    tier = (row.get("tier") or "").lower()
+    if "spot" in tier or "preempt" in tier:
+        return False
+    return bool(re.search(r"(^|[^a-z0-9])(flex|secure)([^a-z0-9]|$)", tier))
+
+
 def tier_class(r: dict) -> str:
     """One label per rate so 'cheapest' is never misread as cheapest on-demand (audit T9/M6)."""
     tier = (r.get("tier") or "").lower()
@@ -975,9 +993,9 @@ def _compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | N
     excluded_term_unknown = 0
     excluded = 0
     if on_demand_only and not term_reserved:
-        keep = [r for r in rows if tier_class(r) == "on-demand"]
+        keep = [r for r in rows if on_demand_for_filter(r)]
         # held serverless rows that are not on-demand still count here (same count as before the T63 hold)
-        excluded = len(rows) - len(keep) + sum(1 for h in held_serverless if tier_class(h["_row"]) != "on-demand")
+        excluded = len(rows) - len(keep) + sum(1 for h in held_serverless if not on_demand_for_filter(h["_row"]))
         if not keep:
             raise DealError("not_found", f"No on-demand tracked price for GPU '{gpu}' ({excluded} spot/community/marketplace/monthly rates exist; retry without on_demand_only)")
         rows = keep
@@ -1662,7 +1680,7 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
                     excluded_term_unknown += 1
                 continue
         if not term_reserved:
-            if on_demand_only and tc != "on-demand":
+            if on_demand_only and not on_demand_for_filter(r):
                 excluded_non_on_demand += 1
                 continue
             if tc == "reserved":

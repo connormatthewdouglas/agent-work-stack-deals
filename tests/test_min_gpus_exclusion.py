@@ -110,12 +110,16 @@ def test_compare_l40s_holds_koyeb_in_held_serverless_not_results():
 
 def test_on_demand_rows_all_multi_gpu_fall_back_to_single_gpu_spot(tmp_path):
     """Real Lium H100 SXM rows: the 8x row relabelled on-demand (the only on-demand row, 8-GPU minimum) plus the real
-    1-GPU Lium secure-node row as marketplace. MCP default (on_demand_only=true, 1 GPU) must fall back to all tiers,
+    1-GPU Lium row relabelled as the interruptible spot node. MCP default (on_demand_only=true, 1 GPU) must fall back to all tiers,
     rank the 1-GPU row, list the 8x row in excluded_min_gpus and say why in on_demand_fallback."""
     from mcp_server import server
     od8 = copy.deepcopy(LIUM8)
     od8.update(tier="On-demand node (8x)", tier_class="on-demand", interruptible=False)
     one = copy.deepcopy(next(r for r in FEED["rates"] if r["advertiser"] == "Lium" and r["gpu"] == "H100 SXM" and r.get("min_gpus") == 1))
+    # The 1-GPU Lium secure node now counts as on-demand for the on_demand_only filter, so the single-GPU fallback row
+    # is that same real row relabelled as the Lium spot node (interruptible), keeping the contract under test:
+    # every on-demand row needs 8 GPUs -> fall back to the single-GPU spot row.
+    one.update(tier="Marketplace spot node (interruptible)", interruptible=True)
     data = {**FEED, "rates": [od8, one]}
     with pytest.raises(deals.DealError) as e:
         deals.compare_gpu_prices(data, "H100", now=NOW, on_demand_only=True)
