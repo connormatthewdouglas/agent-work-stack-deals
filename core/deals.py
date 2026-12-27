@@ -266,8 +266,27 @@ _DELTA_MAP = (("per_gpu_delta_usd", "per_gpu_delta_usd"), ("old_min_gpu_count", 
               ("departed_node_last_hourly_usd_null_reason", "departed_node_last_hourly_usd_null_reason"))
 
 
+# Departed price last-seen time (additive, MCP change rows): pairs departed_node_last_hourly_usd with the time that
+# price was last observed. The departed price is the old snapshot row's own hourly price, so its last-seen time is
+# that row's recorded observation stamp, old_checked_at (MCP from_checked_at), copied exactly. Never restamped and
+# never taken from the new side; null with a reason when there is no departed price or no recorded stamp.
+_DEP_SEEN_NO_STAMP = "departed_node_last_seen_not_recorded"
+
+
+def _departed_last_seen(c: dict) -> dict:
+    if "departed_node_last_hourly_usd" not in c:
+        return {}  # event carries no departed-node fields: none are added
+    if c.get("departed_node_last_hourly_usd") is None:
+        reason = c.get("departed_node_last_hourly_usd_null_reason") or "no_departed_node"
+        return {"departed_node_last_seen_at": None, "departed_node_last_seen_at_null_reason": reason}
+    ts = c.get("old_checked_at")
+    if isinstance(ts, str) and ts:
+        return {"departed_node_last_seen_at": ts, "departed_node_last_seen_at_null_reason": None}
+    return {"departed_node_last_seen_at": None, "departed_node_last_seen_at_null_reason": _DEP_SEEN_NO_STAMP}
+
+
 def _delta_row(c: dict) -> dict:
-    return {dst: c[src] for src, dst in _DELTA_MAP if src in c}
+    return {**{dst: c[src] for src, dst in _DELTA_MAP if src in c}, **_departed_last_seen(c)}
 
 
 def _key_vram(key: str | None):
