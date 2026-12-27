@@ -1063,6 +1063,20 @@ def marketplace_median_phrase(med: list) -> str | None:
     return f"{len(med)} of those rows are marketplace medians"
 
 
+def held_stale_count_note(held: list[dict], held_prices: int) -> str:
+    """P136 clarity: held_stale[] counts entries; the held-back count on this page counts price records."""
+    entries = len(held)
+    records = sum(len(h.get("records") or []) for h in held)
+    pl = lambda n, w: f"{n} {w}{'' if n == 1 else 's'}"
+    note = (f"Counting note: <code>held_stale[]</code> in gpu-prices.json lists {entries} {'entry' if entries == 1 else 'entries'} "
+            f"(one entry per held vendor source or listing), and those entries hold {pl(records, 'price record')} in total")
+    if records != held_prices:
+        note += f"; the {pl(held_prices, 'price')} held back above {'is' if held_prices == 1 else 'are'} the price records inside the stale or thin-marketplace entries"
+    else:
+        note += f", which is the {held_prices} counted above"
+    return note + ". "
+
+
 def rate_count_note(gen, deals: list[dict]) -> str:
     """#31: say exactly what the 'N rates from M vendors' headline counts vs the rows in gpu-prices.json."""
     from collections import Counter
@@ -1099,6 +1113,7 @@ def rate_count_note(gen, deals: list[dict]) -> str:
         held_n = sum(len(h.get("records") or []) for h in rest)
         held_v = sorted({h["vendor"] for h in rest})
         out += f"Not counted: {pl(held_n, 'price')} from {pl(len(held_v), 'vendor')} we're holding back because the page was stale or the marketplace too thin. "
+        out += held_stale_count_note(held, held_n)
     if unp:
         out += f"{'Also not counted' if owner or rest or pending else 'Not counted'}: {pl(len(unp), 'vendor')} with no price we could verify."
     return out
