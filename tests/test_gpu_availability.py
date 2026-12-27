@@ -29,6 +29,12 @@ def test_unknown_is_never_out_of_stock_and_has_note():
             if a.get("basis") == "vendor_static_label":
                 assert a["status"].startswith("vendor-labelled in stock (static page label") and a["checked_at"]
                 continue
+            if a.get("feed_status") == "held_below_min_offers" or _is_held_unknown_status(a["status"]):
+                # Thin market held below the publish minimum: status "unknown (held: <reason>)", never a stock claim.
+                # The hold carries its check time but no availability source, so the plain-unknown source rule does not apply.
+                assert _held_unknown_ok(a)
+                assert "time shown" not in a["note"]
+                continue
             assert a["status"] == "unknown" and (a["checked_at"] is None or a.get("source"))
             assert "time shown" not in a["note"]
         else:
@@ -48,6 +54,82 @@ def test_unknown_is_never_out_of_stock_and_has_note():
     assert any(_unknown_note(r) for r in rp) and all(
         "out of stock" not in r["availability"]["note"].replace("every region is confirmed out of stock", "") for r in rp
     )  # the region-derived rule text names the false condition; it is not a claim
+
+
+HELD_UNKNOWN_PREFIX = "unknown (held: "
+
+
+def _is_held_unknown_status(status) -> bool:
+    """True only for "unknown (held: <non-empty reason>)"."""
+    if not isinstance(status, str) or not status.startswith(HELD_UNKNOWN_PREFIX) or not status.endswith(")"):
+        return False
+    return bool(status[len(HELD_UNKNOWN_PREFIX):-1].strip())
+
+
+def _held_unknown_ok(a: dict) -> bool:
+    """A held-unknown availability is unknown, never out of stock: in_stock null, held status with a reason, a note."""
+    return (a.get("in_stock") is None
+            and _is_held_unknown_status(a.get("status"))
+            and bool(a.get("note"))
+            and "out of stock" not in str(a.get("status")).lower()
+            and "sold out" not in str(a.get("status")).lower())
+
+
+def test_held_below_minimum_offers_is_unknown_never_out_of_stock():
+    """A row held below the publish minimum renders "unknown (held: below minimum offers)" with in_stock null,
+    and ranking / availability helpers never treat it as out of stock."""
+    from datetime import datetime, timezone
+    from core import gpu_availability as ga, deals, gpu, golinks, stock_read_state
+    now = datetime(2026, 12, 27, 17, 30, 13, tzinfo=timezone.utc)
+    src = "https://console.vast.ai/api/v0/bundles/"
+    row = {"in_stock": True, "availability_checked_at": "2026-12-27T17:23:05Z",
+           "availability_expires_at": "2026-12-27T18:23:05Z", "availability_source": src,
+           "feed_status": "held_below_min_offers", "availability_status": "in_stock", "availability_reason": "in_stock"}
+    a = ga.stale_guard(ga._scout("Vast.ai", row), now)
+    assert a["status"] == "unknown (held: below minimum offers)"
+    assert a["in_stock"] is None and a["feed_status"] == "held_below_min_offers"
+    assert a["note"] == ga.HELD_NOTE
+    assert _held_unknown_ok(a)
+    rate = {"advertiser": "Vast.ai", "gpu": "H100 SXM", "tier": "Marketplace on-demand (verified)",
+            "availability": a, "availability_status": a.get("availability_status")}
+    assert deals.out_of_stock(rate) is False
+    assert deals.sold_out_for_rank(rate) is False
+    assert gpu.availability_measured(rate) is False  # a hold is not a stock measurement
+    assert golinks._is_unavailable_for_rent(rate) is False
+    outcome = stock_read_state.stock_read_outcome_fields(rate, now)
+    assert outcome["stock_read_outcome"] != stock_read_state.OUT_OF_STOCK
+
+
+HELD_ROW = {"status": "unknown (held: below minimum offers)", "in_stock": None,
+            "checked_at": "2026-12-27T17:23:05Z", "note": "Held: fewer offers than the publish minimum, so no stock claim is shown.",
+            "feed_status": "held_below_min_offers"}
+
+
+def test_held_unknown_invariant_accepts_real_shape_and_other_reasons():
+    assert _held_unknown_ok(dict(HELD_ROW))
+    assert _held_unknown_ok(dict(HELD_ROW, status="unknown (held: probe error)"))
+
+
+BAD_HELD_MUTATIONS = [
+    {"status": "out_of_stock"},
+    {"status": "out of stock when checked"},
+    {"status": "unknown (held: )"},
+    {"status": "unknown (held:    )"},
+    {"status": "unknown (held: below minimum offers"},
+    {"status": "unknown"},
+    {"status": None},
+    {"in_stock": False},
+    {"in_stock": True},
+    {"note": ""},
+    {"note": None},
+]
+
+
+def test_held_unknown_invariant_rejects_bogus_status_or_stock_claim():
+    for patch in BAD_HELD_MUTATIONS:
+        assert not _held_unknown_ok(dict(HELD_ROW, **patch)), patch
+    for status in ("out_of_stock", "unknown (held: )", "unknown (held: below minimum offers", "unknown", None):
+        assert not _is_held_unknown_status(status), status
 
 
 def test_pages_never_say_out_of_stock():
