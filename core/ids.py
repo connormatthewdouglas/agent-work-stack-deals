@@ -44,6 +44,17 @@ def is_lowest_minimum_bill(row: dict) -> bool:
     return "lowest minimum bill" in _norm(row.get("tier"))
 
 
+_FLEX_WORD_RE = re.compile(r"(^|[^a-z0-9])flex([^a-z0-9]|$)", re.I)
+LIUM_FLEX_MARKER = "lium-flex"
+
+
+def is_lium_flex(row: dict) -> bool:
+    """Lium's on-demand "Marketplace flex node (...)" tier. Its tier class is "marketplace", the same as
+    "Marketplace secure node", so without a marker both offers hash to one rate_id."""
+    vendor = _norm(row.get("vendor") or row.get("advertiser") or row.get("provider"))
+    return vendor == "lium" and bool(_FLEX_WORD_RE.search(str(row.get("tier") or "")))
+
+
 def rate_identity(row: dict) -> str:
     """The normalized identity string a rate_id hashes (exposed for debugging and tests)."""
     from .deals import tier_class  # lazy: deals imports a lot and must not import ids at module load
@@ -56,6 +67,10 @@ def rate_identity(row: dict) -> str:
         parts.append(term)
     if is_lowest_minimum_bill(row):
         parts.append("lowest-minimum-bill")
+    # Lium flex is a separate concurrent offer from Lium secure under the same marketplace class/count. The marker is
+    # appended only for Lium flex rows, so every previously published rate_id (secure and spot included) is unchanged.
+    if is_lium_flex(row):
+        parts.append(LIUM_FLEX_MARKER)
     return "|".join(parts)
 
 
