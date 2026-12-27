@@ -77,6 +77,10 @@ def bucket(r) -> str:
         return "Monthly"
     if "Serverless" in t:
         return "Serverless"
+    # SDPE-83 (Bjorn 1226): Lium secure and flex are on-demand / non-interruptible node rentals even though the
+    # tier label says "Marketplace". Lium spot (interruptible) and every other marketplace stay in Spot & community.
+    if (r.get("advertiser") or r.get("provider")) == "Lium" and r.get("interruptible") is False:
+        return "On-demand"
     if r.get("interruptible") or any(w in t for w in ("Spot", "Community", "Marketplace")) or r.get("price_status") == "marketplace":
         return "Spot & community"
     return "On-demand"
@@ -165,10 +169,41 @@ def link_word(r) -> str:
     return "Referral link" if (r.get("affiliate") or r.get("referral_label")) else "Direct link"
 
 
+LIUM_NODES_API = "https://lium.io/api/public/v1/nodes"
+_LIUM_NODE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
+
+
+def lium_direct_url(r) -> str | None:
+    """SDPE-83: human rent page for a Lium row whose redeem_url is the raw nodes JSON feed.
+
+    core/gpu.py sets redeem_url = source_url for Lium (no deal), and source_url is the API feed (provenance).
+    The feed does not carry the collector's rent_url/listing_url, but it does carry node_id, and every live
+    rent_url is https://lium.io/browse-pods/<node id>. Use that per-machine page; without a usable node_id use
+    the GPU-wide Lium rent page (no gpu_count, so no listing is hidden). None = leave the link unchanged.
+    """
+    if (r.get("advertiser") or r.get("provider")) != "Lium" or r.get("affiliate") or r.get("referral_label"):
+        return None
+    if r.get("redeem_url") != LIUM_NODES_API:
+        return None
+    listing = r.get("listing_url")
+    if isinstance(listing, str) and listing.startswith("https://lium.io/") and "/api/" not in listing:
+        return listing
+    nid = r.get("node_id")
+    if isinstance(nid, str) and _LIUM_NODE_ID_RE.match(nid.strip()):
+        return "https://lium.io/browse-pods/" + nid.strip()
+    from urllib.parse import urlencode
+    gpu_name = {"H100 SXM": "H100 80GB HBM3", "A100 SXM": "A100-SXM4-80GB", "RTX 6000 Ada": "RTX 6000 Ada Generation",
+                "RTX PRO 6000 Server": "RTX PRO 6000 Blackwell Server Edition"}.get(r.get("gpu"), r.get("gpu") or "")
+    q = ([("gpu", gpu_name)] if gpu_name else []) + [("price_mode", "gpu"), ("sort", "price"),
+                                                    ("utm_source", "lanternworks"), ("utm_medium", "listing")]
+    return "https://lium.io/?" + urlencode(q)
+
+
 def link_cell(gen, r) -> str:
     """H4: link type in words, plus the redeem link when there is one."""
     w = link_word(r)
-    return f'<a href="{gen.esc(r["redeem_url"])}" rel="sponsored nofollow noopener">{w}</a>' if r.get("redeem_url") else w
+    href = lium_direct_url(r) or r.get("redeem_url")
+    return f'<a href="{gen.esc(href)}" rel="sponsored nofollow noopener">{w}</a>' if href else w
 
 
 LEGEND = ("<p class=\"meta\"><strong>Link:</strong> \u201cReferral link\u201d means Lantern Works may earn a commission if you sign up through it; "
