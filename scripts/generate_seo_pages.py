@@ -1727,6 +1727,7 @@ _SITEMAP_SOURCE_SCRIPTS: list[tuple[str, tuple[str, ...]]] = [
     ("report-price", ("scripts/report_price_page.py",)),
     ("methodology", ("scripts/methodology_page.py",)),
     ("privacy", ("scripts/privacy_page.py",)),
+    ("pro", ("scripts/pro_page.py",)),
     ("disclosure", ("scripts/disclosure_page.py",)),
     ("for-agents", ("scripts/generate_seo_pages.py",)),
     ("ai-agent-tool-deals", ("scripts/generate_seo_pages.py",)),
@@ -1877,7 +1878,7 @@ def _depends_on_gpu_feed(url_path: str) -> bool:
         return True
     if p == "coverage" or p.startswith("coverage/"):
         return True
-    if p in {"tools/gpu-cost-calculator", "tools/stack-optimizer", "stack", "methodology", "report-price", "embed"}:
+    if p in {"tools/gpu-cost-calculator", "tools/stack-optimizer", "stack", "methodology", "report-price", "embed", "pro"}:
         return True
     if p == "reports" or p.startswith("reports/"):
         return True
@@ -2637,6 +2638,8 @@ def main() -> None:
     tool_paths.append(free_credits_page.write(sys.modules[__name__]))
     import report_price_page
     tool_paths.append(report_price_page.write(sys.modules[__name__]))
+    import pro_page  # /pro/: Lantern Pro ($19/mo) landing page
+    tool_paths.append(pro_page.write(sys.modules[__name__]))
     import gpu_index_page
     tool_paths += gpu_index_page.write_all(sys.modules[__name__])
     import cost_pages
