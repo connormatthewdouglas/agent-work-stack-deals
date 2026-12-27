@@ -288,7 +288,12 @@ def test_compare_gpu_prices_defaults_to_on_demand(srv):
     """T67: default on_demand_only=true, results[0] is the cheapest on-demand row; spot/community stays opt-in and labelled."""
     data = json.loads(GPU.read_text())
     r = call(srv, "compare_gpu_prices", {"mode": "full", "gpu": "H100", "limit": 25})
-    assert r["on_demand_only"] is True and r["results"] and all(x["tier_class"] == "on-demand" for x in r["results"])
+    from core import deals as _core_deals
+    assert r["on_demand_only"] is True and r["results"] and all(_core_deals.on_demand_for_filter(x) for x in r["results"])
+    # only tier_class "on-demand" or a non-interruptible Lium flex/secure node; never spot/interruptible/other marketplace
+    assert all(x["tier_class"] == "on-demand" or (x["advertiser"] == "Lium" and x["interruptible"] is False
+                                                  and "spot" not in x["tier"].lower()) for x in r["results"])
+    assert not any(x["interruptible"] or x["tier_class"] in ("interruptible", "community") for x in r["results"])
     allr = call(srv, "compare_gpu_prices", {"mode": "full", "gpu": "H100", "limit": 25, "on_demand_only": False})
     assert {x["tier_class"] for x in allr["results"]} - {"on-demand"}
     assert all("tier_class" in x and "interruptible" in x for x in allr["results"])

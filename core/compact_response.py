@@ -91,6 +91,23 @@ def _retrieval(r):
     return out
 
 
+# last_known_* repeats the row's current stock read when the latest read is the last known one. On a compact row the
+# repeat is left off only when it is identical, and the omission is declared in compact_omitted; a last-known value
+# that differs from the current read (e.g. a stale or unknown row) is always kept.
+_LAST_KNOWN_REPEAT = (("last_known_at", "checked_at"), ("last_known_in_stock", "in_stock"))
+
+
+def _drop_repeated_last_known(row):
+    if not isinstance(row, dict):
+        return row, []
+    dropped = []
+    for lk, cur in _LAST_KNOWN_REPEAT:
+        if lk in row and cur in row and row[lk] == row[cur] and type(row[lk]) is type(row[cur]):
+            row = {k: v for k, v in row.items() if k != lk}
+            dropped.append(lk)
+    return row, dropped
+
+
 def apply_compact(tool: str, out: dict) -> dict:
     """Return the compact decision view of a finalized find_available_gpus / compare_gpu_prices response."""
     if tool not in COMPACT_TOOLS or not isinstance(out, dict) or out.get("ok") is False or "error" in out:
@@ -99,9 +116,45 @@ def apply_compact(tool: str, out: dict) -> dict:
     omitted: dict = {}
     if tool == "find_available_gpus":
         res = {k: out[k] for k in _FIND_TOP if k in out}
+        repeated: dict = {}
+        rent_here_dropped = 0
+        requested_dropped = 0
+        claim_dropped = 0
         for k in _FIND_LISTS:
             if isinstance(res.get(k), list):
-                res[k] = [_row(r, _FIND_ROW) for r in res[k]]
+                trimmed = []
+                for r in res[k]:
+                    row, dropped = _drop_repeated_last_known(_row(r, _FIND_ROW))
+                    # rent_here is the constant label "Rent here" next to rent_url; compact keeps rent_url only.
+                    if row.get("rent_here") == "Rent here" and row.get("rent_url"):
+                        row = {kk: v for kk, v in row.items() if kk != "rent_here"}
+                        if k != "unknown":
+                            rent_here_dropped += 1
+                    # requested_gpus repeats the response's top-level gpus on every row.
+                    if "requested_gpus" in row and "gpus" in res and row["requested_gpus"] == res["gpus"]:
+                        row = {kk: v for kk, v in row.items() if kk != "requested_gpus"}
+                        if k != "unknown":
+                            requested_dropped += 1
+                    # availability_expires_claim "checked_at" only says the expiry counts from checked_at, which the row keeps.
+                    if row.get("availability_expires_claim") == "checked_at" and row.get("availability_expires_at") \
+                            and row.get("checked_at"):
+                        row = {kk: v for kk, v in row.items() if kk != "availability_expires_claim"}
+                        if k != "unknown":
+                            claim_dropped += 1
+                    trimmed.append(row)
+                    if k != "unknown":  # unknown rows are not listed in compact, so they are not counted here
+                        for d in dropped:
+                            repeated[d] = repeated.get(d, 0) + 1
+                res[k] = trimmed
+        if repeated or rent_here_dropped or requested_dropped or claim_dropped:
+            omitted["repeated_row_fields"] = {
+                **({"fields": {d: repeated[d] for d, _ in _LAST_KNOWN_REPEAT if d in repeated}} if repeated else {}),
+                **({"rent_here": rent_here_dropped} if rent_here_dropped else {}),
+                **({"requested_gpus": requested_dropped} if requested_dropped else {}),
+                **({"availability_expires_claim": claim_dropped} if claim_dropped else {}),
+                "rule": "repeats of checked_at / in_stock / top-level gpus, the constant rent_here label, and claim checked_at",
+                "see": "compact=false (same arguments)",
+            }
         # P126: compact keeps the per-vendor unknown roll-up, trimmed to the decision fields so the compact
         # byte budget holds. Null times keep their explicit null reason; compact=false has every field.
         if isinstance(res.get("unknown_by_vendor"), list):
