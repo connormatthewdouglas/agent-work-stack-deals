@@ -421,4 +421,7 @@ def test_live_scheduler_matches_orig_or_patched():
     allowed = {sha(ORIG), sha(PATCHED)}
     nxt = ROOT / "docs" / "scout-multi-refresh" / "scheduler.py.patched"
     if nxt.exists(): allowed.add(sha(nxt))
+    # docs/eod-snapshot-rescue (P127 #1) stages a further scheduler.py patch on top of that one; same reasoning.
+    eod = ROOT / "docs" / "eod-snapshot-rescue" / "scheduler.py.patched"
+    if eod.exists(): allowed.add(sha(eod))
     assert sha(LIVE) in allowed

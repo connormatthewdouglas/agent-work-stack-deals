@@ -240,8 +240,13 @@ def test_orig_hashes_recorded_for_every_dependency():
 
 @pytest.mark.skipif(not LIVE_OPS.is_dir(), reason="live ops dir not on this machine")
 def test_orig_hashes_match_live_ops_or_report_drift():
+    # P127 #1 (docs/eod-snapshot-rescue) patches scheduler.py only; once Mart installs it, live scheduler.py
+    # equals that package's .patched, which is still a legitimate state. Other files and unknown hashes still drift.
+    eod_patched = ROOT / "docs" / "eod-snapshot-rescue" / "scheduler.py.patched"
+    extra = {"scheduler.py": {hashlib.sha256(eod_patched.read_bytes()).hexdigest()}} if eod_patched.exists() else {}
     drift = [n for n, h in _sums().items()
-             if not (LIVE_OPS / n).exists() or hashlib.sha256((LIVE_OPS / n).read_bytes()).hexdigest() != h]
+             if not (LIVE_OPS / n).exists()
+             or hashlib.sha256((LIVE_OPS / n).read_bytes()).hexdigest() not in {h} | extra.get(n, set())]
     # The keep-alive adds files only and patches none of these, so drift means Mart should re-check, not that it breaks.
     assert drift == [], f"live ops changed since staging: {drift}"
 

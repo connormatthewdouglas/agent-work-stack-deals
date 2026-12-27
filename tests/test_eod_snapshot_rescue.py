@@ -225,7 +225,10 @@ def test_staged_scheduler_orig_matches_live_and_patch_applies(tmp_path):
     assert sums[1] == "scheduler.py"
     assert hashlib.sha256((DOCS / "scheduler.py.orig").read_bytes()).hexdigest() == sums[0]
     if LIVE_SCHEDULER.is_file():
-        assert hashlib.sha256(LIVE_SCHEDULER.read_bytes()).hexdigest() == sums[0]
+        # Live is either the staged pre-patch file (SHA256SUMS.orig) or this package's own applied result
+        # (scheduler.py.patched, P127 #1 installed by Mart). Any other content is still drift and fails.
+        allowed = {sums[0], hashlib.sha256((DOCS / "scheduler.py.patched").read_bytes()).hexdigest()}
+        assert hashlib.sha256(LIVE_SCHEDULER.read_bytes()).hexdigest() in allowed
     work = tmp_path / "a"
     work.mkdir()
     shutil.copy(DOCS / "scheduler.py.orig", work / "scheduler.py")
