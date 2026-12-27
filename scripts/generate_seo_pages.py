@@ -619,7 +619,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r mcp_server/requirement
     watch_tools = ", ".join(f"<code>{esc(t)}</code>" for t in install_page.HOSTED_EXTRA)
     body = f"""  <nav class="crumbs"><a href="{BASE}/">Lantern Works</a> › For agents</nav>
   <h1>For agents: GPU rental prices, with receipts</h1>
-  <p>Lantern Works tracks <strong>{gcov["models_tracked"]} GPU models across {gcov["vendors"]} vendors</strong> ({n_rates} rates in the current feed, updated <code>{esc(gdoc.get("feed_updated_at"))}</code>). Every rate is read from the vendor's own pricing page and carries its <code>source_url</code> and <code>checked_at</code>. Public, read-only, no API key.</p>
+  <p>Lantern Works tracks <strong>{gcov["models_tracked"]} GPU models across {gcov["vendors"]} vendors</strong> ({n_rates} rates in the current feed, updated <code>{esc(gdoc.get("feed_updated_at"))}</code>).{_for_agents_count_notes(gdoc)} Every rate is read from the vendor's own pricing page and carries its <code>source_url</code> and <code>checked_at</code>. Public, read-only, no API key.</p>
   <h2 id="first-call">Make your first useful call</h2>
   <details class="fa-ref"><summary>About the first call</summary>
   <p>One-line install, then one tool call. Free, read-only, no API key.</p>
@@ -1993,6 +1993,41 @@ def _homepage_content_days() -> list[str]:
     (and the price-changes date) have not moved.
     """
     return [day for day in (_gpu_feed_day(), _deals_feed_day(), _changes_content_day()) if day]
+
+
+def _join_names(names: list[str]) -> str:
+    names = list(names)
+    if len(names) <= 1:
+        return "".join(names)
+    return ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _for_agents_count_notes(gdoc: dict) -> str:
+    """P136 clarity for /for-agents/: priced sources vs instance vendors, and held_stale[] entries vs price records.
+
+    All counts come from the published feed document at generation time.
+    """
+    from core.gpu import vendor_counts
+    esc = html.escape
+    rates = gdoc.get("rates") or []
+    c = vendor_counts(rates)
+    note = ""
+    if c["serverless_only"]:
+        names = c["serverless_only"]
+        verb = "is" if len(names) == 1 else "are"
+        note += (f" Counted the same way as the homepage: {c['priced_sources']} priced sources, "
+                 f"{c['instance_vendors']} instance vendors ({esc(_join_names(names))} {verb} serverless-only).")
+    held = gdoc.get("held_stale") or []
+    if held:
+        entries = len(held)
+        records = sum(len(h.get("records") or []) for h in held)
+        vendors = len({h.get("vendor") for h in held})
+        pl = lambda n, w: f"{n} {w}{'' if n == 1 else 's'}"
+        note += (f" Held back: <code>held_stale[]</code> in <a href=\"{BASE}/api/v1/gpu-prices.json\">gpu-prices.json</a> "
+                 f"counts entries, {entries} {'entry' if entries == 1 else 'entries'} right now (one per held vendor source or listing); "
+                 f"those entries hold {pl(records, 'price record')} from {pl(vendors, 'vendor')}, "
+                 f"which is the held-back price count on the homepage.")
+    return note
 
 
 def _receipts_lastmod_dates() -> dict[str, str]:

@@ -121,6 +121,7 @@ def build(source: bytes) -> dict:
                             "house_disclosure": "Record 000 is Lantern Works, our own product, tested at version 0.3.8; it is not an independent endorsement of today's release."},
             "counts": dict(sorted(Counter(r["verdict"] for r in rows).items())), "tests": rows,
             "recheck_policy": dict(RECHECK_POLICY), "retest_stats": retest_stats(rows),
+            "record_rechecks": record_rechecks(rows),
             "caveat_axis_counts": axis_counts(rows, "works_with_caveats", "caveat_axis", CAVEAT_AXES),
             "failure_mode_counts": axis_counts(rows, "broken", "failure_mode", FAILURE_MODES)}
 
@@ -185,11 +186,92 @@ def retest_stats(rows: list[dict]) -> dict:
     }
 
 
-def recheck_policy_html(stats: dict) -> str:
+# P146: per-record recheck state (follow-up to the P121 recheck_policy).
+# recheck_due_at = tested_at + 90 days. Relative to the build reference date (the UTC date of
+# LW_AVAIL_NOW, else of the feed's feed_updated_at; never the wall clock on its own):
+#   overdue  - the reference date is on or after recheck_due_at
+#   ageing   - recheck_due_at is 1 to 14 days after the reference date
+#   current  - recheck_due_at is more than 14 days after the reference date
+# The state uses the 90-day window only; an upstream version change can make a recheck due sooner.
+RECHECK_AGEING_DAYS = 14
+RECHECK_STATES = ("current", "ageing", "overdue")
+
+
+def recheck_reference_date():
+    """Build reference date (UTC) for recheck states: LW_AVAIL_NOW, else feed_updated_at."""
+    import os
+    from datetime import datetime, timezone
+    raw = (os.environ.get("LW_AVAIL_NOW") or "").strip()
+    if not raw:
+        feed = Path(__file__).resolve().parents[1] / "api" / "v1" / "gpu-prices.json"
+        raw = str(json.loads(feed.read_text(encoding="utf-8")).get("feed_updated_at") or "").strip()
+    if not raw:
+        raise ValueError("Receipts recheck state needs LW_AVAIL_NOW or feed_updated_at")
+    if len(raw) == 10:
+        return datetime.strptime(raw, "%Y-%m-%d").date()
+    stamp = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    if stamp.tzinfo is not None:
+        stamp = stamp.astimezone(timezone.utc)
+    return stamp.date()
+
+
+def recheck_due_at(tested_at: str) -> str:
+    from datetime import date, timedelta
+    return (date.fromisoformat(str(tested_at)[:10]) + timedelta(days=RECHECK_WINDOW_DAYS)).isoformat()
+
+
+def recheck_state(tested_at: str, reference) -> str:
+    from datetime import date
+    due = date.fromisoformat(recheck_due_at(tested_at))
+    days_left = (due - reference).days
+    if days_left <= 0:
+        return "overdue"
+    if days_left <= RECHECK_AGEING_DAYS:
+        return "ageing"
+    return "current"
+
+
+def record_rechecks(rows: list[dict], reference=None) -> list[dict]:
+    """One entry per record, in index order: id, tested_at, recheck_due_at, recheck_state."""
+    ref = reference if reference is not None else recheck_reference_date()
+    out = []
+    for row in rows:
+        tested = str(row.get("tested_at") or "")[:10]
+        out.append({"id": row["id"], "tested_at": tested,
+                    "recheck_due_at": recheck_due_at(tested),
+                    "recheck_state": recheck_state(tested, ref)})
+    return out
+
+
+def recheck_state_counts(entries: list[dict]) -> dict:
+    return {state: sum(1 for e in entries if e["recheck_state"] == state) for state in RECHECK_STATES}
+
+
+def recheck_state_rule_text() -> str:
+    return (f"Recheck state is computed from the 90-day window against the build date (the UTC date of the feed's "
+            f"feed_updated_at): overdue when that date is on or after recheck_due_at; ageing when recheck_due_at is "
+            f"1 to {RECHECK_AGEING_DAYS} days away; current when it is more than {RECHECK_AGEING_DAYS} days away. "
+            f"An upstream version change can make a recheck due before recheck_due_at.")
+
+
+def recheck_policy_html(stats: dict, rechecks: list[dict] | None = None, reference=None) -> str:
     e = html.escape
+    state_html = ""
+    if rechecks is not None:
+        ref = reference if reference is not None else recheck_reference_date()
+        c = recheck_state_counts(rechecks)
+        state_html = (
+            f'<p id="recheck-states"><strong>Recheck state as of {e(ref.isoformat())}:</strong> '
+            f'{c["current"]} current · {c["ageing"]} ageing · {c["overdue"]} overdue '
+            f'(of {len(rechecks)} records). {e(recheck_state_rule_text())} '
+            'Each record below shows its <code>recheck_due_at</code> and state; the same per-record values are in '
+            '<code>record_rechecks</code> in <code>/api/v1/receipts.json</code>.</p>\n'
+        )
     return (
         '<section id="recheck-policy" class="receipt-policy" aria-label="Recheck and correction policy">'
         '<h2>Recheck &amp; correction policy</h2>\n'
+        f'<p id="retest-count"><strong>Re-test count (<code>retest_stats</code>):</strong> {e(stats["summary"])}. '
+        'The recheck policy describes how re-tests are handled; it is not itself a record of re-tests.</p>\n'
         '<ul>'
         '<li><strong>Append-only dated rows:</strong> when a server is re-tested, or a published result is corrected, '
         'the index adds a new dated row. Earlier dated verdicts stay published and are never overwritten.</li>'
@@ -198,6 +280,7 @@ def recheck_policy_html(stats: dict) -> str:
         f'<li><strong>Verdict flips on re-test:</strong> {e(stats["summary"])}. '
         'This readout is computed from the Receipts index and updates automatically as append-only re-tests are added.</li>'
         '</ul>\n'
+        f'{state_html}'
         '<p>The same policy and readout are published as <code>recheck_policy</code> and <code>retest_stats</code> in '
         '<a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p>'
         '</section>\n'
@@ -680,8 +763,13 @@ def write(g) -> list[str]:
     counts = " · ".join(f"{n} {LABELS[v].lower()}" for v, n in doc["counts"].items())
     case_by_id = {spec["id"]: spec for spec in all_case_specs(g.ROOT)}
     proof_ids = {spec["id"] for spec in PROOF_CASES}
+    recheck_by_id = {e_["id"]: e_ for e_ in doc["record_rechecks"]}
     cards = []
     for row in doc["tests"]:
+        rc = recheck_by_id[row["id"]]
+        recheck_line = (f'<p class="receipt-recheck">Recheck: <strong>{e(rc["recheck_state"])}</strong> · '
+                        f'recheck due <time datetime="{e(rc["recheck_due_at"])}">{e(rc["recheck_due_at"])}</time> '
+                        f'(<code>recheck_due_at</code>, {RECHECK_WINDOW_DAYS} days after tested)</p>\n')
         caveats = "".join(f"<li>{e(c)}</li>" for c in row["caveats"])
         house = ('<p><strong>House product: made by Lantern Works. This is not an independent endorsement.</strong></p>'
                  if row["category"] == "house" else "")
@@ -697,6 +785,7 @@ def write(g) -> list[str]:
             f'<article class="receipt" id="test-{e(row['id'])}">\n'
             f'<h2>#{e(row['id'])} {e(row['server'])}</h2>\n'
             f'<p><strong>{e(LABELS[row['verdict']])}</strong> · <code>{e(row['package'])}</code> v{e(row['version'])} · tested {e(row['tested_at'])} by {e(row['tester'])}</p>\n'
+            f'{recheck_line}'
             f'{classification_badge_html(row)}'
             f'{house}<p>{e(row['headline'])}</p>\n'
             f'<p><strong>Task:</strong> {e(row['canonical_task'])}</p>\n'
@@ -721,7 +810,7 @@ def write(g) -> list[str]:
         f'<h2>What this edition can establish</h2><p>{e(LIMITS)}</p><p>{e(EVIDENCE)}</p>\n'
         f'{batch2_method_html()}'
         f'{classification_breakdown_html(doc)}'
-        f'{recheck_policy_html(doc["retest_stats"])}'
+        f'{recheck_policy_html(doc["retest_stats"], doc["record_rechecks"])}'
 
         f'{proof_pack_index_section(g)}\n'
         f'{extra_case_pages_index_section(g)}\n'
