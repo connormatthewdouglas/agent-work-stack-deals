@@ -214,7 +214,29 @@ def test_h1_scoped_cheapest_and_page_lowest():
             assert mentions_hold(page) or "not ranked" in page.lower()
     rate = next((r for r in feed["rates"] if r["advertiser"] == "CloudRift" and r["gpu"] == "L40S" and r["tier_class"] == "on-demand"), None)
     if rate:
-        assert f"CloudRift L40S 48GB at ${rate['hourly_equiv_usd'] * 10:.2f}" in _page("l40s", 10)
+        # Derived from the feed, not pinned to one vendor: the page-lowest line must name exactly the cheapest eligible
+        # L40S rows not marked out of stock (cost-page rule), with ties, at 10 / 100 / 730 h. CloudRift was that row until
+        # Runcrate's 1x L40S fell to $0.55 (Dec 27, 2026), which the old hardcoded CloudRift string could not follow.
+        live = [(k, r) for k, rows in cost_pages.eligible(feed, "L40S").items() for r in rows if not cost_pages.oos(r)]
+        page = _page("l40s", 10)
+        if live:
+            best = min(r["hourly_equiv_usd"] for _, r in live)
+            by_label = {}
+            for (gpu, vram), r in live:
+                if r["hourly_equiv_usd"] == best:
+                    by_label.setdefault(f"{gpu} {vram}GB", []).append(r["advertiser"])
+            names = " and ".join((f"{v[0]} {lab}" if len(v := sorted(set(vs))) == 1 else " and ".join(v) + f" (tie) {lab}")
+                                 for lab, vs in sorted(by_label.items()))
+            amts = " / ".join(f"${best * h:,.2f}" for h in (10, 100, 730))
+            expected = f"Lowest on-demand L40S on this page (not marked out of stock): {names} at {amts} (10 / 100 / 730 h)"
+            lines = re.findall(r"Lowest on-demand L40S on this page \(not marked out of stock\):[^<]*", page)
+            assert len(lines) == 1 and lines[0].startswith(expected), (expected, lines)
+            winners = {r["advertiser"] for _, r in live if r["hourly_equiv_usd"] == best}
+            for _, r in live:  # no dearer vendor may be named on the page-lowest line
+                if r["advertiser"] not in winners:
+                    assert r["advertiser"] not in lines[0]
+        else:
+            assert "Lowest on-demand L40S on this page (not marked out of stock):" not in page
     else:
         require_in_feed(feed, "CloudRift", "L40S")
 
