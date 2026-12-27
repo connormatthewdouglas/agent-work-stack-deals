@@ -1,0 +1,11 @@
+--- a/scheduler.py
++++ b/scheduler.py
+@@ -51,6 +51,8 @@
+  ("backup", [f"{OPS}/lw_job.sh", "backup"], 37, 6, "*"),
+  ("validate-daily", [f"{OPS}/lw_job.sh", "validate-daily"], 17, 11, "*"),
+  ("watchdog", ["python3", f"{OPS}/watchdog.py"], 11, "*/4", "*"),
++ # P127 #1: end-of-day rescue of yesterday's (UTC) quarantined daily snapshot, 00:15 UTC. Own lock, bounded timeout.
++ ("eod-snapshot-rescue", ["bash", f"{OPS}/eod-snapshot-rescue.sh"], 15, 0, "*"),
+  # Scout collector, 4x/day (Brain #2026). Same argv for every slot so the "still running" check below covers all slots.
+  *[(f"scout-collect-{h:02d}{m:02d}", [sys.executable or "python3", os.path.abspath(__file__), "--run-scout-collect", "scheduled"],
+     m, h, "*") for m, h in SCOUT_SLOTS],
