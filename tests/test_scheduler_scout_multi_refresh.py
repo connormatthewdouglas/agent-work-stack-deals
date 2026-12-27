@@ -447,4 +447,9 @@ def test_patch_applies_to_orig_and_reproduces_patched(tmp_path):
 
 @pytest.mark.skipif(not LIVE.exists(), reason="live scheduler.py not on this machine")
 def test_live_scheduler_matches_orig_or_patched():
-    assert sha(LIVE) in {sha(ORIG), sha(PATCHED)}
+    # docs/eod-snapshot-rescue (P127 #1) stages a further scheduler.py patch on top of this one;
+    # once Mart applies it the live file equals that package's .patched, which is still a legitimate state.
+    allowed = {sha(ORIG), sha(PATCHED)}
+    eod = ROOT / "docs" / "eod-snapshot-rescue" / "scheduler.py.patched"
+    if eod.exists(): allowed.add(sha(eod))
+    assert sha(LIVE) in allowed
