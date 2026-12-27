@@ -25389,36 +25389,36 @@
   {
    "date": "2026-12-27",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-12-27.json",
-   "snapshot_sha256": "0873b39373bc7169bcbc43fecfb76121de56a21fb2b79f35c82b3c60590fed2b",
-   "feed_commit_for_listing_counts": "13429ca5d89391db4bb5ad7ae721979f30fcae42",
+   "snapshot_sha256": "cd9f53861bc46d797082714be6c5b431ddde5763fad58e3cd8c8d4523940faac",
+   "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
-     "median_usd_per_gpu_hour": 3.72,
-     "monthly_basis_usd": 2715.6,
-     "min_usd_per_gpu_hour": 2.2356,
+     "median_usd_per_gpu_hour": 3.79,
+     "monthly_basis_usd": 2766.7,
+     "min_usd_per_gpu_hour": 2.1622,
      "vendors": 15,
      "vendor_prices": {
       "Civo": 2.99,
       "CoreWeave": 8.07,
       "DigitalOcean GPU Droplets": 4.41,
       "E2E Networks": 3.99,
-      "EverXCloud": 3.24,
+      "EverXCloud": 3.36,
       "Hyperstack": 2.7,
       "Lambda": 3.79,
       "Lyceum": 6.19,
       "Massed Compute": 3.1,
       "Nebius": 4.5,
       "Oblivus": 3.5,
-      "Runcrate": 3.72,
+      "Runcrate": 3.87,
       "Thunder Compute": 3.2,
-      "Vast.ai": 2.2356,
+      "Vast.ai": 2.1622,
       "Verda (formerly DataCrunch)": 5.675
      },
      "low_coverage": false
     },
     "A100": {
-     "median_usd_per_gpu_hour": 1.47,
-     "monthly_basis_usd": 1073.1,
+     "median_usd_per_gpu_hour": 1.58,
+     "monthly_basis_usd": 1153.4,
      "min_usd_per_gpu_hour": 1.0567,
      "vendors": 11,
      "vendor_prices": {
@@ -25429,7 +25429,7 @@
       "Lyceum": 2.79,
       "Massed Compute": 1.39,
       "Oblivus": 1.47,
-      "Runcrate": 1.25,
+      "Runcrate": 1.58,
       "Thunder Compute": 1.09,
       "Vast.ai": 1.0567,
       "Verda (formerly DataCrunch)": 2.067
@@ -25456,7 +25456,7 @@
     "L40S": {
      "median_usd_per_gpu_hour": 1.55,
      "monthly_basis_usd": 1131.5,
-     "min_usd_per_gpu_hour": 0.65,
+     "min_usd_per_gpu_hour": 0.55,
      "vendors": 11,
      "vendor_prices": {
       "99Stack Cloud": 2.0548,
@@ -25468,37 +25468,37 @@
       "Massed Compute": 0.97,
       "Nebius": 1.55,
       "OVHcloud (US)": 1.8,
-      "Runcrate": 0.93,
+      "Runcrate": 0.55,
       "Verda (formerly DataCrunch)": 1.49
      },
      "low_coverage": false
     },
     "RTX 4090": {
-     "median_usd_per_gpu_hour": 0.4411,
-     "monthly_basis_usd": 322.0,
-     "min_usd_per_gpu_hour": 0.4167,
+     "median_usd_per_gpu_hour": 0.4558,
+     "monthly_basis_usd": 332.73,
+     "min_usd_per_gpu_hour": 0.42,
      "vendors": 7,
      "vendor_prices": {
-      "Clore.ai": 0.4167,
-      "EverXCloud": 0.83,
+      "Clore.ai": 0.4558,
+      "EverXCloud": 0.53,
       "Nova Cloud": 0.42,
       "Oblivus": 0.64,
       "RunC.AI": 0.42,
-      "Runcrate": 0.58,
+      "Runcrate": 0.46,
       "Vast.ai": 0.4411
      },
      "low_coverage": false
     },
     "RTX 5090": {
-     "median_usd_per_gpu_hour": 0.6375,
-     "monthly_basis_usd": 465.37,
-     "min_usd_per_gpu_hour": 0.6248,
+     "median_usd_per_gpu_hour": 0.6589,
+     "monthly_basis_usd": 481.0,
+     "min_usd_per_gpu_hour": 0.625,
      "vendors": 4,
      "vendor_prices": {
       "Clore.ai": 0.625,
       "CloudRift": 0.65,
       "Runcrate": 0.72,
-      "Vast.ai": 0.6248
+      "Vast.ai": 0.6678
      },
      "low_coverage": false
     }
@@ -25563,12 +25563,12 @@
     "Runcrate|A100 SXM|On-demand instance (8x GPU)|80|8",
     "Runcrate|A100|On-demand instance (1x GPU)|80|1",
     "Runcrate|A100|On-demand instance (2x GPU)|80|2",
-    "Runcrate|A100|On-demand instance (4x GPU)|80|4",
     "Runcrate|H100 PCIe|On-demand instance (1x GPU)|80|1",
-    "Runcrate|H100 PCIe|On-demand instance (2x GPU)|80|2",
+    "Runcrate|H100 PCIe|On-demand instance (8x GPU)|80|8",
     "Runcrate|H100 SXM|On-demand instance (1x GPU)|80|1",
     "Runcrate|H100 SXM|On-demand instance (2x GPU)|80|2",
     "Runcrate|H100 SXM|On-demand instance (4x GPU)|80|4",
+    "Runcrate|H100 SXM|On-demand instance (8x GPU)|80|8",
     "Runcrate|H100|On-demand instance (1x GPU)|80|1",
     "Runcrate|H100|On-demand instance (2x GPU)|80|2",
     "Runcrate|H100|On-demand instance (4x GPU)|80|4",
@@ -25593,7 +25593,6 @@
     "Vast.ai|RTX 4090|Marketplace on-demand (verified; median per GPU)|24|1",
     "Vast.ai|RTX 5090|Marketplace on-demand (verified)|32|1",
     "Vast.ai|RTX 5090|Marketplace on-demand (verified, 2x GPU)|32|2",
-    "Vast.ai|RTX 5090|Marketplace on-demand (verified, 4x GPU)|32|4",
     "Verda (formerly DataCrunch)|A100 SXM|On-demand instance (1x GPU)|80|1",
     "Verda (formerly DataCrunch)|H100 SXM|On-demand instance (1x GPU)|80|1",
     "Verda (formerly DataCrunch)|H200 SXM|On-demand instance (1x GPU)|141|1",
@@ -25753,8 +25752,8 @@
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|H200|Marketplace flex node (on-demand; provider cannot reclaim it; may move to other GPUs of the same model and count, with a short break)|141|8",
-     "excluded_because": "marketplace, listing count unknown"
+     "key": "Lium|H100 SXM|Marketplace spot node (interruptible; lowest minimum bill)|80|1",
+     "excluded_because": "spot/interruptible"
     },
     {
      "key": "Lium|H200|Marketplace secure node|141|1",
@@ -25765,20 +25764,12 @@
      "excluded_because": "spot/interruptible"
     },
     {
-     "key": "Lium|L40S|Marketplace secure node|48|1",
-     "excluded_because": "marketplace, listing count unknown"
-    },
-    {
      "key": "Lium|RTX 4090|Marketplace secure node|24|1",
      "excluded_because": "marketplace, listing count unknown"
     },
     {
      "key": "Lium|RTX 4090|Marketplace spot node (interruptible)|24|1",
      "excluded_because": "spot/interruptible"
-    },
-    {
-     "key": "Lium|RTX 5090|Marketplace flex node (on-demand; provider cannot reclaim it; may move to other GPUs of the same model and count, with a short break)|32|1",
-     "excluded_because": "marketplace, listing count unknown"
     },
     {
      "key": "Lium|RTX 5090|Marketplace secure node (lowest minimum bill)|32|1",
@@ -25969,16 +25960,16 @@
     "H100": {
      "matched_vendors": 15,
      "matched_median_prev": 3.72,
-     "matched_median_cur": 3.72,
-     "matched_change_pct": 0.0,
+     "matched_median_cur": 3.79,
+     "matched_change_pct": 1.88,
      "vendors_added": [],
      "vendors_dropped": []
     },
     "A100": {
      "matched_vendors": 11,
      "matched_median_prev": 1.47,
-     "matched_median_cur": 1.47,
-     "matched_change_pct": 0.0,
+     "matched_median_cur": 1.58,
+     "matched_change_pct": 7.48,
      "vendors_added": [],
      "vendors_dropped": []
     },
@@ -26001,16 +25992,16 @@
     "RTX 4090": {
      "matched_vendors": 7,
      "matched_median_prev": 0.4411,
-     "matched_median_cur": 0.4411,
-     "matched_change_pct": 0.0,
+     "matched_median_cur": 0.4558,
+     "matched_change_pct": 3.33,
      "vendors_added": [],
      "vendors_dropped": []
     },
     "RTX 5090": {
      "matched_vendors": 4,
      "matched_median_prev": 0.6375,
-     "matched_median_cur": 0.6375,
-     "matched_change_pct": 0.0,
+     "matched_median_cur": 0.6589,
+     "matched_change_pct": 3.36,
      "vendors_added": [],
      "vendors_dropped": []
     }
