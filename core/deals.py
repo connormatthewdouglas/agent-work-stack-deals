@@ -347,6 +347,11 @@ def price_changes(latest: dict | None, history: dict | None, since: str | None =
         _qp.annotate_changes(out, history if isinstance(history, dict) and history.get("series") else tier_history)
     except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
         pass
+    try:
+        from .change_labels import annotate as _label_changes
+        _label_changes(out, history if isinstance(history, dict) and history.get("series") else tier_history, latest)
+    except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
+        pass
     return out
 
 
