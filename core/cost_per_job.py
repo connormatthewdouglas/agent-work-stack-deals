@@ -369,7 +369,10 @@ def _estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: 
     # P112 (Brain #2002, #2123): distinguish cheaper fresh rentable-now rows (ranked lower by tier) from cheaper
     # unverified / outage-tagged price references (ranked lower because stock is unverified or outaged).
     lead_rentable = (not data_age.age_fields(priced[0], now)["degraded"] and _avail_tier(priced[0]) == 0)
-    fresh_cheaper = [r for r in priced if not data_age.age_fields(r, now)["degraded"] and _avail_tier(r) == _avail_tier(priced[0])
+    # A summary note may only cite a row the caller can see. Notes are chosen from the rows this
+    # response returns (priced[:top_n]), never from candidates cut by top_n, so no note names a ghost row.
+    note_rows = priced[:top_n]
+    fresh_cheaper = [r for r in note_rows if not data_age.age_fields(r, now)["degraded"] and _avail_tier(r) == _avail_tier(priced[0])
                      and not _unres(r)
                      and r["monthly_cost_usd"] < priced[0]["monthly_cost_usd"]]
     if fresh_cheaper:  # never hide a cheaper current price: name it with its tier class
@@ -378,7 +381,7 @@ def _estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: 
                    f"${c['monthly_cost_usd']:,.2f} (fresh on-demand rows rank first; pass allow_interruptible=true to rank all tiers by cost).")
     unver_note = ""
     if lead_rentable:
-        cheaper_unver = [r for r in priced if not data_age.age_fields(r, now)["degraded"] and _avail_tier(r) == 1
+        cheaper_unver = [r for r in note_rows if not data_age.age_fields(r, now)["degraded"] and _avail_tier(r) == 1
                          and not _unres(r) and r["monthly_cost_usd"] < priced[0]["monthly_cost_usd"]]
         if cheaper_unver:
             c = min(cheaper_unver, key=lambda r: r["monthly_cost_usd"])
@@ -390,7 +393,7 @@ def _estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: 
     if sold_out_for_rank(priced[0]):
         oos_msg = f" Note: this row was {oos_note(priced[0])}; no in-stock or unknown-availability row matched."
     else:
-        cheaper = [r for r in priced if sold_out_for_rank(r) and r["monthly_cost_usd"] < priced[0]["monthly_cost_usd"]]
+        cheaper = [r for r in note_rows if sold_out_for_rank(r) and r["monthly_cost_usd"] < priced[0]["monthly_cost_usd"]]
         if cheaper:
             c = min(cheaper, key=lambda r: r["monthly_cost_usd"])
             oos_msg = (f" Cheaper but {oos_note(c)}: {c.get('advertiser')} {c.get('gpu')} at ${c['monthly_cost_usd']:,.2f}; not picked.")
