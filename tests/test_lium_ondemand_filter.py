@@ -12,6 +12,7 @@ is checked dynamically over whatever Lium rows it currently has (no pinned row c
 from __future__ import annotations
 
 import copy
+import os
 import hashlib
 import json
 import sys
@@ -64,10 +65,31 @@ def _previous_rate_id(row: dict) -> str:
     return rid
 
 
+def clock_now() -> datetime:
+    """The clock availability is judged on: LW_AVAIL_NOW when the test run pins it (conftest pins it to the feed
+    stamp), otherwise the wall clock. Synthetic rows are stamped on this clock so they stay fresh whatever the
+    live feed's feed_updated_at is."""
+    import os
+    raw = (os.environ.get("LW_AVAIL_NOW") or "").strip()
+    if raw:
+        try:
+            dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    return datetime.now(timezone.utc)
+
+
 # ---- synthetic fixtures (independent of live Lium inventory) ---------------------------------------------------
 
-def _template(pred):
-    return copy.deepcopy(next(r for r in FEED["rates"] if pred(r)))
+# Row shapes for the synthetic fixtures, captured once from published rows and stored beside this file, so the
+# synthetic feeds never depend on any particular vendor/GPU row still being present in the live feed.
+_TEMPLATES = json.loads((Path(__file__).resolve().parent / "lium_ondemand_synthetic_templates.json")
+                       .read_text(encoding="utf-8"))
+
+
+def _template(key: str) -> dict:
+    return copy.deepcopy(_TEMPLATES[key])
 
 
 def _stamp_fresh(row: dict, now: datetime) -> dict:
@@ -84,9 +106,21 @@ def _stamp_fresh(row: dict, now: datetime) -> dict:
         for k in ("stock_read_at", "price_read_at", "last_known_at", "checked_at"):
             if k in av:
                 av[k] = t
-        for k in ("availability_expires_at", "last_known_expires_at"):
+        for k in ("availability_expires_at", "last_known_expires_at", "regions_expires_at"):
             if k in av:
                 av[k] = exp
+        for k in ("first_read_at", "second_read_at", "previous_snapshot_at"):
+            if isinstance(av.get(k), str):
+                av[k] = t
+        # per-region reads carry their own timestamps; stale region reads would otherwise expire the row
+        for reg in av.get("available_regions_detail") or []:
+            if not isinstance(reg, dict):
+                continue
+            for k in ("checked_at", "first_read_at", "second_read_at", "stock_read_at"):
+                if isinstance(reg.get(k), str):
+                    reg[k] = t
+            if isinstance(reg.get("availability_expires_at"), str):
+                reg["availability_expires_at"] = exp
         av["in_stock"] = True
         av["last_known_in_stock"] = True
     row.pop("tier_class", None)
@@ -94,7 +128,8 @@ def _stamp_fresh(row: dict, now: datetime) -> dict:
 
 
 def _feed(rows: list, now: datetime) -> dict:
-    data = {k: copy.deepcopy(v) for k, v in FEED.items() if k != "rates"}
+    # Top-level metadata comes from the stored fixture too (live provider outages or holds must not leak in).
+    data = copy.deepcopy(_TEMPLATES["_feed_top_level"])
     z = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     for k in ("feed_updated_at", "availability_collected_at", "newest_row_checked_at"):
         if k in data:
@@ -111,7 +146,7 @@ def _synthetic_family_feed(now: datetime) -> dict:
     """H200, L40S, A100 and B300, each with Lium secure, flex, spot and secure-with-unknown-interruptible rows,
     plus Vast.ai marketplace, RunPod Community, RunPod Secure and Lambda on-demand rows. All live and in stock."""
     rows = []
-    lium_t = lambda: _template(lambda r: r.get("advertiser") == "Lium" and r["tier"] == SECURE)  # noqa: E731
+    lium_t = lambda: _template("FAM|Lium|Marketplace secure node")  # noqa: E731
     for i, (fam, (vram, mg)) in enumerate(SYN_SPECS.items()):
         gpu = "A100 SXM" if fam == "A100" else fam
         for tier, interruptible, price in ((SECURE, False, 1.0), (FLEX, False, 1.5), (SPOT, True, 0.5),
@@ -126,8 +161,7 @@ def _synthetic_family_feed(now: datetime) -> dict:
         for vendor, tier, price in (("Vast.ai", None, 0.7), ("RunPod", "On-demand (Community Cloud)", 1.9),
                                     ("RunPod", "On-demand (Secure Cloud)", 2.9),
                                     ("Lambda", "On-demand instance (1x GPU)", 3.1)):
-            src = next(r for r in FEED["rates"] if r.get("advertiser") == vendor and (tier is None or r["tier"] == tier))
-            r = copy.deepcopy(src)
+            r = _template(f"FAM|{vendor}|{tier}")
             r.update(gpu=gpu, vram_gb=vram, price_usd=price + i, hourly_equiv_usd=price + i, interruptible=False,
                      min_gpus=1, gpu_count=1, canonical_model=fam)
             rows.append(_stamp_fresh(r, now))
@@ -143,10 +177,9 @@ def _synthetic_h100_feed(now: datetime) -> dict:
     """Seven live in-stock on-demand-filter H100 rows (including 2 Lium secure) plus one sold-out row."""
     rows = []
     for vendor, gpu in H100_SEVEN:
-        r = _template(lambda r: r.get("advertiser") == vendor and r.get("gpu") == gpu
-                      and "spot" not in (r.get("tier") or "").lower())
+        r = _template(f"{vendor}|{gpu}")
         rows.append(_stamp_fresh(r, now))
-    ob = _template(lambda r: r.get("advertiser") == "Oblivus" and r.get("gpu") == "H100 PCIe")
+    ob = _template("Oblivus|H100 PCIe")
     _stamp_fresh(ob, now)
     ob["availability"]["in_stock"] = False
     ob["availability"]["last_known_in_stock"] = False
@@ -259,7 +292,7 @@ def _lium_ids(data, fam, pred):
 
 @pytest.mark.parametrize("fam, gpus", [("H200", 1), ("L40S", 1), ("A100", 1), ("B300", 8)])
 def test_synthetic_compare_default_includes_lium_secure_flex_and_excludes_the_rest(fam, gpus):
-    data = _synthetic_family_feed(datetime.now(timezone.utc))
+    data = _synthetic_family_feed(clock_now())
     out = deals.compare_gpu_prices(data, fam, 25, on_demand_only=True, gpus=gpus)
     ids = {r["rate_id"] for r in out["results"]}
     secure_flex = _lium_ids(data, fam, lambda r: r["tier"] in (SECURE, FLEX) and r["interruptible"] is False)
@@ -279,7 +312,7 @@ def test_synthetic_compare_default_includes_lium_secure_flex_and_excludes_the_re
 
 @pytest.mark.parametrize("fam, gpus", [("H200", 1), ("L40S", 1), ("A100", 1), ("B300", 8)])
 def test_synthetic_find_available_default_includes_live_lium_secure_flex(fam, gpus, server_feed):
-    data = _synthetic_family_feed(datetime.now(timezone.utc))
+    data = _synthetic_family_feed(clock_now())
     S = server_feed(data)
     out = S.find_available_gpus(fam, gpus=gpus, mode="full")
     assert out["ok"] is True and out["on_demand_only"] is True
@@ -358,7 +391,7 @@ def test_live_feed_find_available_default_agrees_with_unfiltered_for_lium_secure
 
 
 def test_explicit_on_demand_only_false_still_lists_lium_spot():
-    data = _synthetic_family_feed(datetime.now(timezone.utc))
+    data = _synthetic_family_feed(clock_now())
     out = deals.compare_gpu_prices(data, "H200", 25, on_demand_only=False)
     assert any(r["advertiser"] == "Lium" and "spot" in r["tier"].lower() for r in out["results"])
 
@@ -390,7 +423,7 @@ def test_find_compact_h100_4gpu_stays_under_12000_bytes_and_keeps_every_row(mode
 
 @pytest.mark.parametrize("mode", ["brief", "full"])
 def test_synthetic_seven_row_h100_compact_stays_under_12000_bytes(mode, server_feed):
-    S = server_feed(_synthetic_h100_feed(datetime.now(timezone.utc)))
+    S = server_feed(_synthetic_h100_feed(clock_now()))
     base, comp = _check_compact(S, mode)
     assert len(base["available"]) == 7, [r["advertiser"] for r in base["available"]]
     assert sum(r["advertiser"] == "Lium" for r in base["available"]) == 2
