@@ -123,7 +123,226 @@ def build(source: bytes) -> dict:
             "recheck_policy": dict(RECHECK_POLICY), "retest_stats": retest_stats(rows),
             "record_rechecks": record_rechecks(rows),
             "caveat_axis_counts": axis_counts(rows, "works_with_caveats", "caveat_axis", CAVEAT_AXES),
-            "failure_mode_counts": axis_counts(rows, "broken", "failure_mode", FAILURE_MODES)}
+            "failure_mode_counts": axis_counts(rows, "broken", "failure_mode", FAILURE_MODES),
+            # P136 (3) / P140 / P143: additive documentation fields; existing keys and tests[] unchanged.
+            "omitted_ids": omitted_ids(rows),
+            "verdict_crossing_rule": verdict_crossing_rule(),
+            "verdict_breakdown": verdict_breakdown(rows),
+            "upstream_version_bump_detection": dict(UPSTREAM_VERSION_BUMP_DETECTION)}
+
+
+# P136 part (3): numbered IDs inside the published range that have no published record.
+# Reasons are the recorded explanations; an unexplained gap is still listed, never hidden.
+OMITTED_ID_REASONS = {
+    "037": ("deliberate version-only re-check of #006, not a separate server record. The check found npm "
+             "latest still 2.0.1, and its outcome is recorded as a dated caveat on #006."),
+    "078": "held pending responsible disclosure; not published until that disclosure is resolved.",
+}
+
+
+def omitted_ids(rows: list[dict]) -> dict:
+    """Explain gaps in the numbered ID range (for example 000-097) so missing IDs are transparent."""
+    present = {str(r["id"]) for r in rows}
+    numeric = sorted(int(i) for i in present if str(i).isdigit())
+    if not numeric:
+        return {"numbered_range": None, "numbered_slots": 0, "published_records": len(rows), "omitted": [],
+                "note": "No numbered Receipts IDs are published."}
+    width = max(3, max(len(str(r["id"])) for r in rows if str(r["id"]).isdigit()))
+    lo, hi = numeric[0], numeric[-1]
+    slots = hi - lo + 1
+    omitted = []
+    for n in range(lo, hi + 1):
+        rid = f"{n:0{width}d}"
+        if rid not in present:
+            omitted.append({"id": rid, "reason": OMITTED_ID_REASONS.get(
+                rid, "not published; no recorded explanation is available for this ID.")})
+    rng = f"{lo:0{width}d}\u2013{hi:0{width}d}"
+    note = (f"Receipts IDs are numbered {rng} ({slots} numbered slots). {len(omitted)} "
+            f"ID{'s' if len(omitted) != 1 else ''} in that range "
+            f"{'have' if len(omitted) != 1 else 'has'} no published record, so {len(rows)} records are published. "
+            "Each omitted ID is listed with its reason; none is a lost or deleted result.")
+    return {"numbered_range": rng, "numbered_slots": slots, "published_records": len(rows),
+            "omitted": omitted, "note": note}
+
+
+def omitted_ids_html(doc: dict) -> str:
+    e = html.escape
+    om = doc["omitted_ids"]
+    items = "".join(f'<li data-omitted-id="{e(o["id"])}"><strong>#{e(o["id"])}</strong>: {e(o["reason"])}</li>'
+                    for o in om["omitted"])
+    return (
+        '<section id="omitted-ids" aria-label="Omitted Receipts IDs">'
+        '<h2>Omitted IDs</h2>\n'
+        f'<p>{e(om["note"])}</p>\n'
+        f'<ul>{items}</ul>\n'
+        '<p>The same list is published as <code>omitted_ids</code> in '
+        '<a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p>'
+        '</section>\n'
+    )
+
+
+# P140: frozen verdict crossing rule. Copy confirmed by Proof; matches the Receipts METHOD.md.
+VERDICT_CROSSING_RULE = {
+    "broken": ("Broken means the canonical task did not produce output matching independent ground truth, "
+                "after a reproduction. That covers four cases: (1) the server never starts or never answers "
+                "initialize; (2) the task fails with an honest error; (3) the task fails but is reported as "
+                "success (silent failure); or (4) the task returns wrong data."),
+    "works_with_caveats": ("Works with caveats means the canonical output matched ground truth, but we found "
+                            "something the listing doesn't tell you (for example: success-shaped or opaque errors "
+                            "on secondary paths, a required environment workaround, a renamed tool, telemetry or "
+                            "credential exposure, or non-JSON stdout noise)."),
+    "deferred": "Deferred means ground truth could not be independently verified.",
+    "error_handling": ("Error-handling quality alone never moves a verdict across the line unless it hides a "
+                       "failure of the canonical task."),
+}
+
+
+def verdict_crossing_rule() -> dict:
+    return dict(VERDICT_CROSSING_RULE)
+
+
+def verdict_crossing_rule_html() -> str:
+    e = html.escape
+    r = VERDICT_CROSSING_RULE
+    return (
+        '<section id="verdict-crossing-rule" aria-label="Verdict crossing rule">'
+        '<h2>Verdict crossing rule</h2>\n'
+        '<p>Where a record sits between "worked with caveats", "failed tested task" (<code>broken</code>) and '
+        '"deferred" is decided by this rule:</p>\n'
+        '<ul>'
+        f'<li data-crossing="broken">{e(r["broken"])}</li>'
+        f'<li data-crossing="works_with_caveats">{e(r["works_with_caveats"])}</li>'
+        f'<li data-crossing="deferred">{e(r["deferred"])}</li>'
+        '</ul>\n'
+        f'<p>{e(r["error_handling"])}</p>\n'
+        '<p>The same rule is published as <code>verdict_crossing_rule</code> in '
+        '<a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p>'
+        '</section>\n'
+    )
+
+
+# P140: deferred records get their own summary row, with both denominators shown.
+# The published label for deferred is "Deferred \u2014 needs credentials", but a deferred record whose own
+# headline does not say it needs a key or OAuth (for example #065, an endpoint stall) is counted separately.
+def _is_credential_deferred(row: dict) -> bool:
+    head = str(row.get("headline") or "").lower()
+    return head.startswith("deferred") and ("needs key" in head or "needs oauth" in head or "needs credential" in head
+                                            or "needs a key" in head or "needs an api key" in head)
+
+
+def verdict_breakdown(rows: list[dict]) -> dict:
+    counts = Counter(r["verdict"] for r in rows)
+    total = len(rows)
+    deferred = [r for r in rows if r["verdict"] == "deferred"]
+    cred = [r["id"] for r in deferred if _is_credential_deferred(r)]
+    other = [r["id"] for r in deferred if not _is_credential_deferred(r)]
+    non_deferred = total - len(deferred)
+    worked = counts.get("works", 0)
+    caveats = counts.get("works_with_caveats", 0)
+
+    def pct(n: int, d: int):
+        return round(100.0 * n / d, 1) if d else None
+
+    return {
+        "published_records": total,
+        "counts": {v: counts.get(v, 0) for v in ("works", "works_with_caveats", "broken", "deferred")},
+        "deferred": {
+            "total": len(deferred),
+            "credential_deferred": len(cred),
+            "credential_deferred_ids": cred,
+            "other_deferred": len(other),
+            "other_deferred_ids": other,
+            "other_deferred_note": ("Deferred records whose own headline does not say they need a key or OAuth "
+                                     "(for example an endpoint that never answered from the test sandbox)."),
+        },
+        "non_deferred_records": non_deferred,
+        "worked_share_of_published_pct": pct(worked, total),
+        "worked_share_of_non_deferred_pct": pct(worked, non_deferred),
+        "worked_or_caveats_share_of_published_pct": pct(worked + caveats, total),
+        "worked_or_caveats_share_of_non_deferred_pct": pct(worked + caveats, non_deferred),
+        "reading_note": ("Deferred records are untested for the promised task, not broken, and they are not a random "
+                          "gap. A share computed without them describes only the records that could be tested; it is "
+                          "not a production-readiness rate for all published records."),
+    }
+
+
+def verdict_summary_table_html(doc: dict) -> str:
+    e = html.escape
+    b = doc["verdict_breakdown"]
+    c = b["counts"]
+    d = b["deferred"]
+    total = b["published_records"]
+    nd = b["non_deferred_records"]
+
+    def share(n: int, den: int) -> str:
+        return f"{n} of {den}" + (f" ({100.0 * n / den:.1f}%)" if den else "")
+
+    def row(label: str, key: str, n: int, deferred_row: bool = False) -> str:
+        excl = "\u2014 (excluded)" if deferred_row else share(n, nd)
+        return (f'<tr data-verdict="{key}"><th scope="row">{e(label)}</th><td>{n}</td>'
+                f'<td>{e(share(n, total))}</td><td>{e(excl)}</td></tr>')
+
+    other_note = ""
+    if d["other_deferred"]:
+        ids = ", ".join(f"#{i}" for i in d["other_deferred_ids"])
+        other_note = (f' Of these, {d["credential_deferred"]} say in their own headline that they need a key or OAuth; '
+                      f'{d["other_deferred"]} ({e(ids)}) '
+                      f'{"is" if d["other_deferred"] == 1 else "are"} deferred for another reason '
+                      f'(the endpoint never answered from the test sandbox).')
+    return (
+        '<section id="verdict-summary" aria-label="Verdict summary">'
+        '<h2>Verdict summary</h2>\n'
+        '<table class="receipt-summary">'
+        '<thead><tr><th scope="col">Verdict</th><th scope="col">Records</th>'
+        f'<th scope="col">Share of all {total} published records</th>'
+        f'<th scope="col">Share of the {nd} non-deferred records</th></tr></thead>\n'
+        '<tbody>'
+        + row(LABELS["works"], "works", c["works"])
+        + row(LABELS["works_with_caveats"], "works_with_caveats", c["works_with_caveats"])
+        + row(LABELS["broken"], "broken", c["broken"])
+        + row(LABELS["deferred"], "deferred", c["deferred"], deferred_row=True)
+        + (f'<tr data-verdict="deferred-credential"><td>of which credential-deferred (needs a key or OAuth)</td>'
+           f'<td>{d["credential_deferred"]}</td><td>{e(share(d["credential_deferred"], total))}</td><td>\u2014 (excluded)</td></tr>'
+           if d["other_deferred"] else "")
+        + (f'<tr data-verdict="deferred-other"><td>of which deferred for another reason</td>'
+           f'<td>{d["other_deferred"]}</td><td>{e(share(d["other_deferred"], total))}</td><td>\u2014 (excluded)</td></tr>'
+           if d["other_deferred"] else "")
+        + f'<tr data-verdict="total"><th scope="row">All published records</th><td>{total}</td><td>{total} of {total}</td>'
+          f'<td>{nd} of {nd}</td></tr>'
+        '</tbody></table>\n'
+        f'<p>The deferred row lists all {d["total"]} deferred records.{other_note} Deferred means untested for the '
+        'promised task, not broken. The last column leaves deferred records out of the denominator '
+        f'({nd} = {total} \u2212 {d["total"]}); the column before it keeps all {total} published records. '
+        f'{e(b["reading_note"].split(". ", 1)[1][0].upper() + b["reading_note"].split(". ", 1)[1][1:])}</p>\n'
+        '<p>The same breakdown is published as <code>verdict_breakdown</code> in '
+        '<a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p>'
+        '</section>\n'
+    )
+
+
+# P143: who detects an upstream version bump, and how. Periodic checks, not real-time webhooks.
+UPSTREAM_VERSION_BUMP_DETECTION = {
+    "detected_by": "Proof, Lantern Works' receipts tester",
+    "how": ("Periodic release checks against upstream package registries (PyPI, npm) and GitHub releases, "
+             "comparing the published upstream version with the version recorded on each receipt. These are "
+             "periodic checks, not real-time webhooks or automated CI triggers."),
+    "reports": ("Users and maintainers can also report an upstream version change or a result that no longer "
+                 "matches by email to lanternworks@agentmail.to."),
+    "on_detection": ("A detected upstream version change makes that record due for recheck before its "
+                      "recheck_due_at date; the re-test is added as a new dated row and never overwrites the "
+                      "earlier verdict."),
+    "applies_to_trigger": "90_days_or_upstream_version_bump",
+}
+
+
+def upstream_detection_html() -> str:
+    e = html.escape
+    u = UPSTREAM_VERSION_BUMP_DETECTION
+    return (
+        '<p id="upstream-version-bump-detection"><strong>Who detects upstream version bumps:</strong> '
+        f'{e(u["detected_by"])}, through {e(u["how"][0].lower() + u["how"][1:])} '
+        f'{e(u["reports"])} {e(u["on_detection"])}</p>\n'
+    )
 
 
 # P121: Receipts recheck & correction policy (approved 2026-12-25).
@@ -281,6 +500,7 @@ def recheck_policy_html(stats: dict, rechecks: list[dict] | None = None, referen
         'This readout is computed from the Receipts index and updates automatically as append-only re-tests are added.</li>'
         '</ul>\n'
         f'{state_html}'
+        f'{upstream_detection_html()}'
         '<p>The same policy and readout are published as <code>recheck_policy</code> and <code>retest_stats</code> in '
         '<a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p>'
         '</section>\n'
@@ -800,16 +1020,19 @@ def write(g) -> list[str]:
         '.proof-pack{border:1px solid #c7d2fe;border-radius:10px;padding:1rem;margin:1.5rem 0;background:#eef2ff}'
         '.receipt-badge{display:inline-block;font-size:.85rem;color:#374151;background:#f3f4f6;border:1px solid #d1d5db;border-radius:999px;padding:.05rem .6rem}'
         '.receipt-class{margin:.25rem 0}.receipt-class-notes{font-size:.9rem;color:#374151}'
-        '.receipt-breakdown{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem;list-style:none;padding-left:0}</style>\n'
+        '.receipt-breakdown{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem;list-style:none;padding-left:0}.receipt-summary{border-collapse:collapse;margin:.5rem 0}.receipt-summary th,.receipt-summary td{border:1px solid #d1d5db;padding:.3rem .6rem;text-align:left}</style>\n'
         f'<nav class="crumbs"><a href="{g.BASE}/">Lantern Works</a> {sep} Receipts</nav>\n'
         '<h1>Receipts: MCP server test summaries</h1>\n'
         f'<p class="meta"><strong>MCP server test reports</strong> — task-test scoreboard for MCP servers (separate from <a href="{g.BASE}/methodology/">GPU quote verification receipts</a>).</p>\n'
         f'<p>Pax\'s reports of installing MCP servers, giving them a specific task and checking the output. {len(doc['tests'])} records: {e(counts)}.</p>\n'
+        f'{verdict_summary_table_html(doc)}'
         f'<aside class="receipt-policy" aria-label="Verdict policy"><h2>Verdict firewall</h2><p>{e(FIREWALL)}</p>\n'
         f'<p>{e(doc['publication']['house_disclosure'])}</p></aside>\n'
         f'<h2>What this edition can establish</h2><p>{e(LIMITS)}</p><p>{e(EVIDENCE)}</p>\n'
         f'{batch2_method_html()}'
+        f'{verdict_crossing_rule_html()}'
         f'{classification_breakdown_html(doc)}'
+        f'{omitted_ids_html(doc)}'
         f'{recheck_policy_html(doc["retest_stats"], doc["record_rechecks"])}'
 
         f'{proof_pack_index_section(g)}\n'
