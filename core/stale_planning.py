@@ -453,6 +453,10 @@ def brief_estimate(brief: dict, full: dict) -> dict:
     if full.get("budget_verdict_null_reason") in (NO_CONFIRMED_RENTABLE, NO_CONFIRMED_RENTABLE_WITHIN,
                                                  JUDGED_OVER_OPTION_WITHIN):
         brief["budget_verdict_null_reason"] = full["budget_verdict_null_reason"]
+    for k in ("unknown_count", "unknown_recoverable_count", "unknown_unrecoverable_count",
+              "ranking_basis", "cheaper_excluded"):
+        if k in full:
+            brief[k] = full[k]
     pr = full.get("planning_range")
     brief["planning_range"] = ({k: pr[k] for k in BRIEF_RANGE_KEYS if k != "note"} if isinstance(pr, dict) else None)
     if isinstance(pr, dict):
