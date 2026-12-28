@@ -26017,29 +26017,28 @@
   {
    "date": "2026-12-28",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-12-28.json",
-   "snapshot_sha256": "926649b27f553d7ae72a4b3c6f1ca19fce20d53f3e18078c1240ed5caf3bef53",
-   "feed_commit_for_listing_counts": "6cf6141e2d177d473326f3f45db13a651c056f38",
+   "snapshot_sha256": "e272737aadbb3cdc893d4d22de551ed1c54532a5e097446c1c81d8e3ca491469",
+   "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
-     "median_usd_per_gpu_hour": 3.72,
-     "monthly_basis_usd": 2715.6,
+     "median_usd_per_gpu_hour": 3.89,
+     "monthly_basis_usd": 2839.7,
      "min_usd_per_gpu_hour": 2.7,
-     "vendors": 15,
+     "vendors": 14,
      "vendor_prices": {
       "Civo": 2.99,
       "CoreWeave": 8.07,
       "DigitalOcean GPU Droplets": 4.41,
       "E2E Networks": 3.99,
-      "EverXCloud": 3.08,
+      "EverXCloud": 2.97,
       "Hyperstack": 2.7,
       "Lambda": 3.79,
       "Lyceum": 6.19,
       "Massed Compute": 3.1,
       "Nebius": 4.5,
       "Oblivus": 3.5,
-      "Runcrate": 3.72,
+      "Runcrate": 5.71,
       "Thunder Compute": 3.2,
-      "Vast.ai": 3.482,
       "Verda (formerly DataCrunch)": 5.675
      },
      "low_coverage": false
@@ -26057,7 +26056,7 @@
       "Lyceum": 2.79,
       "Massed Compute": 1.39,
       "Oblivus": 1.47,
-      "Runcrate": 1.16,
+      "Runcrate": 1.25,
       "Thunder Compute": 1.09,
       "Vast.ai": 1.0567,
       "Verda (formerly DataCrunch)": 1.984
@@ -26118,15 +26117,15 @@
      "low_coverage": false
     },
     "RTX 5090": {
-     "median_usd_per_gpu_hour": 0.6602,
-     "monthly_basis_usd": 481.95,
-     "min_usd_per_gpu_hour": 0.625,
+     "median_usd_per_gpu_hour": 0.6375,
+     "monthly_basis_usd": 465.37,
+     "min_usd_per_gpu_hour": 0.6101,
      "vendors": 4,
      "vendor_prices": {
       "Clore.ai": 0.625,
       "CloudRift": 0.65,
       "Runcrate": 0.72,
-      "Vast.ai": 0.6704
+      "Vast.ai": 0.6101
      },
      "low_coverage": false
     }
@@ -26193,8 +26192,6 @@
     "Runcrate|A100|On-demand instance (2x GPU)|80|2",
     "Runcrate|A100|On-demand instance (4x GPU)|80|4",
     "Runcrate|H100 PCIe|On-demand instance (1x GPU)|80|1",
-    "Runcrate|H100 PCIe|On-demand instance (2x GPU)|80|2",
-    "Runcrate|H100 PCIe|On-demand instance (8x GPU)|80|8",
     "Runcrate|H100 SXM|On-demand instance (1x GPU)|80|1",
     "Runcrate|H100 SXM|On-demand instance (2x GPU)|80|2",
     "Runcrate|H100 SXM|On-demand instance (4x GPU)|80|4",
@@ -26212,7 +26209,6 @@
     "Runcrate|L40S|On-demand instance (8x GPU)|48|8",
     "Runcrate|RTX 4090|On-demand instance (1x GPU)|24|1",
     "Runcrate|RTX 4090|On-demand instance (2x GPU)|24|2",
-    "Runcrate|RTX 4090|On-demand instance (4x GPU)|24|4",
     "Runcrate|RTX 4090|On-demand instance (8x GPU)|24|8",
     "Runcrate|RTX 5090|On-demand instance (1x GPU)|32|1",
     "Runcrate|RTX 5090|On-demand instance (2x GPU)|32|2",
@@ -26221,7 +26217,6 @@
     "Thunder Compute|A100|On-demand|80|1",
     "Thunder Compute|H100 SXM|On-demand|80|1",
     "Vast.ai|A100 SXM|Marketplace on-demand (verified; median per GPU)|80|1",
-    "Vast.ai|H100 SXM|Marketplace on-demand (verified)|80|1",
     "Vast.ai|RTX 4090|Marketplace on-demand (verified; median per GPU)|24|1",
     "Vast.ai|RTX 5090|Marketplace on-demand (verified)|32|1",
     "Vast.ai|RTX 5090|Marketplace on-demand (verified, 2x GPU)|32|2",
@@ -26601,11 +26596,9 @@
     "H100": {
      "matched_vendors": 14,
      "matched_median_prev": 3.755,
-     "matched_median_cur": 3.755,
-     "matched_change_pct": 0.0,
-     "vendors_added": [
-      "Vast.ai"
-     ],
+     "matched_median_cur": 3.89,
+     "matched_change_pct": 3.6,
+     "vendors_added": [],
      "vendors_dropped": []
     },
     "A100": {
@@ -26643,8 +26636,8 @@
     "RTX 5090": {
      "matched_vendors": 4,
      "matched_median_prev": 0.6582,
-     "matched_median_cur": 0.6602,
-     "matched_change_pct": 0.31,
+     "matched_median_cur": 0.6375,
+     "matched_change_pct": -3.14,
      "vendors_added": [],
      "vendors_dropped": []
     }
