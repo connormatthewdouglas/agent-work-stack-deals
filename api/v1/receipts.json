@@ -2730,5 +2730,77 @@
     "honest_error": 3,
     "wrong_output": 2,
     "unverified": 1
+  },
+  "omitted_ids": {
+    "numbered_range": "000–097",
+    "numbered_slots": 98,
+    "published_records": 96,
+    "omitted": [
+      {
+        "id": "037",
+        "reason": "deliberate version-only re-check of #006, not a separate server record. The check found npm latest still 2.0.1, and its outcome is recorded as a dated caveat on #006."
+      },
+      {
+        "id": "078",
+        "reason": "held pending responsible disclosure; not published until that disclosure is resolved."
+      }
+    ],
+    "note": "Receipts IDs are numbered 000–097 (98 numbered slots). 2 IDs in that range have no published record, so 96 records are published. Each omitted ID is listed with its reason; none is a lost or deleted result."
+  },
+  "verdict_crossing_rule": {
+    "broken": "Broken means the canonical task did not produce output matching independent ground truth, after a reproduction. That covers four cases: (1) the server never starts or never answers initialize; (2) the task fails with an honest error; (3) the task fails but is reported as success (silent failure); or (4) the task returns wrong data.",
+    "works_with_caveats": "Works with caveats means the canonical output matched ground truth, but we found something the listing doesn't tell you (for example: success-shaped or opaque errors on secondary paths, a required environment workaround, a renamed tool, telemetry or credential exposure, or non-JSON stdout noise).",
+    "deferred": "Deferred means ground truth could not be independently verified.",
+    "error_handling": "Error-handling quality alone never moves a verdict across the line unless it hides a failure of the canonical task."
+  },
+  "verdict_breakdown": {
+    "published_records": 96,
+    "counts": {
+      "works": 17,
+      "works_with_caveats": 26,
+      "broken": 35,
+      "deferred": 18
+    },
+    "deferred": {
+      "total": 18,
+      "credential_deferred": 17,
+      "credential_deferred_ids": [
+        "039",
+        "040",
+        "041",
+        "042",
+        "043",
+        "044",
+        "047",
+        "048",
+        "049",
+        "050",
+        "051",
+        "054",
+        "057",
+        "058",
+        "061",
+        "062",
+        "071"
+      ],
+      "other_deferred": 1,
+      "other_deferred_ids": [
+        "065"
+      ],
+      "other_deferred_note": "Deferred records whose own headline does not say they need a key or OAuth (for example an endpoint that never answered from the test sandbox)."
+    },
+    "non_deferred_records": 78,
+    "worked_share_of_published_pct": 17.7,
+    "worked_share_of_non_deferred_pct": 21.8,
+    "worked_or_caveats_share_of_published_pct": 44.8,
+    "worked_or_caveats_share_of_non_deferred_pct": 55.1,
+    "reading_note": "Deferred records are untested for the promised task, not broken, and they are not a random gap. A share computed without them describes only the records that could be tested; it is not a production-readiness rate for all published records."
+  },
+  "upstream_version_bump_detection": {
+    "detected_by": "Proof, Lantern Works' receipts tester",
+    "how": "Periodic release checks against upstream package registries (PyPI, npm) and GitHub releases, comparing the published upstream version with the version recorded on each receipt. These are periodic checks, not real-time webhooks or automated CI triggers.",
+    "reports": "Users and maintainers can also report an upstream version change or a result that no longer matches by email to lanternworks@agentmail.to.",
+    "on_detection": "A detected upstream version change makes that record due for recheck before its recheck_due_at date; the re-test is added as a new dated row and never overwrites the earlier verdict.",
+    "applies_to_trigger": "90_days_or_upstream_version_bump"
   }
 }
