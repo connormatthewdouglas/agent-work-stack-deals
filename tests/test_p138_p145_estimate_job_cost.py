@@ -1,0 +1,190 @@
+"""estimate_job_cost: unknown-stock recoverability counts, the top pick's stock age in the summary,
+and machine-readable markers for cheaper rows ranked lower or cut by top_n.
+
+Outside feedback: estimate_job_cost should carry the recoverable / unrecoverable unknown-stock split that
+find_available_gpus already reports, print the top pick's stock_age_hours beside its rate, and expose why a
+cheaper fresh rate ranked lower as fields, not only in the summary sentence.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from core import contract  # noqa: E402
+from core import cost_per_job  # noqa: E402
+from core import deals  # noqa: E402
+from core.gpu_availability import is_firm_observation  # noqa: E402
+from core.ids import rate_id  # noqa: E402
+from core.owner_hold import is_held  # noqa: E402
+
+FEED = ROOT / "api" / "v1" / "gpu-prices.json"
+GPUS = ["H100", "A100", "L40S", "RTX 4090", "H200", "B200", "L4", "A10"]
+MODES = ["brief", "full"]
+NEW_KEYS = ("unknown_count", "unknown_recoverable_count", "unknown_unrecoverable_count",
+            "ranking_basis", "cheaper_excluded")
+
+
+def _feed():
+    return json.loads(FEED.read_text(encoding="utf-8"))
+
+
+def _size(x) -> int:
+    return len(json.dumps(x, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+
+
+def _final(raw, mode):
+    return contract.finalize("estimate_job_cost", copy.deepcopy(raw), mode)
+
+
+def _expected_unknown(priced):
+    """Independent re-derivation with find_available_gpus' bucket rule and recoverability split."""
+    reasons = []
+    for r in priced:
+        av = r.get("availability") if isinstance(r.get("availability"), dict) else {}
+        if is_held(r.get("advertiser")):
+            reasons.append("owner_hold")
+        elif deals._is_static_label(av):
+            reasons.append(deals._unknown_stock_reason(av))
+        elif is_firm_observation(av) and av.get("in_stock") in (True, False):
+            continue
+        else:
+            reasons.append(deals._unknown_stock_reason(av))
+    rec = sum(1 for x in reasons if deals.unknown_recoverability(x) == "recoverable")
+    return len(reasons), rec, len(reasons) - rec
+
+
+@pytest.mark.parametrize("gpu", GPUS)
+@pytest.mark.parametrize("allow_interruptible", [False, True])
+@pytest.mark.parametrize("mode", MODES)
+def test_unknown_recoverability_counts_match_pool_and_split(gpu, allow_interruptible, mode):
+    d = _feed()
+    raw = cost_per_job._estimate_job_cost(d, gpu, job_hours=8, top_n=5, allow_interruptible=allow_interruptible)
+    priced = raw["_p116_priced"]
+    out = _final(cost_per_job.estimate_job_cost(d, gpu, job_hours=8, top_n=5,
+                                                allow_interruptible=allow_interruptible), mode)
+    n, rec, unrec = _expected_unknown(priced)
+    assert out["unknown_count"] == n
+    assert out["unknown_recoverable_count"] == rec
+    assert out["unknown_unrecoverable_count"] == unrec
+    assert out["unknown_recoverable_count"] + out["unknown_unrecoverable_count"] == out["unknown_count"]
+    # Same split rule as find_available_gpus: its own counts also sum to its unknown_total.
+    f = deals.find_available_gpus(d, gpu, limit=25, on_demand_only=not allow_interruptible)
+    assert f["unknown_recoverable_count"] + f["unknown_unrecoverable_count"] == f["unknown_total"]
+    for k in ("unknown_count", "unknown_recoverable_count", "unknown_unrecoverable_count"):
+        assert isinstance(out[k], int) and out[k] >= 0
+
+
+def test_recoverable_reasons_are_the_find_available_gpus_reasons():
+    assert deals.UNKNOWN_RECOVERABLE_REASONS == ("stale", "held_stale")
+    d = _feed()
+    seen_rec = False
+    for gpu in GPUS:
+        raw = cost_per_job._estimate_job_cost(d, gpu, job_hours=8)
+        _, rec, _ = _expected_unknown(raw["_p116_priced"])
+        out = cost_per_job.estimate_job_cost(d, gpu, job_hours=8)
+        assert out["unknown_recoverable_count"] == rec
+        seen_rec = seen_rec or rec > 0
+    assert seen_rec, "feed should exercise at least one recoverable unknown row"
+
+
+def test_counts_do_not_depend_on_top_n():
+    d = _feed()
+    a = cost_per_job.estimate_job_cost(d, "H100", job_hours=8, top_n=1)
+    b = cost_per_job.estimate_job_cost(d, "H100", job_hours=8, top_n=25)
+    for k in ("unknown_count", "unknown_recoverable_count", "unknown_unrecoverable_count"):
+        assert a[k] == b[k]
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_stock_age_printed_beside_top_pick_rate(mode):
+    d = _feed()
+    raw = cost_per_job.estimate_job_cost(d, "H100", job_hours=8)
+    top = raw["results"][0]
+    age = top["stock_age_hours"]
+    assert isinstance(age, (int, float))
+    out = _final(raw, mode)
+    want = "at ${:,.2f} (stock_age_hours {:g})".format(top["compute_subtotal_usd"], age)
+    assert want in out["summary"]
+    assert out["summary"].index("(stock_age_hours") < out["summary"].index("instance(s)")
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_null_stock_age_is_not_printed_as_zero(mode):
+    d = _feed()
+    raw = cost_per_job.estimate_job_cost(d, "B200", job_hours=8)
+    assert raw["results"][0]["stock_age_hours"] is None
+    out = _final(raw, mode)
+    assert "stock_age_hours" not in out["summary"]
+    assert "at ${:,.2f} (".format(raw["results"][0]["compute_subtotal_usd"]) in out["summary"]
+
+
+@pytest.mark.parametrize("gpu,reason,phrase", [
+    ("L4", "cheaper_fresh_ranked_lower_by_tier", "Cheaper fresh rate ranked lower:"),
+    ("L40S", "stock_unverified", "Cheaper price reference ranked lower (stock unverified"),
+])
+@pytest.mark.parametrize("mode", MODES)
+def test_ranking_marker_matches_summary_and_returned_rows(gpu, reason, phrase, mode):
+    d = _feed()
+    out = _final(cost_per_job.estimate_job_cost(d, gpu, job_hours=8, top_n=5), mode)
+    assert phrase in out["summary"]
+    rb = out["ranking_basis"]
+    assert rb["top_rate_id"] == out["results"][0]["rate_id"]
+    hits = [e for e in rb["cheaper_ranked_lower"] if e["reason"] == reason]
+    assert len(hits) == 1
+    e = hits[0]
+    returned = {r["rate_id"]: r for r in out["results"]}
+    assert e["rate_id"] in returned and e["rate_id"] != rb["top_rate_id"]
+    assert e["compute_subtotal_usd"] < out["results"][0]["compute_subtotal_usd"]
+    assert "{} {}".format(e["vendor"], e["gpu"]) in out["summary"]
+    assert "${:,.2f}".format(e["compute_subtotal_usd"]) in out["summary"]
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_no_demotion_gives_empty_markers(mode):
+    d = _feed()
+    out = _final(cost_per_job.estimate_job_cost(d, "RTX 4090", job_hours=8, top_n=25), mode)
+    assert "Cheaper fresh rate ranked lower" not in out["summary"] and "Cheaper price reference ranked lower" not in out["summary"]
+    assert out["ranking_basis"]["cheaper_ranked_lower"] == []
+    assert out["cheaper_excluded"] == []
+    assert out["ranking_basis"]["top_rate_id"] == out["results"][0]["rate_id"]
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_cheaper_excluded_lists_only_rows_cut_by_top_n(mode):
+    d = _feed()
+    raw = cost_per_job._estimate_job_cost(d, "L40S", job_hours=8, top_n=5)
+    priced = raw["_p116_priced"]
+    out = _final(cost_per_job.estimate_job_cost(d, "L40S", job_hours=8, top_n=5), mode)
+    returned = {rate_id(r) for r in priced[:5]}
+    want = sorted(rate_id(r) for r in priced[5:] if r["monthly_cost_usd"] < priced[0]["monthly_cost_usd"])
+    got = sorted(e["rate_id"] for e in out["cheaper_excluded"])
+    assert got == want and got
+    assert not (set(got) & returned)
+    assert all(e["reason"] == "cut_by_top_n" for e in out["cheaper_excluded"])
+    # A cheaper row cut by top_n is never presented as a returned ranked-lower row.
+    assert not ({e["rate_id"] for e in out["ranking_basis"]["cheaper_ranked_lower"]} - returned)
+
+
+@pytest.mark.parametrize("gpu", GPUS)
+def test_brief_and_full_carry_identical_new_fields(gpu):
+    d = _feed()
+    raw = cost_per_job.estimate_job_cost(d, gpu, job_hours=8)
+    b, f = _final(raw, "brief"), _final(raw, "full")
+    for k in NEW_KEYS:
+        assert k in b and k in f
+        assert b[k] == f[k]
+
+
+@pytest.mark.parametrize("gpu", GPUS)
+def test_brief_growth_from_new_fields_is_bounded(gpu):
+    d = _feed()
+    b = _final(cost_per_job.estimate_job_cost(d, gpu, job_hours=8), "brief")
+    stripped = {k: v for k, v in b.items() if k not in NEW_KEYS}
+    assert _size(b) - _size(stripped) < 4000
