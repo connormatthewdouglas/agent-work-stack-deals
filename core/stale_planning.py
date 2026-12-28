@@ -183,6 +183,7 @@ def _budget_verdict_actionable(out: dict, results: list) -> None:
 
 
 OVER_BUDGET_REASON = "budget_verdict_over"
+JUDGED_OVER_OPTION_WITHIN = "judged_option_over_cap_other_returned_option_within_cap"
 
 
 def _over_budget_not_go_ahead(out: dict, results: list) -> None:
@@ -264,6 +265,40 @@ def _over_budget_not_go_ahead(out: dict, results: list) -> None:
     else:
         step += ", or shorten the job or reduce the GPU count"
     out["actionable_reason"] = (out.get("actionable_reason") or "").rstrip() + " Next step: " + step + "."
+
+
+def _over_without_lower_bound_fails_closed(out: dict, results: list) -> None:
+    """Re-apply the lower-bound rule to an "over" verdict once the over-budget rule has made the answer not actionable.
+
+    _budget_verdict_actionable runs while actionable can still be True (a confirmed rentable_now rank-1 row judged
+    over its all-in total), so it leaves "over" in place. _over_budget_not_go_ahead then sets actionable False.
+    If a returned option's compute subtotal alone does not strictly exceed the cap (for example a confirmed,
+    cheaper Lium secure row ranked below the on-demand lead), "over" is not a lower bound for the returned
+    options, so the final verdict becomes null. The reason is
+    "judged_option_over_cap_other_returned_option_within_cap" when a returned option within the cap is confirmed
+    rentable_now, otherwise "no_confirmed_rentable_option". The actionable_reason lead sentence is reworded to
+    match the null verdict. When every
+    returned option's compute alone exceeds the cap, "over" stays. Ranking, rows and recommended_rate are untouched.
+    """
+    from . import true_cost as TC
+    if out.get("budget_verdict") != "over" or out.get("actionable") is not False or not results:
+        return
+    budget = out.get("cost_cap_usd")
+    if not _num(budget):
+        budget = out.get("budget_usd")
+    if not _num(budget) or TC.compute_lower_bound_over(results, budget):
+        return
+    within = [r for r in results if _num(r.get("compute_subtotal_usd"))
+              and not TC.compute_lower_bound_over([r], budget)]
+    confirmed_within = any(_is_rentable_now(r) and r.get("serves_requested_gpus") is not False for r in within)
+    out["budget_verdict"] = None
+    out["budget_verdict_null_reason"] = (JUDGED_OVER_OPTION_WITHIN if confirmed_within
+                                        else NO_CONFIRMED_RENTABLE)
+    out.pop("budget_verdict_missing_fields", None)
+    reason = out.get("actionable_reason")
+    if isinstance(reason, str) and reason.startswith("budget_verdict is over"):
+        out["actionable_reason"] = ("budget_verdict is null (" + out["budget_verdict_null_reason"] + ")"
+                                   + reason[len("budget_verdict is over"):])
 
 
 def _block_over_cap_recommendation(out: dict, results: list) -> None:
@@ -395,6 +430,7 @@ def annotate_estimate(out: dict, *, job_hours, gpus: int = 1, feed: dict | None 
     # Astra Phase 2: runs AFTER the fail-closed verdict rule above, so an "over" verdict is never re-judged
     # into null just because the over-budget answer is no longer actionable.
     _over_budget_not_go_ahead(out, results)
+    _over_without_lower_bound_fails_closed(out, results)
     _block_over_cap_recommendation(out, results)
     out.update(feed_clock_fields(feed, out.get("served_at")))
     out["price_age_basis"] = "price_age_hours = hours since that row's price was verified; feed_age_hours = hours since feed_updated_at"
@@ -414,7 +450,8 @@ def brief_estimate(brief: dict, full: dict) -> dict:
             brief[k] = full[k]
     # The null reason travels with a null budget_verdict in brief only when no confirmed rentable_now option backs
     # the verdict; other null reasons stay full-mode only, as before.
-    if full.get("budget_verdict_null_reason") in (NO_CONFIRMED_RENTABLE, NO_CONFIRMED_RENTABLE_WITHIN):
+    if full.get("budget_verdict_null_reason") in (NO_CONFIRMED_RENTABLE, NO_CONFIRMED_RENTABLE_WITHIN,
+                                                 JUDGED_OVER_OPTION_WITHIN):
         brief["budget_verdict_null_reason"] = full["budget_verdict_null_reason"]
     pr = full.get("planning_range")
     brief["planning_range"] = ({k: pr[k] for k in BRIEF_RANGE_KEYS if k != "note"} if isinstance(pr, dict) else None)

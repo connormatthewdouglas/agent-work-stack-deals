@@ -232,15 +232,55 @@ def _(f, ev):
     if "among tracked providers" not in (out.get("summary") or ""): f.append("summary lacks 'among tracked providers'")
 
 
+def _t41_04_reference(rows, now):
+    """Reference order for T41-04 (one-GPU, no-region, on_demand_only=True), from source rates and elapsed time.
+
+    Mirrors t41_counts.on_demand_order, except a row qualifies when core.deals.on_demand_for_filter accepts it
+    rather than only when tier_class is "on-demand". Does not call compare or use the tool's exclusion counts.
+    """
+    from core.deals import on_demand_for_filter
+    from core.gpu_availability import request_availability
+    from core.owner_hold import is_held
+    from core.serverless import rate_reason
+
+    expected, non_od = [], 0
+    for row in rows:
+        if is_held(row["advertiser"]):
+            continue
+        stamp = row.get("verified_at") or row.get("checked_at")
+        if not stamp:
+            continue
+        verified = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        if verified.tzinfo is None:
+            verified = verified.replace(tzinfo=timezone.utc)
+        age = now - verified
+        if age > timedelta(days=7):
+            continue
+        if not on_demand_for_filter(row):
+            non_od += 1
+            continue
+        if rate_reason(row) or (row.get("min_gpus") or 1) > 1:
+            continue
+        av = request_availability(row.get("availability"), now) or {}
+        key = (age > timedelta(hours=48), av.get("in_stock") is False,
+               row["hourly_equiv_usd"], row["advertiser"], row["gpu"])
+        expected.append((key, row))
+    expected.sort(key=lambda item: item[0])
+    return [row for key, row in expected], non_od, bool(expected and expected[0][0][0])
+
+
 @case("T41-04")
 def _(f, ev):
     out = tool(SRV.compare_gpu_prices, "L40S", limit=25, on_demand_only=True)
     res = out.get("results") or []
     l40s = [r for r in RATES if "l40s" in toks(r["gpu"])]
     from core.ids import rate_id
-    from t41_counts import on_demand_order
-    ordered, exp_ex, fallback = on_demand_order(l40s, NOW)
-    bad = [x for x in res if x["tier_class"] != "on-demand" or (x.get("min_gpus") or 1) > 1]
+    # on_demand_only keeps every row on_demand_for_filter accepts: tier_class "on-demand", plus a
+    # non-interruptible Lium flex/secure node (tier_class stays "marketplace"). Lium spot, Lium rows with an
+    # unknown interruptible flag and every other marketplace stay excluded. Same reference arithmetic as
+    # t41_counts.on_demand_order, with that eligibility rule.
+    ordered, exp_ex, fallback = _t41_04_reference(l40s, NOW)
+    bad = [x for x in res if not D.on_demand_for_filter(x) or (x.get("min_gpus") or 1) > 1]
     if bad: f.append(f"ineligible on-demand results: {[rid(x) for x in bad]}")
     if out.get("excluded_non_on_demand") != exp_ex:
         f.append(f"excluded_non_on_demand {out.get('excluded_non_on_demand')} != {exp_ex}")
@@ -258,7 +298,7 @@ def _(f, ev):
         f.append("L40S stale fallback disclosure disagrees with eligible rows")
     ev.update(cheapest=res and {k: res[0][k] for k in ("advertiser", "tier", "hourly_usd")},
               feed_on_demand_min=ordered[0]["hourly_equiv_usd"], eligible_rows=len(ordered),
-              on_demand_rows=sum(D.tier_class(r) == "on-demand" for r in l40s),
+              on_demand_rows=sum(D.on_demand_for_filter(r) for r in l40s),
               all_l40s_rows=len(l40s), stale_fallback=fallback)
 
 
