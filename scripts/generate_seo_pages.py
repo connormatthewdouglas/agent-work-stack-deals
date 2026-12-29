@@ -672,7 +672,7 @@ curl -fsSL {BASE}/SKILL.md -o ~/.claude/skills/lantern-works-deals/SKILL.md</cod
   </ul>
 
   <h2 id="price-change-summary">Latest changes</h2>
-  {__import__('price_change_headline').daily_block(ROOT)}
+  {__import__('price_change_headline').for_agents_block(ROOT)}
 
   <h2 id="receipts">Receipts and methodology</h2>
   <ul>

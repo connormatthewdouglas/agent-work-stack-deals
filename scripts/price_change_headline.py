@@ -96,3 +96,15 @@ def daily_doc_block(doc: dict) -> str:
     else:
         context = "Daily changes among tracked providers."
     return block(doc.get("changes") or [], context)
+
+
+# /for-agents/ omits the word "cheapest" above its deal feed; keep the same meaning and scope there.
+FOR_AGENTS_NODE_NOTE = (
+    "When the lowest-priced slot among tracked providers changes because a new node appears at the same price, "
+    "that is a different, untested offer, not a reprice; the feed records a different node as same_node false "
+    "and unknown node identity as null."
+)
+
+
+def for_agents_block(root: Path | None = None) -> str:
+    return daily_block(root).replace(html.escape(NODE_NOTE), html.escape(FOR_AGENTS_NODE_NOTE))

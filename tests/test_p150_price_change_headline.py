@@ -102,7 +102,13 @@ def test_daily_surfaces_match_published_feed(rel):
     assert len(found) == 1, (rel, found)
     assert_matches(found[0], rows)
     page = html.unescape((ROOT / rel).read_text(encoding="utf-8"))
-    assert pch.NODE_NOTE in page
+    if rel == "for-agents/index.html":
+        assert pch.FOR_AGENTS_NODE_NOTE in page
+        before_deals = page[:page.index('id="deal-feed"')]
+        assert "cheapest" not in before_deals.lower()
+        assert pch.FOR_AGENTS_NODE_NOTE in before_deals
+    else:
+        assert pch.NODE_NOTE in page
 
 
 def test_changes_page_split_follows_title_directly():
