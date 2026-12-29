@@ -863,6 +863,32 @@ REFERRAL_DISCLOSURE_SCHEMA = {"type": "string", "description": "One-line referra
 BRIEF_CHOICE_KEYS = ("rate_id", "vendor", "plan", "monthly_cost_usd", "source_url", "verified_at", "checked_at", "tracked_url")
 
 
+# Unknown-stock split in every compare mode: fixed-size top-level counts only.
+SPEC["compare_gpu_prices"] = (
+    SPEC["compare_gpu_prices"][:3]
+    + (list(SPEC["compare_gpu_prices"][3]) + ["unknown_count", "unknown_recoverable_count",
+                                              "unknown_unrecoverable_count", "unknown_count_basis",
+                                              "unknown_counts_null_reason"],)
+    + SPEC["compare_gpu_prices"][4:]
+)
+_COMPARE_UNKNOWN_POPULATION = (
+    "Over every rate compare_gpu_prices ranked after all filters, before limit (the population named by total). "
+    "Excludes held_stale, owner-held, serverless and stale-price rows and rows removed by filters, so it can differ "
+    "from find_available_gpus' unknown_total. Null with unknown_counts_null_reason when it cannot be determined.")
+EXTRA_PROPS["compare_gpu_prices"].update({
+    "unknown_count": {"type": ["integer", "null"], "minimum": 0, "description": (
+        "Rates without a firm current stock answer. " + _COMPARE_UNKNOWN_POPULATION)},
+    "unknown_recoverable_count": {"type": ["integer", "null"], "minimum": 0, "description": (
+        "Unknown-stock rates whose reason is stale or held_stale. " + _COMPARE_UNKNOWN_POPULATION)},
+    "unknown_unrecoverable_count": {"type": ["integer", "null"], "minimum": 0, "description": (
+        "Unknown-stock rates with any other reason. unknown_recoverable_count + unknown_unrecoverable_count = "
+        "unknown_count. " + _COMPARE_UNKNOWN_POPULATION)},
+    "unknown_count_basis": {"type": "string", "enum": ["compare_ranked_before_limit"],
+                            "description": _COMPARE_UNKNOWN_POPULATION},
+    "unknown_counts_null_reason": {"type": "string", "description": "Why the unknown-stock counts are null."},
+})
+
+
 def output_schema(tool: str) -> dict:
     req, list_key, row_req, _, _ = SPEC[tool]
     props = {"ok": {"type": "boolean"}, "mode": {"type": "string", "enum": list(MODES)}, "error": ERROR_SCHEMA}
