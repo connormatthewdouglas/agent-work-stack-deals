@@ -69,12 +69,22 @@ def count(rows) -> Counter:
     return Counter(classify(c) for c in rows)
 
 
+SINGULAR_LABELS = {
+    "new": "new offer or listing",
+    "replacement": "replacement (different node)",
+}
+
+
 def headline(rows) -> str:
     rows = list(rows)
     counts = count(rows)
     parts = [f"{counts['unknown']} {LABELS['unknown']}"]
-    parts += [f"{counts[k]} {label}" for k, label in LABELS.items() if k != "unknown" and counts[k]]
-    return ", ".join(parts) + f" ({len(rows)} tracked changes in total)"
+    parts += [
+        f"{counts[k]} {SINGULAR_LABELS.get(k, label) if counts[k] == 1 else label}"
+        for k, label in LABELS.items() if k != "unknown" and counts[k]
+    ]
+    total = "tracked change" if len(rows) == 1 else "tracked changes"
+    return ", ".join(parts) + f" ({len(rows)} {total} in total)"
 
 
 def block(rows, context: str, include_note: bool = True) -> str:

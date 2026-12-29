@@ -271,10 +271,12 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
                               "note": f"Lium public nodes API: {g['stock']} available GPUs ({tier} tier)"},
              "evidence": {"source_url": NODES_URL, "quote": q, "checked_at": gen}}
         r.update(min_rentable_gpu_count=mg, min_rentable_read_at=gen)  # P78: configured minimum + its read time on every row
-        # P81: winning node's vendor-native id (nodes API `id`); never invented from rent_url
-        nid = b.get("id")
-        r.update(node_id=_node_id_of(nid),
+        # P81/P149: winning node's vendor-native id (nodes API `id`); never invented from rent_url
+        nid = _node_id_of(b.get("id"))
+        r.update(node_id=nid,
                  collection_presence="present")
+        if nid:
+            r.update(node_id_kind="machine", node_id_source="nodes[].id")
         if mg > 1:  # whole-node ask (A8): sold only as mg GPUs -> server price, per-GPU rate unchanged (T41-09)
             r.update(min_gpus=mg, gpu_count=mg, price_usd=round(p * mg, 4), server_hourly_usd=round(p * mg, 4))
         if notes.get((fg, vram)):  # shared model-level VRAM note (same wording as every other vendor's row)
@@ -310,6 +312,8 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
              "min_rentable_gpu_count": mg, "min_rentable_read_at": gen,
              "node_id": _node_id_of(b.get("id")),
              "collection_presence": "present"}
+        if r["node_id"]:
+            r.update(node_id_kind="machine", node_id_source="nodes[].id")
         if mg > 1:
             r.update(min_gpus=mg, gpu_count=mg, price_usd=bill, server_hourly_usd=bill)
         if notes.get((fg, vram)):
@@ -356,6 +360,10 @@ def build(payload: dict, old: dict | None, now: datetime) -> tuple[dict, list[st
            "records": sorted(recs.values(), key=lambda r: (r["gpu"], bool(r.get("interruptible")),
                                                      0 if r["tier"] in flex_labels else 1,
                                                      base_of.get(r["tier"], r["tier"]), r["tier"] not in base_of))}
+    priced = [x for x in doc["records"] if x.get("hourly_usd") is not None]
+    priced_with_id = sum(1 for x in priced if x.get("node_id"))
+    all_with_id = sum(1 for x in doc["records"] if x.get("node_id"))
+    log.append(f"Lium node_id coverage: {priced_with_id}/{len(priced)} priced records ({all_with_id}/{len(doc['records'])} total records, kind=machine, source=nodes[].id)")
     return doc, log
 
 

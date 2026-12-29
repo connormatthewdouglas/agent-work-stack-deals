@@ -29,10 +29,11 @@ def load(rel):
 
 
 def parse(text):
-    m = re.fullmatch(r"(.+) \((\d+) tracked changes in total\)", text)
+    m = re.fullmatch(r"(.+) \((\d+) tracked changes? in total\)", text)
     assert m, text
     split, total = m.group(1), int(m.group(2))
-    assert "tracked changes in total" not in split
+    assert "tracked change" not in split
+    assert text.endswith(f"({total} tracked {'change' if total == 1 else 'changes'} in total)"), text
     counts = Counter()
     parts = re.split(r", (?=\d+ )", split)
     assert parts[0].endswith(" unknown or unclassified"), text
@@ -91,6 +92,10 @@ def assert_matches(text, rows):
     want = expected(rows)
     if not want["unknown or unclassified"]:
         want["unknown or unclassified"] = 0
+    for plural, singular in (("new offers or listings", "new offer or listing"),
+                             ("replacements (different node)", "replacement (different node)")):
+        if want.get(plural) == 1:
+            want[singular] = want.pop(plural)
     assert counts == want
     assert total == len(rows)
 
@@ -202,7 +207,7 @@ def test_synthetic_feed_order_and_counts(tmp_path):
     ]
     text = pch.headline(rows)
     assert text == (
-        f"{3} unknown or unclassified, {3} new offers or listings, {1} replacements (different node), "
+        f"{3} unknown or unclassified, {3} new offers or listings, {1} replacement (different node), "
         f"{1} same-node price down, {2} same-node price up, {1} composition (not a price move), "
         f"{1} mixed (not a price move), {1} resized, {1} re-keyed, {1} no longer ranked "
         f"({len(rows)} tracked changes in total)"
@@ -236,5 +241,14 @@ def test_synthetic_history_and_same_price_replacement():
 
 def test_zero_unknown_still_leads_and_empty_feed_is_zero():
     rows = [daily("down", True)]
-    assert pch.headline(rows) == "0 unknown or unclassified, 1 same-node price down (1 tracked changes in total)"
+    assert pch.headline(rows) == "0 unknown or unclassified, 1 same-node price down (1 tracked change in total)"
     assert pch.headline([]) == "0 unknown or unclassified (0 tracked changes in total)"
+
+
+def test_singular_and_plural_labels():
+    one_new = daily("new")
+    one_replacement = daily("down", False)
+    assert pch.headline([one_new, one_replacement]) == (
+        "0 unknown or unclassified, 1 new offer or listing, 1 replacement (different node) (2 tracked changes in total)")
+    assert pch.headline([one_new, one_new, one_replacement, one_replacement]) == (
+        "0 unknown or unclassified, 2 new offers or listings, 2 replacements (different node) (4 tracked changes in total)")
