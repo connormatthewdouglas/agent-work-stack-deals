@@ -163,6 +163,32 @@ def serverless_reason(r: dict) -> str | None:
     return serverless.row_reason(r)
 
 
+def _lowest_offer_identity(vendor: str, r: dict) -> dict:
+    """Pass through a lowest-offer machine ID only when its recorded price matches lowest_offer_usd.
+
+    The collector records the unrounded price of the selected minimum-price offer. Batches without
+    that evidence (including those from collectors that could skip an unidentified cheapest offer)
+    do not establish which machine had the minimum price, so their lowest-offer identity is dropped.
+    Only machine IDs from the vendor's own machine/server field are accepted.
+    """
+    sources = {"Vast.ai": "offers[].machine_id", "Clore.ai": "servers[].id"}
+    nid = r.get("lowest_offer_node_id")
+    lo = r.get("lowest_offer_usd")
+    selected = r.get("lowest_offer_node_id_usd")
+
+    def positive(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and x > 0
+
+    if (vendor not in sources or r.get("lowest_offer_node_id_kind") != "machine"
+            or r.get("lowest_offer_node_id_source") != sources[vendor]
+            or not isinstance(nid, str) or not re.fullmatch(r"-?[0-9]+", nid.strip())
+            or not positive(lo) or not positive(selected)
+            or round(selected, 4) != lo):
+        return {}
+    return {"lowest_offer_node_id": nid.strip(), "lowest_offer_node_id_kind": "machine",
+            "lowest_offer_node_id_source": sources[vendor]}
+
+
 def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
     """T63: (record, None) for an importable row, (None, reason) for an unresolved/held row, (None, None) for a skip.
     The full economic offer is carried through: gpu_count, min_gpus and server totals, per-second billing, reserved
@@ -321,11 +347,15 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
     if note:
         rec["vram_note"] = note
     if v == "Vast.ai":
-        sample = {k: r[k] for k in ("offer_count", "distinct_machines", "lowest_offer_usd", "price_basis") if r.get(k) is not None}
+        sample = {k: r[k] for k in ("offer_count", "distinct_machines", "lowest_offer_usd", "price_basis")
+                  if r.get(k) is not None}
+        lowest_identity = _lowest_offer_identity(v, r)
+        sample.update(lowest_identity)
         rec["market_sample"] = sample  # offer_count stays out of the top level (marketplace-only field, T41-19)
         lo = r.get("lowest_offer_usd")
         if isinstance(lo, (int, float)) and 0 < lo <= hourly and n == 1:
             rec.update(price_status="marketplace", lowest_offer_usd=lo, offer_count=offers, price_basis=basis or "median")
+            rec.update(lowest_identity)
         else:
             rec.update(price_status="listed", price_basis=f"{basis} ({offers} verified offers)")
         # Per-offer Vast.ai marketplace costs from /api/v0/bundles/ (unknown stays absent, never fabricated).
@@ -337,7 +367,10 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
                 if norm_key:
                     rec[norm_key] = rounded
     if v == "Clore.ai":
-        sample = {k: r[k] for k in ("offer_count", "distinct_machines", "lowest_offer_usd", "highest_offer_usd", "price_basis") if r.get(k) is not None}
+        sample = {k: r[k] for k in ("offer_count", "distinct_machines", "lowest_offer_usd", "highest_offer_usd", "price_basis")
+                  if r.get(k) is not None}
+        lowest_identity = _lowest_offer_identity(v, r)
+        sample.update(lowest_identity)
         rec["market_sample"] = sample
         rec["tier_class"] = "marketplace"
         lo = r.get("lowest_offer_usd")
@@ -346,11 +379,33 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
             rec.update(price_status="marketplace", lowest_offer_usd=lo, offer_count=offers, price_basis=basis or "median")
             if isinstance(hi, (int, float)) and hi >= lo:
                 rec["highest_offer_usd"] = hi
+            rec.update(lowest_identity)
         else:
             rec.update(price_status="marketplace", offer_count=offers, price_basis=basis or "median")
     incoming_rid = r.get("check_request_id")
     if isinstance(incoming_rid, str) and REQUEST_ID_RE.fullmatch(incoming_rid):
         rec["check_request_id"] = incoming_rid
+    # P149: additive vendor-native node/offer identity pass-through (unknown stays absent, never fabricated).
+    if v == "EverXCloud":
+        # EverXCloud publishes catalog offer IDs, not physical machine IDs.
+        oid = r.get("offer_id")
+        if isinstance(oid, str) and oid.strip():
+            rec["offer_id"] = oid.strip()
+            rec["offer_id_kind"] = "offer"
+            rec["offer_id_source"] = "offers[].offer_id"
+    else:
+        raw_nid = r.get("node_id")
+        nid_kind = r.get("node_id_kind")
+        nid_src = r.get("node_id_source")
+        pres = r.get("collection_presence")
+        if isinstance(raw_nid, str) and raw_nid.strip() and nid_kind != "offer":
+            rec["node_id"] = raw_nid.strip()
+            if nid_kind == "machine":
+                rec["node_id_kind"] = nid_kind
+            if isinstance(nid_src, str) and nid_src.strip():
+                rec["node_id_source"] = nid_src.strip()
+            if pres in ("present", "absent"):
+                rec["collection_presence"] = pres
     tc_rec = record_true_cost_fields(v)
     if tc_rec:
         rec.update(tc_rec)
@@ -473,6 +528,65 @@ def apply(docs: dict, rows: list[dict], names: list[str] | None = None) -> tuple
     return out, unresolved, total
 
 
+def node_id_coverage(docs: dict) -> dict:
+    """Per-vendor machine node_id and separate offer_id coverage over wider-gpu records in merged vendor docs (P149)."""
+    by_vendor = {}
+    by_kind: dict[str, int] = {}
+    tot_nid = 0
+    tot_oid = 0
+    tot_lo = 0
+    tot_rows = 0
+    for v, doc in sorted((docs or {}).items()):
+        recs = [x for x in (doc or {}).get("records", []) if x.get("batch") == "wider-gpu"]
+        if not recs:
+            continue
+        with_nid = 0
+        with_oid = 0
+        with_lo = 0
+        for x in recs:
+            nid = x.get("node_id")
+            if isinstance(nid, str) and nid.strip() and v != "EverXCloud" and x.get("node_id_kind") in (None, "machine"):
+                with_nid += 1
+                k = x.get("node_id_kind") or "unspecified"
+                by_kind[k] = by_kind.get(k, 0) + 1
+            oid = x.get("offer_id")
+            if isinstance(oid, str) and oid.strip():
+                with_oid += 1
+            lon = x.get("lowest_offer_node_id") or (x.get("market_sample") or {}).get("lowest_offer_node_id")
+            if isinstance(lon, str) and lon.strip():
+                with_lo += 1
+        by_vendor[v] = {"rows_with_node_id": with_nid, "rows_with_offer_id": with_oid, "rows_with_lowest_offer_node_id": with_lo, "total_rows": len(recs)}
+        tot_nid += with_nid
+        tot_oid += with_oid
+        tot_lo += with_lo
+        tot_rows += len(recs)
+    return {
+        "rows_with_node_id": tot_nid,
+        "rows_with_offer_id": tot_oid,
+        "rows_with_lowest_offer_node_id": tot_lo,
+        "total_rows": tot_rows,
+        "by_kind": dict(sorted(by_kind.items())),
+        "by_vendor": by_vendor,
+    }
+
+
+def format_node_id_coverage(cov: dict) -> str:
+    """One-line human-readable per-pull node_id coverage summary."""
+    parts = []
+    offer_parts = []
+    for v, s in sorted((cov.get("by_vendor") or {}).items()):
+        extra = f" (+{s['rows_with_lowest_offer_node_id']} lowest_offer_node_id)" if s.get("rows_with_lowest_offer_node_id") else ""
+        parts.append(f"{v}={s['rows_with_node_id']}/{s['total_rows']}{extra}")
+        offer_parts.append(f"{v}={s.get('rows_with_offer_id', 0)}/{s['total_rows']}")
+    return (
+        f"node_id coverage (machine): {cov['rows_with_node_id']}/{cov['total_rows']} rows"
+        + (f" (+{cov['rows_with_lowest_offer_node_id']} lowest_offer_node_id)" if cov.get("rows_with_lowest_offer_node_id") else "")
+        + (f" [{', '.join(parts)}]" if parts else "")
+        + f"; offer_id coverage: {cov.get('rows_with_offer_id', 0)}/{cov['total_rows']} rows"
+        + (f" [{', '.join(offer_parts)}]" if offer_parts else "")
+    )
+
+
 def main() -> None:
     # Owner hold is resolved before any vendor file is read or hashed and before unresolved rows are recorded.
     names = hold_names()
@@ -501,12 +615,14 @@ def main() -> None:
             (PRICING / FILES[v]).write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for u in unresolved:
         print(f"unresolved: {u['vendor']} {u['gpu_model']} ({u['tier']}): {u['reason']}")
+    cov = node_id_coverage(new_docs)
     gen = os.environ.get("LW_WIDER_GEN") or d.get("generation_id") or d["collected_at"]
     if not dry:  # carried into gpu-prices.json as wider_generation_id
         META.write_text(json.dumps({"wider_generation_id": gen, "wider_collected_at": d["collected_at"],
-                                    "wider_records": total, "unresolved": unresolved,
+                                    "wider_records": total, "node_id_coverage": cov, "unresolved": unresolved,
                                     "owner_hold_skipped": held_skipped}, indent=2) + "\n")
     print(f"wider-gpu records={total} owner_hold_skipped={held_skipped}{' (dry run)' if dry else ''}")
+    print(f"wider-gpu {format_node_id_coverage(cov)}")
 
 
 if __name__ == "__main__":
