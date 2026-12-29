@@ -2,7 +2,7 @@
   "vendor": "Clore.ai",
   "deal_id": "deal-clore-ai",
   "source_url": "https://clore.ai/marketplace",
-  "checked_at": "2026-12-29T00:36:16Z",
+  "checked_at": "2026-12-29T12:06:16Z",
   "billing_granularity": null,
   "extras": {
     "egress": {
@@ -161,17 +161,17 @@
       "tier": "Marketplace on-demand (host USD listings; median per GPU)",
       "region": "unknown",
       "form_factor": null,
-      "quote": "Clore.ai API: 113 available RTX 4090 host USD listings on 113 machines, range $0.1812-$0.8854; per-GPU median $0.4167/hr, min $0.1812/hr",
+      "quote": "Clore.ai API: 113 available RTX 4090 host USD listings on 113 machines, range $0.1812-$1.0417; per-GPU median $0.4167/hr, min $0.1812/hr",
       "source_url": "https://clore.ai/marketplace",
-      "checked_at": "2026-12-29T00:36:16Z",
+      "checked_at": "2026-12-29T12:06:16Z",
       "evidence": {
         "source_url": "https://clore.ai/marketplace",
-        "quote": "Clore.ai API: 113 available RTX 4090 host USD listings on 113 machines, range $0.1812-$0.8854; per-GPU median $0.4167/hr, min $0.1812/hr",
-        "checked_at": "2026-12-29T00:36:16Z"
+        "quote": "Clore.ai API: 113 available RTX 4090 host USD listings on 113 machines, range $0.1812-$1.0417; per-GPU median $0.4167/hr, min $0.1812/hr",
+        "checked_at": "2026-12-29T12:06:16Z"
       },
       "evidence_kind": "api_field",
       "normalized_summary": "RTX 4090 Marketplace on-demand $0.4167/hr (1 GPU) [importer summary, not source text]",
-      "verified_at": "2026-12-29T00:36:16Z",
+      "verified_at": "2026-12-29T12:06:16Z",
       "batch": "wider-gpu",
       "price_check": "batch",
       "source_detail": "https://api.clore.ai/v1/marketplace (servers[].rented == false, price.on_demand['USD-Blockchain'] / 24 / gpu_count)",
@@ -180,7 +180,7 @@
         "offer_count": 113,
         "distinct_machines": 113,
         "lowest_offer_usd": 0.1812,
-        "highest_offer_usd": 0.8854,
+        "highest_offer_usd": 1.0417,
         "price_basis": "median per-GPU price of available on-demand host USD-Blockchain listings (USD/day / 24 / gpu_count, 1 GPU); spot/bid excluded"
       },
       "tier_class": "marketplace",
@@ -188,49 +188,49 @@
       "lowest_offer_usd": 0.1812,
       "offer_count": 113,
       "price_basis": "median per-GPU price of available on-demand host USD-Blockchain listings (USD/day / 24 / gpu_count, 1 GPU); spot/bid excluded",
-      "highest_offer_usd": 0.8854,
-      "check_request_id": "wider-gpu-clore-ai-20261229T003616Z-38459fd7"
+      "highest_offer_usd": 1.0417,
+      "check_request_id": "wider-gpu-clore-ai-20261229T120616Z-591b21d1"
     },
     {
       "vendor": "Clore.ai",
       "gpu": "RTX 5090",
       "vram_gb": 32,
-      "price_usd": 0.625,
+      "price_usd": 0.6317,
       "billing_unit": "hourly",
-      "hourly_usd": 0.625,
+      "hourly_usd": 0.6317,
       "interruptible": false,
       "tier": "Marketplace on-demand (host USD listings; median per GPU)",
       "region": "unknown",
       "form_factor": null,
-      "quote": "Clore.ai API: 145 available RTX 5090 host USD listings on 145 machines, range $0.2812-$3.3333; per-GPU median $0.625/hr, min $0.2812/hr",
+      "quote": "Clore.ai API: 114 available RTX 5090 host USD listings on 114 machines, range $0.2687-$3.3333; per-GPU median $0.6317/hr, min $0.2687/hr",
       "source_url": "https://clore.ai/marketplace",
-      "checked_at": "2026-12-29T00:36:16Z",
+      "checked_at": "2026-12-29T12:06:16Z",
       "evidence": {
         "source_url": "https://clore.ai/marketplace",
-        "quote": "Clore.ai API: 145 available RTX 5090 host USD listings on 145 machines, range $0.2812-$3.3333; per-GPU median $0.625/hr, min $0.2812/hr",
-        "checked_at": "2026-12-29T00:36:16Z"
+        "quote": "Clore.ai API: 114 available RTX 5090 host USD listings on 114 machines, range $0.2687-$3.3333; per-GPU median $0.6317/hr, min $0.2687/hr",
+        "checked_at": "2026-12-29T12:06:16Z"
       },
       "evidence_kind": "api_field",
-      "normalized_summary": "RTX 5090 Marketplace on-demand $0.625/hr (1 GPU) [importer summary, not source text]",
-      "verified_at": "2026-12-29T00:36:16Z",
+      "normalized_summary": "RTX 5090 Marketplace on-demand $0.6317/hr (1 GPU) [importer summary, not source text]",
+      "verified_at": "2026-12-29T12:06:16Z",
       "batch": "wider-gpu",
       "price_check": "batch",
       "source_detail": "https://api.clore.ai/v1/marketplace (servers[].rented == false, price.on_demand['USD-Blockchain'] / 24 / gpu_count)",
       "evidence_method": "median per-GPU price of available on-demand host USD-Blockchain listings (USD/day / 24 / gpu_count, 1 GPU); spot/bid excluded",
       "market_sample": {
-        "offer_count": 145,
-        "distinct_machines": 145,
-        "lowest_offer_usd": 0.2812,
+        "offer_count": 114,
+        "distinct_machines": 114,
+        "lowest_offer_usd": 0.2687,
         "highest_offer_usd": 3.3333,
         "price_basis": "median per-GPU price of available on-demand host USD-Blockchain listings (USD/day / 24 / gpu_count, 1 GPU); spot/bid excluded"
       },
       "tier_class": "marketplace",
       "price_status": "marketplace",
-      "lowest_offer_usd": 0.2812,
-      "offer_count": 145,
+      "lowest_offer_usd": 0.2687,
+      "offer_count": 114,
       "price_basis": "median per-GPU price of available on-demand host USD-Blockchain listings (USD/day / 24 / gpu_count, 1 GPU); spot/bid excluded",
       "highest_offer_usd": 3.3333,
-      "check_request_id": "wider-gpu-clore-ai-20261229T003616Z-38459fd7"
+      "check_request_id": "wider-gpu-clore-ai-20261229T120616Z-591b21d1"
     }
   ],
   "source_note": "Clore.ai marketplace snapshot 2026-11-09T03:51:49+00:00 (public no-auth GET https://api.clore.ai/v1/marketplace). Method: price.on_demand['USD-Blockchain'] per-day whole server / 24 / gpu_count; available = rented false; spot/bid excluded; homogeneous servers only.",
