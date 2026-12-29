@@ -45,7 +45,15 @@ def test_hyperstack_h100_case_carries_the_same_outage_ref_as_compare(server):
     if not full["provider_outages"]:
         pytest.skip("committed feed has no full provider outage for H100 right now")
     top = est["results"][0]
-    assert top["rate_id"] in refs
+    # compare_gpu_prices does not rank rows sold only as allocations larger than the requested GPU count; it lists
+    # them in excluded_min_gpus (never dropped silently). estimate_job_cost can still rank such a row first (for
+    # example an 8-GPU Lium secure node when 1 GPU is requested), so the top estimate row must be accounted for by
+    # compare either as a ranked result or as an excluded_min_gpus entry. The outage-ref equality checks below are
+    # unchanged and still run on every estimate row compare ranks.
+    excluded_min = {x.get("rate_id") for resp in (full, server.compare_gpu_prices(gpu="H100", limit=25, mode="full",
+                                                                                  on_demand_only=False))
+                    for x in (resp.get("excluded_min_gpus") or []) if isinstance(x, dict)}
+    assert top["rate_id"] in refs or top["rate_id"] in excluded_min
     affected = [r for r in est["results"] if refs.get(r["rate_id"])]
     assert affected, "no estimate row is under an outage; the case is not reproduced by this feed"
     for r in est["results"]:

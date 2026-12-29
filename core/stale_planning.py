@@ -441,6 +441,47 @@ BRIEF_RANGE_KEYS = ("ordered", "basis", "min_usd", "max_usd", "median_usd", "cou
                     "oldest_price_age_hours", "newest_price_age_hours", "note")
 
 
+# Brief keeps every cheaper-ranked-lower / cheaper-excluded entry (same rate_id, compute_subtotal_usd and reason, same
+# order) but only rate_id, compute_subtotal_usd and reason: on a wide feed the full entries (vendor, gpu, tier, tier_class, tracked_url) pushed
+# the brief growth from these fields past its bound. The dropped fields are declared in brief_trimmed, never silent.
+BRIEF_MARKER_ENTRY_KEYS = ("rate_id", "compute_subtotal_usd", "reason")
+
+
+def _brief_marker_entry(e):
+    if not isinstance(e, dict):
+        return e, []
+    return {k: e[k] for k in BRIEF_MARKER_ENTRY_KEYS if k in e}, [k for k in e if k not in BRIEF_MARKER_ENTRY_KEYS]
+
+
+def _brief_ranking_markers(brief: dict) -> None:
+    dropped: list = []
+    trimmed = 0
+
+    def _condense(lst):
+        nonlocal trimmed
+        out = []
+        for e in lst:
+            m, extra = _brief_marker_entry(e)
+            if extra:
+                trimmed += 1
+                dropped.extend(k for k in extra if k not in dropped)
+            out.append(m)
+        return out
+
+    rb = brief.get("ranking_basis")
+    if isinstance(rb, dict) and isinstance(rb.get("cheaper_ranked_lower"), list):
+        rb["cheaper_ranked_lower"] = _condense(rb["cheaper_ranked_lower"])
+    if isinstance(brief.get("cheaper_excluded"), list):
+        brief["cheaper_excluded"] = _condense(brief["cheaper_excluded"])
+    if trimmed:
+        info = brief.get("brief_trimmed") if isinstance(brief.get("brief_trimmed"), dict) else {}
+        info["ranking_marker_fields_omitted"] = {
+            "entries": trimmed, "fields": dropped, "kept_fields": list(BRIEF_MARKER_ENTRY_KEYS),
+            "see": "mode=full (same arguments)",
+        }
+        brief["brief_trimmed"] = info
+
+
 def brief_estimate(brief: dict, full: dict) -> dict:
     """Brief keeps the decision fields and the compact band (no per-row band list)."""
     for k in ("actionable", "actionable_reason", "recommended_rate", "fresh_count",
@@ -457,6 +498,7 @@ def brief_estimate(brief: dict, full: dict) -> dict:
               "ranking_basis", "cheaper_excluded"):
         if k in full:
             brief[k] = full[k]
+    _brief_ranking_markers(brief)
     pr = full.get("planning_range")
     brief["planning_range"] = ({k: pr[k] for k in BRIEF_RANGE_KEYS if k != "note"} if isinstance(pr, dict) else None)
     if isinstance(pr, dict):
