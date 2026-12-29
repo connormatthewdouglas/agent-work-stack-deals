@@ -25,15 +25,15 @@
     }
   },
   "latest": {
-    "events_total": 116,
-    "old_node_id_missing_total": 69,
+    "events_total": 111,
+    "old_node_id_missing_total": 68,
     "old_node_id_missing_by_cause": {
-      "structural": 69,
+      "structural": 68,
       "collector_gap": 0,
       "unknowable": 0
     },
     "old_node_id_missing_by_basis": {
-      "aggregate_row_no_single_node": 16,
+      "aggregate_row_no_single_node": 15,
       "provider_never_recorded_node_id": 53
     },
     "old_node_id_missing_by_vendor": {
@@ -43,7 +43,7 @@
         "unknowable": 0
       },
       "EverXCloud": {
-        "structural": 8,
+        "structural": 10,
         "collector_gap": 0,
         "unknowable": 0
       },
@@ -53,20 +53,42 @@
         "unknowable": 0
       },
       "Vast.ai": {
-        "structural": 29,
+        "structural": 26,
         "collector_gap": 0,
         "unknowable": 0
       }
     },
     "old_node_id_recorded": 24,
-    "no_previous_side": 23,
+    "no_previous_side": 19,
     "rows": [
       {
-        "key": "Runcrate|H200|On-demand instance (2x GPU)|141|2",
+        "key": "Runcrate|H100 SXM|On-demand instance (1x GPU)|80|1",
         "change": "down",
         "vendor": "Runcrate",
-        "gpu": "H200",
-        "tier": "On-demand instance (2x GPU)",
+        "gpu": "H100 SXM",
+        "tier": "On-demand instance (1x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Runcrate|A100 PCIe|On-demand instance (1x GPU)|80|1",
+        "change": "down",
+        "vendor": "Runcrate",
+        "gpu": "A100 PCIe",
+        "tier": "On-demand instance (1x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Runcrate|H100 SXM|On-demand instance (8x GPU)|80|8",
+        "change": "down",
+        "vendor": "Runcrate",
+        "gpu": "H100 SXM",
+        "tier": "On-demand instance (8x GPU)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -84,66 +106,22 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "EverXCloud|RTX PRO 6000 Blackwell Max-Q|On-demand (Premium)|96|1",
-        "change": "down",
-        "vendor": "EverXCloud",
-        "gpu": "RTX PRO 6000 Blackwell Max-Q",
-        "tier": "On-demand (Premium)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Runcrate|A100 PCIe|On-demand instance (2x GPU)|80|2",
+        "key": "Runcrate|RTX PRO 6000|On-demand instance (1x GPU)|96|1",
         "change": "down",
         "vendor": "Runcrate",
-        "gpu": "A100 PCIe",
-        "tier": "On-demand instance (2x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Runcrate|H200|On-demand instance (8x GPU)|141|8",
-        "change": "down",
-        "vendor": "Runcrate",
-        "gpu": "H200",
-        "tier": "On-demand instance (8x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Vast.ai|V100|Marketplace on-demand (verified, 2x GPU)|32|2",
-        "change": "down",
-        "vendor": "Vast.ai",
-        "gpu": "V100",
-        "tier": "Marketplace on-demand (verified, 2x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Vast.ai|RTX PRO 4000|Marketplace on-demand (verified)|24|1",
-        "change": "down",
-        "vendor": "Vast.ai",
-        "gpu": "RTX PRO 4000",
-        "tier": "Marketplace on-demand (verified)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "aggregate_row_no_single_node"
-      },
-      {
-        "key": "Runcrate|A100 SXM|On-demand instance (1x GPU)|80|1",
-        "change": "down",
-        "vendor": "Runcrate",
-        "gpu": "A100 SXM",
+        "gpu": "RTX PRO 6000",
         "tier": "On-demand instance (1x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Vast.ai|B300|Marketplace on-demand (verified, 4x GPU)|269|4",
+        "change": "down",
+        "vendor": "Vast.ai",
+        "gpu": "B300",
+        "tier": "Marketplace on-demand (verified, 4x GPU)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -161,43 +139,10 @@
         "cause_basis": "aggregate_row_no_single_node"
       },
       {
-        "key": "Vast.ai|V100|Marketplace on-demand (verified)|32|1",
-        "change": "down",
-        "vendor": "Vast.ai",
-        "gpu": "V100",
-        "tier": "Marketplace on-demand (verified)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "aggregate_row_no_single_node"
-      },
-      {
-        "key": "Vast.ai|B300|Marketplace on-demand (verified, 4x GPU)|269|4",
-        "change": "down",
-        "vendor": "Vast.ai",
-        "gpu": "B300",
-        "tier": "Marketplace on-demand (verified, 4x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Vast.ai|RTX PRO 5000|Marketplace on-demand (verified, 2x GPU)|48|2",
-        "change": "down",
-        "vendor": "Vast.ai",
-        "gpu": "RTX PRO 5000",
-        "tier": "Marketplace on-demand (verified, 2x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Runcrate|RTX PRO 6000|On-demand instance (1x GPU)|96|1",
+        "key": "Runcrate|RTX 4090|On-demand instance (1x GPU)|24|1",
         "change": "down",
         "vendor": "Runcrate",
-        "gpu": "RTX PRO 6000",
+        "gpu": "RTX 4090",
         "tier": "On-demand instance (1x GPU)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
@@ -205,26 +150,15 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Vast.ai|RTX PRO 4000|Marketplace on-demand (verified, 2x GPU)|24|2",
+        "key": "Vast.ai|B300|Marketplace on-demand (verified, 8x GPU)|269|8",
         "change": "down",
         "vendor": "Vast.ai",
-        "gpu": "RTX PRO 4000",
-        "tier": "Marketplace on-demand (verified, 2x GPU)",
+        "gpu": "B300",
+        "tier": "Marketplace on-demand (verified, 8x GPU)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
         "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Vast.ai|RTX PRO 6000 Server|Marketplace on-demand (verified)|96|1",
-        "change": "down",
-        "vendor": "Vast.ai",
-        "gpu": "RTX PRO 6000 Server",
-        "tier": "Marketplace on-demand (verified)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "aggregate_row_no_single_node"
       },
       {
         "key": "Vast.ai|B300|Marketplace on-demand (verified, 2x GPU)|269|2",
@@ -238,10 +172,10 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Vast.ai|B300|Marketplace on-demand (verified)|269|1",
+        "key": "Vast.ai|B200|Marketplace on-demand (verified)|180|1",
         "change": "down",
         "vendor": "Vast.ai",
-        "gpu": "B300",
+        "gpu": "B200",
         "tier": "Marketplace on-demand (verified)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
@@ -249,63 +183,8 @@
         "cause_basis": "aggregate_row_no_single_node"
       },
       {
-        "key": "Vast.ai|RTX PRO 6000 Server|Marketplace on-demand (verified, 4x GPU)|96|4",
-        "change": "down",
-        "vendor": "Vast.ai",
-        "gpu": "RTX PRO 6000 Server",
-        "tier": "Marketplace on-demand (verified, 4x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Vast.ai|RTX 5090|Marketplace on-demand (verified, 2x GPU)|32|2",
-        "change": "down",
-        "vendor": "Vast.ai",
-        "gpu": "RTX 5090",
-        "tier": "Marketplace on-demand (verified, 2x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Vast.ai|B200|Marketplace on-demand (verified, 8x GPU)|180|8",
-        "change": "down",
-        "vendor": "Vast.ai",
-        "gpu": "B200",
-        "tier": "Marketplace on-demand (verified, 8x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Vast.ai|RTX PRO 6000 Max-Q|Marketplace on-demand (verified, 2x GPU)|96|2",
-        "change": "down",
-        "vendor": "Vast.ai",
-        "gpu": "RTX PRO 6000 Max-Q",
-        "tier": "Marketplace on-demand (verified, 2x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Vast.ai|RTX PRO 6000 Server|Marketplace on-demand (verified, 2x GPU)|96|2",
-        "change": "down",
-        "vendor": "Vast.ai",
-        "gpu": "RTX PRO 6000 Server",
-        "tier": "Marketplace on-demand (verified, 2x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
         "key": "Vast.ai|RTX PRO 5000|Marketplace on-demand (verified)|48|1",
-        "change": "up",
+        "change": "down",
         "vendor": "Vast.ai",
         "gpu": "RTX PRO 5000",
         "tier": "Marketplace on-demand (verified)",
@@ -315,87 +194,10 @@
         "cause_basis": "aggregate_row_no_single_node"
       },
       {
-        "key": "Vast.ai|RTX PRO 6000 Workstation|Marketplace on-demand (verified)|96|1",
-        "change": "up",
+        "key": "Vast.ai|B300|Marketplace on-demand (verified)|269|1",
+        "change": "down",
         "vendor": "Vast.ai",
-        "gpu": "RTX PRO 6000 Workstation",
-        "tier": "Marketplace on-demand (verified)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "aggregate_row_no_single_node"
-      },
-      {
-        "key": "Vast.ai|B200|Marketplace on-demand (verified)|180|1",
-        "change": "up",
-        "vendor": "Vast.ai",
-        "gpu": "B200",
-        "tier": "Marketplace on-demand (verified)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "aggregate_row_no_single_node"
-      },
-      {
-        "key": "Vast.ai|RTX PRO 4500|Marketplace on-demand (verified)|32|1",
-        "change": "up",
-        "vendor": "Vast.ai",
-        "gpu": "RTX PRO 4500",
-        "tier": "Marketplace on-demand (verified)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "aggregate_row_no_single_node"
-      },
-      {
-        "key": "Clore.ai|RTX 5090|Marketplace on-demand (host USD listings; median per GPU)|32|1",
-        "change": "up",
-        "vendor": "Clore.ai",
-        "gpu": "RTX 5090",
-        "tier": "Marketplace on-demand (host USD listings; median per GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "aggregate_row_no_single_node"
-      },
-      {
-        "key": "Vast.ai|RTX A4000|Marketplace on-demand (verified, 2x GPU)|16|2",
-        "change": "up",
-        "vendor": "Vast.ai",
-        "gpu": "RTX A4000",
-        "tier": "Marketplace on-demand (verified, 2x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Vast.ai|RTX PRO 4000|Marketplace on-demand (verified, 4x GPU)|24|4",
-        "change": "up",
-        "vendor": "Vast.ai",
-        "gpu": "RTX PRO 4000",
-        "tier": "Marketplace on-demand (verified, 4x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "EverXCloud|RTX PRO 6000|On-demand (Premium)|96|1",
-        "change": "up",
-        "vendor": "EverXCloud",
-        "gpu": "RTX PRO 6000",
-        "tier": "On-demand (Premium)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Vast.ai|A40|Marketplace on-demand (verified)|48|1",
-        "change": "up",
-        "vendor": "Vast.ai",
-        "gpu": "A40",
+        "gpu": "B300",
         "tier": "Marketplace on-demand (verified)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
@@ -414,6 +216,17 @@
         "cause_basis": "aggregate_row_no_single_node"
       },
       {
+        "key": "Vast.ai|RTX PRO 4000|Marketplace on-demand (verified)|24|1",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "RTX PRO 4000",
+        "tier": "Marketplace on-demand (verified)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
+      },
+      {
         "key": "Vast.ai|RTX 6000 Ada|Marketplace on-demand (verified)|48|1",
         "change": "up",
         "vendor": "Vast.ai",
@@ -425,11 +238,121 @@
         "cause_basis": "aggregate_row_no_single_node"
       },
       {
-        "key": "EverXCloud|H100 PCIe|On-demand (Premium)|80|1",
+        "key": "Vast.ai|RTX A4000|Marketplace on-demand (verified, 2x GPU)|16|2",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "RTX A4000",
+        "tier": "Marketplace on-demand (verified, 2x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Vast.ai|B200|Marketplace on-demand (verified, 4x GPU)|180|4",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "B200",
+        "tier": "Marketplace on-demand (verified, 4x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "EverXCloud|H100 SXM|On-demand (Premium)|80|1",
         "change": "up",
         "vendor": "EverXCloud",
-        "gpu": "H100 PCIe",
+        "gpu": "H100 SXM",
         "tier": "On-demand (Premium)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Vast.ai|RTX PRO 4000|Marketplace on-demand (verified, 4x GPU)|24|4",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "RTX PRO 4000",
+        "tier": "Marketplace on-demand (verified, 4x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Vast.ai|RTX PRO 5000|Marketplace on-demand (verified, 2x GPU)|48|2",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "RTX PRO 5000",
+        "tier": "Marketplace on-demand (verified, 2x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "EverXCloud|RTX PRO 6000|On-demand (Premium)|96|1",
+        "change": "up",
+        "vendor": "EverXCloud",
+        "gpu": "RTX PRO 6000",
+        "tier": "On-demand (Premium)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Vast.ai|L4|Marketplace on-demand (verified)|24|1",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "L4",
+        "tier": "Marketplace on-demand (verified)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
+      },
+      {
+        "key": "Vast.ai|RTX PRO 6000 Server|Marketplace on-demand (verified)|96|1",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "RTX PRO 6000 Server",
+        "tier": "Marketplace on-demand (verified)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
+      },
+      {
+        "key": "Vast.ai|A40|Marketplace on-demand (verified)|48|1",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "A40",
+        "tier": "Marketplace on-demand (verified)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
+      },
+      {
+        "key": "Vast.ai|RTX PRO 6000 Server|Marketplace on-demand (verified, 2x GPU)|96|2",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "RTX PRO 6000 Server",
+        "tier": "Marketplace on-demand (verified, 2x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Vast.ai|RTX 5090|Marketplace on-demand (verified, 4x GPU)|32|4",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "RTX 5090",
+        "tier": "Marketplace on-demand (verified, 4x GPU)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -447,33 +370,22 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Vast.ai|B300|Marketplace on-demand (verified, 8x GPU)|269|8",
+        "key": "Vast.ai|V100|Marketplace on-demand (verified)|32|1",
         "change": "up",
         "vendor": "Vast.ai",
-        "gpu": "B300",
-        "tier": "Marketplace on-demand (verified, 8x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Clore.ai|RTX 4090|Marketplace on-demand (host USD listings; median per GPU)|24|1",
-        "change": "up",
-        "vendor": "Clore.ai",
-        "gpu": "RTX 4090",
-        "tier": "Marketplace on-demand (host USD listings; median per GPU)",
+        "gpu": "V100",
+        "tier": "Marketplace on-demand (verified)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
         "cause_basis": "aggregate_row_no_single_node"
       },
       {
-        "key": "Runcrate|RTX 6000 Ada|On-demand instance (1x GPU)|48|1",
+        "key": "Vast.ai|RTX PRO 4000|Marketplace on-demand (verified, 2x GPU)|24|2",
         "change": "up",
-        "vendor": "Runcrate",
-        "gpu": "RTX 6000 Ada",
-        "tier": "On-demand instance (1x GPU)",
+        "vendor": "Vast.ai",
+        "gpu": "RTX PRO 4000",
+        "tier": "Marketplace on-demand (verified, 2x GPU)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -491,10 +403,10 @@
         "cause_basis": "aggregate_row_no_single_node"
       },
       {
-        "key": "Vast.ai|A40|Marketplace on-demand (verified, 2x GPU)|48|2",
+        "key": "Vast.ai|RTX PRO 6000 Max-Q|Marketplace on-demand (verified, 2x GPU)|96|2",
         "change": "up",
         "vendor": "Vast.ai",
-        "gpu": "A40",
+        "gpu": "RTX PRO 6000 Max-Q",
         "tier": "Marketplace on-demand (verified, 2x GPU)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
@@ -502,15 +414,59 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Runcrate|RTX 5090|On-demand instance (2x GPU)|32|2",
+        "key": "Clore.ai|RTX 5090|Marketplace on-demand (host USD listings; median per GPU)|32|1",
         "change": "up",
-        "vendor": "Runcrate",
+        "vendor": "Clore.ai",
         "gpu": "RTX 5090",
-        "tier": "On-demand instance (2x GPU)",
+        "tier": "Marketplace on-demand (host USD listings; median per GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
+      },
+      {
+        "key": "Vast.ai|RTX 5090|Marketplace on-demand (verified, 2x GPU)|32|2",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "RTX 5090",
+        "tier": "Marketplace on-demand (verified, 2x GPU)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
         "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Runcrate|RTX 6000 Ada|On-demand instance (1x GPU)|48|1",
+        "change": "up",
+        "vendor": "Runcrate",
+        "gpu": "RTX 6000 Ada",
+        "tier": "On-demand instance (1x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Vast.ai|RTX PRO 6000 Workstation|Marketplace on-demand (verified)|96|1",
+        "change": "up",
+        "vendor": "Vast.ai",
+        "gpu": "RTX PRO 6000 Workstation",
+        "tier": "Marketplace on-demand (verified)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
+      },
+      {
+        "key": "Clore.ai|RTX 4090|Marketplace on-demand (host USD listings; median per GPU)|24|1",
+        "change": "up",
+        "vendor": "Clore.ai",
+        "gpu": "RTX 4090",
+        "tier": "Marketplace on-demand (host USD listings; median per GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
       },
       {
         "key": "EverXCloud|B300|On-demand (Premium)|288|1",
@@ -551,17 +507,6 @@
         "vendor": "Runcrate",
         "gpu": "RTX PRO 6000",
         "tier": "On-demand instance (4x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Runcrate|H100 SXM|On-demand instance (1x GPU)|80|1",
-        "change": "up",
-        "vendor": "Runcrate",
-        "gpu": "H100 SXM",
-        "tier": "On-demand instance (1x GPU)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -623,6 +568,17 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
+        "key": "Runcrate|RTX 5090|On-demand instance (2x GPU)|32|2",
+        "change": "up",
+        "vendor": "Runcrate",
+        "gpu": "RTX 5090",
+        "tier": "On-demand instance (2x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
         "key": "Runcrate|H100 SXM|On-demand instance (4x GPU)|80|4",
         "change": "up",
         "vendor": "Runcrate",
@@ -661,6 +617,28 @@
         "vendor": "Runcrate",
         "gpu": "L40S",
         "tier": "On-demand instance (4x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "EverXCloud|H100 PCIe|On-demand (Premium)|80|1",
+        "change": "up",
+        "vendor": "EverXCloud",
+        "gpu": "H100 PCIe",
+        "tier": "On-demand (Premium)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Runcrate|A100 SXM|On-demand instance (1x GPU)|80|1",
+        "change": "up",
+        "vendor": "Runcrate",
+        "gpu": "A100 SXM",
+        "tier": "On-demand instance (1x GPU)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -711,11 +689,33 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "EverXCloud|A100 SXM|Spot (Premium)|40|1",
+        "key": "EverXCloud|A40|On-demand (Premium)|48|1",
         "change": "removed",
         "vendor": "EverXCloud",
-        "gpu": "A100 SXM",
-        "tier": "Spot (Premium)",
+        "gpu": "A40",
+        "tier": "On-demand (Premium)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Vast.ai|A40|Marketplace on-demand (verified, 2x GPU)|48|2",
+        "change": "removed",
+        "vendor": "Vast.ai",
+        "gpu": "A40",
+        "tier": "Marketplace on-demand (verified, 2x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "EverXCloud|GH200|On-demand (Premium)|96|1",
+        "change": "removed",
+        "vendor": "EverXCloud",
+        "gpu": "GH200",
+        "tier": "On-demand (Premium)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -731,17 +731,6 @@
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
         "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Vast.ai|L4|Marketplace on-demand (verified)|24|1",
-        "change": "removed",
-        "vendor": "Vast.ai",
-        "gpu": "L4",
-        "tier": "Marketplace on-demand (verified)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "aggregate_row_no_single_node"
       },
       {
         "key": "EverXCloud|RTX 3090|On-demand (Premium)|24|1",
@@ -777,6 +766,17 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
+        "key": "Runcrate|RTX 4090|On-demand instance (2x GPU)|24|2",
+        "change": "removed",
+        "vendor": "Runcrate",
+        "gpu": "RTX 4090",
+        "tier": "On-demand instance (2x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
         "key": "Runcrate|RTX 5090|On-demand instance (4x GPU)|32|4",
         "change": "removed",
         "vendor": "Runcrate",
@@ -788,33 +788,22 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
-        "key": "Vast.ai|RTX 5090|Marketplace on-demand (verified, 4x GPU)|32|4",
-        "change": "removed",
-        "vendor": "Vast.ai",
-        "gpu": "RTX 5090",
-        "tier": "Marketplace on-demand (verified, 4x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
-        "key": "Runcrate|RTX 6000 Ada|On-demand instance (2x GPU)|48|2",
-        "change": "removed",
-        "vendor": "Runcrate",
-        "gpu": "RTX 6000 Ada",
-        "tier": "On-demand instance (2x GPU)",
-        "old_snapshot_date": "2026-12-28",
-        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
-        "cause": "structural",
-        "cause_basis": "provider_never_recorded_node_id"
-      },
-      {
         "key": "Runcrate|RTX A6000|On-demand instance (8x GPU)|48|8",
         "change": "removed",
         "vendor": "Runcrate",
         "gpu": "RTX A6000",
         "tier": "On-demand instance (8x GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "EverXCloud|RTX PRO 6000 Blackwell Max-Q|On-demand (Premium)|96|1",
+        "change": "removed",
+        "vendor": "EverXCloud",
+        "gpu": "RTX PRO 6000 Blackwell Max-Q",
+        "tier": "On-demand (Premium)",
         "old_snapshot_date": "2026-12-28",
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
@@ -1573,15 +1562,15 @@
     },
     "2026-12-29": {
       "previous_date": "2026-12-28",
-      "events_total": 116,
-      "old_node_id_missing_total": 69,
+      "events_total": 111,
+      "old_node_id_missing_total": 68,
       "old_node_id_missing_by_cause": {
-        "structural": 69,
+        "structural": 68,
         "collector_gap": 0,
         "unknowable": 0
       },
       "old_node_id_missing_by_basis": {
-        "aggregate_row_no_single_node": 16,
+        "aggregate_row_no_single_node": 15,
         "provider_never_recorded_node_id": 53
       }
     }
@@ -1590,17 +1579,17 @@
     "scope": "history.json changes[]: price moves and rekey events",
     "first_snapshot": "2026-10-27",
     "last_snapshot": "2026-12-29",
-    "events_total": 1291,
-    "old_node_id_missing_total": 1130,
+    "events_total": 1289,
+    "old_node_id_missing_total": 1128,
     "old_node_id_missing_by_cause": {
-      "structural": 1130,
+      "structural": 1128,
       "collector_gap": 0,
       "unknowable": 0
     },
     "old_node_id_missing_by_basis": {
       "aggregate_row_no_single_node": 101,
       "before_provider_node_id_start": 177,
-      "provider_never_recorded_node_id": 852
+      "provider_never_recorded_node_id": 850
     },
     "old_node_id_missing_by_vendor": {
       "99Stack Cloud": {
@@ -1684,7 +1673,7 @@
         "unknowable": 0
       },
       "Vast.ai": {
-        "structural": 177,
+        "structural": 175,
         "collector_gap": 0,
         "unknowable": 0
       },
@@ -1697,7 +1686,7 @@
     "old_node_id_recorded": 161,
     "no_previous_side": 0,
     "old_node_id_missing_by_event_type": {
-      "price_move": 1089,
+      "price_move": 1087,
       "rekey": 41
     },
     "source": "https://thelanternworks.com/api/v1/gpu-prices/history.json"
