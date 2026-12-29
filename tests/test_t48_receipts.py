@@ -114,7 +114,14 @@ def test_old_revision_checked_against_daily_snapshot(monkeypatch, tmp_path):
     import core.quote as q
     r = copy.deepcopy(_job()["receipt"]); l = r["lines"][0]
     r["feed_revision"] = {**r["feed_revision"], "gpu_rates_sha256": "0" * 64, "gpu_prices_feed_updated_at": "2026-10-30T12:00:00Z"}
-    row = {"vendor": l["vendor"], "gpu": l["offer"], "tier": l["tier"], "vram_gb": l["vram_gb"], "gpu_count": 1,
+    # rate_id hashes the offer's GPU count. The receipt line's gpu_count is gpus_billed (requested GPUs rounded up to
+    # whole instances), not the offer's count, so take the offer count from the feed row with this rate_id. A 1-GPU
+    # rank-1 offer gives gpu_count 1, exactly as before; the identity assertion itself is unchanged.
+    feed_rows = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text(encoding="utf-8"))["rates"]
+    offer = [x for x in feed_rows if q.rate_id(x) == l["rate_id"]]
+    assert len(offer) == 1, "receipt rank-1 rate_id must name exactly one feed row"
+    row = {"vendor": l["vendor"], "gpu": l["offer"], "tier": l["tier"], "vram_gb": l["vram_gb"],
+           "gpu_count": offer[0].get("gpu_count") or 1,
            "billing_unit": "hourly", "hourly_usd": l["quoted_price_usd"], "price_usd": l["quoted_price_usd"]}
     assert q.rate_id(row) == l["rate_id"]
     (tmp_path / "2026-10-30.json").write_text(json.dumps({"rows": [row]}))

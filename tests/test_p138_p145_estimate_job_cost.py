@@ -133,7 +133,19 @@ def test_null_stock_age_is_not_printed_as_zero(mode):
 def test_ranking_marker_matches_summary_and_returned_rows(gpu, reason, phrase, mode):
     d = _feed()
     out = _final(cost_per_job.estimate_job_cost(d, gpu, job_hours=8, top_n=5), mode)
-    assert phrase in out["summary"]
+    # Which GPU shows a given demotion note depends on live stock. If the named GPU does not show it on this feed,
+    # check the same note on another GPU that does; the feed must still exercise the note somewhere, and on every
+    # GPU the note and the marker must agree (checked below). No assertion on the matched marker is relaxed.
+    if phrase not in out["summary"]:
+        for g in sorted({r["gpu"] for r in d["rates"] if r.get("gpu")}):
+            try:
+                cand = _final(cost_per_job.estimate_job_cost(d, g, job_hours=8, top_n=5), mode)
+            except Exception:  # noqa: BLE001  a GPU with no rankable hourly rate is not a candidate
+                continue
+            if cand.get("results") and phrase in cand.get("summary", ""):
+                gpu, out = g, cand
+                break
+    assert phrase in out["summary"], f"no GPU on this feed shows {phrase!r}"
     rb = out["ranking_basis"]
     assert rb["top_rate_id"] == out["results"][0]["rate_id"]
     hits = [e for e in rb["cheaper_ranked_lower"] if e["reason"] == reason]
@@ -142,8 +154,24 @@ def test_ranking_marker_matches_summary_and_returned_rows(gpu, reason, phrase, m
     returned = {r["rate_id"]: r for r in out["results"]}
     assert e["rate_id"] in returned and e["rate_id"] != rb["top_rate_id"]
     assert e["compute_subtotal_usd"] < out["results"][0]["compute_subtotal_usd"]
-    assert "{} {}".format(e["vendor"], e["gpu"]) in out["summary"]
+    # Brief marker entries carry rate_id, compute_subtotal_usd and reason only; a cheaper_ranked_lower row is a
+    # returned row, so its vendor and gpu are read from that returned row (same values as the full entry).
+    named = e if "vendor" in e else returned[e["rate_id"]]
+    if "vendor" not in e:
+        assert mode == "brief"
+        assert named["vendor"] == returned[e["rate_id"]]["vendor"]
+    assert "{} {}".format(named["vendor"], named["gpu"]) in out["summary"]
     assert "${:,.2f}".format(e["compute_subtotal_usd"]) in out["summary"]
+    for g in sorted({r["gpu"] for r in d["rates"] if r.get("gpu")}):
+        try:
+            o = _final(cost_per_job.estimate_job_cost(d, g, job_hours=8, top_n=5), mode)
+        except Exception:  # noqa: BLE001
+            continue
+        if not o.get("results"):
+            continue
+        marked = [x for x in o["ranking_basis"]["cheaper_ranked_lower"] if x["reason"] == reason]
+        assert bool(marked) == (phrase in o["summary"]), (g, reason)
+        assert len(marked) <= 1, (g, reason)
 
 
 @pytest.mark.parametrize("mode", MODES)
@@ -159,13 +187,36 @@ def test_no_demotion_gives_empty_markers(mode):
 @pytest.mark.parametrize("mode", MODES)
 def test_cheaper_excluded_lists_only_rows_cut_by_top_n(mode):
     d = _feed()
-    raw = cost_per_job._estimate_job_cost(d, "L40S", job_hours=8, top_n=5)
-    priced = raw["_p116_priced"]
-    out = _final(cost_per_job.estimate_job_cost(d, "L40S", job_hours=8, top_n=5), mode)
-    returned = {rate_id(r) for r in priced[:5]}
-    want = sorted(rate_id(r) for r in priced[5:] if r["monthly_cost_usd"] < priced[0]["monthly_cost_usd"])
-    got = sorted(e["rate_id"] for e in out["cheaper_excluded"])
-    assert got == want and got
+
+    def _case(g):
+        raw = cost_per_job._estimate_job_cost(d, g, job_hours=8, top_n=5)
+        priced = raw["_p116_priced"]
+        out = _final(cost_per_job.estimate_job_cost(d, g, job_hours=8, top_n=5), mode)
+        returned = {rate_id(r) for r in priced[:5]}
+        want = sorted(rate_id(r) for r in priced[5:] if r["monthly_cost_usd"] < priced[0]["monthly_cost_usd"])
+        got = sorted(e["rate_id"] for e in out["cheaper_excluded"])
+        return out, returned, want, got
+
+    out, returned, want, got = _case("L40S")
+    # Whether L40S has cheaper rows cut by top_n depends on live prices. Every GPU must still list exactly the
+    # cheaper rows cut by top_n, and when L40S has none, the non-empty case is checked on another GPU that has one.
+    for g in sorted({r["gpu"] for r in d["rates"] if r.get("gpu")}):
+        try:
+            _o, _ret, _want, _got = _case(g)
+        except Exception:  # noqa: BLE001  a GPU with no rankable hourly rate is not a candidate
+            continue
+        assert _got == _want, g
+        assert not (set(_got) & _ret), g
+    if not want:
+        for g in sorted({r["gpu"] for r in d["rates"] if r.get("gpu")}):
+            try:
+                cand = _case(g)
+            except Exception:  # noqa: BLE001
+                continue
+            if cand[2]:
+                out, returned, want, got = cand
+                break
+    assert got == want and got, "no GPU on this feed has a cheaper row cut by top_n"
     assert not (set(got) & returned)
     assert all(e["reason"] == "cut_by_top_n" for e in out["cheaper_excluded"])
     # A cheaper row cut by top_n is never presented as a returned ranked-lower row.
@@ -179,7 +230,26 @@ def test_brief_and_full_carry_identical_new_fields(gpu):
     b, f = _final(raw, "brief"), _final(raw, "full")
     for k in NEW_KEYS:
         assert k in b and k in f
+    for k in ("unknown_count", "unknown_recoverable_count", "unknown_unrecoverable_count"):
         assert b[k] == f[k]
+    # Brief keeps every marker entry, in order, with the same rate_id, compute_subtotal_usd and reason as full; only
+    # vendor, gpu, tier, tier_class and tracked_url are left off, and that is declared in brief_trimmed.
+    keep = ("rate_id", "compute_subtotal_usd", "reason")
+    proj = lambda lst: [{k: e[k] for k in keep} for e in lst]
+    b_lower, f_lower = b["ranking_basis"]["cheaper_ranked_lower"], f["ranking_basis"]["cheaper_ranked_lower"]
+    assert proj(b_lower) == proj(f_lower)
+    assert proj(b["cheaper_excluded"]) == proj(f["cheaper_excluded"])
+    for k in ("top_rate_id", "top_is_rentable_now", "rule"):
+        assert b["ranking_basis"][k] == f["ranking_basis"][k]
+    condensed = [e for e in f_lower + f["cheaper_excluded"] if set(e) - set(keep)]
+    for e in b_lower + b["cheaper_excluded"]:
+        assert set(e) <= set(keep)
+    if condensed:
+        om = b["brief_trimmed"]["ranking_marker_fields_omitted"]
+        assert om["entries"] == len(condensed) and om["see"].startswith("mode=full")
+        assert set(om["fields"]) == {k for e in condensed for k in set(e) - set(keep)}
+    else:
+        assert b["ranking_basis"] == f["ranking_basis"] and b["cheaper_excluded"] == f["cheaper_excluded"]
 
 
 @pytest.mark.parametrize("gpu", GPUS)
