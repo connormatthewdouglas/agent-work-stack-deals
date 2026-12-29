@@ -824,7 +824,7 @@ def write_changes(gen, feeds) -> str:
     trs = "".join(f"<tr><td>{esc(c['date'])}</td><td><a href=\"{esc(c['source_url'])}\" rel=\"noopener\">{esc(c['vendor'])}</a></td><td>{esc(c['gpu'])}</td><td>{esc(c['tier'])}</td>"
                   f"<td>{m(c['from_hourly_usd'])} → {m(c['to_hourly_usd'])}</td><td>{c['change_pct']:+g}%</td></tr>" for c in chs)
     body = (f'<nav class="crumbs"><a href="{gen.BASE}/">Lantern Works</a> › <a href="{gen.BASE}/gpu/">GPU prices</a> › Changes</nav>'
-            f"<h1>GPU price changes</h1><p class=\"meta\">Per GPU-hour moves among tracked providers, {esc(h['first_snapshot'])} to {esc(h['last_snapshot'])} ({h['snapshot_count']} daily snapshots). Same data as the <code>get_price_changes</code> MCP tool.</p>"
+            f"<h1>GPU price changes</h1>{__import__('price_change_headline').daily_doc_block(feeds['changes'])}<p class=\"meta\">Per GPU-hour moves among tracked providers, {esc(h['first_snapshot'])} to {esc(h['last_snapshot'])} ({h['snapshot_count']} daily snapshots). Same data as the <code>get_price_changes</code> MCP tool.</p>"
             f"<p>Subscribe: <a href=\"{gen.BASE}/gpu/changes.xml\">/gpu/changes.xml</a> (RSS) · JSON: {feed_links(gen)}</p>"
             f"<p>Biggest moves of the week and the day, ranked: <a href=\"{gen.BASE}/gpu/digest/\">GPU price moves digest</a>.</p>"
             + (f"<div class=\"tscroll\"><table class=\"howto sticky1\"><thead><tr><th>Date</th><th>Vendor</th><th>GPU</th><th>Tier</th><th>Old → new</th><th>Change</th></tr></thead><tbody>{trs}</tbody></table></div>" if chs else "<p>No price moves recorded yet.</p>")
@@ -853,7 +853,7 @@ def write_watch_doc(gen) -> str:
 <h2>1. RSS</h2><p>Add <a href="{b}/gpu/changes.xml">{b}/gpu/changes.xml</a> to any feed reader, or browse <a href="{b}/gpu/changes/">/gpu/changes/</a>.</p>
 <h2>2. MCP tool</h2><pre><code>uvx lantern-works-deals-mcp</code></pre>
 <p>Or the hosted endpoint (no install): <code>https://lantern-works-mcp.lantern-works.workers.dev/mcp?ref=docs-watch</code>. Call <code>get_price_changes(since="YYYY-MM-DD")</code> for every move on or after a date (optional <code>gpu</code> filter); without <code>since</code> it returns the latest day's moves. <code>compare_gpu_prices(gpu="H100", include_history=true)</code> adds per-rate history.</p>
-<h2>3. JSON</h2><p>{feed_links(gen)}. The changes feed compares the two latest daily snapshots; history.json carries every change point since {json.loads((API / 'gpu-prices/history.json').read_text())['first_snapshot']}.</p>
+<h2>3. JSON</h2>{__import__('price_change_headline').daily_block(API.parent.parent)}<p>{feed_links(gen)}. The changes feed compares the two latest daily snapshots; history.json carries every change point since {json.loads((API / 'gpu-prices/history.json').read_text())['first_snapshot']}.</p>
 <p>Full install options: <a href="{b}/install/">/install/</a>.</p>"""
     return write(gen, "docs/watch-gpu-prices", "Watch GPU prices (RSS, MCP, JSON) | Lantern Works",
                  "Follow daily GPU rental price changes via RSS, the get_price_changes MCP tool, or JSON feeds.", f"{b}/docs/watch-gpu-prices/", body, [])

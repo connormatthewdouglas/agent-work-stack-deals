@@ -671,6 +671,9 @@ curl -fsSL {BASE}/SKILL.md -o ~/.claude/skills/lantern-works-deals/SKILL.md</cod
     <li>Coverage by model and vendor: <a href="{BASE}/coverage/">/coverage/</a> (<a href="{BASE}/api/v1/coverage.json">coverage.json</a>)</li>
   </ul>
 
+  <h2 id="price-change-summary">Latest changes</h2>
+  {__import__('price_change_headline').for_agents_block(ROOT)}
+
   <h2 id="receipts">Receipts and methodology</h2>
   <ul>
     <li><a href="{BASE}/methodology/">How prices are checked</a>: sources, check times, tiers and how rows are ranked.</li>
