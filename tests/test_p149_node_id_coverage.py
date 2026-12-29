@@ -31,30 +31,33 @@ def _load_fixture(name: str):
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
-def test_everxcloud_fixture_emits_offer_node_id_and_imports_cleanly():
+NODE_KEYS = ("node_id", "node_id_kind", "node_id_source", "collection_presence")
+
+
+def test_everxcloud_fixture_emits_offer_id_and_imports_cleanly():
     raw = _load_fixture("everxcloud_pricing_20261224.json")
     updated = datetime.fromisoformat(raw["updated_at"].replace("Z", "+00:00"))
     rows, st = WG.everxcloud_rows(raw, "2026-12-24T10:20:00Z", now=updated + timedelta(minutes=2))
     assert len(rows) == st["groups"] == 34
+    raw_ids = {o["offer_id"].strip() for o in raw["offers"] if isinstance(o.get("offer_id"), str)}
     imported = 0
     for r in rows:
-        assert r["node_id"] == r["offer_id"] and isinstance(r["node_id"], str) and r["node_id"]
-        assert r["node_id_kind"] == "offer"
-        assert r["node_id_source"] == "offers[].offer_id"
-        assert r["collection_presence"] == "present"
+        assert isinstance(r["offer_id"], str) and r["offer_id"] in raw_ids
+        assert r["offer_id_kind"] == "offer"
+        assert r["offer_id_source"] == "offers[].offer_id"
+        assert all(k not in r for k in NODE_KEYS)
         rec, why = ISW.normalize_ex(r)
         if rec is None:
             assert why and "unsupported GPU" in why
             continue
         imported += 1
         assert why is None
-        assert rec["node_id"] == r["offer_id"]
-        assert rec["node_id_kind"] == "offer"
-        assert rec["node_id_source"] == "offers[].offer_id"
-        assert rec["collection_presence"] == "present"
-        # Flows cleanly through core.node_identity.identity_fields without touching core/
+        assert rec["offer_id"] == r["offer_id"]
+        assert rec["offer_id_kind"] == "offer"
+        assert rec["offer_id_source"] == "offers[].offer_id"
+        assert all(k not in rec for k in NODE_KEYS)
         idf = identity_fields(rec)
-        assert idf["node_id"] == r["offer_id"] and idf["collection_presence"] == "present"
+        assert idf["node_id"] is None and idf["collection_presence"] is None
     assert imported == 24
 
     # Blank/missing offer_id is rejected by everxcloud_rows and never fabricated by normalize_ex
@@ -63,9 +66,9 @@ def test_everxcloud_fixture_emits_offer_node_id_and_imports_cleanly():
     rows2, st2 = WG.everxcloud_rows(mut, "2026-12-24T10:20:00Z", now=updated + timedelta(minutes=2))
     assert len(rows2) == 33 and st2["invalid"] == 1
     blank_row = dict(rows[0], offer_id="   ")
-    blank_row.pop("node_id", None)
     rec_blank, why_blank = ISW.normalize_ex(blank_row)
-    assert why_blank is None and rec_blank is not None and "node_id" not in rec_blank
+    assert why_blank is None and rec_blank is not None
+    assert all(k not in rec_blank for k in NODE_KEYS + ("offer_id", "offer_id_kind", "offer_id_source"))
 
 
 def test_import_scout_wider_maps_legacy_everxcloud_offer_id_without_node_id():
@@ -74,14 +77,26 @@ def test_import_scout_wider_maps_legacy_everxcloud_offer_id_without_node_id():
     updated = datetime.fromisoformat(raw["updated_at"].replace("Z", "+00:00"))
     rows, _ = WG.everxcloud_rows(raw, "2026-12-24T10:20:00Z", now=updated + timedelta(minutes=2))
     legacy = dict(rows[0])
-    for k in ("node_id", "node_id_kind", "node_id_source", "collection_presence"):
+    for k in NODE_KEYS + ("offer_id_kind", "offer_id_source"):
         legacy.pop(k, None)
     rec, why = ISW.normalize_ex(legacy)
     assert why is None and rec is not None
-    assert rec["node_id"] == legacy["offer_id"]
-    assert rec["node_id_kind"] == "offer"
-    assert rec["node_id_source"] == "offers[].offer_id"
-    assert rec["collection_presence"] == "present"
+    assert rec["offer_id"] == legacy["offer_id"]
+    assert rec["offer_id_kind"] == "offer"
+    assert rec["offer_id_source"] == "offers[].offer_id"
+    assert all(k not in rec for k in NODE_KEYS)
+
+    # Even an older batch that copied the offer ID into node fields must not publish it as a machine ID.
+    previous = dict(legacy, node_id=legacy["offer_id"], node_id_kind="offer",
+                    node_id_source="offers[].offer_id", collection_presence="present")
+    rec2, why2 = ISW.normalize_ex(previous)
+    assert why2 is None and rec2 is not None
+    assert rec2["offer_id"] == legacy["offer_id"]
+    assert all(k not in rec2 for k in NODE_KEYS)
+    cov = WG.node_id_coverage([previous])
+    assert cov["rows_with_node_id"] == 0 and cov["rows_with_offer_id"] == 1
+    icov = ISW.node_id_coverage({"EverXCloud": {"records": [dict(previous, batch="wider-gpu")]}})
+    assert icov["rows_with_node_id"] == 0 and icov["rows_with_offer_id"] == 1
 
 
 def test_vast_fixture_keeps_median_node_id_absent_and_sets_lowest_offer_node_id():
@@ -174,21 +189,38 @@ def test_node_id_coverage_helpers_for_collector_and_importer():
 
     combined = ex_rows + vast_rows + rc_rows
     cov = WG.node_id_coverage(combined)
-    assert cov["rows_with_node_id"] == 34
-    assert cov["by_kind"] == {"offer": 34}
-    assert cov["by_vendor"]["EverXCloud"]["rows_with_node_id"] == 34
+    assert cov["rows_with_node_id"] == 0
+    assert cov["rows_with_offer_id"] == 34
+    assert cov["by_kind"] == {}
+    assert cov["by_vendor"]["EverXCloud"]["rows_with_node_id"] == 0
+    assert cov["by_vendor"]["EverXCloud"]["rows_with_offer_id"] == 34
     assert cov["by_vendor"]["Runcrate"]["rows_with_node_id"] == 0
+    assert cov["by_vendor"]["Runcrate"]["rows_with_offer_id"] == 0
     assert cov["by_vendor"]["Vast.ai"]["rows_with_node_id"] == 0
     assert cov["by_vendor"]["Vast.ai"]["rows_with_lowest_offer_node_id"] > 0
     line = WG.format_node_id_coverage(cov)
-    assert "EverXCloud=34/34" in line and "Runcrate=0/" in line
+    node_line, offer_line = line.split("; offer_id coverage: ")
+    assert node_line.startswith(f"node_id coverage (machine): 0/{len(combined)} rows")
+    assert "EverXCloud=0/34" in node_line and "Runcrate=0/" in node_line
+    assert offer_line.startswith(f"34/{len(combined)} rows") and "EverXCloud=34/34" in offer_line
+
+    machine = {"vendor": "Lium", "node_id": "machine-1", "node_id_kind": "machine"}
+    mixed = WG.node_id_coverage(combined + [machine])
+    assert mixed["rows_with_node_id"] == 1 and mixed["rows_with_offer_id"] == 34
+    assert mixed["by_kind"] == {"machine": 1}
 
     # Importer coverage helper over applied docs
     docs = {v: {"vendor": v, "records": []} for v in ("EverXCloud", "Vast.ai", "Runcrate")}
     new_docs, _unres, _tot = ISW.apply(docs, combined, names=[])
     icov = ISW.node_id_coverage(new_docs)
-    assert icov["rows_with_node_id"] == icov["by_vendor"]["EverXCloud"]["total_rows"] > 0
+    assert icov["rows_with_node_id"] == 0
+    assert icov["rows_with_offer_id"] == icov["by_vendor"]["EverXCloud"]["total_rows"] > 0
+    assert icov["by_vendor"]["EverXCloud"]["rows_with_node_id"] == 0
+    assert icov["by_vendor"]["EverXCloud"]["rows_with_offer_id"] == icov["rows_with_offer_id"]
     assert icov["by_vendor"]["Runcrate"]["rows_with_node_id"] == 0
     assert icov["by_vendor"]["Vast.ai"]["rows_with_lowest_offer_node_id"] > 0
     iline = ISW.format_node_id_coverage(icov)
-    assert "node_id coverage:" in iline and "EverXCloud=" in iline
+    inode, ioffer = iline.split("; offer_id coverage: ")
+    assert inode.startswith(f"node_id coverage (machine): 0/{icov['total_rows']} rows")
+    n = icov["rows_with_offer_id"]
+    assert f"EverXCloud=0/{n}" in inode and f"EverXCloud={n}/{n}" in ioffer

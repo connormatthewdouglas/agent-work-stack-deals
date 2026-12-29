@@ -602,8 +602,7 @@ def everxcloud_rows(payload, ts, now=None):
                   + f"; payload sha256 {sha[:16]}; feed updated_at {raw_at}")
         ex_node = {}
         if isinstance(oid, str) and oid.strip():
-            ex_node = {"node_id": oid.strip(), "node_id_kind": "offer",
-                       "node_id_source": "offers[].offer_id", "collection_presence": "present"}
+            ex_node = {"offer_id_kind": "offer", "offer_id_source": "offers[].offer_id"}
         rows.append(row("EverXCloud", fam, None, vram, tier_label, p,
                         "offers[].price_usd_per_gpu_hour (availability=in_stock, kind=full_gpu, price_basis=listed)",
                         detail, ts, src="public no-auth API", region=norm_reg or "all", gpu_count=1,
@@ -628,26 +627,32 @@ def counts(rows):
             "held_rows": sum(1 for r in rows if r.get("feed_status"))}
 
 def node_id_coverage(rows):
-    """Per-vendor and total node_id coverage over wider-gpu rows (additive P149 summary)."""
+    """Per-vendor machine node_id and separate offer_id coverage over wider-gpu rows (additive P149 summary)."""
     by_vendor = {}
     by_kind = defaultdict(int)
     tot_nid = 0
     tot_lo = 0
+    tot_oid = 0
     for r in rows or ():
         v = r.get("vendor") or "unknown"
-        entry = by_vendor.setdefault(v, {"rows_with_node_id": 0, "rows_with_lowest_offer_node_id": 0, "total_rows": 0})
+        entry = by_vendor.setdefault(v, {"rows_with_node_id": 0, "rows_with_offer_id": 0, "rows_with_lowest_offer_node_id": 0, "total_rows": 0})
         entry["total_rows"] += 1
         nid = r.get("node_id")
-        if isinstance(nid, str) and nid.strip():
+        if isinstance(nid, str) and nid.strip() and v != "EverXCloud" and r.get("node_id_kind") in (None, "machine"):
             entry["rows_with_node_id"] += 1
             tot_nid += 1
             by_kind[r.get("node_id_kind") or "unspecified"] += 1
+        oid = r.get("offer_id")
+        if isinstance(oid, str) and oid.strip():
+            entry["rows_with_offer_id"] += 1
+            tot_oid += 1
         lon = r.get("lowest_offer_node_id")
         if isinstance(lon, str) and lon.strip():
             entry["rows_with_lowest_offer_node_id"] += 1
             tot_lo += 1
     return {
         "rows_with_node_id": tot_nid,
+        "rows_with_offer_id": tot_oid,
         "rows_with_lowest_offer_node_id": tot_lo,
         "total_rows": len(rows or ()),
         "by_kind": dict(sorted(by_kind.items())),
@@ -657,13 +662,17 @@ def node_id_coverage(rows):
 def format_node_id_coverage(cov):
     """One-line human-readable per-pull node_id coverage summary."""
     parts = []
+    offer_parts = []
     for v, s in sorted((cov.get("by_vendor") or {}).items()):
         extra = f" (+{s['rows_with_lowest_offer_node_id']} lowest_offer_node_id)" if s.get("rows_with_lowest_offer_node_id") else ""
         parts.append(f"{v}={s['rows_with_node_id']}/{s['total_rows']}{extra}")
+        offer_parts.append(f"{v}={s.get('rows_with_offer_id', 0)}/{s['total_rows']}")
     return (
-        f"node_id coverage: {cov['rows_with_node_id']}/{cov['total_rows']} rows"
+        f"node_id coverage (machine): {cov['rows_with_node_id']}/{cov['total_rows']} rows"
         + (f" (+{cov['rows_with_lowest_offer_node_id']} lowest_offer_node_id)" if cov.get("rows_with_lowest_offer_node_id") else "")
         + (f" [{', '.join(parts)}]" if parts else "")
+        + f"; offer_id coverage: {cov.get('rows_with_offer_id', 0)}/{cov['total_rows']} rows"
+        + (f" [{', '.join(offer_parts)}]" if offer_parts else "")
     )
 
 # ---- per-vendor isolation: failed source -> its last-good rows, original timestamps, marked held ----

@@ -370,23 +370,26 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
     if isinstance(incoming_rid, str) and REQUEST_ID_RE.fullmatch(incoming_rid):
         rec["check_request_id"] = incoming_rid
     # P149: additive vendor-native node/offer identity pass-through (unknown stays absent, never fabricated).
-    raw_nid = r.get("node_id")
-    nid_kind = r.get("node_id_kind")
-    nid_src = r.get("node_id_source")
-    pres = r.get("collection_presence")
-    if raw_nid is None and v == "EverXCloud" and isinstance(r.get("offer_id"), str) and r["offer_id"].strip():
-        raw_nid = r["offer_id"].strip()
-        nid_kind = nid_kind or "offer"
-        nid_src = nid_src or "offers[].offer_id"
-        pres = pres or "present"
-    if isinstance(raw_nid, str) and raw_nid.strip():
-        rec["node_id"] = raw_nid.strip()
-        if nid_kind in ("machine", "offer"):
-            rec["node_id_kind"] = nid_kind
-        if isinstance(nid_src, str) and nid_src.strip():
-            rec["node_id_source"] = nid_src.strip()
-        if pres in ("present", "absent"):
-            rec["collection_presence"] = pres
+    if v == "EverXCloud":
+        # EverXCloud publishes catalog offer IDs, not physical machine IDs.
+        oid = r.get("offer_id")
+        if isinstance(oid, str) and oid.strip():
+            rec["offer_id"] = oid.strip()
+            rec["offer_id_kind"] = "offer"
+            rec["offer_id_source"] = "offers[].offer_id"
+    else:
+        raw_nid = r.get("node_id")
+        nid_kind = r.get("node_id_kind")
+        nid_src = r.get("node_id_source")
+        pres = r.get("collection_presence")
+        if isinstance(raw_nid, str) and raw_nid.strip() and nid_kind != "offer":
+            rec["node_id"] = raw_nid.strip()
+            if nid_kind == "machine":
+                rec["node_id_kind"] = nid_kind
+            if isinstance(nid_src, str) and nid_src.strip():
+                rec["node_id_source"] = nid_src.strip()
+            if pres in ("present", "absent"):
+                rec["collection_presence"] = pres
     tc_rec = record_true_cost_fields(v)
     if tc_rec:
         rec.update(tc_rec)
@@ -510,10 +513,11 @@ def apply(docs: dict, rows: list[dict], names: list[str] | None = None) -> tuple
 
 
 def node_id_coverage(docs: dict) -> dict:
-    """Per-vendor and total node_id coverage over wider-gpu records in merged vendor docs (P149)."""
+    """Per-vendor machine node_id and separate offer_id coverage over wider-gpu records in merged vendor docs (P149)."""
     by_vendor = {}
     by_kind: dict[str, int] = {}
     tot_nid = 0
+    tot_oid = 0
     tot_lo = 0
     tot_rows = 0
     for v, doc in sorted((docs or {}).items()):
@@ -521,22 +525,28 @@ def node_id_coverage(docs: dict) -> dict:
         if not recs:
             continue
         with_nid = 0
+        with_oid = 0
         with_lo = 0
         for x in recs:
             nid = x.get("node_id")
-            if isinstance(nid, str) and nid.strip():
+            if isinstance(nid, str) and nid.strip() and v != "EverXCloud" and x.get("node_id_kind") in (None, "machine"):
                 with_nid += 1
                 k = x.get("node_id_kind") or "unspecified"
                 by_kind[k] = by_kind.get(k, 0) + 1
+            oid = x.get("offer_id")
+            if isinstance(oid, str) and oid.strip():
+                with_oid += 1
             lon = x.get("lowest_offer_node_id") or (x.get("market_sample") or {}).get("lowest_offer_node_id")
             if isinstance(lon, str) and lon.strip():
                 with_lo += 1
-        by_vendor[v] = {"rows_with_node_id": with_nid, "rows_with_lowest_offer_node_id": with_lo, "total_rows": len(recs)}
+        by_vendor[v] = {"rows_with_node_id": with_nid, "rows_with_offer_id": with_oid, "rows_with_lowest_offer_node_id": with_lo, "total_rows": len(recs)}
         tot_nid += with_nid
+        tot_oid += with_oid
         tot_lo += with_lo
         tot_rows += len(recs)
     return {
         "rows_with_node_id": tot_nid,
+        "rows_with_offer_id": tot_oid,
         "rows_with_lowest_offer_node_id": tot_lo,
         "total_rows": tot_rows,
         "by_kind": dict(sorted(by_kind.items())),
@@ -547,13 +557,17 @@ def node_id_coverage(docs: dict) -> dict:
 def format_node_id_coverage(cov: dict) -> str:
     """One-line human-readable per-pull node_id coverage summary."""
     parts = []
+    offer_parts = []
     for v, s in sorted((cov.get("by_vendor") or {}).items()):
         extra = f" (+{s['rows_with_lowest_offer_node_id']} lowest_offer_node_id)" if s.get("rows_with_lowest_offer_node_id") else ""
         parts.append(f"{v}={s['rows_with_node_id']}/{s['total_rows']}{extra}")
+        offer_parts.append(f"{v}={s.get('rows_with_offer_id', 0)}/{s['total_rows']}")
     return (
-        f"node_id coverage: {cov['rows_with_node_id']}/{cov['total_rows']} rows"
+        f"node_id coverage (machine): {cov['rows_with_node_id']}/{cov['total_rows']} rows"
         + (f" (+{cov['rows_with_lowest_offer_node_id']} lowest_offer_node_id)" if cov.get("rows_with_lowest_offer_node_id") else "")
         + (f" [{', '.join(parts)}]" if parts else "")
+        + f"; offer_id coverage: {cov.get('rows_with_offer_id', 0)}/{cov['total_rows']} rows"
+        + (f" [{', '.join(offer_parts)}]" if offer_parts else "")
     )
 
 
