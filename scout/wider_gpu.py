@@ -155,6 +155,16 @@ def vast_rows(offers_by_gpu, ts, min_machines=None):
         if ng > 1: extra["whole_server_only"] = True
         if not held:
             extra["lowest_offer_usd"] = round(min(g["p"]), 4)
+            lo_pairs = [
+                (o["dph_total"] / ng, o["machine_id"])
+                for o in g["offers"]
+                if isinstance(o.get("machine_id"), int) and not isinstance(o.get("machine_id"), bool)
+            ]
+            if lo_pairs:
+                lo_pairs.sort(key=lambda x: (x[0], x[1]))
+                extra["lowest_offer_node_id"] = str(lo_pairs[0][1])
+                extra["lowest_offer_node_id_kind"] = "machine"
+                extra["lowest_offer_node_id_source"] = "offers[].machine_id"
             if ng > 1: extra["server_price_usd_hr"] = round(statistics.median(g["s"]), 4)
         else:
             extra["feed_min_offers"] = min_machines
@@ -205,7 +215,7 @@ def clore_rows(servers, ts, min_machines=5):
                         unrented_servers=n[name], availability_note=c.CLORE_NOTE + "; in_stock not asserted (single read)", price_refresh="4h",
                         observation="stock-only: Clore price.on_demand is documented per-day per server; unit of price.usd not confirmed"))
     for fam, form, pat, gram, require_sxm in CLORE_PRICED:
-        prices = []; machines = set(); avail_all = 0; seen_any = 0
+        prices = []; priced_machines = []; machines = set(); avail_all = 0; seen_any = 0
         for s in servers:
             arr = s.get("gpu_array") or []
             if not arr or not all(re.search(pat, str(a)) for a in arr): continue
@@ -223,6 +233,8 @@ def clore_rows(servers, ts, min_machines=5):
                 per = round(float(od) / 24.0 / gcnt, 4)
                 prices.append(per)
                 sid = s.get("id")
+                if isinstance(sid, int) and not isinstance(sid, bool):
+                    priced_machines.append((per, sid))
                 machines.add(sid if sid is not None else len(prices))
         if not seen_any:
             continue
@@ -232,10 +244,17 @@ def clore_rows(servers, ts, min_machines=5):
             lo = round(min(prices), 4)
             hi = round(max(prices), 4)
             basis = "median per-GPU price of available on-demand host USD-Blockchain listings (USD/day / 24 / gpu_count, 1 GPU); spot/bid excluded"
+            clore_extra = {}
+            if priced_machines:
+                priced_machines.sort(key=lambda x: (x[0], x[1]))
+                clore_extra["lowest_offer_node_id"] = str(priced_machines[0][1])
+                clore_extra["lowest_offer_node_id_kind"] = "machine"
+                clore_extra["lowest_offer_node_id_source"] = "servers[].id"
             rows.append(row("Clore.ai", fam, form, gram, "Marketplace on-demand", med, basis, detail, ts,
                             gpu_count=1, min_gpus=1, offer_count=len(prices), distinct_machines=len(machines),
                             lowest_offer_usd=lo, highest_offer_usd=hi, unrented_servers=avail_all,
-                            availability_note=c.CLORE_NOTE + "; in_stock not asserted (single read)", price_refresh="4h"))
+                            availability_note=c.CLORE_NOTE + "; in_stock not asserted (single read)", price_refresh="4h",
+                            **clore_extra))
         else:
             rows.append(row("Clore.ai", fam, form, gram, "Marketplace on-demand", None, None, detail, ts,
                             offer_count=len(prices), distinct_machines=len(machines), unrented_servers=avail_all,
@@ -581,13 +600,18 @@ def everxcloud_rows(payload, ts, now=None):
                   + f"; lowest of {len(offs)} in-stock offer(s) for this model, tier and pricing_type"
                   + ("; ties broken by region name (alphabetical), then offer_id, then feed position" if sum(1 for t in offs if t[0] == p) > 1 else "")
                   + f"; payload sha256 {sha[:16]}; feed updated_at {raw_at}")
+        ex_node = {}
+        if isinstance(oid, str) and oid.strip():
+            ex_node = {"node_id": oid.strip(), "node_id_kind": "offer",
+                       "node_id_source": "offers[].offer_id", "collection_presence": "present"}
         rows.append(row("EverXCloud", fam, None, vram, tier_label, p,
                         "offers[].price_usd_per_gpu_hour (availability=in_stock, kind=full_gpu, price_basis=listed)",
                         detail, ts, src="public no-auth API", region=norm_reg or "all", gpu_count=1,
                         price_quote=quote, verified_at=seen_at, checked_at=seen_at,
                         offer_id=oid, offer_index=i, offer_url=offer_url, tier_key=tier_key, pricing_type=ptype,
                         listed_offer_count=len(offs), listed_regions=regions, payload_sha256=sha, payload_updated_at=raw_at,
-                        country_code=cc, vendor_availability="in_stock", availability_note="in_stock not asserted: no two-read region confirmation in this batch (vendor pricing.json reports availability=in_stock)"))
+                        country_code=cc, vendor_availability="in_stock", availability_note="in_stock not asserted: no two-read region confirmation in this batch (vendor pricing.json reports availability=in_stock)",
+                        **ex_node))
     st["groups"] = len(rows)
     return rows, st
 def everxcloud():
@@ -602,6 +626,45 @@ def counts(rows):
     pub = [r for r in rows if r["price_usd_hr"] is not None and not r.get("feed_status")]
     return {"total_rows": len(rows), "publishable_rows": len(pub), "stock_only_rows": sum(1 for r in rows if r["price_usd_hr"] is None and not r.get("feed_status")),
             "held_rows": sum(1 for r in rows if r.get("feed_status"))}
+
+def node_id_coverage(rows):
+    """Per-vendor and total node_id coverage over wider-gpu rows (additive P149 summary)."""
+    by_vendor = {}
+    by_kind = defaultdict(int)
+    tot_nid = 0
+    tot_lo = 0
+    for r in rows or ():
+        v = r.get("vendor") or "unknown"
+        entry = by_vendor.setdefault(v, {"rows_with_node_id": 0, "rows_with_lowest_offer_node_id": 0, "total_rows": 0})
+        entry["total_rows"] += 1
+        nid = r.get("node_id")
+        if isinstance(nid, str) and nid.strip():
+            entry["rows_with_node_id"] += 1
+            tot_nid += 1
+            by_kind[r.get("node_id_kind") or "unspecified"] += 1
+        lon = r.get("lowest_offer_node_id")
+        if isinstance(lon, str) and lon.strip():
+            entry["rows_with_lowest_offer_node_id"] += 1
+            tot_lo += 1
+    return {
+        "rows_with_node_id": tot_nid,
+        "rows_with_lowest_offer_node_id": tot_lo,
+        "total_rows": len(rows or ()),
+        "by_kind": dict(sorted(by_kind.items())),
+        "by_vendor": dict(sorted(by_vendor.items())),
+    }
+
+def format_node_id_coverage(cov):
+    """One-line human-readable per-pull node_id coverage summary."""
+    parts = []
+    for v, s in sorted((cov.get("by_vendor") or {}).items()):
+        extra = f" (+{s['rows_with_lowest_offer_node_id']} lowest_offer_node_id)" if s.get("rows_with_lowest_offer_node_id") else ""
+        parts.append(f"{v}={s['rows_with_node_id']}/{s['total_rows']}{extra}")
+    return (
+        f"node_id coverage: {cov['rows_with_node_id']}/{cov['total_rows']} rows"
+        + (f" (+{cov['rows_with_lowest_offer_node_id']} lowest_offer_node_id)" if cov.get("rows_with_lowest_offer_node_id") else "")
+        + (f" [{', '.join(parts)}]" if parts else "")
+    )
 
 # ---- per-vendor isolation: failed source -> its last-good rows, original timestamps, marked held ----
 KEEP_CEILING_H = min(36, 168)  # 36h = scripts/import_scout_wider.py MAX_AGE (prices refresh daily); 168h = the hard 7-day cap. Never raise either.
@@ -667,7 +730,7 @@ def collect(secrets_dir="secrets"):
     return {"version": "3.2", "batch": "wider-gpu", "collected_at": c.NOW(), "errors": errs, "family_scope": list(FAMILY_SCOPE),
             "settings": {"VRAM_MODE": VRAM_MODE, "NAME_MODE": NAME_MODE, "DROP_LIVE_DUPES": DROP_LIVE_DUPES},
             "meta": {"feed_min_market_offers": mmo, "vast_hold_counts": "distinct machine_id", "run_seconds": round(time.time() - t0, 1),
-                     "dropped_live_dupes": len(dropped), "counts": counts(rows), "partial": partial, "fresh_sources": ok_srcs,
+                     "dropped_live_dupes": len(dropped), "counts": counts(rows), "node_id_coverage": node_id_coverage(rows), "partial": partial, "fresh_sources": ok_srcs,
                      "failed_sources": sorted(errs), "kept_stale_vendors": kept_map, "kept_stale_rows": len(kept), "keep_ceiling_hours": KEEP_CEILING_H}, "rows": rows}
 
 LATEST = "wider_gpu_prices_latest.json"
@@ -707,6 +770,7 @@ def main(out="out", secrets=None):
         move_aside(out, f"register failed ({type(ex).__name__})"); return 1
     if partial: alert_partial(doc)
     print(len(doc["rows"]), "rows", doc["meta"]["counts"], "in", doc["meta"]["run_seconds"], "s")
+    print("wider-gpu:", format_node_id_coverage(doc["meta"]["node_id_coverage"]))
     return 0
 
 if __name__ == "__main__": sys.exit(main())
