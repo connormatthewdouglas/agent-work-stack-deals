@@ -1110,7 +1110,7 @@ def _compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | N
                       key=lambda r: r["hourly_equiv_usd"], default=None)
     # Shared lead rule (core.data_age.lead_key): a degraded (> 48 h) row is shown and flagged but never ranked first
     # while a fresh row exists; if none is fresh, stale_fallback says the top row is not a current price.
-    rows.sort(key=lambda r: (tier_class(r) == "reserved", data_age.lead_key(r, now, max_h=max_h), unresolved(r), out_of_stock(r), r["hourly_equiv_usd"], r.get("advertiser") or "", r.get("gpu") or ""))
+    rows.sort(key=lambda r: (tier_class(r) == "reserved", data_age.lead_key(r, now, max_h=max_h), unresolved(r), out_of_stock(r), r["hourly_equiv_usd"], r.get("advertiser") or "", r.get("gpu") or "", rate_id(r)))
     stale_fallback, deg_note = data_age.degraded_note([r for r in rows if tier_class(r) != "reserved"], now, max_h=max_h)
     od = next((r for r in rows if tier_class(r) == "on-demand"), None)
     # Different memory sizes are different products (an A100 40GB is not an A100 80GB): name the cheapest per size.

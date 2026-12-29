@@ -19,7 +19,7 @@ Cheapest tracked rate per GPU, from the public feed (feed updated 2026-12-29T20:
 | H200 | Verda (formerly DataCrunch) (H200 SXM, Spot instance (1x GPU)) | $3.19/hr | unknown | 2026-12-28T20:11:54Z |
 | B200 | Verda (formerly DataCrunch) (B200, Spot instance (1x GPU)) | $3.612/hr | unknown | 2026-12-29T13:58:08Z |
 | A100 | Verda (formerly DataCrunch) (A100 SXM, Spot instance (1x GPU)) | $0.58/hr | unknown (stale availability, last checked 2026-12-29 15:19 ET) | 2026-12-28T20:11:54Z |
-| RTX 5090 | Lium (RTX 5090, Marketplace secure node (lowest minimum bill)) | $0.50/hr | available when checked | 2026-12-29T18:32:17Z |
+| RTX 5090 | Lium (RTX 5090, Marketplace spot node (interruptible; lowest minimum bill)) | $0.50/hr | available when checked | 2026-12-29T18:32:17Z |
 
 One line: `curl -s https://thelanternworks.com/api/v1/gpu-prices.json` for the JSON feed, or `uvx lantern-works-deals-mcp` for the MCP server.
 
