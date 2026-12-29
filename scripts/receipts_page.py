@@ -105,6 +105,186 @@ def all_case_specs(root: Path) -> tuple[dict, ...]:
     return tuple(PROOF_CASES) + load_index_case_specs(root)
 
 
+# P147: derived check versions and newer-check coverage. Output only; source records stay unchanged.
+P147_VERSIONS_KEY = "record_check_versions"
+P147_COVERAGE_KEY = "newer_check_coverage"
+P147_CHECK_VERSION = "check_version"
+P147_RECHECKED_N = "records_rechecked_n"
+P147_TOTAL = "records_total"
+P147_HARNESS_KEY = "harness_key"
+P147_SUMMARY_KEY = "summary_check_id"
+P147_VERSION_V1 = "v1"
+P147_VERSION_P123 = "p123"
+P147_VERSION_V2 = "v2"
+P147_FIRST_BATCH2_ID = 98
+# display key: (harness key, summary check id, label)
+P147_CHECKS = {
+    "empty_result": ("empty_result_check", "empty_result_scope_count", "Empty-result check"),
+    "positive_control": ("positive_control", "positive_control", "Positive-control check"),
+    "renamed_argument": ("renamed_required_argument", "renamed_required_argument", "Renamed-argument check"),
+}
+P147_NOTE = ("Counts record that a check ran, whether it passed or failed. "
+             "Records not run under this check are not yet checked that way: unverified, not passing.")
+P147_NOT_RUN = {"", "not_run", "not run", "not_run_yet", "skipped", "not_tested", "not_checked",
+                "not_applicable", "pending", "unverified", "none", "unknown"}
+_P147_RETEST = re.compile(r"^\s*re-?test of\s+#?(\d+)\b", re.IGNORECASE)
+
+
+def _p147_number(value):
+    text = str(value)
+    return int(text) if text.isascii() and text.isdigit() else None
+
+
+def _p147_derived_version(row: dict):
+    if "gates" in row:
+        return P147_VERSION_V2
+    n = _p147_number(row.get("id"))
+    if n is None:
+        return None
+    return P147_VERSION_P123 if n >= P147_FIRST_BATCH2_ID else P147_VERSION_V1
+
+
+def check_version(row: dict):
+    """Derive the version of this row; an explicitly published future value takes precedence."""
+    explicit = row.get(P147_CHECK_VERSION)
+    if isinstance(explicit, str) and explicit.strip():
+        return explicit
+    return _p147_derived_version(row)
+
+
+def record_check_versions(rows: list[dict]) -> list[dict]:
+    return [{"id": row["id"], P147_CHECK_VERSION: check_version(row)} for row in rows]
+
+
+def _p147_ran(value) -> bool:
+    """True only for a recorded execution; skipped or absent checks do not count."""
+    if value is True:
+        return True
+    if isinstance(value, list):
+        return any(_p147_ran(v) for v in value)
+    if isinstance(value, str):
+        return value.strip().upper() in {"PASS", "FAIL", "PASSED", "FAILED"}
+    if isinstance(value, dict) and value:
+        if value.get("run") is False or value.get("executed") is False:
+            return False
+        for key in ("status", "classification"):
+            state = value.get(key)
+            if isinstance(state, str) and state.strip().lower() in P147_NOT_RUN:
+                return False
+        return True
+    return False
+
+
+def _p147_recorded_checks(row: dict) -> set:
+    """Read structured published per-check evidence; never infer execution from a check version."""
+    aliases = {}
+    for display, (harness, summary, _label) in P147_CHECKS.items():
+        for alias in (display, harness, summary):
+            aliases[alias] = display
+    found = set()
+    for row_key in ("p123", "checks", "gates"):
+        container = row.get(row_key)
+        if isinstance(container, list):
+            for item in container:
+                if isinstance(item, dict):
+                    name = item.get("check")
+                    if isinstance(name, str) and name in aliases and _p147_ran(item):
+                        found.add(aliases[name])
+        elif isinstance(container, dict):
+            for key, value in container.items():
+                if key in aliases and _p147_ran(value):
+                    found.add(aliases[key])
+    for alias, display in aliases.items():
+        if alias in row and _p147_ran(row[alias]):
+            found.add(display)
+    return found
+
+
+def _p147_retest_target(row: dict, by_id: dict):
+    """The earlier published record explicitly named by a retest row, if any."""
+    target = row.get("retest_of")
+    if target is None:
+        texts = [row.get("headline")]
+        caveats = row.get("caveats")
+        if isinstance(caveats, list):
+            texts.extend(caveats)
+        for text in texts:
+            if isinstance(text, str):
+                m = _P147_RETEST.match(text)
+                if m:
+                    target = m.group(1)
+                    break
+    if target is None:
+        return None
+    target_n = _p147_number(str(target).lstrip("#"))
+    own_n = _p147_number(row.get("id"))
+    if target_n is None or own_n is None or target_n >= own_n:
+        return None
+    for rid in by_id:
+        if _p147_number(rid) == target_n:
+            return rid
+    return None
+
+
+def newer_check_coverage(rows: list[dict]) -> dict:
+    """Coverage from published index evidence only. A retest credits the earlier record it names."""
+    by_id = {row["id"]: row for row in rows}
+    recorded = {row["id"]: _p147_recorded_checks(row) for row in rows}
+    missing = [row["id"] for row in rows
+               if _p147_derived_version(row) in (P147_VERSION_P123, P147_VERSION_V2) and not recorded[row["id"]]]
+    out = {}
+    for display, (harness, summary, _label) in P147_CHECKS.items():
+        covered: dict = {}
+        for row in rows:
+            if display in recorded[row["id"]]:
+                target = _p147_retest_target(row, by_id)
+                rid = row["id"] if target is None else target
+                covered.setdefault(rid, []).append(row["id"])
+        ordered = [{"id": row["id"], "evidence_ids": covered[row["id"]]}
+                   for row in rows if row["id"] in covered]
+        note = P147_NOTE
+        if missing:
+            note += (f" {len(missing)} published record(s) under newer check versions have no per-check results "
+                     "published in the index; their own checks are not counted.")
+        out[display] = {
+            P147_HARNESS_KEY: harness,
+            P147_SUMMARY_KEY: summary,
+            P147_RECHECKED_N: len(ordered),
+            P147_TOTAL: len(rows),
+            "covered_records": ordered,
+            "without_per_check_evidence_ids": list(missing),
+            "note": note,
+        }
+    return out
+
+
+def newer_check_coverage_html(doc: dict) -> str:
+    e = html.escape
+    coverage = doc[P147_COVERAGE_KEY]
+    items = []
+    for display, entry in coverage.items():
+        harness, _summary, label = P147_CHECKS[display]
+        n, total = entry[P147_RECHECKED_N], entry[P147_TOTAL]
+        items.append(
+            '<li data-newer-check="' + e(display) + '"><strong>' + e(label) + ':</strong> '
+            + str(n) + ' of ' + str(total) + ' records checked (the other ' + str(total - n)
+            + ' are not yet checked that way: unverified, not passing) · harness key <code>'
+            + e(harness) + '</code></li>')
+    entries = list(coverage.values())
+    note = entries[0]["note"] if entries else P147_NOTE
+    legend = (
+        '<div id="newer-check-coverage"><h3>Newer-check coverage</h3>\n'
+        '<p>Coverage is computed from the published Receipts index. A later dated retest counts for the earlier '
+        'record it names, without changing that earlier record&#x27;s check version.</p>\n'
+        '<ul>' + ''.join(items) + '</ul>\n<p>' + e(note) + ' Per-record <code>' + e(P147_CHECK_VERSION)
+        + '</code>: <code>' + P147_VERSION_V1 + '</code> = baseline method; <code>' + P147_VERSION_P123
+        + '</code> = Batch 2 onward, with the newer checks (individual checks may not have run; see coverage); '
+        '<code>' + P147_VERSION_V2 + '</code> = gated checks. Published as <code>' + e(P147_VERSIONS_KEY)
+        + '</code> and <code>' + e(P147_COVERAGE_KEY) + '</code> in <code>/api/v1/receipts.json</code>.</p></div>\n'
+    )
+    return legend
+
+
 def build(source: bytes) -> dict:
     doc = json.loads(source)
     rows = doc["tests"]
@@ -128,7 +308,9 @@ def build(source: bytes) -> dict:
             "omitted_ids": omitted_ids(rows),
             "verdict_crossing_rule": verdict_crossing_rule(),
             "verdict_breakdown": verdict_breakdown(rows),
-            "upstream_version_bump_detection": dict(UPSTREAM_VERSION_BUMP_DETECTION)}
+            "upstream_version_bump_detection": dict(UPSTREAM_VERSION_BUMP_DETECTION),
+            P147_VERSIONS_KEY: record_check_versions(rows),
+            P147_COVERAGE_KEY: newer_check_coverage(rows)}
 
 
 # P136 part (3): numbered IDs inside the published range that have no published record.
@@ -473,7 +655,7 @@ def recheck_state_rule_text() -> str:
             f"An upstream version change can make a recheck due before recheck_due_at.")
 
 
-def recheck_policy_html(stats: dict, rechecks: list[dict] | None = None, reference=None) -> str:
+def recheck_policy_html(stats: dict, rechecks: list[dict] | None = None, reference=None, coverage_html: str = "") -> str:
     e = html.escape
     state_html = ""
     if rechecks is not None:
@@ -500,6 +682,7 @@ def recheck_policy_html(stats: dict, rechecks: list[dict] | None = None, referen
         'This readout is computed from the Receipts index and updates automatically as append-only re-tests are added.</li>'
         '</ul>\n'
         f'{state_html}'
+        f'{coverage_html}'
         f'{upstream_detection_html()}'
         '<p>The same policy and readout are published as <code>recheck_policy</code> and <code>retest_stats</code> in '
         '<a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p>'
@@ -984,6 +1167,7 @@ def write(g) -> list[str]:
     case_by_id = {spec["id"]: spec for spec in all_case_specs(g.ROOT)}
     proof_ids = {spec["id"] for spec in PROOF_CASES}
     recheck_by_id = {e_["id"]: e_ for e_ in doc["record_rechecks"]}
+    version_by_id = {v["id"]: v[P147_CHECK_VERSION] for v in doc[P147_VERSIONS_KEY]}
     cards = []
     for row in doc["tests"]:
         rc = recheck_by_id[row["id"]]
@@ -1001,11 +1185,15 @@ def write(g) -> list[str]:
                 f'<p><a href="{g.BASE}/receipts/{spec["slug"]}/">{label}</a> '
                 f'(third-party) · <a href="{g.BASE}/receipts/{spec["slug"]}/evidence.json">evidence.json</a></p>'
             )
+        cv = version_by_id[row["id"]]
+        cv_text = "unknown" if cv is None else str(cv)
+        version_line = ('<p class="receipt-check-version" data-check-version="' + e(cv_text) + '">Check version: <code>' + e(cv_text) + '</code> (<code>' + e(P147_CHECK_VERSION) + '</code>)</p>\n')
         cards.append(
             f'<article class="receipt" id="test-{e(row['id'])}">\n'
             f'<h2>#{e(row['id'])} {e(row['server'])}</h2>\n'
             f'<p><strong>{e(LABELS[row['verdict']])}</strong> · <code>{e(row['package'])}</code> v{e(row['version'])} · tested {e(row['tested_at'])} by {e(row['tester'])}</p>\n'
             f'{recheck_line}'
+            f'{version_line}'
             f'{classification_badge_html(row)}'
             f'{house}<p>{e(row['headline'])}</p>\n'
             f'<p><strong>Task:</strong> {e(row['canonical_task'])}</p>\n'
@@ -1033,7 +1221,7 @@ def write(g) -> list[str]:
         f'{verdict_crossing_rule_html()}'
         f'{classification_breakdown_html(doc)}'
         f'{omitted_ids_html(doc)}'
-        f'{recheck_policy_html(doc["retest_stats"], doc["record_rechecks"])}'
+        f'{recheck_policy_html(doc["retest_stats"], doc["record_rechecks"], coverage_html=newer_check_coverage_html(doc))}'
 
         f'{proof_pack_index_section(g)}\n'
         f'{extra_case_pages_index_section(g)}\n'

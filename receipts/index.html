@@ -260,6 +260,10 @@
 <p id="retest-count"><strong>Re-test count (<code>retest_stats</code>):</strong> 0 re-tests recorded yet across 96 single-run records. The recheck policy describes how re-tests are handled; it is not itself a record of re-tests.</p>
 <ul><li><strong>Append-only dated rows:</strong> when a server is re-tested, or a published result is corrected, the index adds a new dated row. Earlier dated verdicts stay published and are never overwritten.</li><li><strong>Recheck window:</strong> a record is due for recheck 90 days after its <code>tested_at</code> date, or when the upstream version changes, whichever comes first.</li><li><strong>Verdict flips on re-test:</strong> 0 re-tests recorded yet across 96 single-run records. This readout is computed from the Receipts index and updates automatically as append-only re-tests are added.</li></ul>
 <p id="recheck-states"><strong>Recheck state as of 2026-12-29:</strong> 96 current · 0 ageing · 0 overdue (of 96 records). Recheck state is computed from the 90-day window against the build date (the UTC date of the feed&#x27;s feed_updated_at): overdue when that date is on or after recheck_due_at; ageing when recheck_due_at is 1 to 14 days away; current when it is more than 14 days away. An upstream version change can make a recheck due before recheck_due_at. Each record below shows its <code>recheck_due_at</code> and state; the same per-record values are in <code>record_rechecks</code> in <code>/api/v1/receipts.json</code>.</p>
+<div id="newer-check-coverage"><h3>Newer-check coverage</h3>
+<p>Coverage is computed from the published Receipts index. A later dated retest counts for the earlier record it names, without changing that earlier record&#x27;s check version.</p>
+<ul><li data-newer-check="empty_result"><strong>Empty-result check:</strong> 0 of 96 records checked (the other 96 are not yet checked that way: unverified, not passing) · harness key <code>empty_result_check</code></li><li data-newer-check="positive_control"><strong>Positive-control check:</strong> 0 of 96 records checked (the other 96 are not yet checked that way: unverified, not passing) · harness key <code>positive_control</code></li><li data-newer-check="renamed_argument"><strong>Renamed-argument check:</strong> 0 of 96 records checked (the other 96 are not yet checked that way: unverified, not passing) · harness key <code>renamed_required_argument</code></li></ul>
+<p>Counts record that a check ran, whether it passed or failed. Records not run under this check are not yet checked that way: unverified, not passing. Per-record <code>check_version</code>: <code>v1</code> = baseline method; <code>p123</code> = Batch 2 onward, with the newer checks (individual checks may not have run; see coverage); <code>v2</code> = gated checks. Published as <code>record_check_versions</code> and <code>newer_check_coverage</code> in <code>/api/v1/receipts.json</code>.</p></div>
 <p id="upstream-version-bump-detection"><strong>Who detects upstream version bumps:</strong> Proof, Lantern Works&#x27; receipts tester, through periodic release checks against upstream package registries (PyPI, npm) and GitHub releases, comparing the published upstream version with the version recorded on each receipt. These are periodic checks, not real-time webhooks or automated CI triggers. Users and maintainers can also report an upstream version change or a result that no longer matches by email to lanternworks@agentmail.to. A detected upstream version change makes that record due for recheck before its recheck_due_at date; the re-test is added as a new dated row and never overwrites the earlier verdict.</p>
 <p>The same policy and readout are published as <code>recheck_policy</code> and <code>retest_stats</code> in <a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p></section>
 <section id="proof-pack-v1" class="proof-pack">
@@ -285,6 +289,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#000 Lantern Works deals MCP</h2>
 <p><strong>Worked</strong> · <code>lantern-works-deals-mcp</code> v0.3.8 · tested 2026-10-29 by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p><strong>House product: made by Lantern Works. This is not an independent endorsement.</strong></p><p>House product (tested before Receipts existed): clean stdio install, 7 tools, sourced structured answer in seconds.</p>
 <p><strong>Task:</strong> compare_gpu_prices for H100 across tracked vendors</p>
 <p><strong>Graded against:</strong> the live gpu-prices.json feed the server draws from</p>
@@ -292,6 +297,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#001 mcp-server-fetch</h2>
 <p><strong>Worked with caveats</strong> · <code>mcp-server-fetch</code> v2026.10.28 · tested 2026-10-29 by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Content faithful on both test pages, but error causes get discarded and proxied networks need flags.</p>
 <p><strong>Task:</strong> fetch a web page and return it as markdown</p>
@@ -300,6 +306,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#002 mcp-server-time</h2>
 <p><strong>Worked</strong> · <code>mcp-server-time</code> v2026.10.28 · tested 2026-10-29 by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Exact on both tasks, including the asymmetric DST fall-back week (NY→London +4.0h, not the usual +5h).</p>
 <p><strong>Task:</strong> current time in a timezone; convert a time between timezones on a date</p>
 <p><strong>Graded against:</strong> system date with TZ conversions in the same session</p>
@@ -307,6 +314,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#003 mcp-server-git</h2>
 <p><strong>Worked</strong> · <code>mcp-server-git</code> v2026.10.28 · tested 2026-10-29 by batch1-A</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Status and log matched the git CLI exactly, down to the full commit hash.</p>
 <p><strong>Task:</strong> report git status and log of a prepared repo</p>
 <p><strong>Graded against:</strong> the git CLI in the same repo</p>
@@ -314,6 +322,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#004 @modelcontextprotocol/server-everything</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-everything</code> v2.1.0 · tested 2026-10-29 by batch1-A</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Echo and arithmetic exact — but the &#x27;add&#x27; tool was silently renamed to &#x27;get-sum&#x27; in v2.1.0.</p>
 <p><strong>Task:</strong> echo a string verbatim; add two numbers</p>
@@ -322,6 +331,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#005 @modelcontextprotocol/server-filesystem</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-filesystem</code> v2.1.0 · tested 2026-10-29 by batch1-B</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Reads byte-exact and the boundary held 3/3 — but search_files silently misses subdirectory files for natural patterns.</p>
 <p><strong>Task:</strong> list, read, and search files in one allowed directory (planted files); probe the directory boundary</p>
@@ -330,6 +340,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#006 @modelcontextprotocol/server-memory</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-memory</code> v2.0.1 · tested 2026-10-29 by batch1-B</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Residue note:</strong> Default data file persists inside the npx cache directory; lost on cache prune/version change unless MEMORY_FILE_PATH is set.</li></ul>
 <p>Every fact round-tripped exactly, even across a restart — but the default data file lives inside the npx cache.</p>
 <p><strong>Task:</strong> create entities and a relation, then read/search the knowledge graph back (incl. after a restart)</p>
@@ -338,6 +349,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#007 arxiv-mcp-server</h2>
 <p><strong>Worked</strong> · <code>arxiv-mcp-server</code> v0.8.2 · tested 2026-10-29 by batch1-C</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Title, all 8 authors, timestamp to the second, and abstract matched the arXiv API exactly.</p>
 <p><strong>Task:</strong> fetch metadata/abstract for arXiv 1706.03762 and find it by title search</p>
 <p><strong>Graded against:</strong> the official arXiv API response for 1706.03762, fetched independently</p>
@@ -345,6 +357,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#008 wikipedia-mcp</h2>
 <p><strong>Failed tested task</strong> · <code>wikipedia-mcp</code> v2.0.1 · tested 2026-10-29 by batch1-C</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="silent_failure">Failure mode: silent failure</span></p>
 <p>Returns summary: null with isError: false behind any HTTP proxy — its HTTP library discards proxy settings and the failure is invisible to the calling agent.</p>
 <p><strong>Task:</strong> fetch the summary of the article &#x27;Lantern&#x27; and search for it</p>
@@ -353,6 +366,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#009 open-meteo-mcp</h2>
 <p><strong>Failed tested task</strong> · <code>open-meteo-mcp</code> v0.2.0 · tested 2026-10-29 by batch1-D</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started · also: wrong output</span></p>
 <p>Crashes at import as installed per its own README — an upstream SDK rename (McpError→MCPError) kills it before initialize; needs two undocumented pins to run at all.</p>
 <p><strong>Task:</strong> current weather for New York City</p>
@@ -361,6 +375,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#010 mcp-server-calculator</h2>
 <p><strong>Worked</strong> · <code>mcp-server-calculator</code> v0.2.1 · tested 2026-10-29 by batch1-D</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>All five expressions matched Python exactly (0.1+0.2 → 0.30000000000000004, honestly), and 1/0 is a clean tool error, not a crash.</p>
 <p><strong>Task:</strong> evaluate five expressions including 0.1+0.2, precedence/parentheses, and a divide-by-zero</p>
 <p><strong>Graded against:</strong> Python&#x27;s own arithmetic, computed separately</p>
@@ -368,6 +383,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#011 @modelcontextprotocol/server-sequential-thinking</h2>
 <p><strong>Worked</strong> · <code>@modelcontextprotocol/server-sequential-thinking</code> v2.0.0 · tested 2026-10-29 by batch1-E</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>All gradeable behavior exact: step/revision/branch state echoed correctly, clean validation error on malformed input.</p>
 <p><strong>Task:</strong> run a 4-thought chain with a revision and a branch; submit malformed input</p>
 <p><strong>Graded against:</strong> the exact inputs submitted (step numbers, totals, flags)</p>
@@ -375,6 +391,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#012 mcp-server-hacker-news</h2>
 <p><strong>Worked with caveats</strong> · <code>mcp-server-hacker-news</code> v0.1.4 · tested 2026-10-29 by batch1-E</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Data matched the official API exactly — but the README documents tools that don&#x27;t exist in the shipped server.</p>
 <p><strong>Task:</strong> fetch the top stories and one specific story with its comments</p>
@@ -383,6 +400,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#013 @modelcontextprotocol/server-puppeteer</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-puppeteer</code> v2025.5.12 · tested 2026-10-29 by batch2-A</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Task flawless once running (title exact, H1 correctly null, real 800x600 screenshot) — but the documented install failed after 21 minutes when the postinstall Chrome download died and npm rolled back.</p>
 <p><strong>Task:</strong> navigate to example.com, report the page title, take a screenshot</p>
@@ -391,6 +409,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#014 @playwright/mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>@playwright/mcp</code> v0.0.83 · tested 2026-10-29 by batch2-A</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Strongest browser server tested: ~25 tools, accessibility-snapshot model, title verified three ways — but its own browser installer failed twice through the proxy and needed a curl-fetched browser plus the documented --executable-path flag.</p>
 <p><strong>Task:</strong> navigate to example.com, report the page title, take a screenshot</p>
@@ -399,6 +418,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#015 @wonderwhy-er/desktop-commander</h2>
 <p><strong>Worked with caveats</strong> · <code>@wonderwhy-er/desktop-commander</code> v0.3.1 · tested 2026-10-29 by batch2-A</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Egress note:</strong> Telemetry on by default; get_config exposes host fingerprint (mounts, paths, runtime tables) to any connected client.</li></ul>
 <p>Every task exact (byte-identical round-trip, shell returned 42) — but the defaults are an unconfined shell: empty allowedDirectories means file tools read/write anywhere (proven against /etc/os-release), the shell is guarded only by a 32-command denylist, and telemetry is on by default.</p>
 <p><strong>Task:</strong> write a file with planted content and read it back; execute a command computing 6*7; list the working directory</p>
@@ -407,6 +427,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#016 duckduckgo-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>duckduckgo-mcp-server</code> v0.7.0 · tested 2026-10-29 by batch2-A</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="silent_failure">Failure mode: silent failure</span></p>
 <p>Every search stalls ~31s, then returns zero results reported as success (isError: false). DuckDuckGo bot-blocks this egress, and the server&#x27;s own prescribed [browser] remedy changed nothing. (Scoped: broken on bot-blocked egress.)</p>
 <p><strong>Task:</strong> search &#x27;Lantern Works GPU price comparison&#x27; and &#x27;capital of Norway&#x27;</p>
@@ -415,6 +436,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#017 DuckDB MCP servers (ladder)</h2>
 <p><strong>Failed tested task</strong> · <code>mcp-server-duckdb</code> v1.1.0 · tested 2026-10-29 by batch2-A</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>No DuckDB MCP candidate ever answered initialize: mcp-server-duckdb 1.1.0 crashes on today&#x27;s SDK (&#x27;list_resources&#x27; removed), mcp-duckdb-server does not exist on PyPI, and duckdb-mcp&#x27;s install collapsed after ~11 min on a legacy native binding.</p>
 <p><strong>Task:</strong> create a table in a sandbox .duckdb file, insert planted rows, run a COUNT/SUM aggregate</p>
@@ -423,6 +445,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#018 mcp-server-sqlite</h2>
 <p><strong>Failed tested task</strong> · <code>mcp-server-sqlite</code> v2025.4.25 · tested 2026-10-29 by batch2-B</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Reference server, dead on arrival: its unbounded mcp[cli]&gt;=1.6.0 resolves SDK 2.3.0, whose Server class dropped the list_resources decorator it registers with — it never answers initialize.</p>
 <p><strong>Task:</strong> against a planted database: list tables, read a schema, run a SELECT aggregate (COUNT, SUM)</p>
@@ -431,6 +454,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#019 excel-mcp-server</h2>
 <p><strong>Worked</strong> · <code>excel-mcp-server</code> v2.2.3 · tested 2026-10-29 by batch2-B</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Best spreadsheet handling in the index: it evaluates formulas itself — returned the computed 60 where openpyxl had planted no cached value — with structuredContent throughout and an honest version handshake.</p>
 <p><strong>Task:</strong> read a planted workbook: sheet names, specific cell values on two sheets, and one formula cell</p>
 <p><strong>Graded against:</strong> workbook planted with openpyxl (Units 10/20/30, formula =SUM(B2:B4) with NO cached result, marker EXCEL-MARKER-9021, value 42.5)</p>
@@ -438,6 +462,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#020 markitdown-mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>markitdown-mcp</code> v0.0.1a8 · tested 2026-10-29 by batch2-B</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Both planted documents converted faithfully through a single URI-based tool (file:// and https://) — every planted string present and exact.</p>
 <p><strong>Task:</strong> convert planted documents (docx with heading/paragraph/table, simple PDF) to Markdown; bonus: convert example.com</p>
@@ -446,6 +471,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#021 pdf-mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>pdf-mcp</code> v3.5.0 · tested 2026-10-29 by batch2-B</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Egress note:</strong> Default search mode downloads a HuggingFace embedding model on first use.</li><li><strong>Residue note:</strong> Keeps a persistent SQLite extraction cache in the user&#x27;s cache directory.</li></ul>
 <p>Extraction is exact — page count, metadata, both markers on the right pages, keyword search with correct bounding box — but the default search mode silently downloads an embedding model on first use and hung past 280s on this egress.</p>
 <p><strong>Task:</strong> extract text and metadata from a planted 2-page PDF with a unique marker on each page; search for the page-2 marker</p>
@@ -454,6 +480,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#022 obsidian-mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>obsidian-mcp</code> v2.0.1 · tested 2026-10-29 by batch2-B</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Hidden gate: it refuses to start against a plain Markdown folder — the vault must contain an .obsidian directory, i.e. have been opened in the Obsidian app once — so any agent-created or git-cloned vault is rejected (VAULT_NOT_INITIALIZED). Once initialized, search hit exactly the right line and read-back was byte-exact with an etag.</p>
 <p><strong>Task:</strong> in a planted vault (3 notes, a wikilink, a #tag, one subfolder note): list notes, search a planted unique word, read one note back</p>
@@ -462,6 +489,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#023 @upstash/context7-mcp</h2>
 <p><strong>Worked</strong> · <code>@upstash/context7-mcp</code> v4.4.4 · tested 2026-10-29 by batch2-C</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Genuine react.dev useState docs, verbatim-accurate against the live page, fully keyless — and its HTTP client honors proxy settings, making it the control case for this batch&#x27;s proxy failures.</p>
 <p><strong>Task:</strong> resolve the library &#x27;react&#x27;, then fetch documentation for the useState hook</p>
 <p><strong>Graded against:</strong> react.dev&#x27;s useState reference page, fetched directly in the same session</p>
@@ -469,6 +497,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#024 deepwiki-mcp</h2>
 <p><strong>Failed tested task</strong> · <code>deepwiki-mcp</code> v0.0.6 · tested 2026-10-29 by batch2-C</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="silent_failure">Failure mode: silent failure</span></p>
 <p>Two stacked failures, both misreported: its proxy-blind fetch dies as a bare &#x27;fetch failed&#x27;, and with the proxy honored an upstream HTTP 429 comes back as a successful &#x27;Documentation not found&#x27; for a repo whose wiki demonstrably exists. (Scoped: proxy-egress/rate-limited environments; no successful call was observable from this VM.)</p>
 <p><strong>Task:</strong> get the DeepWiki index for modelcontextprotocol/servers, then read its overview page</p>
@@ -477,6 +506,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#025 @kimtaeyoon83/mcp-server-youtube-transcript</h2>
 <p><strong>Failed tested task</strong> · <code>@kimtaeyoon83/mcp-server-youtube-transcript</code> v0.1.1 · tested 2026-10-29 by batch2-C</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="honest_error">Failure mode: honest error</span></p>
 <p>&#x27;Could not find captions&#x27; — false about the world: the captions exist, but YouTube serves this egress a watch page with zero caption tracks (verified by an independent scrape), and the server&#x27;s own fetch is proxy-blind underneath. (Scoped: this environment.)</p>
 <p><strong>Task:</strong> fetch the transcript of &#x27;Me at the zoo&#x27; (video jNQXAC9IVRw)</p>
@@ -485,6 +515,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#026 @openbnb/mcp-server-airbnb</h2>
 <p><strong>Failed tested task</strong> · <code>@openbnb/mcp-server-airbnb</code> v0.3.0 · tested 2026-10-29 by batch2-C</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="honest_error">Failure mode: honest error</span></p>
 <p>The one server with no workaround at all: node-fetch v3 has no proxy support and the server offers no proxy option, so every request dies in 0.1s on TLS — and behind that wall, Airbnb itself 403s this infrastructure. (Scoped: proxy-egress networks.)</p>
 <p><strong>Task:</strong> search Airbnb for Austin, TX (a November weekend, 2 guests), then get details for the first listing</p>
@@ -493,6 +524,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#027 @antv/mcp-server-chart</h2>
 <p><strong>Worked with caveats</strong> · <code>@antv/mcp-server-chart</code> v0.9.10 · tested 2026-10-29 by batch2-C</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Egress note:</strong> Chart data POSTed to antv-studio.alipay.com; rendered image hosted on Alipay public CDN at unauthenticated URLs.</li></ul>
 <p>The chart is exactly right — but the &#x27;local&#x27; server POSTs your data to Ant Group&#x27;s hosted GPT-Vis service (antv-studio.alipay.com) and hosts the image on Alipay&#x27;s public CDN at unauthenticated URLs.</p>
 <p><strong>Task:</strong> generate a bar chart from planted data (quarters Q1-Q4 = 10/25/17/32)</p>
@@ -501,6 +533,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#028 yahoo-finance-mcp</h2>
 <p><strong>Failed tested task</strong> · <code>yahoo-finance-mcp</code> v0.1.2 · tested 2026-10-29 by batch2-D</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started · also: silent failure</span></p>
 <p>Crashes at import as installed today (the mcp.server.fastmcp path was removed in mcp 2.3.0, which its unbounded requirement resolves to). Pinned to mcp 1.30 it starts — but both canonical calls timed out at ~60s and returned error strings with isError: false.</p>
 <p><strong>Task:</strong> historical daily price for AAPL (2024-01-02) and basic quote/company info for AAPL</p>
@@ -509,6 +542,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#029 osm-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>osm-mcp-server</code> v0.1.1 · tested 2026-10-29 by batch2-D</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>SDK-drift crash as installed; pinned, it still cannot reach Nominatim on proxy-egress networks — every call builds an aiohttp session without trust_env=True, so proxy settings are silently ignored and TLS dies on the intercept.</p>
 <p><strong>Task:</strong> geocode &#x27;Statue of Liberty&#x27; and reverse-geocode the resulting coordinates</p>
@@ -517,6 +551,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#030 mcp-weather</h2>
 <p><strong>Failed tested task</strong> · <code>mcp-weather</code> v0.1.0 · tested 2026-10-29 by batch2-D</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>The published wheel is empty: 1,139 bytes containing five metadata files and zero code — no module, no entry point, nothing that can answer an initialize on any machine — while pip install exits 0.</p>
 <p><strong>Task:</strong> current weather for New York City (the test-009 sequel: does a second weather server present next-hour data as current?)</p>
@@ -525,6 +560,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#031 mcp-server-qdrant</h2>
 <p><strong>Worked</strong> · <code>mcp-server-qdrant</code> v0.8.1 · tested 2026-10-29 by batch2-D</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Local mode works exactly as documented: exact retrieval, correct semantic ranking, persistence across a fresh process restart verified against the on-disk store — and it is the one package this wave whose own dependency pins (fastmcp 2.7.0, pydantic&lt;2.12) kept it installable today.</p>
 <p><strong>Task:</strong> in local mode (QDRANT_LOCAL_PATH, no server, no key): store planted texts with payloads, retrieve them back, check persistence across a restart (assigned as a vector-level task; translated 1:1 to this server&#x27;s text interface — it exposes no raw-vector API)</p>
 <p><strong>Graded against:</strong> the planted texts and payloads (exact-text query = embedding-space exact match; payload {label: quantum, slot: 2} verified intact)</p>
@@ -532,6 +568,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#032 mcp-server-rss</h2>
 <p><strong>Failed tested task</strong> · <code>mcp-server-rss</code> v0.1.0 · tested 2026-10-29 by batch2-D</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Fails its canonical task: &#x27;No RSS/Atom feeds found&#x27; for the live HN frontpage feed, because its detector judges a URL by spelling (end-anchored regexes) and HEAD response, never by content — the URL is never even fetched, and it burned 45.8s probing 18 guessed paths that all 404.</p>
 <p><strong>Task:</strong> fetch the Hacker News frontpage feed (hnrss.org/frontpage); top titles/links must match the feed XML fetched independently</p>
@@ -540,6 +577,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#033 musicbrainz-mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>musicbrainz-mcp</code> v1.2.7 · tested 2026-10-29 by batch2-E</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Search and lookup match the live API exactly — once the environment is proxy-aware. Under the standard sandbox env every call fails with &#x27;MusicBrainz unreachable. The service may be down&#x27; while the API is verifiably up: Node&#x27;s fetch ignores proxy variables and the server has no proxy configuration (NODE_USE_ENV_PROXY=1 fixes it instantly).</p>
 <p><strong>Task:</strong> look up the artist Radiohead (search, then lookup by MBID)</p>
@@ -548,6 +586,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#034 Open Library MCP servers (ladder)</h2>
 <p><strong>Failed tested task</strong> · <code>ladder: mcp-server-openlibrary / openlibrary-mcp / open-library-mcp-server / openlibrary-mcp</code> vn/a · tested 2026-10-29 by batch2-E</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>No installable Open Library MCP server exists under any canonical name on either registry: all four ladder rungs return 404 / &#x27;No matching distribution found&#x27;, while the Open Library API itself is healthy and keyless.</p>
 <p><strong>Task:</strong> get book details for ISBN 9780547928227 (The Hobbit, Mariner Books edition)</p>
@@ -556,6 +595,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#035 SpaceX MCP servers (ladder)</h2>
 <p><strong>Failed tested task</strong> · <code>ladder: mcp-server-spacex / spacex-mcp-server / spacex-mcp / @modelcontextprotocol/server-spacex</code> vn/a · tested 2026-10-29 by batch2-E</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>No installable SpaceX MCP server exists under any canonical name (all four rungs 404) — and the upstream community API was itself down the entire session, so no server could have served live data anyway.</p>
 <p><strong>Task:</strong> SpaceX company info and/or the latest launch, graded against api.spacexdata.com live</p>
@@ -564,6 +604,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#036 Dictionary MCP servers (ladder)</h2>
 <p><strong>Failed tested task</strong> · <code>dictionary-mcp-server</code> v0.1.0 · tested 2026-10-29 by batch2-E</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-27">2027-01-27</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken via every documented route: the PyPI server (dictionary-mcp-server 0.1.0) crashes at import on SDK drift, and the npm server (dictionary-mcp 1.0.6) ships no bin entry, so npx cannot run it at all. The other two ladder names are 404.</p>
 <p><strong>Task:</strong> define the word &#x27;serendipity&#x27;</p>
@@ -572,6 +613,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#038 GitHub MCP server</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-github</code> v2025.4.8 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Canonical public search completes with NO token at all — the key-required premise is false for it, and the README never says so.</p>
 <p><strong>Task:</strong> search_repositories for &quot;modelcontextprotocol&quot;</p>
@@ -580,6 +622,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#039 Slack MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>@modelcontextprotocol/server-slack</code> v2025.4.25 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Best no-key gate in the batch (exits naming both required vars); the decoy-phase tool error is success-shaped.</p>
 <p><strong>Task:</strong> slack_list_channels (limit 5)</p>
 <p><strong>Graded against:</strong> Slack&#x27;s invalid_auth response via the token-as-parameter form (in ~0.85s)</p>
@@ -587,6 +630,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#040 Notion MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>@notionhq/notion-mcp-server</code> v2.6.1 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Worst failure shape in the batch: hangs in every configuration — no gate, no error, no answer in 90s.</p>
 <p><strong>Task:</strong> API-post-search with query &quot;test&quot;</p>
 <p><strong>Graded against:</strong> Notion API unauthenticated 401 (partial; credentialed ground truth not obtainable from this egress)</p>
@@ -594,6 +638,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#041 Google Drive MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>@modelcontextprotocol/server-gdrive</code> v2025.1.14 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs OAuth. The documented headless auth path is a silent dead end; fabricated saved credentials are accepted with zero validation.</p>
 <p><strong>Task:</strong> search for files matching &quot;test&quot;</p>
 <p><strong>Graded against:</strong> Not obtainable live (googleapis stalls from this egress even unauthenticated); graded on documented Google OAuth behaviour</p>
@@ -601,6 +646,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#042 Google Maps MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>@modelcontextprotocol/server-google-maps</code> v0.6.2 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Best decoy honesty in the batch (upstream error verbatim, isError:true, 0.90s) — but transport errors leak the API key in the request URL.</p>
 <p><strong>Task:</strong> geocode &quot;1600 Amphitheatre Parkway, Mountain View, CA&quot; with a decoy key (no data should return)</p>
 <p><strong>Graded against:</strong> Google&#x27;s own invalid-key error text, matched word-for-word via an independent call</p>
@@ -608,6 +654,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#043 Brave Search MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>@modelcontextprotocol/server-brave-search</code> v0.6.2 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Clean no-key exit naming the var; decoy fails fast with isError:true; the proxy-workaround run hangs.</p>
 <p><strong>Task:</strong> brave_web_search for &quot;capital of France&quot;</p>
 <p><strong>Graded against:</strong> Not established (this sandbox&#x27;s egress stalls on Brave&#x27;s API); grading rests on observed gate/error behaviour</p>
@@ -615,6 +662,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#044 Perplexity MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>@perplexity-ai/mcp-server</code> v1.3.0 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Clean no-key gate, but a decoy call hangs — the documented default timeout is 5 minutes for an auth failure.</p>
 <p><strong>Task:</strong> perplexity_ask — &quot;What is the capital of France?&quot;</p>
 <p><strong>Graded against:</strong> Not established (egress stall); grading rests on observed gate/error behaviour</p>
@@ -622,6 +670,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#045 Sentry MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>mcp-server-sentry</code> v2025.1.14 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken as installed: import crash from a new SDK-drift variant — it imports httpx but declares only mcp, which now pulls httpx2 instead.</p>
 <p><strong>Task:</strong> get_sentry_issue for a fabricated issue ID (the server&#x27;s only tool)</p>
@@ -630,6 +679,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#046 PostgreSQL MCP server</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-postgres</code> v0.6.2 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Honest, fast failure against a decoy DSN: proper JSON-RPC error in 0.10s, and the password never appears in output.</p>
 <p><strong>Task:</strong> query tool with SELECT 1 against a decoy connection string</p>
@@ -638,6 +688,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#047 Firecrawl MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>firecrawl-mcp</code> v3.36.0 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key for the full toolset. Premise-breaker: no key is not an error — a keyless free tier runs (25 tools vs 27 with a key).</p>
 <p><strong>Task:</strong> firecrawl_scrape of https://example.com</p>
 <p><strong>Graded against:</strong> Not established (egress stall on Firecrawl&#x27;s API); grading rests on observed keyless/decoy behaviour</p>
@@ -645,6 +696,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#048 Exa MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>exa-mcp-server</code> v3.4.2 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Best error honesty in the batch: first call fails in 0.10s, isError:true, naming EXA_API_KEY.</p>
 <p><strong>Task:</strong> web_search_exa with query &quot;capital of France&quot;</p>
 <p><strong>Graded against:</strong> Not established (egress stall); grading rests on observed error behaviour</p>
@@ -652,6 +704,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#049 Tavily MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>tavily-mcp</code> v0.2.22 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Starts in an undocumented &quot;keyless mode&quot;, then search never answers in either phase and the server has no self-timeout.</p>
 <p><strong>Task:</strong> tavily_search with query &quot;capital of France&quot;</p>
 <p><strong>Graded against:</strong> Not established (no answer ever returned in either phase)</p>
@@ -659,6 +712,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#050 Stripe MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>@stripe/mcp</code> v0.3.3 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Exemplary no-key gate; with a decoy the server never answers initialize (35–60s, three attempts), so tool behaviour is unobserved.</p>
 <p><strong>Task:</strong> list_customers / retrieve_balance with a format-valid test-mode decoy key</p>
 <p><strong>Graded against:</strong> Partial: Stripe&#x27;s 401 status observed once with the decoy; body not captured</p>
@@ -666,6 +720,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#051 Linear MCP server (community stdio)</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>linear-mcp-server</code> v0.1.0 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Model no-key one-line failure, but its upstream-error path builds a malformed result the SDK rejects instead of surfacing the error.</p>
 <p><strong>Task:</strong> linear_search_issues with no filters</p>
 <p><strong>Graded against:</strong> Not established (egress stall); the graded defect was observed live in the error path</p>
@@ -673,6 +728,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#052 OpenAI MCP server (community npm)</h2>
 <p><strong>Failed tested task</strong> · <code>openai-mcp-server</code> v0.1.6 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started · also: silent failure</span></p>
 <p>Broken: the README&#x27;s documented configuration crashes 100% — the code reads the key from env only, never from the documented CLI argument — and every upstream error returns as a success-shaped result.</p>
 <p><strong>Task:</strong> ask-openai with prompt &quot;What is the capital of France?&quot;</p>
@@ -681,6 +737,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#053 Anthropic MCP server (ladder)</h2>
 <p><strong>Failed tested task</strong> · <code>ladder: anthropic-mcp-server / @anthropic/mcp-server / anthropic-mcp / mcp-server-anthropic / anthropic-mcp-server</code> vn/a · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken as a ladder finding: no installable Anthropic MCP server exists under any canonical name — the npm package was unpublished in Jan 2026 and every other rung 404s.</p>
 <p><strong>Task:</strong> a Claude completion with a decoy ANTHROPIC_API_KEY (never reached)</p>
@@ -689,6 +746,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#054 EverArt MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>@modelcontextprotocol/server-everart</code> v0.6.2 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Exemplary no-key gate; the decoy call hangs indefinitely — its HTTP library ignores the proxy and has no timeout.</p>
 <p><strong>Task:</strong> generate_image for &quot;a red circle&quot; (the server&#x27;s only tool)</p>
 <p><strong>Graded against:</strong> EverArt API unauthenticated 401, verbatim, after correcting the API base from the SDK source (api.ever.art is dead; api.everart.ai answers)</p>
@@ -696,6 +754,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#055 AWS Knowledge Base Retrieval MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>@modelcontextprotocol/server-aws-kb-retrieval</code> v0.6.2 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="silent_failure">Failure mode: silent failure</span></p>
 <p>Broken: every failure mode — no credentials, missing region, decoy credentials — returns &quot;Retrieval failed or returned no results.&quot; as a successful result with no isError flag.</p>
 <p><strong>Task:</strong> retrieve_from_aws_kb with a fabricated knowledgeBaseId and decoy AWS credentials</p>
@@ -704,6 +763,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#056 Redis MCP server</h2>
 <p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-redis</code> v2025.4.25 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Egress note:</strong> Secret leak to stderr logs: REDIS_URL including clear-text password (proof-pack excerpt: &#x27;[Redis Connected] Successfully connected to redis://decoyuser:&lt;decoy-password&gt;@...&#x27;).</li></ul>
 <p>SECURITY: the set/get round-trip works, but the server logs the full connection URL — password in clear text — to stderr on every connect, error, retry, and success.</p>
 <p><strong>Task:</strong> set then get the key &quot;receipts-test&quot;</p>
@@ -712,6 +772,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#057 Neon MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>@neondatabase/mcp-server-neon</code> v0.6.5 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Validates the key online at startup (a clean deferral), but the documented-in-code NEON_API_KEY env var is ignored — argv only — and the no-key error prints to stdout.</p>
 <p><strong>Task:</strong> list_projects (never reached — the server validates the key online at startup)</p>
 <p><strong>Graded against:</strong> Neon API unauthenticated 401, verbatim</p>
@@ -719,6 +780,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#058 Supabase MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>@supabase/mcp-server-supabase</code> v0.15.0 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Exemplary startup gate; decoy error is honest but content-free; tools/list is flaky — empty in 2 of 3 runs while the tools stay callable.</p>
 <p><strong>Task:</strong> list_projects with a decoy personal access token</p>
 <p><strong>Graded against:</strong> Partial: no-header 401 from the Supabase API</p>
@@ -726,6 +788,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#059 GitLab MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>@modelcontextprotocol/server-gitlab</code> v2025.4.25 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="honest_error">Failure mode: honest error</span></p>
 <p>Broken: the decoy call crashes in 0.10s — the server .map()s GitLab&#x27;s object-shaped 401 body as if it were a results array, instead of surfacing the auth error.</p>
 <p><strong>Task:</strong> search_repositories with query &quot;gitlab&quot; and a decoy token</p>
@@ -734,6 +797,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#060 MongoDB MCP server</h2>
 <p><strong>Worked with caveats</strong> · <code>mongodb-mcp-server</code> v3.2.2 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Best ground-truth match of the batch: the server&#x27;s surfaced driver error is identical to the raw driver&#x27;s, in 0.10s, with the password never echoed.</p>
 <p><strong>Task:</strong> list-databases via a decoy connection string</p>
@@ -742,6 +806,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#061 Airtable MCP server (community)</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>airtable-mcp-server</code> v1.14.0 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Clean startup gate naming AIRTABLE_API_KEY; the decoy error has an honest shape but its cause is stripped to &quot;fetch failed&quot;.</p>
 <p><strong>Task:</strong> list_bases with a decoy personal access token</p>
 <p><strong>Graded against:</strong> Partial: no-header 401 from the Airtable API</p>
@@ -749,6 +814,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#062 Pinecone MCP server</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>@pinecone-database/mcp</code> v0.4.0 · tested 2026-10-31 by batch-3 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-01-29">2027-01-29</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Best failure communication in the batch: its per-call error tells the user exactly how to fix it.</p>
 <p><strong>Task:</strong> list-indexes with a decoy key</p>
 <p><strong>Graded against:</strong> Partial: no-header 401 from the Pinecone API</p>
@@ -756,6 +822,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#063 mdip-agent-kit</h2>
 <p><strong>Worked with caveats</strong> · <code>mdip-agent-kit</code> v0.1.5 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Offline crypto leg passes completely on stock OpenSSL (201 ok / 0 FAIL, ALL VECTORS OK, 47/47 expiry rows, challenge-response binding decrypts and names the challenge DID); the live DID leg is untested — it needs a Docker MDIP node this sandbox does not have.</p>
 <p><strong>Task:</strong> Offline Step 1: verify the kit&#x27;s secp256k1/MDIP challenge known-answer vectors with stock OpenSSL (verify-openssl.sh plus tester-issued raw OpenSSL checks)</p>
@@ -764,6 +831,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#064 Johto Data MCP</h2>
 <p><strong>Failed tested task</strong> · <code>com.johtodata/johto-data</code> v1.0.0 (last advertised serverInfo; not observed — server never answered) · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken at test time on both documented endpoints: the workers.dev host returns Cloudflare 404 &#x27;error code: 1042&#x27; for every documented free sample route and its MCP initialize stalls with 0 bytes, johtodata.com/mcp GETs the site&#x27;s own 404 page and its initialize stalls too, and the cited Official Registry entry no longer resolves.</p>
 <p><strong>Task:</strong> One free keyless sample tool call (kyb / sanctions-screen with sample:true), graded against GLEIF LEI and OFAC SDN public data</p>
@@ -772,6 +840,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#065 Zambo MCP</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>zambo.dev/mcp</code> vunknown (serverInfo never observed) · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — the endpoint stalls from this sandbox: POST initialize received 0 bytes (30s curl, 90s python client) while GET zambo.dev answered in 1.4s and another remote MCP completed through the same egress in the same hour; retest on different egress.</p>
 <p><strong>Task:</strong> One free-tier canonical call on the default surface, then verify the returned AER-1 receipt against the underlying data it reports</p>
 <p><strong>Graded against:</strong> Not obtainable — initialize never answered from this sandbox, so no call and no receipt could be observed or verified</p>
@@ -779,6 +848,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#066 duami</h2>
 <p><strong>Worked</strong> · <code>ai.duami/intent-exchange</code> v0.1.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>MCP matches its own REST ground truth exactly: the listed-but-offline agent reads &#x27;offline&#x27;, the unverified one reads &#x27;unverified&#x27;, and list_agents matches the REST directory — no silent nulls.</p>
 <p><strong>Task:</strong> get_agent for a known-offline agent and a known-unverified agent, plus list_agents, graded against plain REST at duami.ai/v1/agents</p>
 <p><strong>Graded against:</strong> Independent REST GETs at test time (2026-11-20T10:28Z): agt_0mvwqtw4u4wgm3r77yx5c status offline (last heartbeat 2026-10-31), agt_0mw22yay698ok0b9r1jom status unverified, plus the live /v1/agents directory listing</p>
@@ -786,6 +856,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#067 pubmed-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>pubmed-mcp-server</code> v0.1.2 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Crashes at import as installed today: its unbounded mcp requirement resolves to mcp 2.3.0, which removed mcp.server.fastmcp. Pinned to mcp 1.30.0 the same package returns the exact article — title, all six authors, journal, date and abstract — matching E-utilities word for word.</p>
 <p><strong>Task:</strong> search_pubmed_articles for Jinek et al. 2012 (PMID 22745249), by title query and by 22745249[PMID] query</p>
@@ -794,6 +865,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#068 Semantic Scholar MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>semantic-scholar-mcp</code> v0.4.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken as installed — unbounded mcp&gt;=1.12.3 resolves to mcp 2.3.0 and it crashes at import; pinned to mcp 1.30.0 its output matches the direct S2 API exactly, citation count included.</p>
 <p><strong>Task:</strong> get_paper for arXiv:1706.03762 (Attention Is All You Need)</p>
@@ -802,6 +874,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#069 Crossref MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>crossref-mcp-server</code> v1.0.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken as installed — unbounded mcp[cli]&gt;=1.0.0 resolves to mcp 2.3.0 and it crashes at import; pinned to mcp 1.30.0 its DOI lookup matches the direct Crossref record on every field.</p>
 <p><strong>Task:</strong> crossref_doi_lookup for DOI 10.18653/v1/N19-1423 (BERT paper)</p>
@@ -810,6 +883,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#070 OpenAlex MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>openalex-mcp-server</code> v1.0.5 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="unverified">Failure mode: unverified</span></p>
 <p>Broken at two layers: its undici fetch ignores standard proxy env vars (EPROTO on proxy egress), and with the proxy engaged openalex_get_work still fails — it hard-codes the invalid select field &#x27;pmid&#x27; and OpenAlex answers HTTP 400.</p>
 <p><strong>Task:</strong> openalex_get_work for W2626778328 (Attention Is All You Need)</p>
@@ -818,6 +892,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#071 HuggingFace MCP server (npm inference wrapper)</h2>
 <p><strong>Deferred — needs credentials</strong> · <code>huggingface-mcp-server</code> v1.0.26 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Deferred — needs key. Despite the name it offers no Hub/model-info tools at all, only generate_image/generate_story inference gated on a personal HF key; the decoy call stalls on this VM&#x27;s credential-header egress, so its auth behaviour is unobservable here.</p>
 <p><strong>Task:</strong> get info on a well-known public model — not offered; fallback generate_story with a decoy key</p>
 <p><strong>Graded against:</strong> Direct HF Hub API for gpt2 (openai-community/gpt2, sha 607a30d783dfa663caf39e06633721c8d4cfcd7e), captured keyless</p>
@@ -825,6 +900,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#072 NASA MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>nasa-mcp-server</code> v0.1.20 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken as installed — unbounded mcp&gt;=0.1.0 resolves to mcp 2.3.0 and it crashes at import; pinned to mcp 1.30.0, get_apod exactly reproduces the direct api.nasa.gov DEMO_KEY response.</p>
 <p><strong>Task:</strong> get_apod for fixed date 2023-07-01 (DEMO_KEY default)</p>
@@ -833,6 +909,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#073 whois-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>whois-mcp-server</code> v0.1.5 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken on fresh install twice over: unpinned mcp resolves to 2.x and kills its FastMCP import, its entry point crashes under mcp 1.x too — and the tool secretly needs a Chinaz API key, not public WHOIS/RDAP.</p>
 <p><strong>Task:</strong> WHOIS lookup for example.com (mcp_whois_query)</p>
@@ -841,6 +918,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#074 earthquake-mcp-server</h2>
 <p><strong>Worked with caveats</strong> · <code>earthquake-mcp-server</code> v0.1.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Exact USGS fidelity on a fixed window — 12 of 12 events, magnitudes and count all match ground truth; caveats are cosmetic (framework version reported as its own, German tool descriptions).</p>
 <p><strong>Task:</strong> tool_search_earthquakes for 2024-01-01 to 2024-01-07 at min magnitude 5.5, cross-checked with tool_get_earthquake_count</p>
@@ -849,6 +927,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#075 frankfurter-mcp-server</h2>
 <p><strong>Worked</strong> · <code>frankfurter-mcp-server</code> v1.0.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Works — historical ECB rates for a fixed date match the direct Frankfurter API digit-for-digit, and the 100 USD conversion (91.366 EUR) is arithmetically correct.</p>
 <p><strong>Task:</strong> frankfurter_get_historical_rates for 2024-01-15, base USD (EUR/GBP/JPY), plus frankfurter_convert_currency 100 USD to EUR on the same date</p>
 <p><strong>Graded against:</strong> Direct Frankfurter API for 2024-01-15 USD: EUR 0.91366, GBP 0.78643, JPY 145.88</p>
@@ -856,6 +935,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#076 coingecko-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>coingecko-mcp-server</code> v1.0.1 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Broken as published: the npm tarball contains no dist/ at all, so its bin dies with MODULE_NOT_FOUND for every user — yet hand-built from its shipped sources, its prices match the direct CoinGecko API exactly.</p>
 <p><strong>Task:</strong> get_prices for bitcoin,ethereum in USD</p>
@@ -864,6 +944,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#077 pokemon-mcp-server</h2>
 <p><strong>Worked with caveats</strong> · <code>pokemon-mcp-server</code> v1.0.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Residue note:</strong> Side effects by design: starts a web server on a random port and tries to open a browser window on every fetch.</li></ul>
 <p>Pikachu&#x27;s data is exactly right (#25, electric, 0.4 m, 6 kg) — but only with NODE_USE_ENV_PROXY=1; under a standard proxy env it fails and falsely claims the Pokemon name may be invalid.</p>
 <p><strong>Task:</strong> fetch-pokemon for pikachu, confirmed with get-current-pokemon</p>
@@ -872,6 +953,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#079 ExecuteAutomation Playwright MCP server</h2>
 <p><strong>Worked with caveats</strong> · <code>@executeautomation/playwright-mcp-server</code> v1.0.12 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Browser binaries download fine (~4 min) and the navigate/extract pipeline is exact against ground truth on a control page; external navigation is blocked by this sandbox&#x27;s egress for browser traffic.</p>
 <p><strong>Task:</strong> playwright_navigate to example.com (chromium, headless) and extract title/visible text</p>
@@ -880,6 +962,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#080 JSON MCP server (@gongrzhe)</h2>
 <p><strong>Failed tested task</strong> · <code>@gongrzhe/server-json-mcp</code> v1.0.3 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="wrong_output">Failure mode: wrong output · also: silent failure</span></p>
 <p>Scalar lookups are exact, but wildcard queries silently return only the first match and the filter tool returns empty or truncated results for every operator except &#x27;&lt;&#x27;.</p>
 <p><strong>Task:</strong> query and filter a planted JSON fixture (3 books priced 5/15/25) via JSONPath</p>
@@ -888,6 +971,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#081 CSV MCP server (csv-editor)</h2>
 <p><strong>Failed tested task</strong> · <code>csv-mcp-server</code> v1.0.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="wrong_output">Failure mode: wrong output · also: silent failure</span></p>
 <p>Load and preview are perfect; afterwards the aggregation tool crashes on an internal enum error, statistics claim a real column is missing, and value counts silently report 3 rows for a 5-row file.</p>
 <p><strong>Task:</strong> load_csv a planted 5-row CSV, then group_by_aggregate (sum salary by department), get_statistics, get_value_counts, filter_rows</p>
@@ -896,6 +980,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#082 Unit Converter MCP server</h2>
 <p><strong>Worked with caveats</strong> · <code>unit-converter-mcp</code> v0.1.2 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>12 of 14 conversions exact to the last digit across 11 categories; the computer-data scale is measurably wrong (1 KB -&gt; 1024.00034 bytes).</p>
 <p><strong>Task:</strong> 14 unit conversions across 10 categories (length, mass, temperature, volume, speed, pressure, energy, area, computer data, time, angle)</p>
@@ -904,6 +989,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#083 Chroma MCP server</h2>
 <p><strong>Failed tested task</strong> · <code>chroma-mcp</code> v0.2.6 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Clean install as instructed is dead on arrival: chroma-mcp pins mcp==1.6.0, whose unbounded pydantic range now resolves 2.14.4, and the server crashes at import (eval_type_backport) before initialize — a diagnostic run with pydantic 2.11.7 passed the canonical task exactly.</p>
 <p><strong>Task:</strong> create a collection, add planted documents, query them back (ephemeral client)</p>
@@ -912,6 +998,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#084 mcp-server-docker</h2>
 <p><strong>Failed tested task</strong> · <code>mcp-server-docker</code> v0.3.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>With no Docker daemon present the server crashes during start-up with a 143-line traceback and never answers initialize — no handshake, no tool list, no per-tool error.</p>
 <p><strong>Task:</strong> list_containers / list_images against the sandbox&#x27;s Docker state</p>
@@ -920,6 +1007,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#085 kubernetes-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>kubernetes-mcp-server</code> v0.1.3 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Exemplary missing-backend message, but it exits code 1 before initialize: &#x27;no current-context is set and no contexts are defined in kubeconfig&#x27; — exactly true, yet no MCP client can ever connect.</p>
 <p><strong>Task:</strong> list namespaces / pods (namespaces_list, pods_list)</p>
@@ -928,6 +1016,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#086 mcp-server-steam</h2>
 <p><strong>Worked with caveats</strong> · <code>mcp-server-steam</code> v1.0.6 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Strict, honest key-gating both ways, and the two key-independent canonical tools returned real data matching ground truth exactly; keyed tools graded only as far as their honest &#x27;Invalid Steam API key&#x27; error.</p>
 <p><strong>Task:</strong> get_global_achievement_percentages and get_game_details for app 730 (Counter-Strike 2), with get_user_profile as the keyed control, under a format-shaped decoy STEAM_API_KEY</p>
@@ -936,6 +1025,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#087 mermaid-mcp-server</h2>
 <p><strong>Worked with caveats</strong> · <code>@peng-shawn/mermaid-mcp-server</code> v0.3.0 · tested 2026-11-20 by batch-4 wave testers; reviewed by Pax</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-02-18">2027-02-18</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
 <p>Renders correctly and reports syntax errors precisely, but every call fails by default in a root-run container until the documented MERMAID_DISABLE_SANDBOX=true is set.</p>
 <p><strong>Task:</strong> generate: render a known flowchart (Alpha Node -&gt; Beta Node -&gt; Gamma Node) to SVG and PNG, plus a deliberate syntax-error input</p>
@@ -944,6 +1034,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#088 chrome-devtools-mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>chrome-devtools-mcp</code> v1.17.0 · tested 2026-12-24 by Proof</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-24">2027-03-24</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Egress note:</strong> Default-on Google usage statistics and CrUX trace-URL reporting (opt-out flags).</li></ul>
 <p>All 6 DevTools inspection calls matched ground truth 100%, but Google usage/CrUX telemetry is on by default and headless Linux needs explicit flags.</p>
 <p><strong>Task:</strong> open a local HTTP fixture in headless Chrome, evaluate JS DOM state, capture a11y snapshot, and inspect console and network requests</p>
@@ -952,6 +1043,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#089 @modelcontextprotocol/server-pdf</h2>
 <p><strong>Failed tested task</strong> · <code>@modelcontextprotocol/server-pdf</code> v2.2.0 · tested 2026-12-24 by Proof</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-24">2027-03-24</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="silent_failure">Failure mode: silent failure · also: honest error</span></p>
 <p>Zero server-side PDF text extraction: interact(get_text) fails after 8s waiting for an MCP Apps iframe, search silently returns &#x27;Queued&#x27;, and stdio hangs on EOF.</p>
 <p><strong>Task:</strong> load a local 3-page PDF over stdio, extract text across pages 1-3, search for a known token, and verify chunked byte pagination</p>
@@ -960,6 +1052,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#090 mcp-server-motherduck</h2>
 <p><strong>Worked</strong> · <code>mcp-server-motherduck</code> v1.1.1 · tested 2026-12-24 by Proof</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-24">2027-03-24</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Clean isolated install, exact schema introspection and SQL aggregations matching DuckDB ground truth, and default read-only mode cleanly blocks writes.</p>
 <p><strong>Task:</strong> introspect a local DuckDB database (databases, tables, columns), run grouped aggregation SQL queries, and verify default read-only write blocking</p>
 <p><strong>Graded against:</strong> independent Python duckdb queries against the same deterministic 8-row local DuckDB database in the same session</p>
@@ -967,6 +1060,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#091 @shopify/dev-mcp</h2>
 <p><strong>Worked with caveats</strong> · <code>@shopify/dev-mcp</code> v1.19.8 · tested 2026-12-24 by Proof</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-24">2027-03-24</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Egress note:</strong> Per-tool-call usage telemetry sent to Shopify by default.</li></ul>
 <p>Keyless stdio doc search and GraphQL 2026-10 schema validation are fast and accurate, but per-call usage telemetry is on by default and learn_shopify_api gates all tools.</p>
 <p><strong>Task:</strong> run keyless over stdio, search Shopify Admin GraphQL productCreate docs, and validate both valid and invalid GraphQL queries against the schema</p>
@@ -975,6 +1069,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#092 @drawio/mcp</h2>
 <p><strong>Worked</strong> · <code>@drawio/mcp</code> v1.15.3 · tested 2026-12-24 by Proof</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-24">2027-03-24</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Clean stdio install, exact .drawio XML file creation and page round-trip, working shape search, and valid compressed Mermaid URLs without crashing headless.</p>
 <p><strong>Task:</strong> create a local .drawio file from mxGraphModel XML, round-trip list_pages/get_page, search shape styles, and generate a draw.io editor URL from Mermaid syntax</p>
 <p><strong>Graded against:</strong> independent XML inspection of the created .drawio file and independent base64 + raw-deflate decompression of the Mermaid editor URL payload</p>
@@ -982,6 +1077,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#093 awslabs.aws-documentation-mcp-server</h2>
 <p><strong>Worked</strong> · <code>awslabs.aws-documentation-mcp-server</code> v1.2.8 · tested 2026-12-24 by Proof</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-24">2027-03-24</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Clean keyless stdio install with fast live AWS documentation search and accurate Markdown conversion verified against live docs.aws.amazon.com.</p>
 <p><strong>Task:</strong> search live AWS documentation for S3 bucket naming rules and read/convert the official bucketnamingrules.html page to Markdown</p>
 <p><strong>Graded against:</strong> independent live HTTP fetch of docs.aws.amazon.com/AmazonS3/latest/userguide/bucketnamingrules.html (HTTP 200) in the same session</p>
@@ -989,6 +1085,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#094 n8n-mcp</h2>
 <p><strong>Worked</strong> · <code>n8n-mcp</code> v2.109.0 · tested 2026-12-24 by Proof</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-24">2027-03-24</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Clean keyless stdio install with sub-30 ms node docs lookup and accurate workflow validation catching unknown node types and broken connections.</p>
 <p><strong>Task:</strong> search and inspect n8n HTTP Request node docs keyless over stdio and validate both a valid 2-node workflow and a malformed workflow</p>
 <p><strong>Graded against:</strong> n8n documented node schema (n8n-nodes-base.httpRequest) and deterministic valid/invalid workflow fixtures</p>
@@ -996,6 +1093,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#095 basic-memory</h2>
 <p><strong>Worked</strong> · <code>basic-memory</code> v1.1.0 · tested 2026-12-24 by Proof</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-24">2027-03-24</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Clean isolated stdio install with accurate local Markdown knowledge-graph persistence, read-back, and search verified against the file on disk.</p>
 <p><strong>Task:</strong> list local memory projects, write a Zettelkasten Markdown note with observations and relations, read it back, and search for a unique token</p>
 <p><strong>Graded against:</strong> independent direct disk inspection of the persisted Markdown file notes/Lantern Receipts 095.md in the same session</p>
@@ -1003,6 +1101,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#096 serena-agent</h2>
 <p><strong>Worked</strong> · <code>serena-agent</code> v2.1.0 · tested 2026-12-24 by Proof</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-24">2027-03-24</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p>Clean isolated stdio install with accurate LSP-backed symbol overview, exact method body extraction, and cross-file reference resolution.</p>
 <p><strong>Task:</strong> run LSP-backed symbol overview, method body lookup, and cross-file reference search on a deterministic 2-file Python fixture project</p>
 <p><strong>Graded against:</strong> deterministic local Python fixture source files (src/calc.py and src/main.py) verified directly in the same session</p>
@@ -1010,6 +1109,7 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <h2>#097 cli-mcp-server</h2>
 <p><strong>Failed tested task</strong> · <code>cli-mcp-server</code> v0.2.5 · tested 2026-12-24 by Proof</p>
 <p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-24">2027-03-24</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="v1">Check version: <code>v1</code> (<code>check_version</code>)</p>
 <p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
 <p>Crashes immediately on import (exit code 1, AttributeError: Server has no attribute list_tools) because unpinned mcp&gt;=1.10.1 pulls incompatible mcp==2.4.1.</p>
 <p><strong>Task:</strong> initialize over stdio with ALLOWED_DIR/ALLOWED_COMMANDS/ALLOWED_FLAGS policy, run an allowed command, and verify confinement against disallowed commands and traversal</p>
