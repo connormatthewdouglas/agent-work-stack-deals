@@ -294,6 +294,7 @@ def build(source: bytes) -> dict:
     house = [r for r in rows if r["category"] == "house"]
     if len(house) != 1 or house[0]["id"] != "000":
         raise ValueError("Receipts must identify the house product")
+    transitions, next_transition = recheck_transition_history(rows)
     return {"schema_version": "lantern-works-receipts/1", "schema": doc["schema"],
             "publication": {"author": "Pax", "source_sha256": hashlib.sha256(source).hexdigest(),
                             "evidence_level": "authored_summaries_only", "limitations": LIMITS,
@@ -310,7 +311,9 @@ def build(source: bytes) -> dict:
             "verdict_breakdown": verdict_breakdown(rows),
             "upstream_version_bump_detection": dict(UPSTREAM_VERSION_BUMP_DETECTION),
             P147_VERSIONS_KEY: record_check_versions(rows),
-            P147_COVERAGE_KEY: newer_check_coverage(rows)}
+            P147_COVERAGE_KEY: newer_check_coverage(rows),
+            "recheck_transitions": transitions,
+            "next_recheck_transition_at": next_transition}
 
 
 # P136 part (3): numbered IDs inside the published range that have no published record.
@@ -642,6 +645,167 @@ def record_rechecks(rows: list[dict], reference=None) -> list[dict]:
                     "recheck_due_at": recheck_due_at(tested),
                     "recheck_state": recheck_state(tested, ref)})
     return out
+
+
+# P152: derived recheck-state history. Source records and record_rechecks stay unchanged.
+_P152_RECHECK = re.compile(r"^\s*re-?(?:test|check) of\s+#?(\d+)\b", re.IGNORECASE)
+
+
+def _p152_retest_target(row: dict, by_number: dict):
+    """Resolve an explicit pointer to an earlier published record; never infer one from a server name."""
+    target = None
+    for key in ("retest_of", "recheck_of"):
+        if row.get(key) is not None:
+            target = row[key]
+            break
+    if target is None:
+        texts = [row.get("headline")]
+        caveats = row.get("caveats")
+        if isinstance(caveats, list):
+            texts.extend(caveats)
+        for text in texts:
+            if isinstance(text, str):
+                m = _P152_RECHECK.match(text)
+                if m:
+                    target = m.group(1)
+                    break
+    if isinstance(target, bool) or not isinstance(target, (str, int)):
+        return None
+    target_n = _p147_number(str(target).strip().lstrip("#"))
+    own_n = _p147_number(row.get("id"))
+    if target_n is None or own_n is None or target_n >= own_n:
+        return None
+    return by_number.get(target_n)
+
+
+def recheck_transition_history(rows: list[dict], reference=None) -> tuple[list[dict], str | None]:
+    """Transitions through the reference date, and the next scheduled time-driven transition date."""
+    from datetime import date, timedelta
+    ref = reference if reference is not None else recheck_reference_date()
+    dates = [date.fromisoformat(str(row.get("tested_at") or "")[:10]) for row in rows]
+    by_number: dict = {}
+    for i, row in enumerate(rows):
+        n = _p147_number(row.get("id"))
+        if n is not None:
+            by_number.setdefault(n, i)
+
+    parent: dict[int, int] = {}
+    for i, row in enumerate(rows):
+        target = _p152_retest_target(row, by_number)
+        if target is not None and dates[i] >= dates[target]:
+            parent[i] = target
+
+    resets: dict[int, list[int]] = {}
+    for i in range(len(rows)):
+        if dates[i] > ref:
+            continue
+        seen = {i}
+        cur = i
+        while cur in parent:
+            target = parent[cur]
+            if target in seen or dates[i] < dates[target]:
+                break
+            seen.add(target)
+            resets.setdefault(target, []).append(i)
+            cur = target
+
+    events = []
+    upcoming = []
+
+    def id_order(i):
+        n = _p147_number(rows[i].get("id"))
+        return (n is None, n if n is not None else 0, str(rows[i].get("id")), i)
+
+    for i, row in enumerate(rows):
+        clock = dates[i]
+        state = "current"
+
+        def emit(day, new_state, cause, retest=None):
+            nonlocal state
+            if new_state != state:
+                events.append((day, i, len(events), {
+                    "id": row["id"], "from_state": state, "to_state": new_state,
+                    "transition_date": day.isoformat(), "cause": cause,
+                    "retest_id": None if retest is None else rows[retest]["id"],
+                }))
+                state = new_state
+
+        def boundaries():
+            due = date.fromisoformat(recheck_due_at(clock.isoformat()))
+            return ((due - timedelta(days=RECHECK_AGEING_DAYS), "ageing"), (due, "overdue"))
+
+        def advance(until):
+            for day, new_state in boundaries():
+                if day <= until and RECHECK_STATES.index(new_state) > RECHECK_STATES.index(state):
+                    emit(day, new_state, "time")
+
+        for j in sorted(resets.get(i, []), key=lambda j: (dates[j], id_order(j))):
+            day = dates[j]
+            if day < clock:
+                continue
+            # A date-based boundary starts at the beginning of its day, before a same-day check.
+            advance(day)
+            clock = day
+            emit(day, "current", "check", j)
+        advance(ref)
+        for day, new_state in boundaries():
+            if day > ref and RECHECK_STATES.index(new_state) > RECHECK_STATES.index(state):
+                upcoming.append(day)
+
+    events.sort(key=lambda event: (event[0], event[1], event[2]))
+    return [event[3] for event in events], (min(upcoming).isoformat() if upcoming else None)
+
+
+def recheck_transitions_html(doc: dict) -> str:
+    e = html.escape
+    transitions = doc.get("recheck_transitions") or []
+    nxt = doc.get("next_recheck_transition_at")
+    if transitions:
+        items = []
+        for t in transitions:
+            rid = e(str(t["id"]))
+            day = e(str(t["transition_date"]))
+            if t["cause"] == "check":
+                check = e(str(t.get("retest_id")))
+                cause = f'Retest or recheck (<code>check</code>), <a href="#test-{check}">#{check}</a>'
+            else:
+                cause = "Time passing (<code>time</code>)"
+            items.append(
+                f'<tr data-transition-id="{rid}"><td><time datetime="{day}">{day}</time></td>'
+                f'<td><a href="#test-{rid}">#{rid}</a></td>'
+                f'<td>{e(str(t["from_state"]))}</td><td>{e(str(t["to_state"]))}</td>'
+                f'<td>{cause}</td></tr>'
+            )
+        listing = (
+            '<div style="overflow-x:auto"><table class="receipt-summary"><thead><tr>'
+            '<th scope="col">Date</th><th scope="col">Record</th><th scope="col">From</th>'
+            '<th scope="col">To</th><th scope="col">Cause</th></tr></thead><tbody>'
+            + "".join(items) + '</tbody></table></div>\n'
+        )
+    else:
+        listing = '<p id="recheck-transitions-empty">No recheck-state transitions have occurred as of the build date.</p>\n'
+    if nxt:
+        safe = e(str(nxt))
+        schedule = (f'<p id="next-recheck-transition">Next scheduled time-driven transition: '
+                    f'<time datetime="{safe}">{safe}</time> (UTC), based on the published records.</p>\n')
+    else:
+        schedule = '<p id="next-recheck-transition">No further time-driven transition is scheduled for the published records.</p>\n'
+    return (
+        '<section id="recheck-transitions" aria-label="Recheck-state history">'
+        '<h2>Recheck-state history</h2>\n'
+        '<p>This history is derived from the published Receipts index. A record becomes <code>ageing</code> '
+        f'{RECHECK_AGEING_DAYS} days before its recheck due date and <code>overdue</code> on that date. '
+        'A published retest or recheck that explicitly names an earlier record restarts the '
+        f'{RECHECK_WINDOW_DAYS}-day window for that record and any records it links back to. '
+        'Only changes of state are listed: a retest made while the record is still current restarts the window '
+        'without adding a transition. The per-record state on each card below still reports the window of that '
+        'row\'s own <code>tested_at</code>.</p>\n'
+        f'{listing}{schedule}'
+        '<p>The same history is published as <code>recheck_transitions</code>, with the next date as '
+        '<code>next_recheck_transition_at</code>, in '
+        '<a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p>'
+        '</section>\n'
+    )
 
 
 def recheck_state_counts(entries: list[dict]) -> dict:
@@ -1222,6 +1386,7 @@ def write(g) -> list[str]:
         f'{classification_breakdown_html(doc)}'
         f'{omitted_ids_html(doc)}'
         f'{recheck_policy_html(doc["retest_stats"], doc["record_rechecks"], coverage_html=newer_check_coverage_html(doc))}'
+        f'{recheck_transitions_html(doc)}'
 
         f'{proof_pack_index_section(g)}\n'
         f'{extra_case_pages_index_section(g)}\n'
