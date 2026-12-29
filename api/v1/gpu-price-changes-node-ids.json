@@ -25,15 +25,15 @@
     }
   },
   "latest": {
-    "events_total": 118,
-    "old_node_id_missing_total": 76,
+    "events_total": 120,
+    "old_node_id_missing_total": 78,
     "old_node_id_missing_by_cause": {
-      "structural": 76,
+      "structural": 78,
       "collector_gap": 0,
       "unknowable": 0
     },
     "old_node_id_missing_by_basis": {
-      "aggregate_row_no_single_node": 14,
+      "aggregate_row_no_single_node": 16,
       "provider_never_recorded_node_id": 62
     },
     "old_node_id_missing_by_vendor": {
@@ -53,7 +53,7 @@
         "unknowable": 0
       },
       "Vast.ai": {
-        "structural": 29,
+        "structural": 31,
         "collector_gap": 0,
         "unknowable": 0
       }
@@ -293,6 +293,17 @@
         "cause_basis": "provider_never_recorded_node_id"
       },
       {
+        "key": "Vast.ai|A100 SXM|Marketplace on-demand (verified; median per GPU)|80|1",
+        "change": "down",
+        "vendor": "Vast.ai",
+        "gpu": "A100 SXM",
+        "tier": "Marketplace on-demand (verified; median per GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
+      },
+      {
         "key": "Vast.ai|B300|Marketplace on-demand (verified, 2x GPU)|269|2",
         "change": "down",
         "vendor": "Vast.ai",
@@ -302,6 +313,17 @@
         "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
         "cause": "structural",
         "cause_basis": "provider_never_recorded_node_id"
+      },
+      {
+        "key": "Vast.ai|RTX 4090|Marketplace on-demand (verified; median per GPU)|24|1",
+        "change": "down",
+        "vendor": "Vast.ai",
+        "gpu": "RTX 4090",
+        "tier": "Marketplace on-demand (verified; median per GPU)",
+        "old_snapshot_date": "2026-12-28",
+        "old_node_id_null_reason": "node_id_not_recorded_in_snapshot",
+        "cause": "structural",
+        "cause_basis": "aggregate_row_no_single_node"
       },
       {
         "key": "Vast.ai|B300|Marketplace on-demand (verified, 8x GPU)|269|8",
@@ -1650,15 +1672,15 @@
     },
     "2026-12-29": {
       "previous_date": "2026-12-28",
-      "events_total": 118,
-      "old_node_id_missing_total": 76,
+      "events_total": 120,
+      "old_node_id_missing_total": 78,
       "old_node_id_missing_by_cause": {
-        "structural": 76,
+        "structural": 78,
         "collector_gap": 0,
         "unknowable": 0
       },
       "old_node_id_missing_by_basis": {
-        "aggregate_row_no_single_node": 14,
+        "aggregate_row_no_single_node": 16,
         "provider_never_recorded_node_id": 62
       }
     }
@@ -1667,15 +1689,15 @@
     "scope": "history.json changes[]: price moves and rekey events",
     "first_snapshot": "2026-10-27",
     "last_snapshot": "2026-12-29",
-    "events_total": 1285,
-    "old_node_id_missing_total": 1128,
+    "events_total": 1287,
+    "old_node_id_missing_total": 1130,
     "old_node_id_missing_by_cause": {
-      "structural": 1128,
+      "structural": 1130,
       "collector_gap": 0,
       "unknowable": 0
     },
     "old_node_id_missing_by_basis": {
-      "aggregate_row_no_single_node": 98,
+      "aggregate_row_no_single_node": 100,
       "before_provider_node_id_start": 177,
       "provider_never_recorded_node_id": 853
     },
@@ -1761,7 +1783,7 @@
         "unknowable": 0
       },
       "Vast.ai": {
-        "structural": 175,
+        "structural": 177,
         "collector_gap": 0,
         "unknowable": 0
       },
@@ -1774,7 +1796,7 @@
     "old_node_id_recorded": 157,
     "no_previous_side": 0,
     "old_node_id_missing_by_event_type": {
-      "price_move": 1087,
+      "price_move": 1089,
       "rekey": 41
     },
     "source": "https://thelanternworks.com/api/v1/gpu-prices/history.json"
