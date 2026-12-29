@@ -53,6 +53,8 @@ _FIND_TOP = (
 )
 _CMP_TOP = (
     "ok", "mode", "gpu", "gpus", "summary", "scope", "count", "total", "results",
+    "unknown_count", "unknown_recoverable_count", "unknown_unrecoverable_count", "unknown_count_basis",
+    "unknown_counts_null_reason",
     "constraints", "on_demand_only", "on_demand_fallback", "brief_trimmed",
     "excluded_non_on_demand", "excluded_reserved", "excluded_serverless", "excluded_stale", "stale_prices_in",
     "min_gpus_unmet", "usable_memory_filter",

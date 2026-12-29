@@ -878,6 +878,8 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
     from . import quantity_pricing as _qp
     out = _compare_gpu_prices(data, gpu, limit, history, on_demand_only, include_reserved, max_data_age_hours, now,
                               region, usable_filter, gpus, include_history, term)
+    if isinstance(out, dict) and not out.get("error") and isinstance(out.get("results"), list):
+        out.update(_compare_unknown_counts(out, now))
     try:
         _qp.annotate_compare(out, data, history, gpus)
     except Exception:  # noqa: BLE001  display-only fields never turn an answer into an error
@@ -885,6 +887,41 @@ def compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | No
     if isinstance(out, dict):
         out.pop("_p116_rows", None)
     return out
+
+
+COMPARE_UNKNOWN_COUNT_BASIS = "compare_ranked_before_limit"
+
+
+def _compare_unknown_counts(out: dict, now) -> dict:
+    """Unknown-stock split over every rate this comparison ranked (out["total"]), before limit.
+
+    Same classification as estimate_job_cost and find_available_gpus. Unlike find_available_gpus'
+    unknown_total, this population excludes held_stale, owner-held, serverless and stale-price rows,
+    and every row removed by the comparison's filters. A count that cannot be determined is null.
+    """
+    try:
+        from .cost_per_job import _unknown_stock_counts
+        ranked = out.get("_p116_rows")
+        if ranked is None:
+            if out.get("total") == 0 and out.get("results") == []:
+                ranked = []  # an empty ranked population is a known zero
+            else:
+                raise ValueError("ranked population unavailable")
+        if out.get("total") != len(ranked):
+            raise ValueError("ranked population incomplete")
+        cons = (out.get("constraints") or {}).get("applied")
+        if cons is None:
+            if ranked:
+                raise ValueError("constraints unavailable")
+            cons = {}
+        counts = _unknown_stock_counts(ranked, cons, now)
+        if counts["unknown_recoverable_count"] + counts["unknown_unrecoverable_count"] != counts["unknown_count"]:
+            raise ValueError("inconsistent split")
+        return {**counts, "unknown_count_basis": COMPARE_UNKNOWN_COUNT_BASIS}
+    except Exception:  # noqa: BLE001  never invent a count or lose the price comparison
+        return {"unknown_count": None, "unknown_recoverable_count": None, "unknown_unrecoverable_count": None,
+                "unknown_count_basis": COMPARE_UNKNOWN_COUNT_BASIS,
+                "unknown_counts_null_reason": "unknown_counts_unavailable"}
 
 
 def _compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | None = None,
