@@ -566,16 +566,8 @@ def write(gen, deals: list[dict], feed_updated: str) -> Path:
     moved = [c for c in ch["changes"] if c["change"] in ("down", "up")][:5]
     moved_labels = mover_config_labels(moved)
     moved_html = ("<ul>" + "".join(f'<li><a href="{esc(c["source_url"] or BASE + "/gpu/")}" rel="noopener">{esc(mover_title(c, lab, change_title(c)))}</a></li>' for c, lab in zip(moved, moved_labels)) + "</ul>") if moved else "<p>No tracked rate moved between the last two daily snapshots.</p>"
-    counts = ch["counts"]
-    moved_bits = [f"{counts['down']} down", f"{counts['up']} up"]
-    if counts.get("composition"):
-        moved_bits.append(f"{counts['composition']} composition (not a price move)")
-    if counts.get("mixed"):
-        moved_bits.append(f"{counts['mixed']} mixed (not a price move)")
-    if counts.get("unknown"):
-        moved_bits.append(f"{counts['unknown']} composition unknown (not classified as a price move)")
-    moved_bits += [f"{counts['new']} newly tracked", f"{counts['removed']} no longer ranked"]
-    moved_meta = ", ".join(moved_bits)
+    import price_change_headline
+    moved_split = price_change_headline.daily_doc_block(ch)
     import checked_dates
     _checked = checked_dates.checked_phrase(rates, feed_updated)
     _cs = checked_dates.checked_range_short(rates, feed_updated)
@@ -604,7 +596,7 @@ def write(gen, deals: list[dict], feed_updated: str) -> Path:
   </section>
   <section aria-labelledby="moved">
     <h2 id="moved">{esc(movers_heading(ch.get("previous_date"), ch.get("date")))}</h2>
-    <p class="meta">Snapshot {esc(str(ch["previous_date"]))} → {esc(str(ch["date"]))}: {esc(moved_meta)}.</p>
+    {moved_split}
     {moved_html}
     <p><a href="{BASE}/api/v1/gpu-price-changes.json">Price changes (JSON)</a> · <a href="{BASE}/api/v1/gpu-price-changes.xml">RSS</a> · <a href="{BASE}/api/v1/gpu-prices.json">all rates (JSON)</a></p>
   </section>

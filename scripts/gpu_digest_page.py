@@ -181,6 +181,9 @@ def render(gen, model: dict, accuracy: str = "") -> str:
         f'<p class="meta">Biggest GPU rental price moves per GPU-hour among tracked providers. Digest data through {esc(model["digest_day"] or "unknown")}; '
         f'prices feed generated {esc(et(model["feed_updated_at"]))}. Each price shows when it was last checked and can change after that time.</p>',
     ]
+    import price_change_headline
+    if (API / "gpu-price-changes.json").exists():
+        parts.append(price_change_headline.daily_block(API.parent.parent))
     for s in model["sections"]:
         parts.append(_section(gen, s))
     if model["methodology"]:

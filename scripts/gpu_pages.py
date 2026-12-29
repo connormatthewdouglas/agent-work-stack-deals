@@ -1697,6 +1697,10 @@ def changes_html(gen, gpu_family: str | None = None, days: int = 30, limit: int 
         f"<td>{usd(c['from_hourly_usd'])} → {usd(c['to_hourly_usd'])}/hr</td>"
         f"<td>{_pct(c.get('change_pct'))}</td></tr>"
         for c in ch[:limit])
+    import price_change_headline
+    shown = f" The table shows the first {len(ch[:limit])}." if len(ch) > limit else ""
+    head += ("  " + price_change_headline.block(
+        ch, f"All recorded history changes for this page in the last {days} days, excluding re-keys.{shown}") + "\n")
     return (head + f"  <p>Price changes among tracked providers in the last {days} days, per GPU-hour, from daily snapshots "
             f"since {gen.esc(since or '')}. Full series: <a href=\"{api}\">price history JSON</a>.</p>\n"
             "  <div class=\"tscroll\"><table class=\"howto sticky1\"><thead><tr><th>Date</th><th>Provider</th><th>GPU</th><th>Price</th><th>Change</th></tr></thead>"
