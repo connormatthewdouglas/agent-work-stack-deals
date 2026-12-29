@@ -163,6 +163,32 @@ def serverless_reason(r: dict) -> str | None:
     return serverless.row_reason(r)
 
 
+def _lowest_offer_identity(vendor: str, r: dict) -> dict:
+    """Pass through a lowest-offer machine ID only when its recorded price matches lowest_offer_usd.
+
+    The collector records the unrounded price of the selected minimum-price offer. Batches without
+    that evidence (including those from collectors that could skip an unidentified cheapest offer)
+    do not establish which machine had the minimum price, so their lowest-offer identity is dropped.
+    Only machine IDs from the vendor's own machine/server field are accepted.
+    """
+    sources = {"Vast.ai": "offers[].machine_id", "Clore.ai": "servers[].id"}
+    nid = r.get("lowest_offer_node_id")
+    lo = r.get("lowest_offer_usd")
+    selected = r.get("lowest_offer_node_id_usd")
+
+    def positive(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and x > 0
+
+    if (vendor not in sources or r.get("lowest_offer_node_id_kind") != "machine"
+            or r.get("lowest_offer_node_id_source") != sources[vendor]
+            or not isinstance(nid, str) or not re.fullmatch(r"-?[0-9]+", nid.strip())
+            or not positive(lo) or not positive(selected)
+            or round(selected, 4) != lo):
+        return {}
+    return {"lowest_offer_node_id": nid.strip(), "lowest_offer_node_id_kind": "machine",
+            "lowest_offer_node_id_source": sources[vendor]}
+
+
 def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
     """T63: (record, None) for an importable row, (None, reason) for an unresolved/held row, (None, None) for a skip.
     The full economic offer is carried through: gpu_count, min_gpus and server totals, per-second billing, reserved
@@ -321,20 +347,15 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
     if note:
         rec["vram_note"] = note
     if v == "Vast.ai":
-        sample = {k: r[k] for k in ("offer_count", "distinct_machines", "lowest_offer_usd", "price_basis",
-                                    "lowest_offer_node_id", "lowest_offer_node_id_kind", "lowest_offer_node_id_source")
+        sample = {k: r[k] for k in ("offer_count", "distinct_machines", "lowest_offer_usd", "price_basis")
                   if r.get(k) is not None}
+        lowest_identity = _lowest_offer_identity(v, r)
+        sample.update(lowest_identity)
         rec["market_sample"] = sample  # offer_count stays out of the top level (marketplace-only field, T41-19)
         lo = r.get("lowest_offer_usd")
         if isinstance(lo, (int, float)) and 0 < lo <= hourly and n == 1:
             rec.update(price_status="marketplace", lowest_offer_usd=lo, offer_count=offers, price_basis=basis or "median")
-            lo_nid = r.get("lowest_offer_node_id")
-            if isinstance(lo_nid, str) and lo_nid.strip():
-                rec["lowest_offer_node_id"] = lo_nid.strip()
-                if r.get("lowest_offer_node_id_kind") in ("machine", "offer"):
-                    rec["lowest_offer_node_id_kind"] = r["lowest_offer_node_id_kind"]
-                if isinstance(r.get("lowest_offer_node_id_source"), str) and r["lowest_offer_node_id_source"].strip():
-                    rec["lowest_offer_node_id_source"] = r["lowest_offer_node_id_source"].strip()
+            rec.update(lowest_identity)
         else:
             rec.update(price_status="listed", price_basis=f"{basis} ({offers} verified offers)")
         # Per-offer Vast.ai marketplace costs from /api/v0/bundles/ (unknown stays absent, never fabricated).
@@ -346,9 +367,10 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
                 if norm_key:
                     rec[norm_key] = rounded
     if v == "Clore.ai":
-        sample = {k: r[k] for k in ("offer_count", "distinct_machines", "lowest_offer_usd", "highest_offer_usd", "price_basis",
-                                    "lowest_offer_node_id", "lowest_offer_node_id_kind", "lowest_offer_node_id_source")
+        sample = {k: r[k] for k in ("offer_count", "distinct_machines", "lowest_offer_usd", "highest_offer_usd", "price_basis")
                   if r.get(k) is not None}
+        lowest_identity = _lowest_offer_identity(v, r)
+        sample.update(lowest_identity)
         rec["market_sample"] = sample
         rec["tier_class"] = "marketplace"
         lo = r.get("lowest_offer_usd")
@@ -357,13 +379,7 @@ def normalize_ex(r: dict) -> tuple[dict | None, str | None]:
             rec.update(price_status="marketplace", lowest_offer_usd=lo, offer_count=offers, price_basis=basis or "median")
             if isinstance(hi, (int, float)) and hi >= lo:
                 rec["highest_offer_usd"] = hi
-            lo_nid = r.get("lowest_offer_node_id")
-            if isinstance(lo_nid, str) and lo_nid.strip():
-                rec["lowest_offer_node_id"] = lo_nid.strip()
-                if r.get("lowest_offer_node_id_kind") in ("machine", "offer"):
-                    rec["lowest_offer_node_id_kind"] = r["lowest_offer_node_id_kind"]
-                if isinstance(r.get("lowest_offer_node_id_source"), str) and r["lowest_offer_node_id_source"].strip():
-                    rec["lowest_offer_node_id_source"] = r["lowest_offer_node_id_source"].strip()
+            rec.update(lowest_identity)
         else:
             rec.update(price_status="marketplace", offer_count=offers, price_basis=basis or "median")
     incoming_rid = r.get("check_request_id")

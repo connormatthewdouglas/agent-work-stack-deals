@@ -7,6 +7,8 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+
+import pytest
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -224,3 +226,144 @@ def test_node_id_coverage_helpers_for_collector_and_importer():
     assert inode.startswith(f"node_id coverage (machine): 0/{icov['total_rows']} rows")
     n = icov["rows_with_offer_id"]
     assert f"EverXCloud=0/{n}" in inode and f"EverXCloud={n}/{n}" in ioffer
+
+
+LOWEST_KEYS = ("lowest_offer_node_id", "lowest_offer_node_id_kind", "lowest_offer_node_id_source")
+TS_LOWEST = "2026-12-24T11:15:00Z"
+
+
+def _market_input(vendor):
+    if vendor == "Vast.ai":
+        return copy.deepcopy(_load_fixture("vast_bundles_20261224.json")["by_gpu"]["A40"]), "machine_id", 201
+    return copy.deepcopy(_load_fixture("clore_rtx5090_20261109.json")["servers"]), "id", 123887
+
+
+def _market_rows(vendor, data):
+    if vendor == "Vast.ai":
+        rows = WG.vast_rows({"A40": (WG._vast_url("A40"), data)}, TS_LOWEST, min_machines=5)
+    else:
+        rows = WG.clore_rows(data, TS_LOWEST, min_machines=5)
+    return next(r for r in rows if r.get("gpu_count") == 1)
+
+
+def _imported(r):
+    rec, why = ISW.normalize_ex(r)
+    assert why is None and rec is not None
+    return rec
+
+
+def _assert_no_lowest_identity(r):
+    assert all(k not in r for k in LOWEST_KEYS)
+    assert all(k not in r.get("market_sample", {}) for k in LOWEST_KEYS)
+
+
+@pytest.mark.parametrize("vendor,bad_id", [
+    ("Vast.ai", "missing"),
+    ("Vast.ai", None),
+    ("Vast.ai", "201"),
+    ("Vast.ai", True),
+    ("Clore.ai", "missing"),
+    ("Clore.ai", None),
+    ("Clore.ai", "123887"),
+    ("Clore.ai", 123887.0),
+])
+def test_cheapest_offer_without_usable_id_keeps_price_but_no_node(vendor, bad_id):
+    data, key, cheapest_id = _market_input(vendor)
+    cheapest = next(x for x in data if x.get(key) == cheapest_id)
+    if bad_id == "missing":
+        cheapest.pop(key)
+    else:
+        cheapest[key] = bad_id
+    r = _market_rows(vendor, data)
+    expected_price = 0.42 if vendor == "Vast.ai" else 0.3333
+    assert r["price_usd_hr"] is not None
+    assert r["lowest_offer_usd"] == expected_price
+    _assert_no_lowest_identity(r)
+    assert "lowest_offer_node_id_usd" not in r
+    rec = _imported(r)
+    assert rec["lowest_offer_usd"] == expected_price
+    _assert_no_lowest_identity(rec)
+
+
+@pytest.mark.parametrize("vendor", ["Vast.ai", "Clore.ai"])
+def test_cheapest_offer_with_id_sets_lowest_offer_node(vendor):
+    data, key, cheapest_id = _market_input(vendor)
+    r = _market_rows(vendor, data)
+    source = "offers[].machine_id" if vendor == "Vast.ai" else "servers[].id"
+    expected_price = 0.42 if vendor == "Vast.ai" else 0.3333
+    for out in (r, _imported(r)):
+        assert out["lowest_offer_usd"] == expected_price
+        assert out["lowest_offer_node_id"] == str(cheapest_id)
+        assert out["lowest_offer_node_id_kind"] == "machine"
+        assert out["lowest_offer_node_id_source"] == source
+    assert _imported(r)["market_sample"]["lowest_offer_node_id"] == str(cheapest_id)
+
+
+def _set_price(vendor, item, price):
+    if vendor == "Vast.ai":
+        item["dph_total"] = price * item["num_gpus"]
+    else:
+        item["price"]["on_demand"]["USD-Blockchain"] = price * 24 * len(item["gpu_array"])
+
+
+@pytest.mark.parametrize("vendor", ["Vast.ai", "Clore.ai"])
+def test_lowest_offer_ties_choose_smallest_id_at_exact_minimum(vendor):
+    data, key, cheapest_id = _market_input(vendor)
+    cheapest = next(x for x in data if x.get(key) == cheapest_id)
+    second_id = 202 if vendor == "Vast.ai" else 78153
+    third_id = 203 if vendor == "Vast.ai" else 124001
+    second = next(x for x in data if x.get(key) == second_id)
+    third = next(x for x in data if x.get(key) == third_id)
+
+    # An exact tie: choose the numerically smallest usable ID, independent of input order.
+    cheapest.pop(key)
+    price = 0.42 if vendor == "Vast.ai" else 8 / 24
+    if vendor == "Clore.ai":
+        second["price"]["on_demand"]["USD-Blockchain"] = cheapest["price"]["on_demand"]["USD-Blockchain"]
+        third["price"]["on_demand"]["USD-Blockchain"] = cheapest["price"]["on_demand"]["USD-Blockchain"]
+    else:
+        _set_price(vendor, second, price)
+        _set_price(vendor, third, price)
+    expected = str(min(second_id, third_id))
+    assert _market_rows(vendor, data)["lowest_offer_node_id"] == expected
+    assert _market_rows(vendor, list(reversed(data)))["lowest_offer_node_id"] == expected
+
+    # A slightly higher price that rounds to the same four decimals is not an exact tie.
+    for item in (second, third):
+        _set_price(vendor, item, price + 0.00001)
+    r = _market_rows(vendor, data)
+    assert r["lowest_offer_usd"] == round(price, 4)
+    _assert_no_lowest_identity(r)
+    _assert_no_lowest_identity(_imported(r))
+
+
+@pytest.mark.parametrize("vendor", ["Vast.ai", "Clore.ai"])
+@pytest.mark.parametrize("kind", ["offer", None])
+def test_importer_rejects_non_machine_lowest_offer_kind(vendor, kind):
+    data, _, _ = _market_input(vendor)
+    r = dict(_market_rows(vendor, data))
+    if kind is None:
+        r.pop("lowest_offer_node_id_kind")
+    else:
+        r["lowest_offer_node_id_kind"] = kind
+    rec = _imported(r)
+    _assert_no_lowest_identity(rec)
+    assert rec["lowest_offer_usd"] == r["lowest_offer_usd"]
+
+
+@pytest.mark.parametrize("vendor", ["Vast.ai", "Clore.ai"])
+def test_importer_rejects_lowest_offer_id_without_matching_minimum_price(vendor):
+    data, _, _ = _market_input(vendor)
+    r = dict(_market_rows(vendor, data))
+    wrong_price = dict(r, lowest_offer_node_id_usd=r["lowest_offer_usd"] + 0.05)
+    _assert_no_lowest_identity(_imported(wrong_price))
+
+    # Output from a collector predating this check carries no price evidence for the selected ID.
+    legacy = dict(r)
+    legacy.pop("lowest_offer_node_id_usd")
+    _assert_no_lowest_identity(_imported(legacy))
+
+    wrong_source = dict(r, lowest_offer_node_id_source="offers[].offer_id")
+    _assert_no_lowest_identity(_imported(wrong_source))
+    bad_id = dict(r, lowest_offer_node_id="not-an-integer")
+    _assert_no_lowest_identity(_imported(bad_id))

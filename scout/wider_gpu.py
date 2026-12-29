@@ -119,6 +119,25 @@ def _vast_offer_costs(offers):
 def _vast_url(gpu_name):
     q = {"gpu_name": {"eq": gpu_name}, "rentable": {"eq": True}, "rented": {"eq": False}, "verified": {"eq": True}, "type": "on-demand", "limit": 1000}
     return "https://console.vast.ai/api/v0/bundles/?q=" + urllib.parse.quote(json.dumps(q, separators=(",", ":")))
+def _lowest_offer_node_fields(offers, source):
+    """Identify a machine at the exact minimum price behind lowest_offer_usd.
+
+    offers contains (unrounded per-GPU price, vendor ID) for every offer contributing to that
+    price. Only offers whose price equals the overall minimum exactly are eligible; among them,
+    choose the numerically smallest integer ID (booleans and non-integers are ignored). If none
+    of those minimum-price offers has a usable ID, emit nothing rather than naming a pricier
+    machine. The unrounded price of the chosen offer accompanies the ID so the importer can check it.
+    """
+    if not offers:
+        return {}
+    minimum = min(price for price, _ in offers)
+    ids = [mid for price, mid in offers
+           if price == minimum and isinstance(mid, int) and not isinstance(mid, bool)]
+    if not ids:
+        return {}
+    return {"lowest_offer_node_id": str(min(ids)), "lowest_offer_node_id_kind": "machine",
+            "lowest_offer_node_id_source": source, "lowest_offer_node_id_usd": minimum}
+
 def vast_rows(offers_by_gpu, ts, min_machines=None):
     """Pure transform: {gpu_name: (url, offers)} -> wider-gpu rows grouped by (family, form, vram, num_gpus)."""
     grp = defaultdict(lambda: {"p": [], "s": [], "m": set(), "raw": defaultdict(int), "nomid": 0, "url": None, "offers": []})
@@ -155,16 +174,8 @@ def vast_rows(offers_by_gpu, ts, min_machines=None):
         if ng > 1: extra["whole_server_only"] = True
         if not held:
             extra["lowest_offer_usd"] = round(min(g["p"]), 4)
-            lo_pairs = [
-                (o["dph_total"] / ng, o["machine_id"])
-                for o in g["offers"]
-                if isinstance(o.get("machine_id"), int) and not isinstance(o.get("machine_id"), bool)
-            ]
-            if lo_pairs:
-                lo_pairs.sort(key=lambda x: (x[0], x[1]))
-                extra["lowest_offer_node_id"] = str(lo_pairs[0][1])
-                extra["lowest_offer_node_id_kind"] = "machine"
-                extra["lowest_offer_node_id_source"] = "offers[].machine_id"
+            extra.update(_lowest_offer_node_fields(
+                [(o["dph_total"] / ng, o.get("machine_id")) for o in g["offers"]], "offers[].machine_id"))
             if ng > 1: extra["server_price_usd_hr"] = round(statistics.median(g["s"]), 4)
         else:
             extra["feed_min_offers"] = min_machines
@@ -233,8 +244,7 @@ def clore_rows(servers, ts, min_machines=5):
                 per = round(float(od) / 24.0 / gcnt, 4)
                 prices.append(per)
                 sid = s.get("id")
-                if isinstance(sid, int) and not isinstance(sid, bool):
-                    priced_machines.append((per, sid))
+                priced_machines.append((float(od) / 24.0 / gcnt, sid))
                 machines.add(sid if sid is not None else len(prices))
         if not seen_any:
             continue
@@ -244,12 +254,7 @@ def clore_rows(servers, ts, min_machines=5):
             lo = round(min(prices), 4)
             hi = round(max(prices), 4)
             basis = "median per-GPU price of available on-demand host USD-Blockchain listings (USD/day / 24 / gpu_count, 1 GPU); spot/bid excluded"
-            clore_extra = {}
-            if priced_machines:
-                priced_machines.sort(key=lambda x: (x[0], x[1]))
-                clore_extra["lowest_offer_node_id"] = str(priced_machines[0][1])
-                clore_extra["lowest_offer_node_id_kind"] = "machine"
-                clore_extra["lowest_offer_node_id_source"] = "servers[].id"
+            clore_extra = _lowest_offer_node_fields(priced_machines, "servers[].id")
             rows.append(row("Clore.ai", fam, form, gram, "Marketplace on-demand", med, basis, detail, ts,
                             gpu_count=1, min_gpus=1, offer_count=len(prices), distinct_machines=len(machines),
                             lowest_offer_usd=lo, highest_offer_usd=hi, unrented_servers=avail_all,
