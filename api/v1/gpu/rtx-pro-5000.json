@@ -15,9 +15,10 @@
   "cheapest_grouping": "cheapest[bucket] has one row per (vram_gb, form_factor, tier) group, sorted by vram_gb then price; SXM vs PCIe and vendor tiers (e.g. RunPod Community vs Secure) are never mixed. form_factor is 'unknown' when the source does not say.",
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
-  "last_checked": "2026-12-29T21:24:50Z",
-  "row_count": 4,
+  "last_checked": "2026-12-30T11:40:06Z",
+  "row_count": 5,
   "providers": [
+    "EverXCloud",
     "RunPod",
     "Vast.ai"
   ],
@@ -37,7 +38,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-29T21:24:35Z",
+        "verified_at": "2026-12-30T11:38:23Z",
         "source_url": "https://api.runpod.io/graphql",
         "quote": "gpuTypes.securePrice (list price, 1 GPU): $0.96",
         "availability": {
@@ -62,6 +63,41 @@
           "tier": "On-demand (Secure Cloud)",
           "vram_gb": 48
         }
+      },
+      {
+        "vram_gb": 48,
+        "provider": "EverXCloud",
+        "gpu": "RTX PRO 5000 Blackwell",
+        "tier": "On-demand (Premium)",
+        "tier_class": "on-demand",
+        "bucket": "on-demand",
+        "interruptible": false,
+        "hourly_usd_per_gpu": 1.76,
+        "unit": "hour",
+        "price_usd": 1.76,
+        "gpu_count": 1,
+        "min_gpus": 1,
+        "price_status": "listed",
+        "verified_at": "2026-12-30T11:37:26Z",
+        "source_url": "https://everxcloud.ai/pricing.md",
+        "quote": "EverXCloud offers[]: rtx-pro-5000-48gb-premium | RTX PRO 5000 Blackwell (premium, on-demand, US East), $1.76/GPU-hr",
+        "availability": {
+          "status": "unknown",
+          "in_stock": null,
+          "checked_at": null,
+          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+          "max_age_hours": null,
+          "max_age_source": "fallback",
+          "availability_expires_at": null,
+          "max_age_reason": "no check time to compute expiry"
+        },
+        "form_factor": "unknown",
+        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
+        "group": {
+          "form_factor": "unknown",
+          "tier": "On-demand (Premium)",
+          "vram_gb": 48
+        }
       }
     ],
     "spot-community": [
@@ -79,10 +115,10 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "marketplace",
-        "vram_note": "vendor reports 48GB (19 offers), 72GB (4 offers); official spec 48GB",
-        "verified_at": "2026-12-29T21:24:50Z",
+        "vram_note": "vendor reports 48GB (17 offers), 72GB (3 offers); official spec 48GB",
+        "verified_at": "2026-12-30T11:40:06Z",
         "source_url": "https://vast.ai/pricing",
-        "quote": "Vast offers API: 23 verified RTX PRO 5000 listings (23 offers on 23 machines); median $0.697/hr, min $0.5356/hr",
+        "quote": "Vast offers API: 20 verified RTX PRO 5000 listings (20 offers on 20 machines); median $0.697/hr, min $0.5941/hr",
         "availability": {
           "status": "unknown",
           "in_stock": null,
@@ -115,7 +151,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-29T21:24:35Z",
+        "verified_at": "2026-12-30T11:38:23Z",
         "source_url": "https://api.runpod.io/graphql",
         "quote": "gpuTypes.communityPrice (list price, 1 GPU): $0.82",
         "availability": {
@@ -148,38 +184,6 @@
       "provider": "Vast.ai",
       "gpu": "RTX PRO 5000",
       "vram_gb": 48,
-      "tier": "Marketplace on-demand (verified, 2x GPU)",
-      "tier_class": "marketplace",
-      "bucket": "spot-community",
-      "interruptible": false,
-      "hourly_usd_per_gpu": 0.6563,
-      "unit": "hour",
-      "price_usd": 0.6563,
-      "gpu_count": 2,
-      "server_hourly_usd": 1.3126,
-      "min_gpus": 2,
-      "price_status": "listed",
-      "vram_note": "vendor reports 48GB (6 offers), 72GB (4 offers); official spec 48GB",
-      "verified_at": "2026-12-29T21:24:50Z",
-      "source_url": "https://vast.ai/pricing",
-      "quote": "Vast offers API: median per-GPU dph_total over 10 offers on 10 machines = $0.6563 (2x GPU server = $1.3126/hr)",
-      "availability": {
-        "status": "unknown",
-        "in_stock": null,
-        "checked_at": null,
-        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-        "max_age_hours": null,
-        "max_age_source": "fallback",
-        "availability_expires_at": null,
-        "max_age_reason": "no check time to compute expiry"
-      },
-      "form_factor": "unknown",
-      "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption"
-    },
-    {
-      "provider": "Vast.ai",
-      "gpu": "RTX PRO 5000",
-      "vram_gb": 48,
       "tier": "Marketplace on-demand (verified)",
       "tier_class": "marketplace",
       "bucket": "spot-community",
@@ -190,10 +194,10 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "marketplace",
-      "vram_note": "vendor reports 48GB (19 offers), 72GB (4 offers); official spec 48GB",
-      "verified_at": "2026-12-29T21:24:50Z",
+      "vram_note": "vendor reports 48GB (17 offers), 72GB (3 offers); official spec 48GB",
+      "verified_at": "2026-12-30T11:40:06Z",
       "source_url": "https://vast.ai/pricing",
-      "quote": "Vast offers API: 23 verified RTX PRO 5000 listings (23 offers on 23 machines); median $0.697/hr, min $0.5356/hr",
+      "quote": "Vast offers API: 20 verified RTX PRO 5000 listings (20 offers on 20 machines); median $0.697/hr, min $0.5941/hr",
       "availability": {
         "status": "unknown",
         "in_stock": null,
@@ -221,7 +225,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-29T21:24:35Z",
+      "verified_at": "2026-12-30T11:38:23Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.communityPrice (list price, 1 GPU): $0.82",
       "availability": {
@@ -243,6 +247,38 @@
       "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
+      "provider": "Vast.ai",
+      "gpu": "RTX PRO 5000",
+      "vram_gb": 48,
+      "tier": "Marketplace on-demand (verified, 2x GPU)",
+      "tier_class": "marketplace",
+      "bucket": "spot-community",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 0.8336,
+      "unit": "hour",
+      "price_usd": 0.8336,
+      "gpu_count": 2,
+      "server_hourly_usd": 1.6671,
+      "min_gpus": 2,
+      "price_status": "listed",
+      "vram_note": "vendor reports 48GB (3 offers), 72GB (3 offers); official spec 48GB",
+      "verified_at": "2026-12-30T11:40:06Z",
+      "source_url": "https://vast.ai/pricing",
+      "quote": "Vast offers API: median per-GPU dph_total over 6 offers on 6 machines = $0.8336 (2x GPU server = $1.6671/hr)",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "interruptible/community/marketplace list price per GPU-hour (may be preempted); tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
       "provider": "RunPod",
       "gpu": "RTX PRO 5000",
       "vram_gb": 48,
@@ -256,7 +292,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-29T21:24:35Z",
+      "verified_at": "2026-12-30T11:38:23Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.securePrice (list price, 1 GPU): $0.96",
       "availability": {
@@ -276,10 +312,40 @@
       },
       "form_factor": "unknown",
       "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
+      "provider": "EverXCloud",
+      "gpu": "RTX PRO 5000 Blackwell",
+      "vram_gb": 48,
+      "tier": "On-demand (Premium)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 1.76,
+      "unit": "hour",
+      "price_usd": 1.76,
+      "gpu_count": 1,
+      "min_gpus": 1,
+      "price_status": "listed",
+      "verified_at": "2026-12-30T11:37:26Z",
+      "source_url": "https://everxcloud.ai/pricing.md",
+      "quote": "EverXCloud offers[]: rtx-pro-5000-48gb-premium | RTX PRO 5000 Blackwell (premium, on-demand, US East), $1.76/GPU-hr",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
     }
   ],
   "full_feed": "https://thelanternworks.com/api/v1/gpu-prices.json",
   "history": "https://thelanternworks.com/api/v1/gpu-prices/history.json",
-  "generation_id": "20261230T043300Z-e2949644",
-  "feed_updated_at": "2026-12-30T07:05:21Z"
+  "generation_id": "20261230T113823Z-7e358f8e",
+  "feed_updated_at": "2026-12-30T12:43:10Z"
 }
