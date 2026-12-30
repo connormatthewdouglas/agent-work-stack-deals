@@ -452,6 +452,46 @@ def _price_changes(latest: dict | None, history: dict | None, since: str | None 
     added = sum(r["direction"] == "new" for r in rows)
     removed = sum(r["direction"] == "removed" for r in rows)
     resized = sum(r["direction"] == "resize" for r in rows)
+    def _classify_change(c: dict) -> str:
+        kind = c.get("change")
+        if kind is None:
+            kind = c.get("direction")
+        if c.get("event_type") == "rekey":
+            kind = "rekey"
+        if kind in ("new", "removed", "resize", "rekey"):
+            return kind
+        if kind not in ("down", "up"):
+            return "unknown"
+        flag = c.get("composition_flag")
+        if flag in ("composition", "mixed"):
+            return flag
+        if flag not in (None, "price"):
+            return "unknown"
+        if c.get("same_node") is False:
+            return "replacement"
+        if c.get("same_node") is True:
+            return kind
+        return "unknown"
+
+    _split_labels = (
+        ("unknown", "unknown or unclassified"),
+        ("new", "new offers or listings"),
+        ("replacement", "replacements (different node)"),
+        ("down", "same-node price down"),
+        ("up", "same-node price up"),
+        ("composition", "composition (not a price move)"),
+        ("mixed", "mixed (not a price move)"),
+        ("resize", "resized"),
+        ("rekey", "re-keyed"),
+        ("removed", "no longer ranked"),
+    )
+    _split_counts = {k: 0 for k, _ in _split_labels}
+    for _r in rows:
+        _split_counts[_classify_change(_r)] += 1
+    _split_parts = [f"{_split_counts['unknown']} unknown or unclassified"]
+    _split_parts += [f"{_split_counts[k]} {label}" for k, label in _split_labels if k != "unknown" and _split_counts[k]]
+    _split_head = ", ".join(_split_parts)
+
     rekeyed = sum(r["direction"] == "rekey" for r in rows)
     comp_n = sum(r["direction"] in ("down", "up") and r.get("composition_flag") in ("composition", "mixed") for r in rows)
     unk_n = sum(r["direction"] in ("down", "up") and r.get("composition_flag") == "unknown" for r in rows)
@@ -471,8 +511,8 @@ def _price_changes(latest: dict | None, history: dict | None, since: str | None 
            "resizes": resized, "rekeys": rekeyed,
            "composition_changes": comp_n, "composition_unknown": unk_n,
            "changes": rows[:limit], "data_source": src,
-           "summary": (f"{len(rows)} tracked GPU change(s)" + (f" for '{gpu}'" if gpu else "") +
-                       f" between {window['from']} and {window['to']}: " + ", ".join(bits) + "."),
+           "summary": (_split_head + f" ({len(rows)} tracked GPU change(s)" + (f" for '{gpu}'" if gpu else "") +
+                       f" between {window['from']} and {window['to']} in total)."),
            "sorted_by": "date (newest first), then price drops, rises, removals, new rates",
            "note": "'new' = a rate first tracked in this window (no earlier price to compare). Each change cites the vendor source_url it was read from. Confirm on the vendor page before spending. Dedupe on event_id."}
     if paging is not None:
@@ -488,8 +528,8 @@ def _price_changes(latest: dict | None, history: dict | None, since: str | None 
             bits.append(f"{comp_n} composition (not a price move)")
         if unk_n:
             bits.append(f"{unk_n} composition unknown (not classified as a price move)")
-        out["summary"] = (f"{len(rows)} tracked GPU change(s) after the cursor" + (f" for '{gpu}'" if gpu else "") +
-                          f": " + ", ".join(bits) + "." + (" More available: call again with next_cursor." if paging["has_more"] else ""))
+        out["summary"] = (_split_head + f" ({len(rows)} tracked GPU change(s) after the cursor" + (f" for '{gpu}'" if gpu else "") +
+                          " in total)." + (" More available: call again with next_cursor." if paging["has_more"] else ""))
     elif since is not None:
         # Catch-up path for a windowed read: next_cursor sits just before the oldest event in the window, so paging
         # forward with it returns every event (none lost to limit). has_more = rows were cut by limit.
@@ -1110,7 +1150,8 @@ def _compare_gpu_prices(data: dict, gpu: str, limit: int = 10, history: dict | N
                       key=lambda r: r["hourly_equiv_usd"], default=None)
     # Shared lead rule (core.data_age.lead_key): a degraded (> 48 h) row is shown and flagged but never ranked first
     # while a fresh row exists; if none is fresh, stale_fallback says the top row is not a current price.
-    rows.sort(key=lambda r: (tier_class(r) == "reserved", data_age.lead_key(r, now, max_h=max_h), unresolved(r), out_of_stock(r), r["hourly_equiv_usd"], r.get("advertiser") or "", r.get("gpu") or "", rate_id(r)))
+    _is_interruptible_tie = lambda r: tier_class(r) == "interruptible" or r.get("interruptible") is True
+    rows.sort(key=lambda r: (tier_class(r) == "reserved", data_age.lead_key(r, now, max_h=max_h), unresolved(r), out_of_stock(r), r["hourly_equiv_usd"], _is_interruptible_tie(r), r.get("advertiser") or "", r.get("gpu") or "", rate_id(r)))
     stale_fallback, deg_note = data_age.degraded_note([r for r in rows if tier_class(r) != "reserved"], now, max_h=max_h)
     od = next((r for r in rows if tier_class(r) == "on-demand"), None)
     # Different memory sizes are different products (an A100 40GB is not an A100 80GB): name the cheapest per size.
@@ -1350,12 +1391,14 @@ def unknown_reason_counts(unknown_rows: list) -> dict:
     }
 
 
-def _mark_unknown(item: dict, r: dict, av: dict, now) -> None:
-    """P108: label each unknown row recoverable/unrecoverable; recoverable rows carry a refresh action."""
+def _mark_unknown(item: dict, r: dict, av: dict, now, held_entry: dict | None = None) -> None:
+    """Label each unknown row recoverable/unrecoverable, refresh action, and unknown/held_stale timing."""
+    from .freshness_guard import unknown_timing_fields
     cls = unknown_recoverability(item.get("reason"))
     item["unknown_recoverability"] = cls
     if cls == "recoverable":
         item["refresh_action"] = _refresh_action(r, av, now)
+    item.update(unknown_timing_fields(item, av, held_entry=held_entry))
 
 
 def _refresh_action(r: dict, av: dict, now) -> dict:
@@ -1663,7 +1706,7 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
                    "checked_at": rec.get("checked_at") or h.get("checked_at"),
                    "tier": rec.get("tier") or rec.get("tier") or "On-demand"}
             if _matches(row):
-                held_hits.append((row, rec.get("availability") if isinstance(rec.get("availability"), dict) else {}))
+                held_hits.append((row, rec.get("availability") if isinstance(rec.get("availability"), dict) else {}, h))
     if not rows and not held_hits:
         raise DealError("not_found", arg_hints.unknown_gpu(f"No tracked price for GPU '{gpu}'. Tracked models: {', '.join(gpu_models(data))}", gpu, gpu_models(data), "find_available_gpus"))
 
@@ -1682,11 +1725,11 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
     excluded_by_term = 0
     excluded_term_unknown = 0
 
-    def _bucket(r: dict, av: dict, *, held: str | None = None, region_unresolved: bool = False, from_rates: bool = True):
+    def _bucket(r: dict, av: dict, *, held: str | None = None, region_unresolved: bool = False, from_rates: bool = True, held_entry: dict | None = None):
         from .gpu_availability import is_firm_observation
         if held or region_unresolved or _is_static_label(av):
             item = _live_item(r, av, _unknown_stock_reason(av, held=held, region_unresolved=region_unresolved), now=clock, from_rates=from_rates)
-            _mark_unknown(item, r, av, clock)
+            _mark_unknown(item, r, av, clock, held_entry=held_entry)
             unknown.append(item)
             return
         # P64: quota/region/check failures are not firm, even if in_stock was stored as a bool.
@@ -1746,7 +1789,7 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         region_unresolved = bool(cons.get("region") and any(u["constraint"] == "region" for u in ev["unknown"]))
         _bucket(r, av, region_unresolved=region_unresolved)
 
-    for row, av in held_hits:
+    for row, av, held_entry in held_hits:
         if term is not None and not row_matches_term(row, term):
             excluded_by_term += 1
             if term not in ("on_demand", "reserved") and tier_class(row) == "reserved" and term_months(row.get("tier")) is None:
@@ -1756,7 +1799,7 @@ def _find_available_gpus(data: dict, gpu: str, gpus: int = 1, limit: int = 10,
         # Price-row checked_at is never attempt evidence (GPU-PRICES-FIELDS).
         # An empty av yields never_attempted / never_read; the item may still
         # surface the price stamp on checked_at for display.
-        _bucket(row, av, held="held_stale", from_rates=False)
+        _bucket(row, av, held="held_stale", from_rates=False, held_entry=held_entry)
 
     def _fresh_key(item: dict):
         ts = _parse_dt(item.get("checked_at")) if item.get("checked_at") else None

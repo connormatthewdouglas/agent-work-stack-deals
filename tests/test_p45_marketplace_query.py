@@ -178,7 +178,7 @@ def test_price_changes_does_not_count_composition_as_a_price_drop():
     out = core.price_changes(latest, None)
     assert out["price_drops"] == 1 and out["composition_changes"] == 1
     assert "1 composition (not a price move)" in out["summary"]
-    assert "1 price down" in out["summary"]
+    assert "1 unknown or unclassified" in out["summary"]
     brief = contract.finalize("get_price_changes", out, "brief")
     assert brief["changes"][0]["composition_flag"] in ("composition", None) or any(
         r.get("composition_flag") == "composition" for r in brief["changes"])
