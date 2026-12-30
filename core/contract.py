@@ -642,6 +642,29 @@ _P109_ROW_SCHEMA = {
     "last_seen_hours_ago_null_reason": {"type": ["string", "null"], "enum": ["never_read", None]},
     "caller_cutoff_hours": {"type": "number", "exclusiveMinimum": 0, "description": (
         "P109: present on rows moved from available to unknown (reason caller_cutoff) by max_stock_age_hours.")},
+    "stock_guard_basis_source": {"type": ["string", "null"], "enum": [
+        "vendor_claim", "observed_recheck_gap", "default", "policy", None], "description": (
+        "Provenance of stock_guard_hours: vendor_claim, observed_recheck_gap, default, or policy (a shorter or longer "
+        "recorded expiry applied by the freshness policy). Null when a non-default claim lifetime has no recorded source.")},
+    "stock_guard_basis_source_null_reason": {"type": ["string", "null"]},
+    "guard_unproven_until": {"type": ["object", "null"], "description": (
+        "Present on default_8h_guard rows: last_observed_recheck_gap_seconds (or null with reason) and n_rechecks.")},
+    "stock_guard_sample_window": {"type": ["object", "null"], "description": (
+        "When stock_guard_basis_source is observed_recheck_gap, the {from, to, n_rechecks} sample window; else null.")},
+    "stock_guard_sample_window_null_reason": {"type": ["string", "null"]},
+    "last_probe_failed_at": {"type": ["string", "null"], "format": "date-time", "description": (
+        "On held_stale rows, the UTC Z timestamp when the last probe failed, or null with reason when not recorded.")},
+    "last_probe_failed_at_null_reason": {"type": ["string", "null"]},
+    "unknown_since": {"type": ["string", "null"], "format": "date-time", "description": (
+        "On unknown-stock rows, the UTC Z timestamp since when the row has been unknown, or null with reason.")},
+    "unknown_since_basis": {"type": ["string", "null"]},
+    "unknown_since_null_reason": {"type": ["string", "null"]},
+    "held_stale_until": {"type": ["string", "null"], "format": "date-time", "description": (
+        "On held_stale rows, scheduled end timestamp if recorded; otherwise null (event-driven until re-verified).")},
+    "held_stale_until_null_reason": {"type": ["string", "null"]},
+    "held_stale_end_condition": {"type": ["string", "null"], "enum": [
+        "scheduled_expiry", "reverified_price_check", None]},
+    "held_stale_expired": {"type": ["boolean", "null"]},
 }
 for _l in ("available", "sold_out", "unknown"):
     EXTRA_PROPS["find_available_gpus"][_l].setdefault("items", {"type": "object"}).setdefault("properties", {}).update(_P109_ROW_SCHEMA)

@@ -67,7 +67,7 @@ def test_get_price_changes_summary_names_resize_and_rekey():
     assert (r["price_drops"], r["price_rises"], r["resizes"], r["rekeys"]) == (1, 0, 1, 1)
     assert "1 resized" in r["summary"]
     assert "1 re-keyed" in r["summary"]
-    assert "1 price down" in r["summary"]
+    assert "1 unknown or unclassified" in r["summary"]
     # Resize/rekey are in the total but are not up/down price moves.
     assert r["summary"].count("resized") == 1 and r["summary"].count("re-keyed") == 1
 

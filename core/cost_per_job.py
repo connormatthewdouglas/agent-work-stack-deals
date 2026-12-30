@@ -92,13 +92,22 @@ def _unknown_stock_counts(priced: list, cons: dict, now) -> dict:
     }
 
 
+RANKING_BASIS_VERSION = "1.1"
+RANKING_REASON_ENUM = (
+    "cheaper_fresh_ranked_lower_by_tier",
+    "active_outage",
+    "stock_unverified",
+    "sold_out",
+    "cut_by_top_n",
+)
 _RANKING_RULE = ("cheaper_ranked_lower names the cheaper returned rows the summary calls ranked lower, "
                  "with the same reason; cheaper_excluded names cheaper ranked candidates not returned "
                  "because of top_n. Empty lists mean no such row.")
 
 
 def _ranking_markers(priced, note_rows, now, lead_rentable, _avail_tier, _unres, tier_class,
-                     sold_out_for_rank, _row_outage_id, od_note, unver_note, oos_msg) -> dict:
+                     sold_out_for_rank, _row_outage_id, od_note, unver_note, oos_msg,
+                     active_outages: dict | None = None) -> dict:
     """Machine-readable form of the summary's cheaper-ranked-lower notes.
 
     cheaper_ranked_lower lists cheaper rows the response returns (priced[:top_n]) that the summary
@@ -106,39 +115,63 @@ def _ranking_markers(priced, note_rows, now, lead_rentable, _avail_tier, _unres,
     candidates that top_n cut from the response, so a field-only parser can tell a returned demotion
     from a row that is not shown.
     """
+    from .deals import to_utc_z
     top = priced[0]
+    top_cost = top["monthly_cost_usd"]
+    outage_map = active_outages if isinstance(active_outages, dict) else {}
 
     def _entry(r, reason):
-        return {"rate_id": rate_id(r), "vendor": r.get("advertiser"), "gpu": r.get("gpu"),
-                "tier": r.get("tier"), "tier_class": tier_class(r),
-                "compute_subtotal_usd": r["monthly_cost_usd"], "reason": reason}
+        cost = r["monthly_cost_usd"]
+        delta_usd = round(cost - top_cost, 4) if isinstance(cost, (int, float)) and isinstance(top_cost, (int, float)) else None
+        delta_pct = (round(((cost - top_cost) / top_cost) * 100.0, 2)
+                     if delta_usd is not None and top_cost > 0 else None)
+        e = {"rate_id": rate_id(r), "vendor": r.get("advertiser"), "gpu": r.get("gpu"),
+             "tier": r.get("tier"), "tier_class": tier_class(r),
+             "compute_subtotal_usd": cost, "delta_usd": delta_usd, "delta_pct": delta_pct,
+             "reason": reason}
+        if reason == "active_outage":
+            oid = _row_outage_id(r)
+            rec = outage_map.get(oid) if oid else None
+            raw_until = None
+            if isinstance(rec, dict):
+                raw_until = rec.get("outage_until") or rec.get("expected_end_at") or rec.get("estimated_recovery_at")
+            e["outage_until"] = to_utc_z(raw_until) if raw_until else None
+            if e["outage_until"] is None:
+                e["outage_until_null_reason"] = "no_end_time_published"
+        return e
 
     ranked_lower = []
     if od_note:
         fresh_cheaper = [r for r in note_rows if not data_age.age_fields(r, now)["degraded"]
                          and _avail_tier(r) == _avail_tier(top) and not _unres(r)
-                         and r["monthly_cost_usd"] < top["monthly_cost_usd"]]
+                         and r["monthly_cost_usd"] < top_cost]
         if fresh_cheaper:
             ranked_lower.append(_entry(min(fresh_cheaper, key=lambda r: r["monthly_cost_usd"]),
                                        "cheaper_fresh_ranked_lower_by_tier"))
     if unver_note:
         cheaper_unver = [r for r in note_rows if not data_age.age_fields(r, now)["degraded"] and _avail_tier(r) == 1
-                         and not _unres(r) and r["monthly_cost_usd"] < top["monthly_cost_usd"]]
+                         and not _unres(r) and r["monthly_cost_usd"] < top_cost]
         if cheaper_unver:
             c = min(cheaper_unver, key=lambda r: r["monthly_cost_usd"])
             ranked_lower.append(_entry(c, "active_outage" if _row_outage_id(c) else "stock_unverified"))
     if oos_msg and not sold_out_for_rank(top):
-        cheaper = [r for r in note_rows if sold_out_for_rank(r) and r["monthly_cost_usd"] < top["monthly_cost_usd"]]
+        cheaper = [r for r in note_rows if sold_out_for_rank(r) and r["monthly_cost_usd"] < top_cost]
         if cheaper:
             ranked_lower.append(_entry(min(cheaper, key=lambda r: r["monthly_cost_usd"]), "sold_out"))
 
     excluded = [_entry(r, "cut_by_top_n") for r in priced[len(note_rows):]
-                if r["monthly_cost_usd"] < top["monthly_cost_usd"]]
+                if r["monthly_cost_usd"] < top_cost]
     excluded.sort(key=lambda e: e["compute_subtotal_usd"])
+    listed_ids = {e["rate_id"] for e in ranked_lower} | {e["rate_id"] for e in excluded}
+    all_cheaper_ids = {rate_id(r) for r in priced[1:] if r["monthly_cost_usd"] < top_cost}
+    coverage = "complete" if all_cheaper_ids <= listed_ids else "partial"
     return {
         "ranking_basis": {
+            "ranking_basis_version": RANKING_BASIS_VERSION,
             "top_rate_id": rate_id(top),
             "top_is_rentable_now": bool(lead_rentable),
+            "reason_enum": list(RANKING_REASON_ENUM),
+            "basis_coverage": coverage,
             "cheaper_ranked_lower": ranked_lower,
             "rule": _RANKING_RULE,
         },
@@ -173,7 +206,10 @@ def estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: i
             out["unknown_recoverable_count"] = 0
             out["unknown_unrecoverable_count"] = 0
         if "results" in out and "ranking_basis" not in out:
-            out["ranking_basis"] = {"top_rate_id": None, "top_is_rentable_now": False,
+            out["ranking_basis"] = {"ranking_basis_version": RANKING_BASIS_VERSION,
+                                    "top_rate_id": None, "top_is_rentable_now": False,
+                                    "reason_enum": list(RANKING_REASON_ENUM),
+                                    "basis_coverage": "complete",
                                     "cheaper_ranked_lower": [], "rule": _RANKING_RULE}
             out["cheaper_excluded"] = []
     return out
@@ -560,7 +596,8 @@ def _estimate_job_cost(data: dict, gpu_family: str | None = None, gpus_per_job: 
                           f"{c['vendor']} {c['gpu']} at ${c['worst_case_compute_usd']:,.2f}; "
                           "compute_subtotal_usd is still the zero-interruption floor.")
     out.update(_ranking_markers(priced, note_rows, now, lead_rentable, _avail_tier, _unres, tier_class,
-                                sold_out_for_rank, _row_outage_id, od_note, unver_note, oos_msg))
+                                sold_out_for_rank, _row_outage_id, od_note, unver_note, oos_msg,
+                                active_outages=_active_outages))
     out.update(_unknown_stock_counts(priced, cons, now))
     _attach_true_cost(out, out_rows, priced, data, job_hours=job_hours, egress_gb=egress_gb, storage_gb=storage_gb,
                       budget=cap)
