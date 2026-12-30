@@ -2,9 +2,9 @@
   "schema": "lantern-works-coverage/1",
   "license": "CC BY 4.0",
   "source": "/api/v1/gpu-prices.json",
-  "feed_updated_at": "2026-12-30T04:00:38Z",
-  "generation_id": "20261230T031431Z-5bf309df",
-  "as_of": "2026-12-30T04:00:38Z",
+  "feed_updated_at": "2026-12-30T05:00:43Z",
+  "generation_id": "20261230T043300Z-e2949644",
+  "as_of": "2026-12-30T05:00:43Z",
   "cell_values": {
     "in stock": "sourced rate and a current in-stock claim at build time",
     "priced": "sourced rate; no current in-stock claim (unknown is not sold out)",
@@ -22,7 +22,7 @@
     ],
     "vendors": 30,
     "cells_priced_or_in_stock": 160,
-    "cells_in_stock": 15,
+    "cells_in_stock": 23,
     "models_single_vendor": [
       "A10G",
       "GB300",
@@ -99,10 +99,9 @@
       ],
       "vendors": {
         "Civo": {
-          "status": "in stock",
+          "status": "priced",
           "rows": 2,
-          "checked_at": "2026-12-29T22:35:25Z",
-          "stock_checked_at": "2026-12-29T21:21:46Z"
+          "checked_at": "2026-12-29T22:35:25Z"
         },
         "E2E Networks": {
           "status": "priced",
@@ -125,9 +124,10 @@
           "checked_at": "2026-12-29T22:36:11Z"
         },
         "Lambda": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-12-29T22:36:22Z"
+          "checked_at": "2026-12-29T22:36:22Z",
+          "stock_checked_at": "2026-12-30T04:29:36Z"
         },
         "Lium": {
           "status": "in stock",
@@ -146,9 +146,10 @@
           "checked_at": "2026-12-29T22:36:36Z"
         },
         "Oblivus": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-29T22:37:05Z"
+          "checked_at": "2026-12-29T22:37:05Z",
+          "stock_checked_at": "2026-12-30T04:29:34Z"
         },
         "Packet.ai": {
           "status": "priced",
@@ -161,19 +162,22 @@
           "checked_at": "2026-12-29T21:24:45Z"
         },
         "Thunder Compute": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-29T22:37:50Z"
+          "checked_at": "2026-12-29T22:37:50Z",
+          "stock_checked_at": "2026-12-30T04:29:39Z"
         },
         "Vast.ai": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-29T22:38:03Z"
+          "checked_at": "2026-12-29T22:38:03Z",
+          "stock_checked_at": "2026-12-30T04:29:24Z"
         },
         "Verda (formerly DataCrunch)": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 4,
-          "checked_at": "2026-12-29T22:38:11Z"
+          "checked_at": "2026-12-29T22:38:11Z",
+          "stock_checked_at": "2026-12-30T04:29:35Z"
         }
       },
       "vendor_lists": {
@@ -183,7 +187,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 15,
-      "in_stock_vendor_count": 2
+      "in_stock_vendor_count": 6
     },
     {
       "model": "H100",
@@ -197,10 +201,9 @@
       ],
       "vendors": {
         "Civo": {
-          "status": "in stock",
+          "status": "priced",
           "rows": 1,
-          "checked_at": "2026-12-29T22:35:25Z",
-          "stock_checked_at": "2026-12-29T21:21:46Z"
+          "checked_at": "2026-12-29T22:35:25Z"
         },
         "CoreWeave": {
           "status": "priced",
@@ -228,9 +231,10 @@
           "checked_at": "2026-12-29T22:36:04Z"
         },
         "Lambda": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-12-29T22:36:22Z"
+          "checked_at": "2026-12-29T22:36:22Z",
+          "stock_checked_at": "2026-12-30T04:29:36Z"
         },
         "Lium": {
           "status": "in stock",
@@ -264,14 +268,16 @@
           "checked_at": "2026-12-29T21:24:45Z"
         },
         "Thunder Compute": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-29T22:37:50Z"
+          "checked_at": "2026-12-29T22:37:50Z",
+          "stock_checked_at": "2026-12-30T04:29:39Z"
         },
         "Verda (formerly DataCrunch)": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 2,
-          "checked_at": "2026-12-29T22:38:11Z"
+          "checked_at": "2026-12-29T22:38:11Z",
+          "stock_checked_at": "2026-12-30T04:29:35Z"
         }
       },
       "vendor_lists": {
@@ -280,7 +286,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 15,
-      "in_stock_vendor_count": 2
+      "in_stock_vendor_count": 4
     },
     {
       "model": "L40S",
@@ -367,9 +373,10 @@
       ],
       "vendors": {
         "Clore.ai": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-29T21:24:51Z"
+          "checked_at": "2026-12-29T21:24:51Z",
+          "stock_checked_at": "2026-12-30T04:29:38Z"
         },
         "EverXCloud": {
           "status": "priced",
@@ -413,9 +420,10 @@
           "checked_at": "2026-12-29T22:37:35Z"
         },
         "Vast.ai": {
-          "status": "priced",
+          "status": "in stock",
           "rows": 1,
-          "checked_at": "2026-12-29T22:38:09Z"
+          "checked_at": "2026-12-29T22:38:09Z",
+          "stock_checked_at": "2026-12-30T04:29:29Z"
         }
       },
       "vendor_lists": {
@@ -425,7 +433,7 @@
         "Vast.ai": "listed"
       },
       "vendor_count": 10,
-      "in_stock_vendor_count": 1
+      "in_stock_vendor_count": 3
     },
     {
       "model": "H200",
