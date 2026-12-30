@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import json
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -115,14 +116,82 @@ def test_stock_age_printed_beside_top_pick_rate(mode):
     assert out["summary"].index("(stock_age_hours") < out["summary"].index("instance(s)")
 
 
+def _synthetic_stock_age_feed(age_hours):
+    """A single synthetic offer. Its price has timestamps even when its stock read does not."""
+    now = datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc)
+    price_stamp = "2026-01-15T11:00:00Z"
+    if age_hours is None:
+        availability = {"status": "unknown", "in_stock": None, "stock_read_at": None, "checked_at": None}
+    else:
+        read_stamp = (now - timedelta(hours=age_hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        availability = {"status": "available when checked", "in_stock": True,
+                        "stock_read_at": read_stamp, "checked_at": read_stamp}
+    return {
+        "feed_updated_at": "2026-01-15T12:00:00Z",
+        "rates": [{
+            "advertiser": "Example Vendor",
+            "gpu": "B200",
+            "vram_gb": 180,
+            "gpu_count": 1,
+            "min_gpus": 1,
+            "tier": "On-demand",
+            "tier_class": "on-demand",
+            "interruptible": False,
+            "unit": "hour",
+            "billing_unit": "hourly",
+            "price_usd": 7.36,
+            "hourly_equiv_usd": 7.36,
+            "checked_at": price_stamp,
+            "verified_at": price_stamp,
+            "source_url": "https://example.com/prices",
+            "availability": availability,
+        }],
+    }
+
+
 @pytest.mark.parametrize("mode", MODES)
-def test_null_stock_age_is_not_printed_as_zero(mode):
-    d = _feed()
-    raw = cost_per_job.estimate_job_cost(d, "B200", job_hours=8)
+def test_null_stock_age_is_not_printed_as_zero(mode, monkeypatch):
+    d = _synthetic_stock_age_feed(None)
+    monkeypatch.setenv("LW_AVAIL_NOW", d["feed_updated_at"])
+    now = datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc)
+    raw = cost_per_job.estimate_job_cost(d, "B200", job_hours=8, now=now)
+    assert len(raw["results"]) == 1
+    assert raw["results"][0]["vendor"] == "Example Vendor"
     assert raw["results"][0]["stock_age_hours"] is None
+    assert raw["results"][0]["stock_read_state"] == "never_read"
     out = _final(raw, mode)
+    if mode == "full":
+        assert "stock_age_hours" in out["results"][0]
+        assert out["results"][0]["stock_age_hours"] is None
+    else:
+        assert out["results"][0].get("stock_age_hours") is None
+    assert "stock_age_hours" not in raw["summary"]
     assert "stock_age_hours" not in out["summary"]
     assert "at ${:,.2f} (".format(raw["results"][0]["compute_subtotal_usd"]) in out["summary"]
+    # Nothing is printed between the rate and the instance count, in particular not an invented zero age.
+    for summary in (raw["summary"], out["summary"]):
+        assert "Example Vendor B200 at $58.88 (1 instance(s), 1 GPUs billed) for 8 h;" in summary
+        offer = summary[summary.index("Example Vendor"):summary.index("for 8 h;")]
+        assert "0" not in offer.replace("B200", "", 1), offer
+
+
+@pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize("age", [0.4, 0.0])
+def test_synthetic_known_stock_age_is_printed_beside_top_pick_rate(mode, age, monkeypatch):
+    d = _synthetic_stock_age_feed(age)
+    monkeypatch.setenv("LW_AVAIL_NOW", d["feed_updated_at"])
+    now = datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc)
+    raw = cost_per_job.estimate_job_cost(d, "B200", job_hours=8, now=now)
+    assert len(raw["results"]) == 1
+    top = raw["results"][0]
+    assert top["vendor"] == "Example Vendor"
+    assert top["stock_age_hours"] == age
+    out = _final(raw, mode)
+    if mode == "full":
+        assert out["results"][0]["stock_age_hours"] == age
+    want = "at ${:,.2f} (stock_age_hours {:g})".format(top["compute_subtotal_usd"], age)
+    assert want in out["summary"]
+    assert out["summary"].index("(stock_age_hours") < out["summary"].index("instance(s)")
 
 
 @pytest.mark.parametrize("gpu,reason,phrase", [
