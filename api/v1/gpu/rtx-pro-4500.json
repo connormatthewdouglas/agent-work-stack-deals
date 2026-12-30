@@ -15,7 +15,7 @@
   "cheapest_grouping": "cheapest[bucket] has one row per (vram_gb, form_factor, tier) group, sorted by vram_gb then price; SXM vs PCIe and vendor tiers (e.g. RunPod Community vs Secure) are never mixed. form_factor is 'unknown' when the source does not say.",
   "price_basis": "hourly_usd_per_gpu = per-GPU hourly equivalent (monthly rows / 730 h); multi-GPU instances also give server_hourly_usd",
   "reserved_policy": "reserved rows and serverless rows (core.serverless.rate_reason: per-second price, or serverless/flex/active-worker/per-second/scale-to-zero on tier, billing, or price basis) are listed under rows but omitted from cheapest. A bucket key such as monthly or spot-community is omitted when every row in it fails that same headline rule (including min_gpus above 1). Those rows stay under rows.",
-  "last_checked": "2026-12-30T20:50:29Z",
+  "last_checked": "2026-12-30T21:24:54Z",
   "row_count": 9,
   "providers": [
     "EverXCloud",
@@ -41,7 +41,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-30T15:13:53Z",
+        "verified_at": "2026-12-30T21:24:24Z",
         "source_url": "https://api.runpod.io/graphql",
         "quote": "gpuTypes.securePrice (list price, 1 GPU): $0.72",
         "availability": {
@@ -104,41 +104,6 @@
       },
       {
         "vram_gb": 32,
-        "provider": "EverXCloud",
-        "gpu": "RTX PRO 4500 Blackwell",
-        "tier": "On-demand (Premium)",
-        "tier_class": "on-demand",
-        "bucket": "on-demand",
-        "interruptible": false,
-        "hourly_usd_per_gpu": 0.94,
-        "unit": "hour",
-        "price_usd": 0.94,
-        "gpu_count": 1,
-        "min_gpus": 1,
-        "price_status": "listed",
-        "verified_at": "2026-12-30T15:12:36Z",
-        "source_url": "https://everxcloud.ai/pricing.md",
-        "quote": "EverXCloud offers[]: rtx-pro-4500-32gb-premium | RTX PRO 4500 Blackwell (premium, on-demand, US Central), $0.94/GPU-hr",
-        "availability": {
-          "status": "unknown",
-          "in_stock": null,
-          "checked_at": null,
-          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-          "max_age_hours": null,
-          "max_age_source": "fallback",
-          "availability_expires_at": null,
-          "max_age_reason": "no check time to compute expiry"
-        },
-        "form_factor": "unknown",
-        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
-        "group": {
-          "form_factor": "unknown",
-          "tier": "On-demand (Premium)",
-          "vram_gb": 32
-        }
-      },
-      {
-        "vram_gb": 32,
         "provider": "Verda (formerly DataCrunch)",
         "gpu": "RTX PRO 4500",
         "tier": "On-demand instance (1x GPU)",
@@ -151,7 +116,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-30T15:14:19Z",
+        "verified_at": "2026-12-30T21:24:54Z",
         "source_url": "https://api.datacrunch.io/v1/instance-types",
         "quote": "instance-types price_per_hour (1 GPU): $1.0",
         "availability": {
@@ -176,6 +141,41 @@
           "tier": "On-demand instance (1x GPU)",
           "vram_gb": 32
         }
+      },
+      {
+        "vram_gb": 32,
+        "provider": "EverXCloud",
+        "gpu": "RTX PRO 4500 Blackwell",
+        "tier": "On-demand (Premium)",
+        "tier_class": "on-demand",
+        "bucket": "on-demand",
+        "interruptible": false,
+        "hourly_usd_per_gpu": 1.05,
+        "unit": "hour",
+        "price_usd": 1.05,
+        "gpu_count": 1,
+        "min_gpus": 1,
+        "price_status": "listed",
+        "verified_at": "2026-12-30T21:24:01Z",
+        "source_url": "https://everxcloud.ai/pricing.md",
+        "quote": "EverXCloud offers[]: rtx-pro-4500-32gb-premium | RTX PRO 4500 Blackwell (premium, on-demand, US East), $1.05/GPU-hr",
+        "availability": {
+          "status": "unknown",
+          "in_stock": null,
+          "checked_at": null,
+          "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+          "max_age_hours": null,
+          "max_age_source": "fallback",
+          "availability_expires_at": null,
+          "max_age_reason": "no check time to compute expiry"
+        },
+        "form_factor": "unknown",
+        "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption",
+        "group": {
+          "form_factor": "unknown",
+          "tier": "On-demand (Premium)",
+          "vram_gb": 32
+        }
       }
     ],
     "spot-community": [
@@ -187,15 +187,15 @@
         "tier_class": "marketplace",
         "bucket": "spot-community",
         "interruptible": false,
-        "hourly_usd_per_gpu": 0.3711,
+        "hourly_usd_per_gpu": 0.36,
         "unit": "hour",
-        "price_usd": 0.3711,
+        "price_usd": 0.36,
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "marketplace",
-        "verified_at": "2026-12-30T15:14:06Z",
+        "verified_at": "2026-12-30T21:24:37Z",
         "source_url": "https://vast.ai/pricing",
-        "quote": "Vast offers API: 5 verified RTX PRO 4500 listings (5 offers on 5 machines); median $0.3711/hr, min $0.3356/hr",
+        "quote": "Vast offers API: 6 verified RTX PRO 4500 listings (6 offers on 6 machines); median $0.36/hr, min $0.2963/hr",
         "availability": {
           "status": "unknown",
           "in_stock": null,
@@ -328,7 +328,7 @@
         "gpu_count": 1,
         "min_gpus": 1,
         "price_status": "listed",
-        "verified_at": "2026-12-30T15:14:19Z",
+        "verified_at": "2026-12-30T21:24:54Z",
         "source_url": "https://api.datacrunch.io/v1/instance-types",
         "quote": "instance-types spot_price (1 GPU): $0.5",
         "availability": {
@@ -365,15 +365,15 @@
       "tier_class": "marketplace",
       "bucket": "spot-community",
       "interruptible": false,
-      "hourly_usd_per_gpu": 0.3711,
+      "hourly_usd_per_gpu": 0.36,
       "unit": "hour",
-      "price_usd": 0.3711,
+      "price_usd": 0.36,
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "marketplace",
-      "verified_at": "2026-12-30T15:14:06Z",
+      "verified_at": "2026-12-30T21:24:37Z",
       "source_url": "https://vast.ai/pricing",
-      "quote": "Vast offers API: 5 verified RTX PRO 4500 listings (5 offers on 5 machines); median $0.3711/hr, min $0.3356/hr",
+      "quote": "Vast offers API: 6 verified RTX PRO 4500 listings (6 offers on 6 machines); median $0.36/hr, min $0.2963/hr",
       "availability": {
         "status": "unknown",
         "in_stock": null,
@@ -491,7 +491,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-30T15:14:19Z",
+      "verified_at": "2026-12-30T21:24:54Z",
       "source_url": "https://api.datacrunch.io/v1/instance-types",
       "quote": "instance-types spot_price (1 GPU): $0.5",
       "availability": {
@@ -526,7 +526,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-30T15:13:53Z",
+      "verified_at": "2026-12-30T21:24:24Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.securePrice (list price, 1 GPU): $0.72",
       "availability": {
@@ -561,7 +561,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-30T15:13:53Z",
+      "verified_at": "2026-12-30T21:24:24Z",
       "source_url": "https://api.runpod.io/graphql",
       "quote": "gpuTypes.securePrice (list price, 1 GPU): $0.72",
       "availability": {
@@ -613,36 +613,6 @@
       "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
     },
     {
-      "provider": "EverXCloud",
-      "gpu": "RTX PRO 4500 Blackwell",
-      "vram_gb": 32,
-      "tier": "On-demand (Premium)",
-      "tier_class": "on-demand",
-      "bucket": "on-demand",
-      "interruptible": false,
-      "hourly_usd_per_gpu": 0.94,
-      "unit": "hour",
-      "price_usd": 0.94,
-      "gpu_count": 1,
-      "min_gpus": 1,
-      "price_status": "listed",
-      "verified_at": "2026-12-30T15:12:36Z",
-      "source_url": "https://everxcloud.ai/pricing.md",
-      "quote": "EverXCloud offers[]: rtx-pro-4500-32gb-premium | RTX PRO 4500 Blackwell (premium, on-demand, US Central), $0.94/GPU-hr",
-      "availability": {
-        "status": "unknown",
-        "in_stock": null,
-        "checked_at": null,
-        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
-        "max_age_hours": null,
-        "max_age_source": "fallback",
-        "availability_expires_at": null,
-        "max_age_reason": "no check time to compute expiry"
-      },
-      "form_factor": "unknown",
-      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
-    },
-    {
       "provider": "Verda (formerly DataCrunch)",
       "gpu": "RTX PRO 4500",
       "vram_gb": 32,
@@ -656,7 +626,7 @@
       "gpu_count": 1,
       "min_gpus": 1,
       "price_status": "listed",
-      "verified_at": "2026-12-30T15:14:19Z",
+      "verified_at": "2026-12-30T21:24:54Z",
       "source_url": "https://api.datacrunch.io/v1/instance-types",
       "quote": "instance-types price_per_hour (1 GPU): $1.0",
       "availability": {
@@ -676,10 +646,40 @@
       },
       "form_factor": "unknown",
       "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
+    },
+    {
+      "provider": "EverXCloud",
+      "gpu": "RTX PRO 4500 Blackwell",
+      "vram_gb": 32,
+      "tier": "On-demand (Premium)",
+      "tier_class": "on-demand",
+      "bucket": "on-demand",
+      "interruptible": false,
+      "hourly_usd_per_gpu": 1.05,
+      "unit": "hour",
+      "price_usd": 1.05,
+      "gpu_count": 1,
+      "min_gpus": 1,
+      "price_status": "listed",
+      "verified_at": "2026-12-30T21:24:01Z",
+      "source_url": "https://everxcloud.ai/pricing.md",
+      "quote": "EverXCloud offers[]: rtx-pro-4500-32gb-premium | RTX PRO 4500 Blackwell (premium, on-demand, US East), $1.05/GPU-hr",
+      "availability": {
+        "status": "unknown",
+        "in_stock": null,
+        "checked_at": null,
+        "note": "No availability signal from this vendor for this offer; unknown, not sold out.",
+        "max_age_hours": null,
+        "max_age_source": "fallback",
+        "availability_expires_at": null,
+        "max_age_reason": "no check time to compute expiry"
+      },
+      "form_factor": "unknown",
+      "price_basis_label": "on-demand list price per GPU-hour; tracked providers only; excludes storage, egress, idle time and preemption"
     }
   ],
   "full_feed": "https://thelanternworks.com/api/v1/gpu-prices.json",
   "history": "https://thelanternworks.com/api/v1/gpu-prices/history.json",
-  "generation_id": "20261230T205459Z-e1b2c9cc",
-  "feed_updated_at": "2026-12-30T21:24:37Z"
+  "generation_id": "20261230T213455Z-bb52f95b",
+  "feed_updated_at": "2026-12-30T21:36:00Z"
 }
