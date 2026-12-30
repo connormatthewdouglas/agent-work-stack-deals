@@ -11,15 +11,15 @@ Free MCP server for GPU cloud rental prices, price changes and deals. The local 
 <!-- LIVE_GPU_PRICES_START -->
 ## Live GPU prices
 
-Cheapest tracked rate per GPU, from the public feed (feed updated 2026-12-29T22:50:31Z). Same headline each model's rental page on [thelanternworks.com](https://thelanternworks.com/gpu/?ref=readme) names as cheapest among tracked providers; spot, marketplace and interruptible rates are included when they are the lowest, and the offer type is shown. Stock status is the feed's own availability reading for that row: "unknown" means no current stock signal, not sold out. Prices are not real-time; confirm on the vendor's page before you rent.
+Cheapest tracked rate per GPU, from the public feed (feed updated 2026-12-30T00:24:26Z). Same headline each model's rental page on [thelanternworks.com](https://thelanternworks.com/gpu/?ref=readme) names as cheapest among tracked providers; spot, marketplace and interruptible rates are included when they are the lowest, and the offer type is shown. Stock status is the feed's own availability reading for that row: "unknown" means no current stock signal, not sold out. Prices are not real-time; confirm on the vendor's page before you rent.
 
 | GPU | Cheapest tracked provider | $/hr | Stock status | Checked at |
 |---|---|---|---|---|
-| H100 | Lium (H100 SXM, Marketplace spot node (interruptible)) | $1.90/hr | available when checked | 2026-12-29T20:44:14Z |
+| H100 | Lium (H100 SXM, Marketplace spot node (interruptible)) | $1.90/hr | available when checked | 2026-12-29T23:41:31Z |
 | H200 | Verda (formerly DataCrunch) (H200 SXM, Spot instance (1x GPU)) | $3.19/hr | unknown | 2026-12-29T22:38:11Z |
 | B200 | Verda (formerly DataCrunch) (B200, Spot instance (1x GPU)) | $3.612/hr | unknown | 2026-12-29T21:25:03Z |
-| A100 | Verda (formerly DataCrunch) (A100 SXM, Spot instance (1x GPU)) | $0.58/hr | unknown (stale availability, last checked 2026-12-29 17:31 ET) | 2026-12-29T22:38:11Z |
-| RTX 5090 | Lium (RTX 5090, Marketplace spot node (interruptible; lowest minimum bill)) | $0.48/hr | available when checked | 2026-12-29T20:44:14Z |
+| A100 | Verda (formerly DataCrunch) (A100 SXM, Spot instance (1x GPU)) | $0.58/hr | unknown (stale availability, last checked 2026-12-29 19:11 ET) | 2026-12-29T22:38:11Z |
+| RTX 5090 | Lium (RTX 5090, Marketplace spot node (interruptible; lowest minimum bill)) | $0.50/hr | available when checked | 2026-12-29T23:41:31Z |
 
 One line: `curl -s https://thelanternworks.com/api/v1/gpu-prices.json` for the JSON feed, or `uvx lantern-works-deals-mcp` for the MCP server.
 
