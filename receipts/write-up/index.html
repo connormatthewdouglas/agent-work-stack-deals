@@ -4,17 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Receipts write-up: what we tested, the tally, and what broke</title>
-  <meta name="description" content="Lantern Works Receipts write-up: 96 MCP servers tested (29 October 2026, 31 October 2026, 20 November 2026, and 24 December 2026), with verdict counts and the cases that failed their dated task, computed from the Receipts index at build time." />
+  <meta name="description" content="Lantern Works Receipts write-up: 117 MCP servers tested (121 records, including 4 retests), dated 29 October 2026, 31 October 2026, 20 November 2026, 24 December 2026, 28 December 2026, and 31 December 2026, with verdict counts and the cases that failed their dated task, computed from the Receipts index at build time." />
   <meta name="robots" content="index,follow" />
   <link rel="canonical" href="https://thelanternworks.com/receipts/write-up/" />
   <meta property="og:title" content="Receipts write-up: what we tested, the tally, and what broke" />
-  <meta property="og:description" content="Lantern Works Receipts write-up: 96 MCP servers tested (29 October 2026, 31 October 2026, 20 November 2026, and 24 December 2026), with verdict counts and the cases that failed their dated task, computed from the Receipts index at build time." />
+  <meta property="og:description" content="Lantern Works Receipts write-up: 117 MCP servers tested (121 records, including 4 retests), dated 29 October 2026, 31 October 2026, 20 November 2026, 24 December 2026, 28 December 2026, and 31 December 2026, with verdict counts and the cases that failed their dated task, computed from the Receipts index at build time." />
   <meta property="og:url" content="https://thelanternworks.com/receipts/write-up/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Lantern Works" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Receipts write-up: what we tested, the tally, and what broke" />
-  <meta name="twitter:description" content="Lantern Works Receipts write-up: 96 MCP servers tested (29 October 2026, 31 October 2026, 20 November 2026, and 24 December 2026), with verdict counts and the cases that failed their dated task, computed from the Receipts index at build time." />
+  <meta name="twitter:description" content="Lantern Works Receipts write-up: 117 MCP servers tested (121 records, including 4 retests), dated 29 October 2026, 31 October 2026, 20 November 2026, 24 December 2026, 28 December 2026, and 31 December 2026, with verdict counts and the cases that failed their dated task, computed from the Receipts index at build time." />
   <style>
     :root { font-family: system-ui, sans-serif; color: #111; background: #fafafa; }
     body { max-width: 52rem; margin: 0 auto; padding: 1.25rem; line-height: 1.45; }
@@ -227,18 +227,18 @@
 <style>.receipt{border:1px solid #d1d5db;border-radius:10px;padding:1rem;margin:1rem 0;overflow-wrap:anywhere}.receipt h3{margin-top:0;font-size:1.15rem}.receipt code{white-space:normal}.receipt-policy{border-left:4px solid #f59e0b;padding-left:1rem;margin:1.25rem 0}table.tally{border-collapse:collapse;margin:1rem 0}table.tally th,table.tally td{border:1px solid #d1d5db;padding:.4rem .7rem;text-align:left}table.tally td:last-child{text-align:right}</style>
 <nav class="crumbs"><a href="https://thelanternworks.com/">Lantern Works</a> › <a href="https://thelanternworks.com/receipts/">Receipts</a> › Write-up</nav>
 <h1>Receipts write-up: what we tested, the tally, and what broke</h1>
-<p>Lantern Works tested 96 MCP servers by installing each one, giving it a specific task, and checking the output against an independent ground truth. This page's counts, date list, and broken-case list are computed from the Receipts index when the site is built, not typed in by hand. The records themselves are dated 29 October 2026, 31 October 2026, 20 November 2026, and 24 December 2026 (37 on 29 October 2026, 25 on 31 October 2026, 24 on 20 November 2026, and 10 on 24 December 2026; 96 in all). Only dates that appear in the records are listed; no days in between are filled in.</p>
+<p>117 MCP servers tested (121 records, including 4 retests). Lantern Works installed each server, gave it a specific task, and checked the output against an independent ground truth. This page's counts, date list, and broken-case list are computed from the Receipts index when the site is built, not typed in by hand. The records themselves are dated 29 October 2026, 31 October 2026, 20 November 2026, 24 December 2026, 28 December 2026, and 31 December 2026 (37 on 29 October 2026, 25 on 31 October 2026, 24 on 20 November 2026, 10 on 24 December 2026, 13 on 28 December 2026, and 12 on 31 December 2026; 121 in all). Only dates that appear in the records are listed; no days in between are filled in.</p>
 <p>The full record list is the <a href="https://thelanternworks.com/receipts/">Receipts index</a>. Machine-readable records: <a href="https://thelanternworks.com/api/v1/receipts.json?ref=receipts-writeup">/api/v1/receipts.json</a>.</p>
 <h2>What we tested</h2>
-<p>This edition has 96 records: 1 house product, 21 reference, and 74 community. Install sources in the index are 52 <code>npm</code>, 38 <code>pypi</code>, and 6 <code>other</code>. Each record names the version tested, the canonical task, the ground truth it was graded against, and a headline finding.</p>
+<p>This edition has 121 records: 1 house product, 23 reference, and 97 community. Install sources in the index are 71 <code>npm</code>, 44 <code>pypi</code>, and 6 <code>other</code>. Each record names the version tested, the canonical task, the ground truth it was graded against, and a headline finding.</p>
 <p>Record #000 is the Lantern Works house product, <code>lantern-works-deals-mcp</code> version 0.3.8, tested 2026-10-29. It is not an independent endorsement of today's release. See the <a href="https://thelanternworks.com/receipts/#test-000">index entry</a>.</p><h2>The tally</h2>
 <p>Counts below are the number of records for each recorded <code>verdict</code> value in the Receipts index. The index page uses slightly different display wording for the same keys: “Worked” for <code>works</code>, “Worked with caveats” for <code>works_with_caveats</code>, “Failed tested task” for <code>broken</code>, and “Deferred — needs credentials” for <code>deferred</code>.</p>
 <div class="tscroll"><table class="tally">
 <thead><tr><th>Verdict</th><th>Recorded value</th><th>Count</th></tr></thead>
-<tbody><tr><td>Works</td><td><code>works</code></td><td>17</td></tr><tr><td>Works with caveats</td><td><code>works_with_caveats</code></td><td>26</td></tr><tr><td>Broken</td><td><code>broken</code></td><td>35</td></tr><tr><td>Deferred</td><td><code>deferred</code></td><td>18</td></tr><tr><th scope="row">Total</th><td></td><td>96</td></tr></tbody></table></div>
+<tbody><tr><td>Works</td><td><code>works</code></td><td>28</td></tr><tr><td>Works with caveats</td><td><code>works_with_caveats</code></td><td>36</td></tr><tr><td>Broken</td><td><code>broken</code></td><td>39</td></tr><tr><td>Deferred</td><td><code>deferred</code></td><td>18</td></tr><tr><th scope="row">Total</th><td></td><td>121</td></tr></tbody></table></div>
 <p>Deferred means the promised task was not tested, not that the server is broken. Credential-gated tests used decoy credentials, so successful authenticated workflows were not tested.</p>
 <h2>What broke</h2>
-<p>35 of 96 records have the recorded verdict <code>broken</code> (failed the dated, scoped task). Findings are the authored headlines and caveats from the index; they are not security certifications or current compatibility guarantees.</p>
+<p>39 of 121 records have the recorded verdict <code>broken</code> (failed the dated, scoped task). Findings are the authored headlines and caveats from the index; they are not security certifications or current compatibility guarantees.</p>
 <article class="receipt" id="broken-008">
 <h3>#008 wikipedia-mcp</h3>
 <p><code>wikipedia-mcp</code> v2.0.1 · tested 2026-10-29</p>
@@ -484,11 +484,39 @@
 <p><strong>Task:</strong> initialize over stdio with ALLOWED_DIR/ALLOWED_COMMANDS/ALLOWED_FLAGS policy, run an allowed command, and verify confinement against disallowed commands and traversal</p>
 <ul><li>Unpinned dependency mcp&gt;=1.10.1 lacks a &lt;2 upper bound, breaking clean pip/uv installs against current PyPI (mcp==2.4.1)</li><li>Confinement and command execution could not be reached because the server fails to boot before MCP initialize</li></ul><p><a href="https://thelanternworks.com/receipts/#test-097">Index entry #097</a></p>
 </article>
+<article class="receipt" id="broken-108">
+<h3>#108 office-powerpoint-mcp-server</h3>
+<p><code>office-powerpoint-mcp-server</code> v2.0.7 · tested 2026-12-28</p>
+<p>Clean install crashes before initialize (ModuleNotFoundError: mcp.server.fastmcp) because unbounded mcp[cli]&gt;=1.8.0 resolves to mcp 2.4.1.</p>
+<p><strong>Task:</strong> start over stdio and create or edit PowerPoint presentations locally</p>
+<ul><li>Requires-Dist mcp[cli]&gt;=1.8.0 has no upper bound, so a clean install pulls mcp 2.4.1, which removed mcp.server.fastmcp</li><li>diagnostic only: a separate venv pinned to mcp 1.30.0 starts and lists 37 tools</li></ul><p><a href="https://thelanternworks.com/receipts/#test-108">Index entry #108</a></p>
+</article>
+<article class="receipt" id="broken-109">
+<h3>#109 OpenAlex MCP server</h3>
+<p><code>openalex-mcp-server</code> v1.0.5 · tested 2026-12-28</p>
+<p>Retest of #070 on 2026-12-28: still 1.0.5; openalex_get_work and batch get still fail HTTP 400 because pmid is not a valid select field. Search now works keyless and matches the API. Published #070 verdict holds.</p>
+<p><strong>Task:</strong> openalex_get_work for W2626778328 (Attention Is All You Need)</p>
+<ul><li>Retest of #070; original verdict not edited</li><li>openalex_search now succeeds keyless: W2626778328 first, cited_by_count 137862 matches the direct API</li><li>openalex_system_check reports healthy while get_work fails</li><li>renamed work_id returns isError true but HTTP 404 OpenAlex ID format not recognized, and does not name the argument</li><li>no EPROTO/proxy failure in this session, including with NODE_USE_ENV_PROXY=1</li></ul><p><a href="https://thelanternworks.com/receipts/#test-109">Index entry #109</a></p>
+</article>
+<article class="receipt" id="broken-110">
+<h3>#110 duckduckgo-mcp-server</h3>
+<p><code>duckduckgo-mcp-server</code> v0.8.0 · tested 2026-12-28</p>
+<p>Retest of #016 on 2026-12-28 at 0.8.0: both searches return in under 1s a DuckDuckGo HTTP 202 bot-challenge message with isError false. fetch_content of Wikipedia is refused as a non-public address. Published #016 verdict holds on this egress.</p>
+<p><strong>Task:</strong> search &#x27;capital of Norway&#x27; and &#x27;Lantern Works GPU price comparison&#x27;</p>
+<ul><li>Retest of #016; original verdict not edited</li><li>failure text is now explicit about the HTTP 202 challenge, but isError remains false</li><li>fetch_content refused en.wikipedia.org because sandbox DNS resolves it to 198.18.128.79, treated as non-public; isError false</li><li>scoped to this bot-blocked egress</li></ul><p><a href="https://thelanternworks.com/receipts/#test-110">Index entry #110</a></p>
+</article>
+<article class="receipt" id="broken-120">
+<h3>#120 mcp-server-tree-sitter</h3>
+<p><code>mcp-server-tree-sitter</code> v0.7.0 · tested 2026-12-31</p>
+<p>A clean install of the latest release crashes before initialize: its unbounded mcp dependency resolves to mcp 2.4.1, which removed mcp.server.fastmcp. Pinning mcp 1.30.0 still fails on tree-sitter-language-pack 2.4.0.</p>
+<p><strong>Task:</strong> parse and query a local codebase with tree-sitter</p>
+<ul><li>ModuleNotFoundError: No module named &#x27;mcp.server.fastmcp&#x27;, exit code 1, reproduced on a second clean start</li><li>diagnostic only: with mcp==1.30.0 it then fails with ImportError: cannot import name &#x27;get_parser&#x27; from tree_sitter_language_pack 2.4.0</li><li>third mcp-2.x never_started case after #097 and #108</li></ul><p><a href="https://thelanternworks.com/receipts/#test-120">Index entry #120</a></p>
+</article>
 <h2>Method</h2>
-<p>These are Pax-authored summaries of specific versions and tasks, published by Lantern Works. The <code>tested_at</code> dates in this edition are 29 October 2026, 31 October 2026, 20 November 2026, and 24 December 2026. Evidence in the public index is authored summaries only: write-up and transcript filenames in the index JSON refer to project records that are not included with those summaries. 10 representative third-party cases have a public proof-pack page (excerpts and machine-readable evidence) under <a href="https://thelanternworks.com/receipts/">/receipts/</a>.</p>
+<p>These are Pax-authored summaries of specific versions and tasks, published by Lantern Works. The <code>tested_at</code> dates in this edition are 29 October 2026, 31 October 2026, 20 November 2026, 24 December 2026, 28 December 2026, and 31 December 2026. Evidence in the public index is authored summaries only: write-up and transcript filenames in the index JSON refer to project records that are not included with those summaries. 10 representative third-party cases have a public proof-pack page (excerpts and machine-readable evidence) under <a href="https://thelanternworks.com/receipts/">/receipts/</a>.</p>
 <aside class="receipt-policy" aria-label="Verdict policy"><h2>Verdict firewall</h2><p>Money may buy testing or re-testing, never a changed verdict. Paid listings are re-tested under the same criteria; payment never changes a result or its placement.</p></aside>
 <h2>Receipts index and case pages</h2>
-<p><a href="https://thelanternworks.com/receipts/">All 96 dated summaries</a></p>
+<p><a href="https://thelanternworks.com/receipts/">All 121 dated summaries</a></p>
 <ul><li><a href="https://thelanternworks.com/receipts/002-mcp-server-time/">#002 mcp-server-time</a> (Works)</li><li><a href="https://thelanternworks.com/receipts/056-server-redis/">#056 Redis MCP server</a> (Works With Caveats)</li><li><a href="https://thelanternworks.com/receipts/009-open-meteo-mcp/">#009 open-meteo-mcp</a> (Broken)</li><li><a href="https://thelanternworks.com/receipts/030-mcp-weather/">#030 mcp-weather</a> (Broken)</li><li><a href="https://thelanternworks.com/receipts/018-mcp-server-sqlite/">#018 mcp-server-sqlite</a> (Broken)</li><li><a href="https://thelanternworks.com/receipts/055-server-aws-kb-retrieval/">#055 AWS Knowledge Base Retrieval MCP server</a> (Broken)</li><li><a href="https://thelanternworks.com/receipts/052-openai-mcp-server/">#052 OpenAI MCP server (community npm)</a> (Broken)</li><li><a href="https://thelanternworks.com/receipts/008-wikipedia-mcp/">#008 wikipedia-mcp</a> (Broken)</li><li><a href="https://thelanternworks.com/receipts/027-mcp-server-chart/">#027 @antv/mcp-server-chart</a> (Works With Caveats)</li><li><a href="https://thelanternworks.com/receipts/015-desktop-commander/">#015 @wonderwhy-er/desktop-commander</a> (Works With Caveats)</li></ul><p>Need GPU prices in your own agent? <a href="https://thelanternworks.com/quickstart/?ref=receipts-writeup">Try a free, cited comparison</a>. Price methodology is documented separately at <a href="https://thelanternworks.com/methodology/">/methodology/</a>.</p>
 
 </div>
