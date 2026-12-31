@@ -27900,20 +27900,20 @@
   {
    "date": "2026-12-31",
    "snapshot_file": "data/gpu_pricing/snapshots/2026-12-31.json",
-   "snapshot_sha256": "f97e8b9d8943f37dd49bd1eac8d8145b594e961ab6063f95b4716b8b9c5fd760",
-   "feed_commit_for_listing_counts": "303270640c02f4cf0a85cf564a0e083b8457608d",
+   "snapshot_sha256": "92d4788642ae2680aeb721f347a5ae18a9e2e29255290ccffce58c9cc3e9ead3",
+   "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
-     "median_usd_per_gpu_hour": 3.63,
-     "monthly_basis_usd": 2649.9,
-     "min_usd_per_gpu_hour": 2.7,
+     "median_usd_per_gpu_hour": 3.5,
+     "monthly_basis_usd": 2555.0,
+     "min_usd_per_gpu_hour": 2.4022,
      "vendors": 15,
      "vendor_prices": {
       "Civo": 2.99,
       "CoreWeave": 8.07,
       "DigitalOcean GPU Droplets": 4.41,
       "E2E Networks": 3.99,
-      "EverXCloud": 3.63,
+      "EverXCloud": 2.97,
       "Hyperstack": 2.7,
       "Lambda": 3.79,
       "Lyceum": 6.19,
@@ -27922,7 +27922,7 @@
       "Oblivus": 3.5,
       "Runcrate": 3.44,
       "Thunder Compute": 3.2,
-      "Vast.ai": 2.7022,
+      "Vast.ai": 2.4022,
       "Verda (formerly DataCrunch)": 5.675
      },
      "low_coverage": false
@@ -27948,8 +27948,8 @@
      "low_coverage": false
     },
     "H200": {
-     "median_usd_per_gpu_hour": 5.2,
-     "monthly_basis_usd": 3796.0,
+     "median_usd_per_gpu_hour": 5.815,
+     "monthly_basis_usd": 4244.95,
      "min_usd_per_gpu_hour": 4.47,
      "vendors": 8,
      "vendor_prices": {
@@ -27959,14 +27959,14 @@
       "Hyperstack": 5.0,
       "Lyceum": 7.99,
       "Nebius": 5.4,
-      "Runcrate": 4.85,
+      "Runcrate": 6.23,
       "Verda (formerly DataCrunch)": 7.976
      },
      "low_coverage": false
     },
     "L40S": {
-     "median_usd_per_gpu_hour": 1.55,
-     "monthly_basis_usd": 1131.5,
+     "median_usd_per_gpu_hour": 1.57,
+     "monthly_basis_usd": 1146.1,
      "min_usd_per_gpu_hour": 0.65,
      "vendors": 11,
      "vendor_prices": {
@@ -27974,7 +27974,7 @@
       "CloudRift": 0.65,
       "CoreWeave": 3.3,
       "DigitalOcean GPU Droplets": 1.57,
-      "EverXCloud": 1.08,
+      "EverXCloud": 1.65,
       "Lyceum": 2.39,
       "Massed Compute": 0.97,
       "Nebius": 1.55,
@@ -27985,31 +27985,30 @@
      "low_coverage": false
     },
     "RTX 4090": {
-     "median_usd_per_gpu_hour": 0.4289,
-     "monthly_basis_usd": 313.1,
-     "min_usd_per_gpu_hour": 0.4167,
-     "vendors": 7,
+     "median_usd_per_gpu_hour": 0.4244,
+     "monthly_basis_usd": 309.81,
+     "min_usd_per_gpu_hour": 0.41,
+     "vendors": 6,
      "vendor_prices": {
-      "Clore.ai": 0.4167,
-      "EverXCloud": 0.48,
+      "Clore.ai": 0.4558,
       "Nova Cloud": 0.42,
       "Oblivus": 0.64,
       "RunC.AI": 0.42,
-      "Runcrate": 0.61,
+      "Runcrate": 0.41,
       "Vast.ai": 0.4289
      },
      "low_coverage": false
     },
     "RTX 5090": {
-     "median_usd_per_gpu_hour": 0.6583,
-     "monthly_basis_usd": 480.56,
-     "min_usd_per_gpu_hour": 0.6101,
+     "median_usd_per_gpu_hour": 0.6607,
+     "monthly_basis_usd": 482.31,
+     "min_usd_per_gpu_hour": 0.625,
      "vendors": 4,
      "vendor_prices": {
-      "Clore.ai": 0.6667,
+      "Clore.ai": 0.625,
       "CloudRift": 0.65,
       "Runcrate": 0.76,
-      "Vast.ai": 0.6101
+      "Vast.ai": 0.6715
      },
      "low_coverage": false
     }
@@ -28036,7 +28035,6 @@
     "EverXCloud|H100 SXM|On-demand (Premium)|80|1",
     "EverXCloud|H200|On-demand (Premium)|141|1",
     "EverXCloud|L40S|On-demand (Premium)|48|1",
-    "EverXCloud|RTX 4090|On-demand (Premium)|24|1",
     "Hyperstack|A100 NVLink|On-demand|80|1",
     "Hyperstack|A100 PCIe|On-demand|80|1",
     "Hyperstack|A100 SXM|On-demand|80|1",
@@ -28076,6 +28074,7 @@
     "Runcrate|A100|On-demand instance (2x GPU)|80|2",
     "Runcrate|A100|On-demand instance (4x GPU)|80|4",
     "Runcrate|H100 PCIe|On-demand instance (1x GPU)|80|1",
+    "Runcrate|H100 PCIe|On-demand instance (2x GPU)|80|2",
     "Runcrate|H100 SXM|On-demand instance (1x GPU)|80|1",
     "Runcrate|H100 SXM|On-demand instance (2x GPU)|80|2",
     "Runcrate|H100 SXM|On-demand instance (4x GPU)|80|4",
@@ -28176,10 +28175,6 @@
     },
     {
      "key": "EverXCloud|A100 SXM|Spot (Premium)|80|1",
-     "excluded_because": "spot/interruptible"
-    },
-    {
-     "key": "EverXCloud|H100 PCIe|Spot (Premium)|80|1",
      "excluded_because": "spot/interruptible"
     },
     {
@@ -28487,8 +28482,8 @@
     "H100": {
      "matched_vendors": 15,
      "matched_median_prev": 3.63,
-     "matched_median_cur": 3.63,
-     "matched_change_pct": 0.0,
+     "matched_median_cur": 3.5,
+     "matched_change_pct": -3.58,
      "vendors_added": [],
      "vendors_dropped": []
     },
@@ -28503,32 +28498,34 @@
     "H200": {
      "matched_vendors": 8,
      "matched_median_prev": 5.2,
-     "matched_median_cur": 5.2,
-     "matched_change_pct": 0.0,
+     "matched_median_cur": 5.815,
+     "matched_change_pct": 11.83,
      "vendors_added": [],
      "vendors_dropped": []
     },
     "L40S": {
      "matched_vendors": 11,
      "matched_median_prev": 1.55,
-     "matched_median_cur": 1.55,
-     "matched_change_pct": 0.0,
+     "matched_median_cur": 1.57,
+     "matched_change_pct": 1.29,
      "vendors_added": [],
      "vendors_dropped": []
     },
     "RTX 4090": {
-     "matched_vendors": 7,
+     "matched_vendors": 6,
      "matched_median_prev": 0.42,
-     "matched_median_cur": 0.4289,
-     "matched_change_pct": 2.12,
+     "matched_median_cur": 0.4244,
+     "matched_change_pct": 1.06,
      "vendors_added": [],
-     "vendors_dropped": []
+     "vendors_dropped": [
+      "EverXCloud"
+     ]
     },
     "RTX 5090": {
      "matched_vendors": 4,
      "matched_median_prev": 0.6583,
-     "matched_median_cur": 0.6583,
-     "matched_change_pct": 0.0,
+     "matched_median_cur": 0.6607,
+     "matched_change_pct": 0.36,
      "vendors_added": [],
      "vendors_dropped": []
     }
