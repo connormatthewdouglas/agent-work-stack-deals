@@ -4,17 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Receipts write-up: what we tested, the tally, and what broke</title>
-  <meta name="description" content="Lantern Works Receipts write-up: 121 MCP servers tested (29 October 2026, 31 October 2026, 20 November 2026, 24 December 2026, 28 December 2026, and 31 December 2026), with verdict counts and the cases that failed their dated task, computed from the Receipts index at build time." />
+  <meta name="description" content="Lantern Works Receipts write-up: 117 MCP servers tested (121 records, including 4 retests), dated 29 October 2026, 31 October 2026, 20 November 2026, 24 December 2026, 28 December 2026, and 31 December 2026, with verdict counts and the cases that failed their dated task, computed from the Receipts index at build time." />
   <meta name="robots" content="index,follow" />
   <link rel="canonical" href="https://thelanternworks.com/receipts/write-up/" />
   <meta property="og:title" content="Receipts write-up: what we tested, the tally, and what broke" />
-  <meta property="og:description" content="Lantern Works Receipts write-up: 121 MCP servers tested (29 October 2026, 31 October 2026, 20 November 2026, 24 December 2026, 28 December 2026, and 31 December 2026), with verdict counts and the cases that failed their dated task, computed from the Receipts index at build time." />
+  <meta property="og:description" content="Lantern Works Receipts write-up: 117 MCP servers tested (121 records, including 4 retests), dated 29 October 2026, 31 October 2026, 20 November 2026, 24 December 2026, 28 December 2026, and 31 December 2026, with verdict counts and the cases that failed their dated task, computed from the Receipts index at build time." />
   <meta property="og:url" content="https://thelanternworks.com/receipts/write-up/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Lantern Works" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Receipts write-up: what we tested, the tally, and what broke" />
-  <meta name="twitter:description" content="Lantern Works Receipts write-up: 121 MCP servers tested (29 October 2026, 31 October 2026, 20 November 2026, 24 December 2026, 28 December 2026, and 31 December 2026), with verdict counts and the cases that failed their dated task, computed from the Receipts index at build time." />
+  <meta name="twitter:description" content="Lantern Works Receipts write-up: 117 MCP servers tested (121 records, including 4 retests), dated 29 October 2026, 31 October 2026, 20 November 2026, 24 December 2026, 28 December 2026, and 31 December 2026, with verdict counts and the cases that failed their dated task, computed from the Receipts index at build time." />
   <style>
     :root { font-family: system-ui, sans-serif; color: #111; background: #fafafa; }
     body { max-width: 52rem; margin: 0 auto; padding: 1.25rem; line-height: 1.45; }
@@ -227,7 +227,7 @@
 <style>.receipt{border:1px solid #d1d5db;border-radius:10px;padding:1rem;margin:1rem 0;overflow-wrap:anywhere}.receipt h3{margin-top:0;font-size:1.15rem}.receipt code{white-space:normal}.receipt-policy{border-left:4px solid #f59e0b;padding-left:1rem;margin:1.25rem 0}table.tally{border-collapse:collapse;margin:1rem 0}table.tally th,table.tally td{border:1px solid #d1d5db;padding:.4rem .7rem;text-align:left}table.tally td:last-child{text-align:right}</style>
 <nav class="crumbs"><a href="https://thelanternworks.com/">Lantern Works</a> › <a href="https://thelanternworks.com/receipts/">Receipts</a> › Write-up</nav>
 <h1>Receipts write-up: what we tested, the tally, and what broke</h1>
-<p>Lantern Works tested 121 MCP servers by installing each one, giving it a specific task, and checking the output against an independent ground truth. This page's counts, date list, and broken-case list are computed from the Receipts index when the site is built, not typed in by hand. The records themselves are dated 29 October 2026, 31 October 2026, 20 November 2026, 24 December 2026, 28 December 2026, and 31 December 2026 (37 on 29 October 2026, 25 on 31 October 2026, 24 on 20 November 2026, 10 on 24 December 2026, 13 on 28 December 2026, and 12 on 31 December 2026; 121 in all). Only dates that appear in the records are listed; no days in between are filled in.</p>
+<p>117 MCP servers tested (121 records, including 4 retests). Lantern Works installed each server, gave it a specific task, and checked the output against an independent ground truth. This page's counts, date list, and broken-case list are computed from the Receipts index when the site is built, not typed in by hand. The records themselves are dated 29 October 2026, 31 October 2026, 20 November 2026, 24 December 2026, 28 December 2026, and 31 December 2026 (37 on 29 October 2026, 25 on 31 October 2026, 24 on 20 November 2026, 10 on 24 December 2026, 13 on 28 December 2026, and 12 on 31 December 2026; 121 in all). Only dates that appear in the records are listed; no days in between are filled in.</p>
 <p>The full record list is the <a href="https://thelanternworks.com/receipts/">Receipts index</a>. Machine-readable records: <a href="https://thelanternworks.com/api/v1/receipts.json?ref=receipts-writeup">/api/v1/receipts.json</a>.</p>
 <h2>What we tested</h2>
 <p>This edition has 121 records: 1 house product, 23 reference, and 97 community. Install sources in the index are 71 <code>npm</code>, 44 <code>pypi</code>, and 6 <code>other</code>. Each record names the version tested, the canonical task, the ground truth it was graded against, and a headline finding.</p>

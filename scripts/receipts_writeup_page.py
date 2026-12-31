@@ -126,6 +126,16 @@ def _date_counts_sentence(fig: dict) -> str:
     return ", ".join(parts[:-1]) + f", and {parts[-1]}"
 
 
+def _tested_summary(doc: dict) -> str:
+    """Use the same distinct-server and retest counts as the public API."""
+    stats = doc["retest_stats"]
+    n = stats["retest_rows"]
+    return (
+        f"{stats['servers']} MCP servers tested "
+        f"({stats['records']} records, including {n} retest{'s' if n != 1 else ''})"
+    )
+
+
 def render_body(g, fig: dict, doc: dict) -> str:
     e = html.escape
     base = g.BASE
@@ -219,8 +229,8 @@ def render_body(g, fig: dict, doc: dict) -> str:
         f'<nav class="crumbs"><a href="{base}/">Lantern Works</a> {sep} '
         f'<a href="{base}/receipts/">Receipts</a> {sep} Write-up</nav>\n'
         "<h1>Receipts write-up: what we tested, the tally, and what broke</h1>\n"
-        f"<p>Lantern Works tested {total} MCP servers by installing each one, giving it a specific "
-        "task, and checking the output against an independent ground truth. This page's counts, "
+        f"<p>{e(_tested_summary(doc))}. Lantern Works installed each server, "
+        "gave it a specific task, and checked the output against an independent ground truth. This page's counts, "
         "date list, and broken-case list are computed from the Receipts index when the site is "
         f"built, not typed in by hand. The records themselves are dated {e(fig['date_list'])} "
         f"({date_counts}; {total} in all). Only dates that appear in the records are listed; "
@@ -278,8 +288,8 @@ def write(g) -> list[str]:
         raise ValueError("Receipts write-up tally does not sum to the record count")
     title = "Receipts write-up: what we tested, the tally, and what broke"
     desc = (
-        f"Lantern Works Receipts write-up: {fig['total']} MCP servers tested "
-        f"({fig['date_list']}), with verdict counts and the cases that failed their dated task, "
+        f"Lantern Works Receipts write-up: {_tested_summary(doc)}, "
+        f"dated {fig['date_list']}, with verdict counts and the cases that failed their dated task, "
         "computed from the Receipts index at build time."
     )
     url = f"{g.BASE}/{SLUG}/"

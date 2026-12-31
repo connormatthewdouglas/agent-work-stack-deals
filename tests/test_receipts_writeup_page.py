@@ -72,7 +72,8 @@ def test_published_page_uses_computed_tally_and_links():
     assert "computed from the Receipts index" in page
     assert fig["date_list"] in page
     assert "Only dates that appear in the records are listed" in page
-    assert f"{fig['total']} MCP servers" in page or f"tested {fig['total']} MCP servers" in page
+    distinct_servers = len({r["package"].lower() for r in tests})
+    assert f"{distinct_servers} MCP servers tested ({fig['total']} records, including {len(tests) - distinct_servers} retests)" in page
     assert fig["total"] == len(tests)
     start = datetime.strptime(fig["dates"][0], "%Y-%m-%d")
     end = datetime.strptime(fig["dates"][-1], "%Y-%m-%d")
