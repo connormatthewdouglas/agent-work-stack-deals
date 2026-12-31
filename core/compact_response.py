@@ -50,6 +50,7 @@ _FIND_TOP = (
     "served_at", "served_at_basis", "feed_age_seconds", "feed_age_minutes", "feed_age_null_reason",
     "newest_row_checked_at", "feed_lag_minutes", "feed_lag_null_reason",
     "referral_disclosure", "retrieval", "monitor_hint", "empty_reason",
+    "outcome",
 )
 _CMP_TOP = (
     "ok", "mode", "gpu", "gpus", "summary", "scope", "count", "total", "results",
@@ -62,6 +63,7 @@ _CMP_TOP = (
     "data_checked_at", "served_at", "served_at_basis", "feed_age_seconds", "feed_age_minutes",
     "feed_age_null_reason", "newest_row_checked_at", "feed_lag_minutes", "feed_lag_null_reason",
     "referral_disclosure", "retrieval", "monitor_hint",
+    "outcome",
 )
 _FIND_LISTS = ("available", "sold_out", "unknown")
 _P126_COMPACT_ENTRY = (

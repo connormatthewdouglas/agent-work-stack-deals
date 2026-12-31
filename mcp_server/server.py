@@ -240,6 +240,10 @@ def retrieval_status() -> dict:
 def _with_retrieval(out):
     if isinstance(out, dict) and out.get("ok") is True:  # the error envelope stays exactly {ok, error}
         out["retrieval"] = retrieval_status()
+        oc = out.get("outcome")
+        if isinstance(oc, dict) and oc.get("n") == 0 and oc.get("reason") == "complete_empty" and out["retrieval"].get("status") == "degraded":
+            # An empty answer read from a degraded (stale-cache) retrieval is not a confirmed complete_empty.
+            oc["reason"] = "unknown_cause"
     return out
 
 
