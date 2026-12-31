@@ -66,6 +66,10 @@ def served_json(site):
 # Internal operational files remain in git but are removed from the separate site output before upload.
 # The repo-root deployment copies dotfiles out, so a root .assetsignore would not reach the upload.
 INTERNAL_DIRS = (
+    "core/",
+    "hosted/",
+    "collector/",
+    "mcp_server/",
     "docs/eod-snapshot-rescue/",
     "docs/gate-failed-snapshots/",
     "docs/observation-preservation/",
@@ -78,6 +82,7 @@ INTERNAL_DIRS = (
 INTERNAL_ARTIFACT_ROOTS = ("docs/", "scripts/")
 INTERNAL_ARTIFACT_SUFFIXES = (".orig", ".patched", ".patch", ".bak", ".log")
 INTERNAL_FILES = frozenset({
+    "LICENSE",
     "docs/BACKUP.md",
     "docs/RELEASE-0.3.33.md",
     "docs/RELEASE-GATE-T41-21-24.md",

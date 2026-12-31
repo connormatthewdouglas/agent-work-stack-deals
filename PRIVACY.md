@@ -27,7 +27,7 @@ Set `LANTERN_TELEMETRY=1` to help us see which tools are used. It is enabled onl
 
 **Failure handling:** the request runs in the background with a 2-second timeout. File and network failures are ignored, so a tool call is never blocked or broken.
 
-**Collector:** the server code is in [`collector/`](collector/), a Cloudflare Worker with a D1 database.
+**Collector:** the server code is in [`collector/`](https://github.com/connormatthewdouglas/agent-work-stack-deals/tree/main/collector), a Cloudflare Worker with a D1 database.
 - It validates the payload: only the fields above, known tool names, version numbers and recent days are accepted. An `install_id` must be a 36-character UUID (8-4-4-4-12 hex); anything else is ignored and not stored. Invalid or missing `ref` values are stored as `other` or `none`.
 - Requests are rate-limited. The limiter uses an in-memory hash, and IPs are never written to storage.
 - It stores the total per `(day, tool, version)` and, when a valid install id is present, `(day, install_id, ref, tool, version)`, with no request logs and no IP.
