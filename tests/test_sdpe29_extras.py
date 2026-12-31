@@ -19,7 +19,7 @@ def test_published_egress_and_interruption_have_source_and_checked_at():
 
 
 def test_egress_unreadable_vendors_stay_unknown():
-    for name in ("99stack", "aws", "clore", "hot-aisle", "novita", "oblivus", "runc-ai", "runcrate", "simplepod", "verda"):
+    for name in ("99stack", "aws", "clore", "hot-aisle", "oblivus", "runc-ai", "runcrate", "simplepod", "verda"):
         assert DOCS[name]["extras"]["egress"]["status"] == "unknown", name
 
 

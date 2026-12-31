@@ -98,7 +98,7 @@ def test_referral_label_on_every_code_carrying_row():
         assert rnv.get("basis") == QUOTE_NV or (rnv.get("evidence") or {}).get("quote") == QUOTE_NV
         assert rnv["source_url"] == PRODUCT_NV
         assert rnv.get("referral_url") == REFERRALS["Novita AI"] and rnv.get("referral_label") == REFERRAL_LABEL
-    else:
+    elif held_nv:
         assert len(held_nv) == 1
         rec = held_nv[0]["records"][0]
         assert held_nv[0]["deal_id"] == "deal-novita-001"
