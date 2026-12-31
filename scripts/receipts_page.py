@@ -2,7 +2,7 @@
 
 T125: also publish Pax's Receipts proof pack v1 as stable third-party case
 pages under /receipts/<id>-<slug>/, with machine-readable evidence JSON.
-The 96-record index SHA stays pinned; proof-pack content lives in separate
+The 121-record index SHA stays pinned; proof-pack content lives in separate
 data files so regenerate does not invent or rewrite findings.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-SOURCE_SHA256 = "fe1e0966773284eac1f2c4f4a9d52c5264d57e1d217ea45158c28cf5843855bc"
+SOURCE_SHA256 = "0b2b2a97032d986d7b3a01032f1dc5f8527de5eaf3751f9ac585ad4d55e598f9"
 PROOF_PACK_MD = "receipts-proof-pack-v1.md"
 PROOF_PACK_JSON = "receipts-proof-pack-v1.json"
 # Durable public slugs for the three T125 cases (third-party servers only).
@@ -26,9 +26,9 @@ PROOF_CASES = (
 LABELS = {"works": "Worked", "works_with_caveats": "Worked with caveats", "broken": "Failed tested task",
           "deferred": "Deferred — needs credentials", "testing": "Testing"}
 FIREWALL = "Money may buy testing or re-testing, never a changed verdict. Paid listings are re-tested under the same criteria; payment never changes a result or its placement."
-LIMITS = "These are tester-authored summaries (Pax for #000–#087, Proof for #088–#097) of specific versions and tasks, dated October 29–31, November 20, and December 24, 2026. They are not security certifications or current compatibility guarantees. Credential-gated tests used decoy credentials: their successful authenticated workflows were not tested. Deferred means untested for the promised task, not broken."
+LIMITS = "These are tester-authored summaries (Pax for #000–#087, Proof for #088–#122) of specific versions and tasks, dated October 29–31, November 20, and December 24, 28, and 31, 2026. They are not security certifications or current compatibility guarantees. Credential-gated tests used decoy credentials: their successful authenticated workflows were not tested. Deferred means untested for the promised task, not broken."
 EVIDENCE = (
-    "Ninety-six records publish authored summaries only. Write-up and transcript "
+    "One hundred twenty-one records publish authored summaries only. Write-up and transcript "
     "filenames in the index JSON refer to project records that are not included "
     "with those summaries. Ten third-party case pages under /receipts/ state the "
     "version tested, the date, the task, the recorded findings, and the transcript "

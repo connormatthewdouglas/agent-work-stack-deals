@@ -23,8 +23,8 @@ def test_receipts_page_states_recheck_policy_and_honest_zero_retests():
     assert "90 days after its" in page
     assert "upstream version changes, whichever comes first" in page
     rows = _source_rows()
-    assert len(rows) == 96
-    assert f"0 re-tests recorded yet across {len(rows)} single-run records" in html.unescape(page)
+    assert len(rows) == 121
+    assert "0 verdict flips across 4 re-tests (4 re-tested servers)" in html.unescape(page)
 
 
 def test_receipts_json_exposes_recheck_policy_and_retest_stats():
@@ -42,11 +42,11 @@ def test_receipts_json_exposes_recheck_policy_and_retest_stats():
     }
     stats = published["retest_stats"]
     assert stats["records"] == len(rows)
-    assert stats["servers"] == len(rows)
-    assert stats["retested_servers"] == 0
-    assert stats["retest_rows"] == 0
+    assert stats["servers"] == 117
+    assert stats["retested_servers"] == 4
+    assert stats["retest_rows"] == 4
     assert stats["verdict_flips"] == 0
-    assert stats["summary"] == f"0 re-tests recorded yet across {len(rows)} single-run records"
+    assert stats["summary"] == "0 verdict flips across 4 re-tests (4 re-tested servers)"
     assert stats == receipts_page.retest_stats(rows)
 
 
@@ -84,4 +84,4 @@ def test_build_adds_policy_without_changing_records():
     doc = receipts_page.build(source)
     assert doc["tests"] == json.loads(source)["tests"]
     assert doc["recheck_policy"]["overwrites_prior_verdicts"] is False
-    assert doc["retest_stats"]["retest_rows"] == 0
+    assert doc["retest_stats"]["retest_rows"] == 4

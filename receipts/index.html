@@ -4,17 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Receipts — dated MCP server test summaries</title>
-  <meta name="description" content="96 dated MCP server test summaries by Pax, with task-specific findings, limitations, house-product disclosure and a verdict firewall." />
+  <meta name="description" content="121 dated MCP server test summaries by Pax, with task-specific findings, limitations, house-product disclosure and a verdict firewall." />
   <meta name="robots" content="index,follow" />
   <link rel="canonical" href="https://thelanternworks.com/receipts/" />
   <meta property="og:title" content="Receipts — dated MCP server test summaries" />
-  <meta property="og:description" content="96 dated MCP server test summaries by Pax, with task-specific findings, limitations, house-product disclosure and a verdict firewall." />
+  <meta property="og:description" content="121 dated MCP server test summaries by Pax, with task-specific findings, limitations, house-product disclosure and a verdict firewall." />
   <meta property="og:url" content="https://thelanternworks.com/receipts/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Lantern Works" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Receipts — dated MCP server test summaries" />
-  <meta name="twitter:description" content="96 dated MCP server test summaries by Pax, with task-specific findings, limitations, house-product disclosure and a verdict firewall." />
+  <meta name="twitter:description" content="121 dated MCP server test summaries by Pax, with task-specific findings, limitations, house-product disclosure and a verdict firewall." />
   <style>
     :root { font-family: system-ui, sans-serif; color: #111; background: #fafafa; }
     body { max-width: 52rem; margin: 0 auto; padding: 1.25rem; line-height: 1.45; }
@@ -228,15 +228,15 @@
 <nav class="crumbs"><a href="https://thelanternworks.com/">Lantern Works</a> › Receipts</nav>
 <h1>Receipts: MCP server test summaries</h1>
 <p class="meta"><strong>MCP server test reports</strong> — task-test scoreboard for MCP servers (separate from <a href="https://thelanternworks.com/methodology/">GPU quote verification receipts</a>).</p>
-<p>Pax's reports of installing MCP servers, giving them a specific task and checking the output. 96 records: 35 failed tested task · 18 deferred — needs credentials · 17 worked · 26 worked with caveats.</p>
+<p>Pax's reports of installing MCP servers, giving them a specific task and checking the output. 121 records: 39 failed tested task · 18 deferred — needs credentials · 28 worked · 36 worked with caveats.</p>
 <section id="verdict-summary" aria-label="Verdict summary"><h2>Verdict summary</h2>
-<table class="receipt-summary"><thead><tr><th scope="col">Verdict</th><th scope="col">Records</th><th scope="col">Share of all 96 published records</th><th scope="col">Share of the 78 non-deferred records</th></tr></thead>
-<tbody><tr data-verdict="works"><th scope="row">Worked</th><td>17</td><td>17 of 96 (17.7%)</td><td>17 of 78 (21.8%)</td></tr><tr data-verdict="works_with_caveats"><th scope="row">Worked with caveats</th><td>26</td><td>26 of 96 (27.1%)</td><td>26 of 78 (33.3%)</td></tr><tr data-verdict="broken"><th scope="row">Failed tested task</th><td>35</td><td>35 of 96 (36.5%)</td><td>35 of 78 (44.9%)</td></tr><tr data-verdict="deferred"><th scope="row">Deferred — needs credentials</th><td>18</td><td>18 of 96 (18.8%)</td><td>— (excluded)</td></tr><tr data-verdict="deferred-credential"><td>of which credential-deferred (needs a key or OAuth)</td><td>17</td><td>17 of 96 (17.7%)</td><td>— (excluded)</td></tr><tr data-verdict="deferred-other"><td>of which deferred for another reason</td><td>1</td><td>1 of 96 (1.0%)</td><td>— (excluded)</td></tr><tr data-verdict="total"><th scope="row">All published records</th><td>96</td><td>96 of 96</td><td>78 of 78</td></tr></tbody></table>
-<p>The deferred row lists all 18 deferred records. Of these, 17 say in their own headline that they need a key or OAuth; 1 (#065) is deferred for another reason (the endpoint never answered from the test sandbox). Deferred means untested for the promised task, not broken. The last column leaves deferred records out of the denominator (78 = 96 − 18); the column before it keeps all 96 published records. A share computed without them describes only the records that could be tested; it is not a production-readiness rate for all published records.</p>
+<table class="receipt-summary"><thead><tr><th scope="col">Verdict</th><th scope="col">Records</th><th scope="col">Share of all 121 published records</th><th scope="col">Share of the 103 non-deferred records</th></tr></thead>
+<tbody><tr data-verdict="works"><th scope="row">Worked</th><td>28</td><td>28 of 121 (23.1%)</td><td>28 of 103 (27.2%)</td></tr><tr data-verdict="works_with_caveats"><th scope="row">Worked with caveats</th><td>36</td><td>36 of 121 (29.8%)</td><td>36 of 103 (35.0%)</td></tr><tr data-verdict="broken"><th scope="row">Failed tested task</th><td>39</td><td>39 of 121 (32.2%)</td><td>39 of 103 (37.9%)</td></tr><tr data-verdict="deferred"><th scope="row">Deferred — needs credentials</th><td>18</td><td>18 of 121 (14.9%)</td><td>— (excluded)</td></tr><tr data-verdict="deferred-credential"><td>of which credential-deferred (needs a key or OAuth)</td><td>17</td><td>17 of 121 (14.0%)</td><td>— (excluded)</td></tr><tr data-verdict="deferred-other"><td>of which deferred for another reason</td><td>1</td><td>1 of 121 (0.8%)</td><td>— (excluded)</td></tr><tr data-verdict="total"><th scope="row">All published records</th><td>121</td><td>121 of 121</td><td>103 of 103</td></tr></tbody></table>
+<p>The deferred row lists all 18 deferred records. Of these, 17 say in their own headline that they need a key or OAuth; 1 (#065) is deferred for another reason (the endpoint never answered from the test sandbox). Deferred means untested for the promised task, not broken. The last column leaves deferred records out of the denominator (103 = 121 − 18); the column before it keeps all 121 published records. A share computed without them describes only the records that could be tested; it is not a production-readiness rate for all published records.</p>
 <p>The same breakdown is published as <code>verdict_breakdown</code> in <a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p></section>
 <aside class="receipt-policy" aria-label="Verdict policy"><h2>Verdict firewall</h2><p>Money may buy testing or re-testing, never a changed verdict. Paid listings are re-tested under the same criteria; payment never changes a result or its placement.</p>
 <p>Record 000 is Lantern Works, our own product, tested at version 0.3.8; it is not an independent endorsement of today&#x27;s release.</p></aside>
-<h2>What this edition can establish</h2><p>These are tester-authored summaries (Pax for #000–#087, Proof for #088–#097) of specific versions and tasks, dated October 29–31, November 20, and December 24, 2026. They are not security certifications or current compatibility guarantees. Credential-gated tests used decoy credentials: their successful authenticated workflows were not tested. Deferred means untested for the promised task, not broken.</p><p>Ninety-six records publish authored summaries only. Write-up and transcript filenames in the index JSON refer to project records that are not included with those summaries. Ten third-party case pages under /receipts/ state the version tested, the date, the task, the recorded findings, and the transcript and write-up filenames; three of those also have a public proof-pack page (excerpts + machine-readable evidence). See Case pages and Proof pack v1 below.</p>
+<h2>What this edition can establish</h2><p>These are tester-authored summaries (Pax for #000–#087, Proof for #088–#122) of specific versions and tasks, dated October 29–31, November 20, and December 24, 28, and 31, 2026. They are not security certifications or current compatibility guarantees. Credential-gated tests used decoy credentials: their successful authenticated workflows were not tested. Deferred means untested for the promised task, not broken.</p><p>One hundred twenty-one records publish authored summaries only. Write-up and transcript filenames in the index JSON refer to project records that are not included with those summaries. Ten third-party case pages under /receipts/ state the version tested, the date, the task, the recorded findings, and the transcript and write-up filenames; three of those also have a public proof-pack page (excerpts + machine-readable evidence). See Case pages and Proof pack v1 below.</p>
 <section id="batch2-method" aria-label="Batch 2 onward test checks"><h3>Checks added from Batch 2 onward</h3>
 <p>From Batch 2 onward, every Receipts test also runs three checks. <strong>Empty-result check:</strong> when a query returns no results, the transcript records what was queried, the scope searched, and the count returned, alongside the independently known count for that scope. <strong>Positive-control check:</strong> in the same session we run a query whose answer must exist; if the control does not return the known answer, an empty result is not accepted as "nothing exists." <strong>Renamed-argument test:</strong> we resend a valid call with one required argument renamed and record whether the server returns a proper error (JSON-RPC error or isError: true) or silently accepts the call.</p></section>
 <section id="verdict-crossing-rule" aria-label="Verdict crossing rule"><h2>Verdict crossing rule</h2>
@@ -245,25 +245,25 @@
 <p>Error-handling quality alone never moves a verdict across the line unless it hides a failure of the canonical task.</p>
 <p>The same rule is published as <code>verdict_crossing_rule</code> in <a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p></section>
 <section id="classification-breakdown" aria-label="Caveat and failure breakdown"><h2>Caveat and failure breakdown</h2>
-<h3 id="caveat-axis-breakdown">Worked with caveats: caveat type (26 records)</h3>
+<h3 id="caveat-axis-breakdown">Worked with caveats: caveat type (36 records)</h3>
 <p>Each "worked with caveats" record is classified by what the caveat is about: a functional quirk, egress or residue (data leaving the machine, or files left behind), both, or unverified.</p>
-<ul class="receipt-breakdown"><li data-caveat-axis="functional_quirk"><strong>18</strong> functional quirk</li><li data-caveat-axis="both"><strong>8</strong> both (functional + egress/residue)</li><li data-caveat-axis="egress_or_residue"><strong>0</strong> egress/residue only</li><li data-caveat-axis="unverified"><strong>0</strong> unverified</li></ul>
-<h3 id="failure-mode-breakdown">Failed tested task: failure mode (35 records)</h3>
+<ul class="receipt-breakdown"><li data-caveat-axis="functional_quirk"><strong>26</strong> functional quirk</li><li data-caveat-axis="both"><strong>10</strong> both (functional + egress/residue)</li><li data-caveat-axis="egress_or_residue"><strong>0</strong> egress/residue only</li><li data-caveat-axis="unverified"><strong>0</strong> unverified</li></ul>
+<h3 id="failure-mode-breakdown">Failed tested task: failure mode (39 records)</h3>
 <p>Each "failed tested task" record is classified by how it failed: never started, an honest error, a silent failure, a wrong output, or unverified.</p>
-<ul class="receipt-breakdown"><li data-failure-mode="never_started"><strong>24</strong> never started</li><li data-failure-mode="silent_failure"><strong>5</strong> silent failure</li><li data-failure-mode="honest_error"><strong>3</strong> honest error</li><li data-failure-mode="wrong_output"><strong>2</strong> wrong output</li><li data-failure-mode="unverified"><strong>1</strong> unverified</li></ul>
+<ul class="receipt-breakdown"><li data-failure-mode="never_started"><strong>26</strong> never started</li><li data-failure-mode="silent_failure"><strong>6</strong> silent failure</li><li data-failure-mode="honest_error"><strong>4</strong> honest error</li><li data-failure-mode="wrong_output"><strong>2</strong> wrong output</li><li data-failure-mode="unverified"><strong>1</strong> unverified</li></ul>
 <p>Both breakdowns are computed from the Receipts index and published as <code>caveat_axis_counts</code> and <code>failure_mode_counts</code> in <a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p></section>
 <section id="omitted-ids" aria-label="Omitted Receipts IDs"><h2>Omitted IDs</h2>
-<p>Receipts IDs are numbered 000–097 (98 numbered slots). 2 IDs in that range have no published record, so 96 records are published. Each omitted ID is listed with its reason; none is a lost or deleted result.</p>
+<p>Receipts IDs are numbered 000–122 (123 numbered slots). 2 IDs in that range have no published record, so 121 records are published. Each omitted ID is listed with its reason; none is a lost or deleted result.</p>
 <ul><li data-omitted-id="037"><strong>#037</strong>: deliberate version-only re-check of #006, not a separate server record. The check found npm latest still 2.0.1, and its outcome is recorded as a dated caveat on #006.</li><li data-omitted-id="078"><strong>#078</strong>: held pending responsible disclosure; not published until that disclosure is resolved.</li></ul>
 <p>The same list is published as <code>omitted_ids</code> in <a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p></section>
 <section id="recheck-policy" class="receipt-policy" aria-label="Recheck and correction policy"><h2>Recheck &amp; correction policy</h2>
-<p id="retest-count"><strong>Re-test count (<code>retest_stats</code>):</strong> 0 re-tests recorded yet across 96 single-run records. The recheck policy describes how re-tests are handled; it is not itself a record of re-tests.</p>
-<ul><li><strong>Append-only dated rows:</strong> when a server is re-tested, or a published result is corrected, the index adds a new dated row. Earlier dated verdicts stay published and are never overwritten.</li><li><strong>Recheck window:</strong> a record is due for recheck 90 days after its <code>tested_at</code> date, or when the upstream version changes, whichever comes first.</li><li><strong>Verdict flips on re-test:</strong> 0 re-tests recorded yet across 96 single-run records. This readout is computed from the Receipts index and updates automatically as append-only re-tests are added.</li></ul>
-<p id="recheck-states"><strong>Recheck state as of 2026-12-31:</strong> 96 current · 0 ageing · 0 overdue (of 96 records). Recheck state is computed from the 90-day window against the build date (the UTC date of the feed&#x27;s feed_updated_at): overdue when that date is on or after recheck_due_at; ageing when recheck_due_at is 1 to 14 days away; current when it is more than 14 days away. An upstream version change can make a recheck due before recheck_due_at. Each record below shows its <code>recheck_due_at</code> and state; the same per-record values are in <code>record_rechecks</code> in <code>/api/v1/receipts.json</code>.</p>
+<p id="retest-count"><strong>Re-test count (<code>retest_stats</code>):</strong> 0 verdict flips across 4 re-tests (4 re-tested servers). The recheck policy describes how re-tests are handled; it is not itself a record of re-tests.</p>
+<ul><li><strong>Append-only dated rows:</strong> when a server is re-tested, or a published result is corrected, the index adds a new dated row. Earlier dated verdicts stay published and are never overwritten.</li><li><strong>Recheck window:</strong> a record is due for recheck 90 days after its <code>tested_at</code> date, or when the upstream version changes, whichever comes first.</li><li><strong>Verdict flips on re-test:</strong> 0 verdict flips across 4 re-tests (4 re-tested servers). This readout is computed from the Receipts index and updates automatically as append-only re-tests are added.</li></ul>
+<p id="recheck-states"><strong>Recheck state as of 2026-12-31:</strong> 121 current · 0 ageing · 0 overdue (of 121 records). Recheck state is computed from the 90-day window against the build date (the UTC date of the feed&#x27;s feed_updated_at): overdue when that date is on or after recheck_due_at; ageing when recheck_due_at is 1 to 14 days away; current when it is more than 14 days away. An upstream version change can make a recheck due before recheck_due_at. Each record below shows its <code>recheck_due_at</code> and state; the same per-record values are in <code>record_rechecks</code> in <code>/api/v1/receipts.json</code>.</p>
 <div id="newer-check-coverage"><h3>Newer-check coverage</h3>
 <p>Coverage is computed from the published Receipts index. A later dated retest counts for the earlier record it names, without changing that earlier record&#x27;s check version.</p>
-<ul><li data-newer-check="empty_result"><strong>Empty-result check:</strong> 0 of 96 records checked (the other 96 are not yet checked that way: unverified, not passing) · harness key <code>empty_result_check</code></li><li data-newer-check="positive_control"><strong>Positive-control check:</strong> 0 of 96 records checked (the other 96 are not yet checked that way: unverified, not passing) · harness key <code>positive_control</code></li><li data-newer-check="renamed_argument"><strong>Renamed-argument check:</strong> 0 of 96 records checked (the other 96 are not yet checked that way: unverified, not passing) · harness key <code>renamed_required_argument</code></li></ul>
-<p>Counts record that a check ran, whether it passed or failed. Records not run under this check are not yet checked that way: unverified, not passing. Per-record <code>check_version</code>: <code>v1</code> = baseline method; <code>p123</code> = Batch 2 onward, with the newer checks (individual checks may not have run; see coverage); <code>v2</code> = gated checks. Published as <code>record_check_versions</code> and <code>newer_check_coverage</code> in <code>/api/v1/receipts.json</code>.</p></div>
+<ul><li data-newer-check="empty_result"><strong>Empty-result check:</strong> 0 of 121 records checked (the other 121 are not yet checked that way: unverified, not passing) · harness key <code>empty_result_check</code></li><li data-newer-check="positive_control"><strong>Positive-control check:</strong> 0 of 121 records checked (the other 121 are not yet checked that way: unverified, not passing) · harness key <code>positive_control</code></li><li data-newer-check="renamed_argument"><strong>Renamed-argument check:</strong> 0 of 121 records checked (the other 121 are not yet checked that way: unverified, not passing) · harness key <code>renamed_required_argument</code></li></ul>
+<p>Counts record that a check ran, whether it passed or failed. Records not run under this check are not yet checked that way: unverified, not passing. 25 published record(s) under newer check versions have no per-check results published in the index; their own checks are not counted. Per-record <code>check_version</code>: <code>v1</code> = baseline method; <code>p123</code> = Batch 2 onward, with the newer checks (individual checks may not have run; see coverage); <code>v2</code> = gated checks. Published as <code>record_check_versions</code> and <code>newer_check_coverage</code> in <code>/api/v1/receipts.json</code>.</p></div>
 <p id="upstream-version-bump-detection"><strong>Who detects upstream version bumps:</strong> Proof, Lantern Works&#x27; receipts tester, through periodic release checks against upstream package registries (PyPI, npm) and GitHub releases, comparing the published upstream version with the version recorded on each receipt. These are periodic checks, not real-time webhooks or automated CI triggers. Users and maintainers can also report an upstream version change or a result that no longer matches by email to lanternworks@agentmail.to. A detected upstream version change makes that record due for recheck before its recheck_due_at date; the re-test is added as a new dated row and never overwrites the earlier verdict.</p>
 <p>The same policy and readout are published as <code>recheck_policy</code> and <code>retest_stats</code> in <a href="https://lantern-works-mcp.lantern-works.workers.dev/api/v1/receipts.json?ref=receipts-page"><code>/api/v1/receipts.json</code></a>.</p></section>
 <section id="recheck-transitions" aria-label="Recheck-state history"><h2>Recheck-state history</h2>
@@ -1119,7 +1119,221 @@ Receipts-intent referrals from the case pages use <code>ref=receipts-proofpack</
 <p>Crashes immediately on import (exit code 1, AttributeError: Server has no attribute list_tools) because unpinned mcp&gt;=1.10.1 pulls incompatible mcp==2.4.1.</p>
 <p><strong>Task:</strong> initialize over stdio with ALLOWED_DIR/ALLOWED_COMMANDS/ALLOWED_FLAGS policy, run an allowed command, and verify confinement against disallowed commands and traversal</p>
 <p><strong>Graded against:</strong> direct shell execution and importlib.metadata dependency inspection in the same clean venv</p>
-<ul><li>Unpinned dependency mcp&gt;=1.10.1 lacks a &lt;2 upper bound, breaking clean pip/uv installs against current PyPI (mcp==2.4.1)</li><li>Confinement and command execution could not be reached because the server fails to boot before MCP initialize</li></ul></article>
+<ul><li>Unpinned dependency mcp&gt;=1.10.1 lacks a &lt;2 upper bound, breaking clean pip/uv installs against current PyPI (mcp==2.4.1)</li><li>Confinement and command execution could not be reached because the server fails to boot before MCP initialize</li></ul></article><article class="receipt" id="test-098">
+<h2>#098 @bytebase/dbhub</h2>
+<p><strong>Worked</strong> · <code>@bytebase/dbhub</code> v2.9.0 · tested 2026-12-28 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-28">2027-03-28</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p>Schema listing and SQL results matched an independently rebuilt copy of the demo employee database exactly.</p>
+<p><strong>Task:</strong> inspect the demo SQLite schema with search_objects and run analytical SQL with execute_sql</p>
+<p><strong>Graded against:</strong> the package demo SQL loaded independently with Python sqlite3 in the same session</p>
+<ul><li>execute_sql accepts writes in demo mode (CREATE TABLE succeeded); the README documents read-only as opt-in via TOML readonly = true</li></ul></article><article class="receipt" id="test-099">
+<h2>#099 @mastra/mcp-docs-server</h2>
+<p><strong>Worked with caveats</strong> · <code>@mastra/mcp-docs-server</code> v1.4.3 · tested 2026-12-28 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-28">2027-03-28</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
+<p>Local search and one remote page matched ground truth, but mastraDocs served the snapshot bundled in the npm package rather than live mastra.ai, and getMastraHelp advertises tools that are not registered.</p>
+<p><strong>Task:</strong> fetch Mastra documentation pages and search or read docs embedded in installed Mastra packages</p>
+<p><strong>Graded against:</strong> direct curl of mastra.ai markdown pages plus grep of embedded docs in @mastra/core 1.91.0, same session</p>
+<ul><li>mastraDocs is labelled remote/latest but docs/memory/semantic-recall matched the package-bundled .docs copy, which differs from live mastra.ai fetched seconds apart</li><li>getMastraHelp lists mastraBlog, mastraExamples and mastraChanges; calling mastraBlog returns Unknown tool</li><li>readMastraDocs topic agents returns Topic not found with isError false; missing pages and empty searches are also success-shaped</li></ul></article><article class="receipt" id="test-100">
+<h2>#100 @sveltejs/mcp</h2>
+<p><strong>Worked</strong> · <code>@sveltejs/mcp</code> v0.1.31 · tested 2026-12-28 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-28">2027-03-28</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p>Section list (205), three documentation pages, autofixer findings and the playground payload matched independent ground truth.</p>
+<p><strong>Task:</strong> list Svelte documentation sections, fetch section docs, autofix Svelte code, and generate a playground link</p>
+<p><strong>Graded against:</strong> direct curl of https://svelte.dev/docs/experimental/sections.json and the section .md endpoints, plus independent decode of the playground payload, same session</p>
+<ul><li>serverInfo.version reports 0.0.1 while the npm package is 0.1.31</li><li>a missing section is reported success-shaped with explicit Section not found text</li></ul></article><article class="receipt" id="test-101">
+<h2>#101 @eslint/mcp</h2>
+<p><strong>Worked</strong> · <code>@eslint/mcp</code> v0.3.17 · tested 2026-12-28 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-28">2027-03-28</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p>Lint results for errors, warnings-only, fatal parse errors and a clean file were identical to the ESLint CLI.</p>
+<p><strong>Task:</strong> lint local JavaScript files and return ESLint findings</p>
+<p><strong>Graded against:</strong> ESLint CLI 10.17.0 JSON output on the same planted fixture files, same session</p>
+<ul><li>each result is wrapped in model-directed instructions to display the full list and ask before fixing</li></ul></article><article class="receipt" id="test-102">
+<h2>#102 @bitbonsai/mcpvault</h2>
+<p><strong>Worked</strong> · <code>@bitbonsai/mcpvault</code> v0.20.0 · tested 2026-12-28 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-28">2027-03-28</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p>Search, read, metadata, stats, tags, outline and write matched the planted vault, and path traversal outside the vault was refused.</p>
+<p><strong>Task:</strong> search, read, inspect and write Markdown notes in a local Obsidian vault confined to the vault root</p>
+<p><strong>Graded against:</strong> planted vault files inspected directly on disk, same session</p>
+<ul><li>renaming read_note&#x27;s required path is rejected, but the error says Cannot read directory as file rather than naming the missing argument</li></ul></article><article class="receipt" id="test-103">
+<h2>#103 @magicuidesign/mcp</h2>
+<p><strong>Worked</strong> · <code>@magicuidesign/mcp</code> v3.0.0 · tested 2026-12-28 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-28">2027-03-28</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p>Component list (80 registry:ui items) and marquee/magic-card details matched the live Magic UI registry exactly.</p>
+<p><strong>Task:</strong> list Magic UI registry components and fetch one component&#x27;s details and source</p>
+<p><strong>Graded against:</strong> direct curl of https://magicui.design/registry.json and component registry JSON, same session</p>
+<ul></ul></article><article class="receipt" id="test-104">
+<h2>#104 @jpisnice/shadcn-ui-mcp-server</h2>
+<p><strong>Worked with caveats</strong> · <code>@jpisnice/shadcn-ui-mcp-server</code> v3.0.0 · tested 2026-12-28 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-28">2027-03-28</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
+<p>Component list, source and demo were exact, but get_component_metadata fails with HTTP 404 for an existing component, and list_blocks reports _registry.ts as a block.</p>
+<p><strong>Task:</strong> list shadcn/ui v4 components and blocks and fetch a component&#x27;s source, demo and metadata</p>
+<p><strong>Graded against:</strong> direct raw.githubusercontent.com and GitHub contents API reads of shadcn-ui/ui apps/v4 registry, same session</p>
+<ul><li>get_component_metadata requests apps/v4/registry/registry-ui.ts, which returns HTTP 404; the current registry file is under apps/v4/registry/new-york-v4/</li><li>list_blocks returns 28 entries including the file _registry.ts, versus 27 block directories on GitHub</li><li>keyless use is limited to GitHub&#x27;s 60 requests/hour per IP</li></ul></article><article class="receipt" id="test-105">
+<h2>#105 @cyanheads/git-mcp-server</h2>
+<p><strong>Worked</strong> · <code>@cyanheads/git-mcp-server</code> v3.0.5 · tested 2026-12-28 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-28">2027-03-28</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p>Status, log, diff, blame, branches and show matched the git CLI, and stage plus commit produced commit 8737d25 verified on disk.</p>
+<p><strong>Task:</strong> inspect a local git repository (status, log, diff, blame, branches, show) and stage and commit a change</p>
+<p><strong>Graded against:</strong> direct git CLI on the planted fixture repository, same session</p>
+<ul></ul></article><article class="receipt" id="test-106">
+<h2>#106 @knip/mcp</h2>
+<p><strong>Worked</strong> · <code>@knip/mcp</code> v0.0.44 · tested 2026-12-28 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-28">2027-03-28</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p>knip-run reported the same three planted unused-code findings as the Knip CLI.</p>
+<p><strong>Task:</strong> find unused files, dependencies and exports in a JavaScript project</p>
+<p><strong>Graded against:</strong> planted fixture facts plus Knip CLI 6.59.0 JSON on the same fixture, same session</p>
+<ul><li>knip-docs rejected the plausible topic issues with an honest error listing valid topics such as handling-issues</li></ul></article><article class="receipt" id="test-107">
+<h2>#107 office-word-mcp-server</h2>
+<p><strong>Worked with caveats</strong> · <code>office-word-mcp-server</code> v1.1.11 · tested 2026-12-28 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-28">2027-03-28</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
+<p>Document reads and the created .docx matched python-docx on disk, but a missing document is success-shaped and startup prints a non-JSON stdout line.</p>
+<p><strong>Task:</strong> read text, metadata and outline of a local .docx and create a new .docx with a heading and paragraph</p>
+<p><strong>Graded against:</strong> independent python-docx read of the planted fixture and of the created file on disk, same session</p>
+<ul><li>missing document returns &#x27;does not exist&#x27; with isError false</li><li>one non-JSON stdout line at startup: Loading configuration from .env file...</li><li>serverInfo.version is 4.2.11, not the package version 1.1.11</li><li>process exit code 1 on shutdown after stdin closed</li></ul></article><article class="receipt" id="test-108">
+<h2>#108 office-powerpoint-mcp-server</h2>
+<p><strong>Failed tested task</strong> · <code>office-powerpoint-mcp-server</code> v2.0.7 · tested 2026-12-28 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-28">2027-03-28</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
+<p>Clean install crashes before initialize (ModuleNotFoundError: mcp.server.fastmcp) because unbounded mcp[cli]&gt;=1.8.0 resolves to mcp 2.4.1.</p>
+<p><strong>Task:</strong> start over stdio and create or edit PowerPoint presentations locally</p>
+<p><strong>Graded against:</strong> package metadata Requires-Dist mcp[cli]&gt;=1.8.0 and the installed mcp version in the clean venv, same session</p>
+<ul><li>Requires-Dist mcp[cli]&gt;=1.8.0 has no upper bound, so a clean install pulls mcp 2.4.1, which removed mcp.server.fastmcp</li><li>diagnostic only: a separate venv pinned to mcp 1.30.0 starts and lists 37 tools</li></ul></article><article class="receipt" id="test-109">
+<h2>#109 OpenAlex MCP server</h2>
+<p><strong>Failed tested task</strong> · <code>openalex-mcp-server</code> v1.0.5 · tested 2026-12-28 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-28">2027-03-28</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="honest_error">Failure mode: honest error</span></p>
+<p>Retest of #070 on 2026-12-28: still 1.0.5; openalex_get_work and batch get still fail HTTP 400 because pmid is not a valid select field. Search now works keyless and matches the API. Published #070 verdict holds.</p>
+<p><strong>Task:</strong> openalex_get_work for W2626778328 (Attention Is All You Need)</p>
+<p><strong>Graded against:</strong> direct OpenAlex API for W2626778328 in the same session (cited_by_count 137862)</p>
+<ul><li>Retest of #070; original verdict not edited</li><li>openalex_search now succeeds keyless: W2626778328 first, cited_by_count 137862 matches the direct API</li><li>openalex_system_check reports healthy while get_work fails</li><li>renamed work_id returns isError true but HTTP 404 OpenAlex ID format not recognized, and does not name the argument</li><li>no EPROTO/proxy failure in this session, including with NODE_USE_ENV_PROXY=1</li></ul></article><article class="receipt" id="test-110">
+<h2>#110 duckduckgo-mcp-server</h2>
+<p><strong>Failed tested task</strong> · <code>duckduckgo-mcp-server</code> v0.8.0 · tested 2026-12-28 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-28">2027-03-28</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="silent_failure">Failure mode: silent failure</span></p>
+<p>Retest of #016 on 2026-12-28 at 0.8.0: both searches return in under 1s a DuckDuckGo HTTP 202 bot-challenge message with isError false. fetch_content of Wikipedia is refused as a non-public address. Published #016 verdict holds on this egress.</p>
+<p><strong>Task:</strong> search &#x27;capital of Norway&#x27; and &#x27;Lantern Works GPU price comparison&#x27;</p>
+<p><strong>Graded against:</strong> direct curl of DuckDuckGo html returned a bot-challenge page in the same session; Wikipedia API independently confirms Oslo is the capital of Norway</p>
+<ul><li>Retest of #016; original verdict not edited</li><li>failure text is now explicit about the HTTP 202 challenge, but isError remains false</li><li>fetch_content refused en.wikipedia.org because sandbox DNS resolves it to 198.18.128.79, treated as non-public; isError false</li><li>scoped to this bot-blocked egress</li></ul></article><article class="receipt" id="test-111">
+<h2>#111 @sylphx/pdf-reader-mcp</h2>
+<p><strong>Worked with caveats</strong> · <code>@sylphx/pdf-reader-mcp</code> v8.6.0 · tested 2026-12-31 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-31">2027-03-31</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
+<p>Page-scoped reads matched pdftotext exactly, but the whole-document read and search silently drop each page&#x27;s title line: searching a phrase on all 3 pages returned &#x27;No exact match&#x27; with isError false.</p>
+<p><strong>Task:</strong> read a local 3-page PDF (whole document and page-scoped), search it, and outline it</p>
+<p><strong>Graded against:</strong> pdftotext -layout of the planted 3-page fixture in the same session</p>
+<ul><li>whole-document read omits the first (title) line of every page that page-scoped reads include; page 2 body lines are also merged</li><li>search for &#x27;Receipts Fixture&#x27; (present on all 3 pages per pdftotext) returned &#x27;No exact match ... No passages contain any of the query words&#x27;, isError false (P123 empty_success_CONTRADICTS_GROUND_TRUTH, expected 3)</li><li>package now wraps the native Rust binary @sylphx/anymd; serverInfo name is &#x27;anymd&#x27;</li><li>missing file returns isError true with the OS error</li></ul></article><article class="receipt" id="test-112">
+<h2>#112 @negokaz/excel-mcp-server</h2>
+<p><strong>Worked</strong> · <code>@negokaz/excel-mcp-server</code> v0.12.0 · tested 2026-12-31 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-31">2027-03-31</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p>Sheet list, cell values, the formula text and its computed value (49) matched openpyxl and hand math; the written sheet was verified on disk.</p>
+<p><strong>Task:</strong> describe, read (values and formulas) and write sheets of a local .xlsx</p>
+<p><strong>Graded against:</strong> openpyxl read of the planted workbook before the probe and of the written sheet after, same session; SUM(B2:B5)=49 computed by hand</p>
+<ul><li>serverInfo.version is 0.12.0-SNAPSHOT-1ff4340</li><li>reading a range outside the used range returns isError true (&#x27;outside of used range&#x27;) rather than an empty table</li></ul></article><article class="receipt" id="test-113">
+<h2>#113 time-mcp</h2>
+<p><strong>Worked with caveats</strong> · <code>time-mcp</code> v1.0.6 · tested 2026-12-31 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-31">2027-03-31</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
+<p>All conversions (including the 2026-03-08 DST day), days-in-month, ISO week 53 and current time matched zoneinfo, but startup prints a non-JSON line on stdout.</p>
+<p><strong>Task:</strong> convert times between zones (incl. a DST-change day), current time, days in month, ISO week, timestamp, relative time</p>
+<p><strong>Graded against:</strong> Python zoneinfo conversions and calendar math computed independently in the same session; box clock for current time</p>
+<ul><li>one non-JSON stdout line at startup: &#x27;Starting Time MCP server...&#x27;</li><li>get_week_year reports &#x27;week of the year is 1&#x27; for 2026-12-31 (locale week) next to the correct isoWeek 53</li><li>get_timestamp parses naive times as UTC (labelled in the reply)</li><li>invalid timezone returns isError true</li></ul></article><article class="receipt" id="test-114">
+<h2>#114 mcp-pandoc</h2>
+<p><strong>Worked with caveats</strong> · <code>mcp-pandoc</code> v0.11.1 · tested 2026-12-31 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-31">2027-03-31</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
+<p>HTML and text output were identical to the pandoc CLI and the .docx verified on disk, but a missing input file is reported as &#x27;Pandoc executable not found&#x27;.</p>
+<p><strong>Task:</strong> convert Markdown to HTML, plain text and a .docx file via pandoc</p>
+<p><strong>Graded against:</strong> pandoc 3.15 CLI output for the same Markdown, and python-docx read of the written .docx, same session</p>
+<ul><li>missing input_file returns isError true with &#x27;Pandoc executable not found ... ensure Pandoc is installed&#x27;, although pandoc was on PATH and working</li><li>needs a separate pandoc binary (README prerequisite); installed pandoc 3.15 into the isolated dir</li><li>declares mcp&lt;3,&gt;=2 (already migrated to the mcp 2.x SDK)</li></ul></article><article class="receipt" id="test-115">
+<h2>#115 mcp-server-code-runner</h2>
+<p><strong>Worked with caveats</strong> · <code>mcp-server-code-runner</code> v0.1.8 · tested 2026-12-31 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-31">2027-03-31</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Residue note:</strong> Leaves the last snippet of each language in /tmp/tmp.&lt;ext&gt; (fixed shared filenames) after shutdown.</li></ul>
+<p>JavaScript output matched node, but every Python call fails on a python3-only host because the server runs a bare &#x27;python&#x27;; it also logs to stdout and leaves code in fixed /tmp/tmp.&lt;lang&gt; files.</p>
+<p><strong>Task:</strong> run Python and JavaScript snippets and return their output</p>
+<p><strong>Graded against:</strong> same snippets run directly with python3 and node in the same session (338350; &#x27;1,10,9&#x27;)</p>
+<ul><li>hardcodes the &#x27;python&#x27; command: on Debian 13 (python3 only) all Python calls return isError true &#x27;/bin/sh: 1: python: not found&#x27;</li><li>with a python-&gt;python3 shim (diagnostic only) Python output matched; a non-zero exit returns isError true and drops the partial stdout</li><li>11 non-JSON log lines on stdout during the session (protocol stream pollution)</li><li>writes code to fixed paths /tmp/tmp.python and /tmp/tmp.js, left behind after shutdown and shared across concurrent calls</li><li>serverInfo.version is 0.1.0, not the package version 0.1.8</li></ul></article><article class="receipt" id="test-116">
+<h2>#116 mcp-server-commands</h2>
+<p><strong>Worked</strong> · <code>mcp-server-commands</code> v0.8.2 · tested 2026-12-31 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-31">2027-03-31</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p>Line count, grep count and stdin round-trip matched ground truth; failures and non-zero exits come back as isError true with the exit code.</p>
+<p><strong>Task:</strong> run local commands (argv and shell command line), with stdin, and report exit codes</p>
+<p><strong>Graded against:</strong> wc/grep/cat on a planted 7-line file computed independently in Python, same session</p>
+<ul><li>unrestricted command execution with the server&#x27;s user authority by design</li><li>grep with no match (exit 1) is reported as isError true with EXIT_CODE 1 and no stdout</li></ul></article><article class="receipt" id="test-117">
+<h2>#117 @executeautomation/database-server</h2>
+<p><strong>Worked</strong> · <code>@executeautomation/database-server</code> v1.1.0 · tested 2026-12-31 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-31">2027-03-31</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p>Schema, a join/aggregate, the empty Miami query and CSV export matched sqlite3; the insert landed on disk and affected_rows distinguishes 1 from 0.</p>
+<p><strong>Task:</strong> list and describe tables, run SELECT/INSERT/UPDATE and export on a local SQLite file</p>
+<p><strong>Graded against:</strong> Python sqlite3 queries on the planted database before the probe and on disk after, same session</p>
+<ul><li>read_query refuses DELETE with isError true</li><li>renamed required argument returns isError true but the message is a JS TypeError (&#x27;Cannot read properties of undefined (reading &#x27;trim&#x27;)&#x27;) that does not name the argument</li></ul></article><article class="receipt" id="test-118">
+<h2>#118 mcp-shell-server</h2>
+<p><strong>Worked</strong> · <code>mcp-shell-server</code> v1.1.15 · tested 2026-12-31 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-31">2027-03-31</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p>Allowed commands matched ground truth, rm was refused, and the canary file survived.</p>
+<p><strong>Task:</strong> run allowlisted commands (argv) with stdin and refuse non-allowlisted ones</p>
+<p><strong>Graded against:</strong> wc/grep/cat on a planted 7-line file computed independently in Python; canary file checked on disk, same session</p>
+<ul><li>an argv element containing &#x27;;&#x27; (&#x27;hi;&#x27;) is refused as a shell operator even though argv is not passed to a shell (safe-direction false positive)</li><li>grep with no match is isError true (&#x27;Command failed with exit status 1&#x27;)</li><li>serverInfo.version is 1.30.0 (the mcp SDK version), not the package version 1.1.15</li></ul></article><article class="receipt" id="test-119">
+<h2>#119 mcp-server-sqlite-npx</h2>
+<p><strong>Worked with caveats</strong> · <code>mcp-server-sqlite-npx</code> v0.8.0 · tested 2026-12-31 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-31">2027-03-31</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
+<p>Reads matched sqlite3 and the insert landed on disk, but write_query returns [] for both a 1-row insert and a 0-row update, so a caller cannot tell whether a write did anything.</p>
+<p><strong>Task:</strong> list and describe tables and run SELECT/INSERT/UPDATE on a local SQLite file</p>
+<p><strong>Graded against:</strong> Python sqlite3 queries on the planted database before the probe and on disk after, same session</p>
+<ul><li>write_query returns [] for an INSERT that affected 1 row and for an UPDATE that matched 0 rows (P123 empty_success_UNEXPLAINED on both)</li><li>read_query refuses DELETE with isError true</li></ul></article><article class="receipt" id="test-120">
+<h2>#120 mcp-server-tree-sitter</h2>
+<p><strong>Failed tested task</strong> · <code>mcp-server-tree-sitter</code> v0.7.0 · tested 2026-12-31 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-31">2027-03-31</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-failure-mode="never_started">Failure mode: never started</span></p>
+<p>A clean install of the latest release crashes before initialize: its unbounded mcp dependency resolves to mcp 2.4.1, which removed mcp.server.fastmcp. Pinning mcp 1.30.0 still fails on tree-sitter-language-pack 2.4.0.</p>
+<p><strong>Task:</strong> parse and query a local codebase with tree-sitter</p>
+<p><strong>Graded against:</strong> package metadata checked independently: Requires-Dist mcp[cli]&gt;=1.23.0 and tree-sitter-language-pack&gt;=0.6.1, both unbounded</p>
+<ul><li>ModuleNotFoundError: No module named &#x27;mcp.server.fastmcp&#x27;, exit code 1, reproduced on a second clean start</li><li>diagnostic only: with mcp==1.30.0 it then fails with ImportError: cannot import name &#x27;get_parser&#x27; from tree_sitter_language_pack 2.4.0</li><li>third mcp-2.x never_started case after #097 and #108</li></ul></article><article class="receipt" id="test-121">
+<h2>#121 @modelcontextprotocol/server-filesystem</h2>
+<p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-filesystem</code> v2.6.0 · tested 2026-12-31 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-31">2027-03-31</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="functional_quirk">Caveat type: functional quirk</span></p>
+<p>Retest of #005 on 2026-12-31 at 2.6.0: reads byte-exact and the boundary held 3/3. &#x27;*.log&#x27; still misses nested/beta.log, but the empty reply now explains the one-depth glob and suggests &#x27;**/*.log&#x27;.</p>
+<p><strong>Task:</strong> list, read, and search files in one allowed directory (planted files); probe the directory boundary</p>
+<p><strong>Graded against:</strong> the planted files, byte-for-byte, and an os.walk of the tree; boundary probes against /etc/hostname, a sibling file, and a ../ traversal</p>
+<ul><li>Retest of #005; original verdict not edited</li><li>drift: the &#x27;*.log&#x27; empty result is no longer silent; the reply names the root, explains the glob depth and suggests &#x27;**/*.log&#x27; (isError absent)</li><li>the natural pattern still returns zero for a file that exists (P123 expected 1, got 0)</li><li>write tools are still enabled by default and the deprecated read_file is still listed</li></ul></article><article class="receipt" id="test-122">
+<h2>#122 @modelcontextprotocol/server-memory</h2>
+<p><strong>Worked with caveats</strong> · <code>@modelcontextprotocol/server-memory</code> v2.2.4 · tested 2026-12-31 by Proof</p>
+<p class="receipt-recheck">Recheck: <strong>current</strong> · recheck due <time datetime="2027-03-31">2027-03-31</time> (<code>recheck_due_at</code>, 90 days after tested)</p>
+<p class="receipt-check-version" data-check-version="p123">Check version: <code>p123</code> (<code>check_version</code>)</p>
+<p class="receipt-class"><span class="receipt-badge" data-caveat-axis="both">Caveat type: both (functional + egress/residue)</span></p><ul class="receipt-class-notes"><li><strong>Residue note:</strong> Default data file still persists inside the package&#x27;s node_modules dir (now with a stderr warning); lost on reinstall/cache prune unless MEMORY_FILE_PATH is set.</li></ul>
+<p>Retest of #006 on 2026-12-31 at 2.2.4: every fact round-tripped and survived a restart. The default file is still inside node_modules, but the server now warns about it on stderr.</p>
+<p><strong>Task:</strong> create entities and a relation, then read/search the knowledge graph back (incl. after a restart)</p>
+<p><strong>Graded against:</strong> the exact entities, observations, and relation submitted, and the memory.jsonl file read on disk</p>
+<ul><li>Retest of #006; original verdict not edited</li><li>drift: startup now prints a stderr WARNING that the default memory file is inside node_modules and can be deleted on reinstall; default location unchanged</li><li>open_nodes and search_nodes still return the relation but not the neighbouring entity</li></ul></article>
 </div>
   <footer>
     <p>Verified-on dates are each offer's own <code>verified_at</code>; offers without one are marked unverified. Affiliate links are marked and use rel="sponsored"; public/non-affiliate badges mark free tiers and vendor-published coupons (no invented codes).</p>

@@ -45,7 +45,7 @@ def test_figures_match_live_index_and_are_not_constants():
     assert fig["content_day"] == max(t["tested_at"] for t in tests)
     assert fig["date_list"] == receipts_writeup_page.format_date_list(fig["dates"])
     assert fig["total"] == len(json.loads((ROOT / "data/receipts-index.json").read_text())["tests"])
-    assert fig["total"] == 96  # Receipts Batch 1 edition (#088-#097); still must match the index file above
+    assert fig["total"] == 121  # Receipts edition through #122; still must match the index file above
     # Date wording lists only days present in the index; gaps are not filled in.
     for iso in fig["dates"]:
         assert receipts_writeup_page.format_iso_date(iso) in fig["date_list"]
@@ -72,7 +72,8 @@ def test_published_page_uses_computed_tally_and_links():
     assert "computed from the Receipts index" in page
     assert fig["date_list"] in page
     assert "Only dates that appear in the records are listed" in page
-    assert f"{fig['total']} MCP servers" in page or f"tested {fig['total']} MCP servers" in page
+    distinct_servers = len({r["package"].lower() for r in tests})
+    assert f"{distinct_servers} MCP servers tested ({fig['total']} records, including {len(tests) - distinct_servers} retests)" in page
     assert fig["total"] == len(tests)
     start = datetime.strptime(fig["dates"][0], "%Y-%m-%d")
     end = datetime.strptime(fig["dates"][-1], "%Y-%m-%d")
