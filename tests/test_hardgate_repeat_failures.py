@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT))
 from scripts import check_hardgate_repeat_failures as chk  # noqa: E402
 
 A = "tests/test_quote_receipts.py::test_ids_stable_across_sort_order"
-B = "tests/test_scout_import_gate_dedupe.py::test_import"
+B = "tests/test_import_gate_dedupe.py::test_import"
 NOW = "2026-12-30T12:00:00Z"
 
 
@@ -21,7 +21,7 @@ def logs(tmp_path):
     return d
 
 
-def add(logs, hour, *failed, job="scout-import", kind="FAILED"):
+def add(logs, hour, *failed, job="import-job", kind="FAILED"):
     p = logs / f"{job}-20261230T{hour:02d}0000Z.log"
     lines = [f"=== {job}  start 2026-12-30T{hour:02d}:00:00Z"]
     if failed:
@@ -46,11 +46,11 @@ def test_two_consecutive_failures_emit_note(logs, capsys):
     rc, notes, out = run(logs, capsys)
     assert rc == 0 and len(notes) == 1
     assert out.out.startswith("2026-12-30T12:00:00Z watchdog: 1 advisory note(s)\n  - ")
-    assert "job=scout-import" in notes[0]
+    assert "job=import-job" in notes[0]
     assert f"test={A}" in notes[0]
     assert "2026-12-30T01:00:00Z (2026-12-29 20:00:00 ET)" in notes[0]
     assert "2026-12-30T02:00:00Z (2026-12-29 21:00:00 ET)" in notes[0]
-    assert "likely owner=Core" in notes[0]
+    assert "likely owner=engine" in notes[0]
     assert "still failing" in notes[0]
 
 
@@ -65,6 +65,29 @@ def test_non_repeated_failures_do_not_trigger(logs, capsys, sequence):
     for hour, failed in enumerate(sequence, 1):
         add(logs, hour, *failed)
     assert run(logs, capsys)[:2] == (0, [])
+
+
+def test_fail_pass_pass_fail_is_not_a_streak(logs, capsys):
+    for hour, failed in enumerate([(A,), (), (), (A,)], 1):
+        add(logs, hour, *failed)
+    assert run(logs, capsys)[:2] == (0, [])
+    assert run(logs, capsys, "--latest-only")[:2] == (0, [])
+
+
+def test_logs_directory_from_environment(logs, tmp_path, capsys, monkeypatch):
+    add(logs, 1, A)
+    add(logs, 2, A)
+    monkeypatch.setenv(chk.LOGS_ENV, str(logs))
+    assert chk.main(["--now", NOW]) == 0
+    assert A in capsys.readouterr().out
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert run(empty, capsys)[:2] == (0, [])
+    monkeypatch.delenv(chk.LOGS_ENV)
+    with pytest.raises(SystemExit) as e:
+        chk.main(["--now", NOW])
+    assert e.value.code == 2
+    capsys.readouterr()
 
 
 def test_multiple_pytest_invocations_in_one_job_count_as_one_run(logs, capsys):
@@ -123,32 +146,32 @@ def test_combined_persistence_and_append_preserves_existing_content(logs, tmp_pa
 
 
 def test_jobs_are_independent(logs, capsys):
-    add(logs, 1, A, job="scout-import")
+    add(logs, 1, A, job="import-job")
     add(logs, 2, A, job="lium-collect")
     assert run(logs, capsys)[:2] == (0, [])
-    add(logs, 3, A, job="scout-import")
+    add(logs, 3, A, job="import-job")
     add(logs, 3, job="gpu-refresh")
     add(logs, 4, A, job="lium-collect")
     rc, notes, _ = run(logs, capsys)
     assert rc == 0 and len(notes) == 2
-    assert {n.split("job=")[1].split(" ")[0] for n in notes} == {"scout-import", "lium-collect"}
+    assert {n.split("job=")[1].split(" ")[0] for n in notes} == {"import-job", "lium-collect"}
 
 
 def test_runs_without_pytest_results_do_not_break_sequence(logs, capsys):
     add(logs, 1, A)
-    (logs / "scout-import-20261230T020000Z.log").write_text("FAILED: could not get the pipeline lock in 25 min\n")
-    (logs / "scout-import-20261230T030000Z.log").write_text("FAILED(scout-import, stage=data): hard-gate pytest / feed integrity\n")
-    (logs / "scout-import-20261230T040000Z.log").write_text("=== scout-import  start 2026-12-30T04:00:00Z\n")
+    (logs / "import-job-20261230T020000Z.log").write_text("FAILED: could not get the pipeline lock in 25 min\n")
+    (logs / "import-job-20261230T030000Z.log").write_text("FAILED(import-job, stage=data): hard-gate pytest / feed integrity\n")
+    (logs / "import-job-20261230T040000Z.log").write_text("=== import-job  start 2026-12-30T04:00:00Z\n")
     add(logs, 5, A)
     assert len(run(logs, capsys)[1]) == 1
 
 
 def test_malformed_logs_are_tolerated(logs, capsys):
-    (logs / "scout-import-20261230T000000Z.log").write_bytes(b"\xff\xfe\x00garbage\nFAILED tests/\n")
-    (logs / "scout-import-20269999T000000Z.log").write_text("bad timestamp")
-    (logs / "scout-import-20261230T003000Z.log").mkdir()
-    (logs / "scout-import-20261230T004000Z.log").write_bytes(b"")
-    (logs / "ALERT-scout-import.txt").write_text(f"FAILED {A}\n1 failed in 1.00s\n")
+    (logs / "import-job-20261230T000000Z.log").write_bytes(b"\xff\xfe\x00garbage\nFAILED tests/\n")
+    (logs / "import-job-20269999T000000Z.log").write_text("bad timestamp")
+    (logs / "import-job-20261230T003000Z.log").mkdir()
+    (logs / "import-job-20261230T004000Z.log").write_bytes(b"")
+    (logs / "ALERT-import-job.txt").write_text(f"FAILED {A}\n1 failed in 1.00s\n")
     add(logs, 1, A)
     p = add(logs, 2, A)
     p.write_bytes(b"\xff\nFAILED tests/test_x.py::test_y[broken\n" + p.read_bytes())
@@ -201,12 +224,12 @@ def test_daylight_saving_time():
 
 
 @pytest.mark.parametrize("test,owner", [
-    ("tests/test_scheduler_scout_collect.py::test_x", "Relay/Mart"),
-    ("tests/test_mcp_unsourced_price.py::test_x", "Core"),
-    ("tests/test_core.py::test_x", "Core"),
-    ("tests/test_scout_collector.py::test_x", "Scout"),
-    ("tests/test_import_manifest.py::test_x", "Scout"),
-    ("tests/test_other.py::test_x", "Core (triage)"),
+    ("tests/test_scheduler_collect.py::test_x", "reliability"),
+    ("tests/test_mcp_unsourced_price.py::test_x", "engine"),
+    ("tests/test_core.py::test_x", "engine"),
+    ("tests/test_scout_collector.py::test_x", "data pipeline"),
+    ("tests/test_import_manifest.py::test_x", "data pipeline"),
+    ("tests/test_other.py::test_x", "engine (triage)"),
 ])
 def test_owner_map(test, owner):
     assert chk.owner_for(test) == owner

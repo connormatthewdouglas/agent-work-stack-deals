@@ -40,22 +40,22 @@ try:
 finally:
     sys.dont_write_bytecode = _dont_write
 
-DEFAULT_LOGS = Path("/workspace/lanternworks/ops/logs")
+LOGS_ENV = "LW_HARDGATE_LOGS_DIR"
 ET = ZoneInfo("America/New_York")
 
 # Likely owner, first match wins. Scheduler tests come first because some of their
-# names also contain "scout". Unmapped tests go to Core for initial triage.
+# filenames also match the data pipeline patterns. Unmapped tests go to the engine team for initial triage.
 # This is a routing hint only; it does not change ownership of any code.
 OWNER_MAP = (
-    ("tests/test_scheduler_*", "Relay/Mart"),
-    ("tests/test_watchdog*", "Relay/Mart"),
-    ("tests/*mcp*", "Core"),
-    ("tests/test_core*", "Core"),
-    ("tests/test_server.py", "Core"),
-    ("tests/test_quote_receipts.py", "Core"),                 # #456: core comparison ordering
-    ("tests/test_p138_p145_estimate_job_cost.py", "Core"),   # #458: live-data estimate test
-    ("tests/*scout*", "Scout"),
-    ("tests/test_import_*", "Scout"),
+    ("tests/test_scheduler_*", "reliability"),
+    ("tests/test_watchdog*", "reliability"),
+    ("tests/*mcp*", "engine"),
+    ("tests/test_core*", "engine"),
+    ("tests/test_server.py", "engine"),
+    ("tests/test_quote_receipts.py", "engine"),                 # comparison ordering test
+    ("tests/test_p138_p145_estimate_job_cost.py", "engine"),   # #458: live-data estimate test
+    ("tests/*scout*", "data pipeline"),
+    ("tests/test_import_*", "data pipeline"),
 )
 
 LOG_NAME = re.compile(r"(?P<job>.+)-(?P<ts>\d{8}T\d{6}Z)\.log")
@@ -104,7 +104,7 @@ def owner_for(test: str) -> str:
     for pattern, owner in OWNER_MAP:
         if fnmatchcase(path, pattern):
             return owner
-    return "Core (triage)"
+    return "engine (triage)"
 
 
 def parse_node(line: str) -> str | None:
@@ -310,7 +310,9 @@ def execute(args: argparse.Namespace, repeats: list[Repeat]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--logs-dir", type=Path, default=DEFAULT_LOGS, help="directory of per-job run logs")
+    env_logs = os.environ.get(LOGS_ENV)
+    ap.add_argument("--logs-dir", type=Path, default=Path(env_logs) if env_logs else None,
+                    help=f"directory of per-job run logs (required unless {LOGS_ENV} is set)")
     ap.add_argument("--now", type=parse_now, help="evaluation time, ISO 8601 with timezone (default: current UTC)")
     ap.add_argument("--lookback-hours", type=float, default=72.0,
                     help="report repeated failures whose latest run is within this many hours (default: 72)")
@@ -321,6 +323,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--state-file", type=Path, help="record emitted notes here for stdout deduplication")
     ap.add_argument("--dry-run", action="store_true", help="show new notes without writing any file")
     args = ap.parse_args(argv)
+    if args.logs_dir is None:
+        ap.error(f"--logs-dir or {LOGS_ENV} is required")
     if not math.isfinite(args.lookback_hours) or args.lookback_hours <= 0:
         ap.error("--lookback-hours must be a positive finite number")
     if args.now is None:
