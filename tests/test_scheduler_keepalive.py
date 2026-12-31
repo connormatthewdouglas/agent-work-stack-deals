@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+from tests._scheduler_pins import staged_scheduler_hashes  # noqa: E402
 PKG = ROOT / "docs" / "scheduler-keepalive"
 KA = PKG / "scheduler_keepalive.py"
 LIVE_OPS = Path("/workspace/lanternworks/ops")
@@ -244,6 +245,7 @@ def test_orig_hashes_match_live_ops_or_report_drift():
     # equals that package's .patched, which is still a legitimate state. Other files and unknown hashes still drift.
     eod_patched = ROOT / "docs" / "eod-snapshot-rescue" / "scheduler.py.patched"
     extra = {"scheduler.py": {hashlib.sha256(eod_patched.read_bytes()).hexdigest()}} if eod_patched.exists() else {}
+    extra.setdefault("scheduler.py", set()).update(staged_scheduler_hashes())
     drift = [n for n, h in _sums().items()
              if not (LIVE_OPS / n).exists()
              or hashlib.sha256((LIVE_OPS / n).read_bytes()).hexdigest() not in {h} | extra.get(n, set())]

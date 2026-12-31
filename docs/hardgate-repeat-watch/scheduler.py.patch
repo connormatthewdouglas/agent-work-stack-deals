@@ -1,0 +1,13 @@
+--- a/scheduler.py
++++ b/scheduler.py
+@@ -42,6 +42,10 @@
+ MULTI_MINUTES = [5, 25, 45]  # UTC minutes; scout-import runs at :00/:10/:20/:30/:40/:50 and picks each refresh up ~5 min later
+ # (name, command, minute, hour, dow)  -- fields: int | list | "*" | "*/n" ; dow 0=Mon
+ J = [
++ # Advisory hourly repeated hard-gate failure check. Separate process, own lock, bounded timeout.
++ ("hardgate-repeat-watch", ["/bin/sh", "-c", '"$@"; exit 0', "hardgate-repeat-watch",
++  sys.executable or "python3", "-B", f"{OPS}/../repo/scripts/run_hardgate_repeat_watch.py", OPS],
++  35, "*", "*"),
+  ("gpu-refresh-primary", [f"{OPS}/lw_job.sh", "gpu-refresh", "primary"], 23, 10, "*"),
+  ("gpu-refresh-fallback", [f"{OPS}/lw_job.sh", "gpu-refresh", "fallback"], 47, 14, "*"),
+  ("verda-recite", [f"{OPS}/lw_job.sh", "verda-recite"], 30, 10, "*"),

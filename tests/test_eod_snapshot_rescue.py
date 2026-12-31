@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+from tests._scheduler_pins import staged_scheduler_hashes  # noqa: E402
 SCRIPT = ROOT / "scripts" / "rescue_eod_quarantined_snapshot.py"
 RESTORE = ROOT / "scripts" / "restore_quarantined_snapshots.py"
 DOCS = ROOT / "docs" / "eod-snapshot-rescue"
@@ -227,7 +228,7 @@ def test_staged_scheduler_orig_matches_live_and_patch_applies(tmp_path):
     if LIVE_SCHEDULER.is_file():
         # Live is either the staged pre-patch file (SHA256SUMS.orig) or this package's own applied result
         # (scheduler.py.patched, P127 #1 installed by Mart). Any other content is still drift and fails.
-        allowed = {sums[0], hashlib.sha256((DOCS / "scheduler.py.patched").read_bytes()).hexdigest()}
+        allowed = {sums[0], hashlib.sha256((DOCS / "scheduler.py.patched").read_bytes()).hexdigest()} | staged_scheduler_hashes()
         assert hashlib.sha256(LIVE_SCHEDULER.read_bytes()).hexdigest() in allowed
     work = tmp_path / "a"
     work.mkdir()
