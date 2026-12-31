@@ -12,7 +12,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 import hashlib
 from pathlib import Path
-os.environ.setdefault("LW_BUILD_HORIZON_MIN", "25")  # Gauge re24 (a): Scout cadence (~15-23 min) + deploy; static output never outlives a claim
+os.environ.setdefault("LW_BUILD_HORIZON_MIN", "25")  # QA check re24 (a): collector cadence (~15-23 min) + deploy; static output never outlives a claim
 
 ROOT = Path(__file__).resolve().parents[1]
 DEALS_PATH = ROOT / "deals.json"
@@ -61,7 +61,7 @@ def analytics_snippet() -> str:
         raise SystemExit("site_config.json: CF_BEACON_TOKEN has unexpected characters")
     beacon = json.dumps({"token": token})
     return f"""  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{beacon}'></script>\n""" + site_ui.TRACK_JS
-# Compliance gate (private, outside the repo; owned by Wick). When present, only deals whose
+# Compliance gate (private, outside the repo; owned by a maintainer). When present, only deals whose
 # registry status is "approved" are published; others move to a private held file and are
 # restored automatically once approved. When absent (e.g. CI), fail closed: only entries marked
 # publish_status "approved" in the feed are published (possibly none). publish_status is the public
@@ -917,7 +917,7 @@ def _guarded(src: bytes):
 
 def api_v1_bytes(src: bytes, state: dict | None = None) -> bytes:
     """Served feed bytes. updated_at is the later of the source's and the recorded served-content timestamp
-    (data/feed_state.json), so it moves whenever the served content changes (Gauge rel054 #3). Pure: no clock."""
+    (data/feed_state.json), so it moves whenever the served content changes (QA check rel054 #3). Pure: no clock."""
     feed = _guarded(src)
     if state is None:
         state = json.loads(FEED_STATE_PATH.read_text()) if FEED_STATE_PATH.exists() else {}
@@ -943,7 +943,7 @@ def refresh_feed_state(src: bytes, now: datetime | None = None) -> dict:
 
 
 def write_api_v1() -> Path:
-    """Stable versioned feed: /deals.json with cite_guard applied (Gauge rel053: an unsourced price is served as null
+    """Stable versioned feed: /deals.json with cite_guard applied (QA check rel053: an unsourced price is served as null
     with price_null_reason "no cited price"; deals.json itself is source data and is not rewritten)."""
     API_V1_PATH.parent.mkdir(parents=True, exist_ok=True)
     src = DEALS_PATH.read_bytes()
@@ -1247,7 +1247,7 @@ def deal_price_label(deal: dict) -> str:
 def _shown(deal: dict, key: str = "price_usd"):
     sys.path.insert(0, str(ROOT)) if str(ROOT) not in sys.path else None
     from core.price_label import shown_price
-    return shown_price(deal, key)  # Gauge rel053: unsourced prices are never rendered
+    return shown_price(deal, key)  # QA check rel053: unsourced prices are never rendered
 
 
 def price_bits(deal: dict) -> str:
@@ -2082,7 +2082,7 @@ def sitemap_lastmod_for_loc(loc: str) -> str | None:
     # a squash merge after 19:00 America/New_York would stamp the next UTC day.
     if stripped == "changelog":
         return _changelog_content_day()
-    # Batch-3 hidden-cost articles are frozen Pulse drafts dated 2026-11-28.
+    # Batch-3 hidden-cost articles are frozen editorial drafts dated 2026-11-28.
     # The hub and gpu-egress-fees page gained batch-4 per-vendor links on 2026-11-29.
     # Batch-4 vendor pages mix a 2026-11-29 vendor re-read with live feed tables.
     if stripped in {
@@ -2714,7 +2714,7 @@ def main() -> None:
     import compare_redirects
     compare_redirects.write_all(sys.modules[__name__])  # noindex stubs, deliberately not in the sitemap
     compare_redirects.write_retired_deals(sys.modules[__name__])
-    import relaunch_pages  # six relaunch pages (Pulse 02, 03, 05-08); writes only pages whose copy is cleared / EverXCloud is in the feed
+    import relaunch_pages  # six relaunch pages (editorial drafts 02, 03, 05-08); writes only pages whose copy is cleared / EverXCloud is in the feed
     tool_paths += relaunch_pages.write_all(sys.modules[__name__])
     tool_paths.append(compare_pages.write_compare_index(sys.modules[__name__]))  # T93: after all compare/* pages exist
     import stale_js

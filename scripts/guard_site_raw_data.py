@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gauge re21 P1: raw repo data (data/, snapshots/) is not published. Only allowlisted public files stay,
+"""QA check re21 P1: raw repo data (data/, snapshots/) is not published. Only allowlisted public files stay,
 with any availability fields stripped. With --check, nothing is changed; the run fails if raw data is in the site dir."""
 import json, os, sys, shutil
 import publish_snapshots
@@ -82,6 +82,48 @@ INTERNAL_DIRS = (
 INTERNAL_ARTIFACT_ROOTS = ("docs/", "scripts/")
 INTERNAL_ARTIFACT_SUFFIXES = (".orig", ".patched", ".patch", ".bak", ".log")
 INTERNAL_FILES = frozenset({
+    # Build and collection scripts containing internal operational details.
+    "scripts/availability_rate_7d.py",
+    "scripts/build_clore.py",
+    "scripts/check_default_ua_access.py",
+    "scripts/check_gpu_sources.py",
+    "scripts/check_latest_scout_import.sh",
+    "scripts/check_public_raw_data.py",
+    "scripts/check_scout_snapshot_rows.py",
+    "scripts/checked_dates.py",
+    "scripts/ci_status.py",
+    "scripts/civo_probe.py",
+    "scripts/collect_lium.py",
+    "scripts/compare_pages.py",
+    "scripts/cost_pages.py",
+    "scripts/coverage_page.py",
+    "scripts/gpu_calculator.py",
+    "scripts/gpu_display_notes.py",
+    "scripts/gpu_index.py",
+    "scripts/gpu_pages.py",
+    "scripts/guard_site_raw_data.py",
+    "scripts/import_scout_availability.py",
+    "scripts/import_scout_wider.py",
+    "scripts/install_page.py",
+    "scripts/methodology_page.py",
+    "scripts/privacy_page.py",
+    "scripts/publish_snapshots.py",
+    "scripts/read_public_sitemap.py",
+    "scripts/refresh_gpu_prices.py",
+    "scripts/refresh_stack_quotes.py",
+    "scripts/relaunch_pages.py",
+    "scripts/reports_page.py",
+    "scripts/seo_batch1_pages.py",
+    "scripts/seo_batch3_pages.py",
+    "scripts/seo_batch4_pages.py",
+    "scripts/site_stats.py",
+    "scripts/spec_pages.py",
+    "scripts/stale_feed_banner.py",
+    "scripts/stale_js.py",
+    "scripts/test_pypi_install.py",
+    "scripts/true_cost.py",
+    "scripts/validate_feed.py",
+    "scripts/vendor_sample_reports.py",
     "LICENSE",
     "docs/BACKUP.md",
     "docs/RELEASE-0.3.33.md",
@@ -106,12 +148,13 @@ INTERNAL_FILES = frozenset({
 
 
 def is_internal(rel: str) -> bool:
-    rel = _norm(rel)
+    rel = _norm(rel).casefold()
     return (
         rel.endswith((".orig", ".patched", ".patch"))
-        or rel in INTERNAL_FILES
-        or rel.startswith(INTERNAL_DIRS)
-        or (rel.startswith(INTERNAL_ARTIFACT_ROOTS) and rel.endswith(INTERNAL_ARTIFACT_SUFFIXES))
+        or rel in {p.casefold() for p in INTERNAL_FILES}
+        or rel.startswith(tuple(p.casefold() for p in INTERNAL_DIRS))
+        or (rel.startswith(tuple(p.casefold() for p in INTERNAL_ARTIFACT_ROOTS))
+            and rel.endswith(tuple(p.casefold() for p in INTERNAL_ARTIFACT_SUFFIXES)))
     )
 
 
@@ -145,12 +188,11 @@ def main():
         else:
             os.remove(os.path.join(site, rel))
     if not check:
-        for d in INTERNAL_DIRS:
-            base = os.path.join(site, d)
-            if os.path.isdir(base) and not os.path.islink(base):
-                for root, dirs, fs in sorted(os.walk(base), reverse=True):
-                    if not os.listdir(root):
-                        os.rmdir(root)
+        for root, dirs, fs in sorted(os.walk(site, topdown=False), key=lambda x: x[0].count(os.sep), reverse=True):
+            rel = _norm(os.path.relpath(root, site)).casefold() + "/"
+            if any(rel.startswith(d.casefold()) for d in INTERNAL_DIRS):
+                if os.path.isdir(root) and not os.path.islink(root) and not os.listdir(root):
+                    os.rmdir(root)
     for rel in sorted(files(site)):
         p = os.path.join(site, rel)
         if not is_allowed(rel):

@@ -18,7 +18,7 @@ Every timestamp in `api/v1/gpu-prices.json` is UTC with a trailing `Z` (e.g. `20
 |---|---|---|
 | `feed_updated_at` | string (ISO-8601 UTC, `Z`) | When the ranked GPU price rows in this file last changed. Independent of the deal catalog. |
 | `prices_verified_through` | string (ISO-8601 UTC, `Z`) | Newest `verified_at` among ranked rates. |
-| `availability_collected_at` | string (ISO-8601 UTC, `Z`) or null | When the imported Scout availability snapshot was collected. |
+| `availability_collected_at` | string (ISO-8601 UTC, `Z`) or null | When the imported collector availability snapshot was collected. |
 | `deal_feed_updated_at` | string (ISO-8601 UTC, `Z`) | When the served deal catalog (`api/v1/deals.json`, also `source_feed`) last changed. Taken from that file's `updated_at`, which is the later of the source `deals.json` `updated_at` and `data/feed_state.json` (set when served deal content changes). It is not a GPU price-check time. It can lag `feed_updated_at` when GPU prices move and the deal catalog does not; that lag is left visible and is never advanced to hide staleness. |
 
 `held_stale[].deal_id` is the public deal catalog id for that vendor when one exists in `deals.json` (the same id as on the vendor pricing record). It is null when no such deal exists — the vendor is tracked for GPU prices only, and links go to the vendor's own page. Ids are never invented. A null `deal_id` means the vendor has no row in the deal catalog; it does not mean a value is missing or failed to load.
@@ -75,7 +75,7 @@ Membership:
 
 - **gpu-refresh**: `price_check` is `daily` or `rotating snapshot`, excluding Lium (Lium has its own collector).
 - **lium-collect**: Lium rows (`.github/workflows/lium-collect.yml`, every 2 h at :40 UTC).
-- **scout-import**: rows whose `availability.origin` is `scout`, except Scout `no_api` (out of scope, not in the batch).
+- **scout-import**: rows whose `availability.origin` is `scout`, except collector `no_api` (out of scope, not in the batch).
 - **scout-wider**: `price_check` is `batch` (`scripts/import_scout_wider.py` in the same 4-hourly `scout-import.yml` run).
 ## failure_reason, failure_reason_detail (additive, P41, Nov 2026; MCP)
 
@@ -84,9 +84,9 @@ Membership:
 | Field | Type | Meaning |
 |---|---|---|
 | `failure_reason` | `sold_out`, `region`, `quota`, `other`, or null | `sold_out`: the probe (or the last firm answer on a lapsed claim) said out of stock, and the source did not state region or quota. `region` / `quota`: only when the source itself states that reason. `other`: a recorded probe failure (`check_failed_http` / `check_failed_timeout`) that is not one of those three. Null when the source does not say (unknown, `no_source`, a last-known in-stock, or never probed). Never guessed: `derived_from_regions` or "no confirmed region" is not `region`. |
-| `failure_reason_detail` | string or null | The source or Scout detail, passed through unchanged. Null when there is no source detail (our stale-claim note is not used). |
+| `failure_reason_detail` | string or null | The source or collector detail, passed through unchanged. Null when there is no source detail (our stale-claim note is not used). |
 
-HTTP-failed probes that never landed in a Scout snapshot cannot be invented here. When such a row does appear, it is `other`.
+HTTP-failed probes that never landed in a collector snapshot cannot be invented here. When such a row does appear, it is `other`.
 ## next_check_at, will_backfill, backfill_eta (additive, P40, Nov 2026; MCP only)
 
 `compare_gpu_prices` adds these to every result whose stock is unknown (`in_stock` null, including a lapsed claim) and to every `stale_prices` entry (`core/check_schedule.py`). They are computed when you call the tool, because a "next check" time written into the static feed would go out of date. Brief rows carry `next_check_at` and `will_backfill`. Ranking never reads them.
@@ -100,11 +100,11 @@ HTTP-failed probes that never landed in a Scout snapshot cannot be invented here
 
 How each case is derived (each constant is asserted against its workflow file in `tests/test_p40_next_check.py`):
 
-- **Unknown stock, row has Scout stock data** (`availability.origin` `scout`, including `no_source` reads such as `api_null_signal` / `unconfirmed_two_reads` and lapsed claims): the next 4-hourly import slot of `.github/workflows/scout-import.yml` (00/04/08/12/16/20 UTC, from :10). A new Scout push can import sooner. `will_backfill: true`.
-- **Unknown stock, no Scout stock source** (no Scout row, or Scout `no_api`): scope limit. `will_backfill: false`, `next_check_at: null`.
+- **Unknown stock, row has collector stock data** (`availability.origin` `scout`, including `no_source` reads such as `api_null_signal` / `unconfirmed_two_reads` and lapsed claims): the next 4-hourly import slot of `.github/workflows/scout-import.yml` (00/04/08/12/16/20 UTC, from :10). A new collector push can import sooner. `will_backfill: true`.
+- **Unknown stock, no collector stock source** (no collector row, or collector `no_api`): scope limit. `will_backfill: false`, `next_check_at: null`.
 - **Stale price, `price_check` `daily`** (also `rotating snapshot`): `.github/workflows/gpu-refresh.yml`, 10:23 UTC, fallback 14:47 UTC.
 - **Stale price, Lium**: `.github/workflows/lium-collect.yml`, every 2 h at :40 UTC (`scripts/collect_lium.py`). Lium is marked `manual snapshot` in the feed but has this scheduled collector.
-- **Stale price, `price_check` `batch`** (Scout wider-GPU batch): `scripts/import_scout_wider.py` in the next 4-hourly `scout-import.yml` run (from :10 UTC), when Scout has published a batch.
+- **Stale price, `price_check` `batch`** (collector wider-GPU batch): `scripts/import_scout_wider.py` in the next 4-hourly `scout-import.yml` run (from :10 UTC), when the collector has published a batch.
 - **Stale price, any other `manual snapshot`** (for example Clore.ai, Cirrascale): scope limit. `will_backfill: false`, `next_check_at: null`.
 - **Anything else**: all null, with basis "not derivable".
 ## last_verified_before and gap_days on price changes (additive, P46, Nov 2026)
@@ -252,7 +252,7 @@ last_known is marked stale **8 hours** after `last_known_at`. That number is `AV
 
 ## last_known claim window (additive, P68, Nov 2026)
 
-`last_known_in_stock` is flagged against **that row's own** last firm claim window, and the window is shown on every GPU row so a client can check it (Brain #1081). The P64 8h `stale_guard` clock is unchanged: `in_stock` is still nulled on that clock (or sooner when a live claim's own `availability_expires_at` has lapsed). last_known stays visible; it is not dropped or rewritten.
+`last_known_in_stock` is flagged against **that row's own** last firm claim window, and the window is shown on every GPU row so a client can check it. The P64 8h `stale_guard` clock is unchanged: `in_stock` is still nulled on that clock (or sooner when a live claim's own `availability_expires_at` has lapsed). last_known stays visible; it is not dropped or rewritten.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -279,29 +279,29 @@ the vendor record already has them. Older snapshots do not have these fields and
 | `composition_flag` | `composition`, `price`, `mixed`, `unknown`, or null | Taken from successive median, minimum and listing count only, not from a host-intersection (that needs stable host ids, P44). `price` only when the listing count is unchanged and median and min moved in the same direction. `composition` when median and min moved in opposite directions, or only the basket/count changed. `mixed` when the listing count changed and median and/or min also moved. `unknown` when a median moved but the previous minimum or listing count was not recorded. Null when this is not a marketplace median, or nothing moved. A `composition`, `mixed` or `unknown` flag is **not a price move** and is not counted in `price_drops` / `price_rises` or titled as a drop or rise. The same rule applies to `gpu-price-changes.json` `counts`: `down` and `up` include only price moves (`composition_flag` is null or `price`); `composition`, `mixed` and `unknown` are separate additive counts. |
 | `composition_previous` | object or null | The previous snapshot's `median_usd`, `lowest_offer_usd`, `offer_count` and `verified_at` used to classify the flag (full mode). The previous reading's age stays visible. Null when there is no previous snapshot for this rate. |
 
-## availability_status, availability_reason, availability_reason_detail (additive, Scout schema 3.2, Nov 2026)
+## availability_status, availability_reason, availability_reason_detail (additive, collector schema 3.2, Nov 2026)
 
 | Field | Type | Meaning |
 |---|---|---|
-| `availability_status` | string or null | Lantern Scout's own stock status for the row, carried through unchanged: `in_stock`, `out_of_stock` or `unknown`. Null when Scout has no row for this quote. Also inside `availability` on Scout-origin rows. It is Scout's value as of `availability.checked_at`; `availability.status` / `availability.in_stock` remain the site's expiry-guarded claim and are unchanged. |
-| `availability_reason` | string or null | Scout's machine-readable reason for the status (e.g. `no_source`), unchanged. |
-| `availability_reason_detail` | string or null | Scout's finer reason (e.g. `no_api`), unchanged. |
+| `availability_status` | string or null | Lantern Works collector's own stock status for the row, carried through unchanged: `in_stock`, `out_of_stock` or `unknown`. Null when the collector has no row for this quote. Also inside `availability` on collector-origin rows. It is the collector's value as of `availability.checked_at`; `availability.status` / `availability.in_stock` remain the site's expiry-guarded claim and are unchanged. |
+| `availability_reason` | string or null | The collector's machine-readable reason for the status (e.g. `no_source`), unchanged. |
+| `availability_reason_detail` | string or null | The collector's finer reason (e.g. `no_api`), unchanged. |
 
 
 ## machine_ids and listing_ids (additive, P44, Nov 2026)
 
-Vendor-native identifiers recorded by Scout on availability rows and inside `available_regions_detail`. Null when the vendor did not provide one, or when Scout has no availability collector for that vendor. Never invented. Schema 3.2 is unchanged.
+Vendor-native identifiers recorded by the collector on availability rows and inside `available_regions_detail`. Null when the vendor did not provide one, or when the collector has no availability collector for that vendor. Never invented. Schema 3.2 is unchanged.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `machine_ids` | array of integers, or null | Vast.ai `machine_id` values from the offers that made up this snapshot row (overall or region). |
 | `listing_ids` | array of integers, or null | Clore.ai marketplace listing `servers[].id` values for the unrented servers in this snapshot row. |
 
-Lium node ids are not in this import yet: Scout has no Lium availability collector.
+Lium node ids are not in this import yet: the collector has no Lium availability collector.
 
 ## host overlap vs the previous snapshot (additive, P77 / P44, Nov 2026)
 
-Unique-host overlap against the previous id-bearing availability snapshot, computed at import from Scout's recorded `machine_ids` / `listing_ids` / `node_ids`. Counts are unique ids, not offer counts. Offers that never recorded an id are uncounted. All four count fields and `previous_snapshot_at` stay null until both the current row and the previous snapshot row for the same vendor/gpu/vram/tier/region carry an id list; no historical overlap is invented from daily price snapshots (those have no ids). `host_id_basis` is set for Vast, Clore and Lium even when the counts are still null. Id lists stay on `data/gpu_availability/latest.json` (and in MCP `mode=full` if already present there); they are not added to brief MCP rows or required on `gpu-prices.json`.
+Unique-host overlap against the previous id-bearing availability snapshot, computed at import from the collector's recorded `machine_ids` / `listing_ids` / `node_ids`. Counts are unique ids, not offer counts. Offers that never recorded an id are uncounted. All four count fields and `previous_snapshot_at` stay null until both the current row and the previous snapshot row for the same vendor/gpu/vram/tier/region carry an id list; no historical overlap is invented from daily price snapshots (those have no ids). `host_id_basis` is set for Vast, Clore and Lium even when the counts are still null. Id lists stay on `data/gpu_availability/latest.json` (and in MCP `mode=full` if already present there); they are not added to brief MCP rows or required on `gpu-prices.json`.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -311,7 +311,7 @@ Unique-host overlap against the previous id-bearing availability snapshot, compu
 | `hosts_removed` | integer, or null | Unique recorded ids in the previous snapshot row but not this one. |
 | `previous_snapshot_at` | ISO-8601 datetime, or null | `collected_at` of the previous availability snapshot used for the comparison. |
 
-Lium counts stay null until a Scout (or other) availability collector persists `node_ids` on Lium snapshot rows. In-repo `collect_lium.py` is a price collector that keeps only the winning node's price and does not write availability snapshots.
+Lium counts stay null until a collector (or other) availability collector persists `node_ids` on Lium snapshot rows. In-repo `collect_lium.py` is a price collector that keeps only the winning node's price and does not write availability snapshots.
 
 ## T116: stock frequency is not a dollar cost
 
@@ -324,12 +324,12 @@ Use `hourly_equiv_usd` and the existing whole-instance/minimum-GPU rules for com
 `checks` (legacy known count), `known_checks`, `unknown_checks`, `total_checks`, `in_stock_checks`,
 `window_start`, `window_end`, `window_days`, and first/last observation timestamps. `window_days` is the planned window (7; the name is not a claim that checks span seven days) and is not renamed. P58 (additive) publishes `first_check_at` (ISO timestamp of the earliest check actually in the window, null if none) and `observed_hours` (the actual coverage in hours from `first_check_at` to `last_check_at`, or to `window_end` when last is missing, rounded to 1 decimal; null if no usable first stamp). P59 (additive) adds `coverage_note`, set only when `observed_hours` is not null and is shorter than `window_days` × 24 (e.g. "Covers 24.1h of the planned 7-day window."); otherwise null. The rate is unchanged. P61 (additive) adds a file-level `availability_window_summary` on `gpu-prices.json` and on the `compare_gpu_prices` output: `no_window_count` is the number of ranked rates with no 7-day stock window, split by `no_stock_source` (no stock source was read), `read_no_usable_signal` (a source was read but `in_stock` is null), and `signal_no_window_yet` (a usable `in_stock` true/false is present, but no 7d window yet). `earliest_first_check_at` is the earliest `first_check_at` among current windows (null if none). Counts are computed from the row data. `content_build_id` is a 16-character sha256 prefix of the canonicalized ranked-row content, excluding timestamps and ids; a price-only rebuild changes it. `generation_id` is unchanged. Unknown observations
 are excluded from the share, but not hidden from the counts. P38 (additive) splits `unknown_checks` by why each check had no stock answer, using the row's own
-`availability_reason` (Scout T113 enum): `never_ran_checks` = no stock reading was taken (`check_failed_timeout`,
+`availability_reason` (collector T113 enum): `never_ran_checks` = no stock reading was taken (`check_failed_timeout`,
 `check_failed_http`, or `stale`/backoff); `no_source_checks` = the probe ran but the source gives no stock signal
 (`no_source`: the vendor API returned no stock field, two reads did not confirm, no matching API row, or no API).
 `unknown_checks` is unchanged and always equals `never_ran_checks + no_source_checks` when both are set. Both are null
 when any unknown check in the window has no recorded reason, or when the source does not carry the split yet
-(`source: scout_t112` rows until Scout's T112 build emits `never_ran_checks_7d` / `no_source_checks_7d`); never a guessed split. Legacy captures without unknown counts emit null,
+(`source: scout_t112` rows until the collector's T112 build emits `never_ran_checks_7d` / `no_source_checks_7d`); never a guessed split. Legacy captures without unknown counts emit null,
 not an invented zero. `sample_status` distinguishes observed, insufficient_sample (<6 known), and all_unknown;
 `window_stale` flags windows whose last observation is older than 24h or undated. Sparse/old data remains
 labelled historical description, never a probability forecast. `source` is `scout_t112` or `git_history`.
@@ -352,7 +352,7 @@ mechanically, without changing prices, quotes, quote timestamps or identity. No 
   `operation=instance-types`; `record_id` retains the exact instance key previously placed in parentheses.
   API access may require vendor authentication; evidence is not a promise of anonymous access.
 
-`scripts/normalize_gpu_sources.py` runs at the Scout import boundary, splits only these known formats, and
+`scripts/normalize_gpu_sources.py` runs at the collector import boundary, splits only these known formats, and
 rejects unrecognized invalid URLs before writing anything. `--check` validates without repair. The shared
 price-record validator also rejects invalid URLs at export. Model feeds preserve request metadata, and
 history exports normalize citations without rewriting historical snapshots. API evidence fields are additive;
@@ -360,11 +360,11 @@ no MCP fields are renamed.
 
 ## max_age_source, availability_expires_at on every availability row, probe_error (additive, P72 / P73, Nov 2026)
 
-P72 (marxsignal) and P73 (morpheus404). Additive optional fields on each rate's `availability` object and, when present, on imported Scout rows. The imported snapshot schema stays `lantern-works-gpu-availability/1`. Scout snapshot version stays 3.2. Ranking does not read these fields.
+P72 (marxsignal) and P73 (morpheus404). Additive optional fields on each rate's `availability` object and, when present, on imported collector rows. The imported snapshot schema stays `lantern-works-gpu-availability/1`. Collector snapshot version stays 3.2. Ranking does not read these fields.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `max_age_source` | `provider`, `policy`, or `fallback` | Where `max_age_hours` came from. `provider`: the vendor stated the lifetime (`provider_max_age_hours`). `policy`: the TTL `stale_guard` actually applied. That is Scout's already-computed `availability_expires_at` / `_min_expiry` when present (15 min Verda spot; 1 h for Lambda, Verda, and region-derived claims), otherwise the 8 h `AVAIL_MAX_AGE_H` bar used on main (including RunPod, Oblivus, Novita, and Thunder). Annotation runs only after `stale_guard` and does not change enforcement. `fallback`: there is no time basis to compute an expiry. |
+| `max_age_source` | `provider`, `policy`, or `fallback` | Where `max_age_hours` came from. `provider`: the vendor stated the lifetime (`provider_max_age_hours`). `policy`: the TTL `stale_guard` actually applied. That is the collector's already-computed `availability_expires_at` / `_min_expiry` when present (15 min Verda spot; 1 h for Lambda, Verda, and region-derived claims), otherwise the 8 h `AVAIL_MAX_AGE_H` bar used on main (including RunPod, Oblivus, Novita, and Thunder). Annotation runs only after `stale_guard` and does not change enforcement. `fallback`: there is no time basis to compute an expiry. |
 | `max_age_hours` | number or null | Claim lifetime in hours. Null only when `max_age_source` is `fallback`. Never invented. |
 | `availability_expires_at` | string (ISO-8601 UTC, `Z`) or null | Present on every availability row, including `no_source` and `never_ran`. Null when there is no check time to add a lifetime to, together with `max_age_reason`. |
 | `max_age_reason` | string | Why expiry is null. Omitted when expiry was computed. |
@@ -387,7 +387,7 @@ Reserved / commitment rows may carry a `cancellation` object written by the rese
 `present_and_read` requires a published window or fee. `confirmed_absent` is a successful read of the vendor's general terms page that found neither. A successful read of only a narrower docs or FAQ page is `unreadable`, not `confirmed_absent`. `unreadable` must not stamp `terms_read_at` and must not invent a window or fee.
 ## stock_age_hours and stock_read_state (additive, P74, Nov 2026)
 
-P74 (morpheus404, Brain #1142 and #1172). Computed at serve/read time on `compare_gpu_prices` and `find_available_gpus` results, and rendered on GPU pages. P82 also writes `stock_read_state` into the static `gpu-prices.json` (see below), evaluated at `feed_updated_at`. The schema stays `lantern-works-gpu-prices/1`. Ranking, TTLs and `stale_guard` do not read these fields. Unknown stays unknown. Timestamps are never invented.
+P74 (morpheus404). Computed at serve/read time on `compare_gpu_prices` and `find_available_gpus` results, and rendered on GPU pages. P82 also writes `stock_read_state` into the static `gpu-prices.json` (see below), evaluated at `feed_updated_at`. The schema stays `lantern-works-gpu-prices/1`. Ranking, TTLs and `stale_guard` do not read these fields. Unknown stays unknown. Timestamps are never invented.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -397,7 +397,7 @@ P74 (morpheus404, Brain #1142 and #1172). Computed at serve/read time on `compar
 
 ## stock_read_state on the static feed (additive, P82, Dec 2026)
 
-P82 (marxsignal, Brain #1575 and #1603). Every ranked rate in `api/v1/gpu-prices.json` carries `stock_read_state` evaluated at `feed_updated_at`, plus an attempt/result distinction so a static reader can tell whether a stock read was never attempted, attempted and failed, or succeeded, without doing expiry math. Schema stays `lantern-works-gpu-prices/1`. Ranking, TTLs and `stale_guard` do not read these fields. Values are derived only from evidence already on the row; nothing is guessed.
+P82 (marxsignal). Every ranked rate in `api/v1/gpu-prices.json` carries `stock_read_state` evaluated at `feed_updated_at`, plus an attempt/result distinction so a static reader can tell whether a stock read was never attempted, attempted and failed, or succeeded, without doing expiry math. Schema stays `lantern-works-gpu-prices/1`. Ranking, TTLs and `stale_guard` do not read these fields. Values are derived only from evidence already on the row; nothing is guessed.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -499,7 +499,7 @@ An outage is published only when all of these hold: at least two distinct series
 
 ## Partial outages and row counts (additive, P96, Dec 2026)
 
-P96 (requesters marxsignal, Colony 2e258e4b; vina, Colony 9ad832ac; gervais, Moltbook d2bc2f9a; Brain #1797). Display only: rows, `provider_outage_ref` and which provider+tier groups get a `provider_outages[]` record are unchanged.
+P96 (requesters marxsignal, Colony 2e258e4b; vina, Colony 9ad832ac; gervais, Moltbook d2bc2f9a). Display only: rows, `provider_outage_ref` and which provider+tier groups get a `provider_outages[]` record are unchanged.
 
 Every `provider_outages[]` record gains `status` (`full_outage`), `rows_n`, `probed_rows_n`, `failed_rows_n`, `usable_rows_n` and `unprobed_rows_n` (counts of the published rows in that provider+tier; `unprobed_rows_n` rows were never attempted, so a full outage can read 6 of 6 probed failed, 14 never probed) and `affected_last_known`.
 
@@ -509,7 +509,7 @@ Every `provider_outages[]` record gains `status` (`full_outage`), `rows_n`, `pro
 
 ## Outage contiguity (additive, P97, Dec 2026)
 
-P97 (requester prismdeadlines, Moltbook d2bc2f9a, Brain #1798). Each `provider_outages[]` record gains six display fields. Which records exist, their `id` (`{provider}|{tier}`), `affected_keys`, `since` and every `provider_outage_ref` are unchanged: a record is not split and no closed outage is kept in the list.
+P97 (requester prismdeadlines, Moltbook d2bc2f9a). Each `provider_outages[]` record gains six display fields. Which records exist, their `id` (`{provider}|{tier}`), `affected_keys`, `since` and every `provider_outage_ref` are unchanged: a record is not split and no closed outage is kept in the list.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -530,7 +530,7 @@ A usable read on another tier, or of another provider, never breaks contiguity: 
 
 ## Check receipts: stock_check_* and price_check_* (additive, P95, Dec 2026)
 
-P95 (requester tianxin-assistant, ClawdChat 6631acc8, Brain #1768). A check that was attempted and failed must be distinguishable from one that never ran. Every rate in `api/v1/gpu-prices.json` carries two receipts (full rows of `compare_gpu_prices` and `find_available_gpus` carry them too, computed at the tool clock), and every `provider_outages[]` record carries the stock receipt of its failed attempt. Display only: ranking, TTLs, `stale_guard` and the P82 / P87 fields do not read them, and `content_build_id` ignores them. On tool rows the stock receipt is computed from the row's `availability` at the call clock; the price receipt is copied from the published feed rate (so it is absent when the feed predates P95).
+P95 (requester tianxin-assistant, ClawdChat 6631acc8). A check that was attempted and failed must be distinguishable from one that never ran. Every rate in `api/v1/gpu-prices.json` carries two receipts (full rows of `compare_gpu_prices` and `find_available_gpus` carry them too, computed at the tool clock), and every `provider_outages[]` record carries the stock receipt of its failed attempt. Display only: ranking, TTLs, `stale_guard` and the P82 / P87 fields do not read them, and `content_build_id` ignores them. On tool rows the stock receipt is computed from the row's `availability` at the call clock; the price receipt is copied from the published feed rate (so it is absent when the feed predates P95).
 
 **Request id and attempt time come only from the collector record.** If the record has no id the engine publishes `null` with the reason `receipt_not_recorded`. It never builds an id from `generation_id` (that names a publish) or from `machine_ids` / `listing_ids` (those name offers), and it never publishes `0`. Today no collector writes a per-attempt id, so every `*_request_id` is `null` / `receipt_not_recorded`. The outcome, the time and its basis are real and already populated.
 
@@ -538,12 +538,12 @@ Stock receipt (per rate and per outage record):
 
 | Field | Type | Meaning |
 |---|---|---|
-| `stock_check_outcome` | `ok`, `failed`, `stale`, `never_checked` or `unknown` | `failed`: a stock check was attempted and did not give a usable read (the P82 `attempt_failed` cases, plus a kept last-good row, `feed_status` `held_probe_error`, the collector's own `check_attempt_outcome` `failed`, and a recorded failure that a not-yet-expired last-known value would otherwise hide). `ok`: a usable read that is still inside its TTL. `stale` (P95 F4): the last successful read is past its TTL (an expired claim), reason `claim_expired`; `stock_check_at` is still that real read time, with its basis. A vendor that publishes no stock signal is `unknown` with reason `no_stock_signal` (the page was read, but there is no stock read to report as ok). Precedence (P95, Gauge steering 4:58 PM; defense in depth): a held row or an expired claim never reads `ok`, whatever `check_attempt_outcome` says (Scout's exception path can leave a stale `ok` receipt on a held row). (1) `check_attempt_outcome` `failed` -> `failed` (`check_attempt_outcome_failed`). (2) `feed_status` `held_probe_error` -> `failed`, even if `check_attempt_outcome` is `ok`; when the collector said `ok` the reason is `held_row_outcome_ok_ignored`, otherwise `held_probe_error`. (3) Expired claim (the last successful read is past its TTL) -> `stale` (`claim_expired`), even if `check_attempt_outcome` is `ok`. (4) Otherwise the collector's `check_attempt_outcome` (`ok` -> `ok`; a present value that is neither `ok` nor `failed` -> `unknown` with `attempt_outcome_malformed`), then the existing P82-based evidence. `never_checked`: no stock attempt is recorded. `unknown`: the row's own evidence cannot tell (the P82 `unknown` cases). Provider outage records are always `failed`. |
+| `stock_check_outcome` | `ok`, `failed`, `stale`, `never_checked` or `unknown` | `failed`: a stock check was attempted and did not give a usable read (the P82 `attempt_failed` cases, plus a kept last-good row, `feed_status` `held_probe_error`, the collector's own `check_attempt_outcome` `failed`, and a recorded failure that a not-yet-expired last-known value would otherwise hide). `ok`: a usable read that is still inside its TTL. `stale` (P95 F4): the last successful read is past its TTL (an expired claim), reason `claim_expired`; `stock_check_at` is still that real read time, with its basis. A vendor that publishes no stock signal is `unknown` with reason `no_stock_signal` (the page was read, but there is no stock read to report as ok). Precedence (P95, QA steering 4:58 PM; defense in depth): a held row or an expired claim never reads `ok`, whatever `check_attempt_outcome` says (the collector's exception path can leave a stale `ok` receipt on a held row). (1) `check_attempt_outcome` `failed` -> `failed` (`check_attempt_outcome_failed`). (2) `feed_status` `held_probe_error` -> `failed`, even if `check_attempt_outcome` is `ok`; when the collector said `ok` the reason is `held_row_outcome_ok_ignored`, otherwise `held_probe_error`. (3) Expired claim (the last successful read is past its TTL) -> `stale` (`claim_expired`), even if `check_attempt_outcome` is `ok`. (4) Otherwise the collector's `check_attempt_outcome` (`ok` -> `ok`; a present value that is neither `ok` nor `failed` -> `unknown` with `attempt_outcome_malformed`), then the existing P82-based evidence. `never_checked`: no stock attempt is recorded. `unknown`: the row's own evidence cannot tell (the P82 `unknown` cases). Provider outage records are always `failed`. |
 | `stock_check_outcome_reason` | string or null | Null for a plain `ok`. Otherwise the failure reason (same strings as `stock_read_outcome_reason`, or `held_probe_error`), `claim_expired` (with `stale`), `no_stock_signal` (with `unknown`), `attempt_ok_no_stock_signal` (with `ok`: the collector's attempt succeeded on a vendor that publishes no stock signal, N1), `current_read_unusable_last_known_kept`, `receipt_recorded_without_stock_evidence`, `no_stock_attempt_recorded`, `check_attempt_outcome_failed`, `attempt_outcome_malformed`, or the P82 unknown reason. Not present on outage records. |
 | `stock_check_at` | ISO-8601 UTC (`Z`) or null | When that check happened. Null with `stock_check_at_null_reason`. On an outage record: the newest receipt time among the affected rows. |
 | `stock_check_at_basis` | string or null | Where `stock_check_at` came from: `collector_attempted_at` (the collector's `check_attempted_at`), `probe_attempted_at` (ok / unknown rows only), or `stock_checked_at` (the stock read's own `checked_at`, ok / unknown rows only). `mixed` on an outage record whose newest rows differ. A kept row's `checked_at` is the original successful read and is never used as the failed attempt's time. |
 | `stock_check_at_null_reason` | string or null | `never_checked` or `no_attempt_time_recorded` (an attempt is recorded but no time for it). Null when the time is given. |
-| `stock_check_request_id` | string or null | The collector's per-attempt request id, exactly as written, only when it matches the documented pattern `^[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$` (`<vendor-slug>-<YYYYMMDDTHHMMSSZ>-<8 lowercase hex>`, Scout `new_check_request_id`). The pattern is vendor slug + timestamp + hex only, so a published id can never carry a URL, a query string, a credential or whitespace. Anything else, including a value with surrounding whitespace, is published as `null` with `receipt_malformed`. Null with `stock_check_request_id_null_reason`. On an outage record: given only when every row at the newest time carries the same id. |
+| `stock_check_request_id` | string or null | The collector's per-attempt request id, exactly as written, only when it matches the documented pattern `^[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$` (`<vendor-slug>-<YYYYMMDDTHHMMSSZ>-<8 lowercase hex>`, collector `new_check_request_id`). The pattern is vendor slug + timestamp + hex only, so a published id can never carry a URL, a query string, a credential or whitespace. Anything else, including a value with surrounding whitespace, is published as `null` with `receipt_malformed`. Null with `stock_check_request_id_null_reason`. On an outage record: given only when every row at the newest time carries the same id. |
 | `stock_check_request_id_null_reason` | string or null | `receipt_not_recorded` (the collector record has no id), `receipt_malformed` (a value that is not a string in the documented id pattern: a number including `0`, a boolean, an empty string, a URL, or anything with other characters or whitespace), `receipt_ids_differ` (outage record only: the newest rows disagree or only some carry an id) or `never_checked`. Null when an id is given. |
 
 Price receipt (per rate), for the daily price refresh. `checked_at` is the last successful price check and a failed re-read never moves it; `last_failed_check_at` (written by `scripts/refresh_gpu_prices.py` when a re-read fails) is the newest failed attempt. **`last_failed_check_at` is not published as a raw field.** It only decides the price receipt: it makes `price_check_outcome` `failed` when it is later than `checked_at`, and it is then the value of `price_check_at` with `price_check_at_basis` `last_failed_check_at`. On the 2026-12-08 feed only one rate is price-failed: Spheron RTX 5090.
@@ -560,15 +560,15 @@ Price receipt (per rate), for the daily price refresh. `checked_at` is the last 
 
 **`find_available_gpus` rows that are not in `rates[]` (P95 F2).** `find_available_gpus` also lists held last-good availability rows (`held_stale`) that are not published `rates[]` rows. Those rows carry the six `price_check_*` keys as `null`, with `price_check_at_null_reason` and `price_check_request_id_null_reason` `row_not_in_rates`: there is no published price rate to take a price receipt from. On the 2026-12-08 feed that is 7 of the H100 rows and 11 of the A100 rows in full mode. A feed that predates P95 (no `price_check_*` on its rates) is not labelled `row_not_in_rates`.
 
-### What the collector record must carry (the contract for Scout)
+### What the collector record must carry (the contract for the collector)
 
-The engine reads these from `data/gpu_availability/latest.json` rows (imported by `scripts/import_scout_availability.py`, which copies them when Scout writes them). They are receipt inputs only and are not copied onto the published `availability` object (P95 B1, below):
+The engine reads these from `data/gpu_availability/latest.json` rows (imported by `scripts/import_scout_availability.py`, which copies them when the collector writes them). They are receipt inputs only and are not copied onto the published `availability` object (P95 B1, below):
 
 | Collector field | Type | Required | Meaning |
 |---|---|---|---|
 | `check_request_id` | non-blank string | to fill the receipt | One id per vendor attempt (one probe cycle against one vendor), shared by every row that attempt produced, written on fresh rows **and** on kept last-good rows. Opaque; the engine only trims and republishes it. |
 | `check_attempted_at` | ISO-8601 UTC, `Z` | to fill the receipt time | When that vendor attempt started. On a kept row this is the failed attempt's time, not the original read's. |
-| `check_attempt_outcome` | `ok` or `failed` | to state the attempt's result | The collector's own result for the newest attempt on the row. Read first, before `feed_status` `held_probe_error` and the row evidence. Scout stamps `failed` on `refresh_multi` rows that are kept after a vendor failure; those rows are not marked `held_probe_error` and would otherwise read as a stale `ok`. Any other value is malformed (`unknown`, `attempt_outcome_malformed`). |
+| `check_attempt_outcome` | `ok` or `failed` | to state the attempt's result | The collector's own result for the newest attempt on the row. Read first, before `feed_status` `held_probe_error` and the row evidence. The collector stamps `failed` on `refresh_multi` rows that are kept after a vendor failure; those rows are not marked `held_probe_error` and would otherwise read as a stale `ok`. Any other value is malformed (`unknown`, `attempt_outcome_malformed`). |
 | `feed_status` | string | already written | `held_probe_error` marks a kept last-good row: the check failed and the earlier in_stock value is shown. |
 
 The table above is the contract. Fields the collector does not write stay `null` with a reason; the engine never fills them from anything else.
@@ -577,15 +577,15 @@ The table above is the contract. Fields the collector does not write stay `null`
 
 For `ok` / `unknown` rows the time is `check_attempted_at` when recorded, else `probe_attempted_at`, else the row's own stock `checked_at`.
 
-**A present request id is not proof of a fresh attempt.** A backoff skip is not an attempt: the collector mints no id for it. A row kept after a skip may still carry the receipt of its earlier successful attempt, or none (Scout has been asked to clear it; either form may arrive). The engine publishes whatever receipt the row carries, as written: it does not read a present `check_request_id` as "checked just now", does not stamp a time of its own, and the outcome still comes from `check_attempt_outcome`, then `feed_status` `held_probe_error`, then the row evidence.
+**A present request id is not proof of a fresh attempt.** A backoff skip is not an attempt: the collector mints no id for it. A row kept after a skip may still carry the receipt of its earlier successful attempt, or none (a change has been requested to clear it; either form may arrive). The engine publishes whatever receipt the row carries, as written: it does not read a present `check_request_id` as "checked just now", does not stamp a time of its own, and the outcome still comes from `check_attempt_outcome`, then `feed_status` `held_probe_error`, then the row evidence.
 
-**Where held state comes from (P95, Gauge steering 4:58 PM).** Scout's enriched file (`feed_enriched_v2_latest.json`), which `scripts/import_scout_availability.py` reads, never carries `feed_status` `held_probe_error` or `probe_error` on a kept row. Scout's snapshot (`availability_v2_latest.json`) does: on the 2026-12-08 Scout output the Thunder Compute A100 and H100 SXM snapshot rows are `held_probe_error` with `probe_error` "backoff: skipped", while their enriched twins have `feed_status` null and `availability_reason` `stale`. The importer now copies `feed_status`, `probe_error` and `probe_attempted_at` from the joined snapshot overall row (vendor, GPU, VRAM, tier, region `all`) when the enriched row has none, and never overwrites a value the enriched row already has. So a held row is `failed` even when no `check_attempt_outcome` is recorded. The committed `data/gpu_availability/latest.json` on this branch was imported before this change and still has no `feed_status` on the Thunder rows; those rows read `stale` (`claim_expired`) because their 03:08:48Z claim is past its TTL, not `ok`. The next import carries `held_probe_error` and they read `failed`.
+**Where held state comes from (P95, QA steering 4:58 PM).** The collector's enriched file (`feed_enriched_v2_latest.json`), which `scripts/import_scout_availability.py` reads, never carries `feed_status` `held_probe_error` or `probe_error` on a kept row. The collector's snapshot (`availability_v2_latest.json`) does: on the 2026-12-08 collector output the Thunder Compute A100 and H100 SXM snapshot rows are `held_probe_error` with `probe_error` "backoff: skipped", while their enriched twins have `feed_status` null and `availability_reason` `stale`. The importer now copies `feed_status`, `probe_error` and `probe_attempted_at` from the joined snapshot overall row (vendor, GPU, VRAM, tier, region `all`) when the enriched row has none, and never overwrites a value the enriched row already has. So a held row is `failed` even when no `check_attempt_outcome` is recorded. The committed `data/gpu_availability/latest.json` on this branch was imported before this change and still has no `feed_status` on the Thunder rows; those rows read `stale` (`claim_expired`) because their 03:08:48Z claim is past its TTL, not `ok`. The next import carries `held_probe_error` and they read `failed`.
 
-**Raw collector fields are receipt inputs only (P95 B1, Gauge NO-GO #1826).** `check_request_id`, `check_attempted_at` and `check_attempt_outcome` are read by the engine only as inputs to the receipt. They are never published. `build_rates()` keeps the joined Scout row's raw values under a private key on the rate (`_p95_collector_inputs`), the receipts of `rates[]` and `provider_outages[]` are computed from it, and `scripts/gpu_calculator.py` `write()` removes the raw keys and the private key from the payload after the last re-bake and before anything is written. `core/contract.py` `finalize()` does the same for every MCP response, brief and full. So `rates[].availability`, tool rows in both modes, `provider_outages[]` and every other published JSON or page carry none of the three raw keys; the `stock_check_*` receipt is their only public form. Before this change, `_stale_guard` and `_scout` copied the raw fields onto `availability`, so a held Thunder Compute row whose collector said `ok` published `availability.check_attempt_outcome` `ok` next to a `failed` receipt, and a URL-shaped `check_request_id` (`https://x.example/?token=...`) was published raw in `rates[].availability` although the receipt said `null` / `receipt_malformed`.
+**Raw collector fields are receipt inputs only (P95 B1, QA rejection).** `check_request_id`, `check_attempted_at` and `check_attempt_outcome` are read by the engine only as inputs to the receipt. They are never published. `build_rates()` keeps the joined collector row's raw values under a private key on the rate (`_p95_collector_inputs`), the receipts of `rates[]` and `provider_outages[]` are computed from it, and `scripts/gpu_calculator.py` `write()` removes the raw keys and the private key from the payload after the last re-bake and before anything is written. `core/contract.py` `finalize()` does the same for every MCP response, brief and full. So `rates[].availability`, tool rows in both modes, `provider_outages[]` and every other published JSON or page carry none of the three raw keys; the `stock_check_*` receipt is their only public form. Before this change, `_stale_guard` and `_scout` copied the raw fields onto `availability`, so a held Thunder Compute row whose collector said `ok` published `availability.check_attempt_outcome` `ok` next to a `failed` receipt, and a URL-shaped `check_request_id` (`https://x.example/?token=...`) was published raw in `rates[].availability` although the receipt said `null` / `receipt_malformed`.
 
 The published `stock_check_*` receipt is also where the collector inputs survive for later readers. `compare_gpu_prices` and `find_available_gpus` rows are built from the published feed, which no longer carries the raw fields. While computing a tool row's stock receipt at the call clock, the engine remembers that feed rate's baked receipt privately and recovers the collector inputs from it: a baked `stock_check_request_id` (re-checked against the id pattern) or a `receipt_malformed` reason, a baked `stock_check_at` with basis `collector_attempted_at`, and a collector outcome that the baked receipt identifies (`check_attempt_outcome_failed`, `held_row_outcome_ok_ignored`, `attempt_ok_no_stock_signal`, `attempt_outcome_malformed`). The recovered collector outcome goes through the same precedence at the call clock, so a claim that expires after the feed was built still turns an `ok` receipt `stale`. At the feed clock the tool rows and the static rows agree. `find_available_gpus` held_stale rows that are not in `rates[]` have no baked receipt and use the row evidence only.
 
-`scripts/import_scout_availability.py` still copies the raw fields into `data/gpu_availability/latest.json`, which is the engine's input file. That file is not served on the site: the deploy job removes `_site/data/gpu_availability` (`validate-and-deploy.yml`, "Scout's raw availability import is an unguarded input, not a public feed"), `https://thelanternworks.com/data/gpu_availability/latest.json` returns 404, and `scripts/check_public_raw_data.py` fails if it does not. The repository itself is public, so the committed file can be read on GitHub. The importer does not validate the raw values there.
+`scripts/import_scout_availability.py` still copies the raw fields into `data/gpu_availability/latest.json`, which is the engine's input file. That file is not served on the site: the deploy job removes `_site/data/gpu_availability` (`validate-and-deploy.yml`, "Collector's raw availability import is an unguarded input, not a public feed"), `https://thelanternworks.com/data/gpu_availability/latest.json` returns 404, and `scripts/check_public_raw_data.py` fails if it does not. The repository itself is public, so the committed file can be read on GitHub. The importer does not validate the raw values there.
 
 **N1: collector `ok` on a vendor with no stock signal.** With no collector outcome, a row whose vendor publishes no stock signal is `unknown` with `no_stock_signal`. When the collector writes `check_attempt_outcome` `ok` on such a row, the receipt is `ok`, because step (4) of the precedence lets the collector outcome decide; `ok` then means the attempt succeeded, not that a stock signal was read. To tell the two apart, that receipt carries `stock_check_outcome_reason` `attempt_ok_no_stock_signal`. The behavior is unchanged otherwise.
 
@@ -602,7 +602,7 @@ The published `stock_check_*` receipt is also where the collector inputs survive
 
 ## Lium lowest-minimum-bill rows and min_rentable_gpu_count (additive, P78, Nov 2026)
 
-P78 (Brain #1382). Lium is a node marketplace. The collector keeps the cheapest per-GPU node per model and tier. When a different node that is rentable now (at least `min_rentable_gpu_count` GPUs free) has a lower minimum bill (`price_per_gpu_hour` x `min_rentable_gpu_count`), a second row is published with the tier suffix `(lowest minimum bill)` (spot: `(interruptible; lowest minimum bill)`). Both rows are real nodes from the same public nodes snapshot. If the cheapest per-GPU node is also the lowest minimum bill, there is no extra row. Schema stays `lantern-works-gpu-prices/1`.
+P78. Lium is a node marketplace. The collector keeps the cheapest per-GPU node per model and tier. When a different node that is rentable now (at least `min_rentable_gpu_count` GPUs free) has a lower minimum bill (`price_per_gpu_hour` x `min_rentable_gpu_count`), a second row is published with the tier suffix `(lowest minimum bill)` (spot: `(interruptible; lowest minimum bill)`). Both rows are real nodes from the same public nodes snapshot. If the cheapest per-GPU node is also the lowest minimum bill, there is no extra row. Schema stays `lantern-works-gpu-prices/1`.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -616,7 +616,7 @@ P78 (Brain #1382). Lium is a node marketplace. The collector keeps the cheapest 
 `min_usable_memory_gb` on `compare_gpu_prices` only matches rows where the vendor states allocatable memory; rows with unknown usable memory are counted in `usable_memory_filter.unknown` and are never matched on nominal memory or `vram_gb`. To filter by minimum card size (for example an A100 80GB or larger), use `min_vram_gb` on `estimate_job_cost` (`min_vram_gb=80`). `compare_gpu_prices` has no `min_vram` or `min_vram_gb` parameter. Hosted `create_alert` and `watch_price` accept `vram_gb` as an exact match (`vram_gb=80` matches only 80GB rows, not 40GB).
 ## node_id, min_rentable_gpu_count, and collection_presence (additive, P81, Dec 2026)
 
-P81 (Brain #1442, vina). Every ranked rate in `gpu-prices.json` and every GPU row from `compare_gpu_prices`, `find_available_gpus`, and `estimate_job_cost` (brief and full) carries these fields, plus `min_bill_usd_per_hour` (already computed for the feed; now always present in MCP, including brief rows with `min_gpus` = 1). Schema stays `lantern-works-gpu-prices/1`. Ranking, TTLs, and existing keys are unchanged. A value is never invented: if the collector or vendor record did not supply it, the field is present and null. Change events in `gpu-price-changes.json`, history `changes[]`, and `get_price_changes` carry `old_node_id` / `new_node_id` (MCP `from_node_id` / `to_node_id`) read only from that side's snapshot `node_id`, plus `old_node_id_null_reason` / `new_node_id_null_reason` when the id is missing (`no_previous_side`, `no_new_side`, or `node_id_not_recorded_in_snapshot`). New daily snapshots persist Lium `node_id` via `snapshot_offer_fields` (on file since 2026-12-04).
+P81 (vina). Every ranked rate in `gpu-prices.json` and every GPU row from `compare_gpu_prices`, `find_available_gpus`, and `estimate_job_cost` (brief and full) carries these fields, plus `min_bill_usd_per_hour` (already computed for the feed; now always present in MCP, including brief rows with `min_gpus` = 1). Schema stays `lantern-works-gpu-prices/1`. Ranking, TTLs, and existing keys are unchanged. A value is never invented: if the collector or vendor record did not supply it, the field is present and null. Change events in `gpu-price-changes.json`, history `changes[]`, and `get_price_changes` carry `old_node_id` / `new_node_id` (MCP `from_node_id` / `to_node_id`) read only from that side's snapshot `node_id`, plus `old_node_id_null_reason` / `new_node_id_null_reason` when the id is missing (`no_previous_side`, `no_new_side`, or `node_id_not_recorded_in_snapshot`). New daily snapshots persist Lium `node_id` via `snapshot_offer_fields` (on file since 2026-12-04).
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -633,7 +633,7 @@ Id-matched price-move series (so a $7 to $9 move can be told apart from a differ
 
 ## Node-id series start and the cause of a missing old-side node id (additive, P94, Dec 2026)
 
-P94 (requester vina, Colony 82d45513; Brain #1767; builds on P81 above). Everything here is computed by the engine from the committed daily snapshots (`data/gpu_pricing/snapshots/`) only: no clock, no network, and never from a price, a GPU count or a URL. A node id is only a value a snapshot row itself recorded. Existing fields, `seq` numbering, `event_id`s and `last_seq` are unchanged.
+P94 (requester vina, Colony 82d45513; builds on P81 above). Everything here is computed by the engine from the committed daily snapshots (`data/gpu_pricing/snapshots/`) only: no clock, no network, and never from a price, a GPU count or a URL. A node id is only a value a snapshot row itself recorded. Existing fields, `seq` numbering, `event_id`s and `last_seq` are unchanged.
 
 ### 1. Explicit node-id series start (`history.json` `series[]`)
 
@@ -694,7 +694,7 @@ Definitions, evaluated in this order on the old row (`D` = the old snapshot's da
 
 ## history.json build stamp and first-seen build (additive, P101, Dec 2026)
 
-P101 (requester tianxin-assistant, ClawdChat 6631acc8, Brain #1802). `/api/v1/gpu-prices/history.json` gains a top-level `history_build`, and every `changes[]` event gains `first_seen_build` and `first_seen_build_null_reason`. Nothing else changes.
+P101 (requester tianxin-assistant, ClawdChat 6631acc8). `/api/v1/gpu-prices/history.json` gains a top-level `history_build`, and every `changes[]` event gains `first_seen_build` and `first_seen_build_null_reason`. Nothing else changes.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -705,7 +705,7 @@ P101 (requester tianxin-assistant, ClawdChat 6631acc8, Brain #1802). `/api/v1/gp
 The stamp covers events only. It does not record when a field first appeared, and the independent third-party record (P95) is out of scope.
 ## Departed node's last price on a change event (additive, P98, Dec 2026)
 
-P98 (requester vina, Colony 9ad832ac, Brain #1799). A Lium row is the cheapest offer of its series, so when the cheapest node changes (`same_node` false) the series continues under a different `node_id`. Each change event now freezes the departed node's last price, so the old node's series can be followed by `node_id` after it leaves the cheapest slot. The fields are on `/api/v1/gpu-price-changes.json` `changes[]`, `/api/v1/gpu-prices/history.json` `changes[]` (including rekey events) and `get_price_changes` rows, with the same names on feed and MCP rows. Existing fields are unchanged.
+P98 (requester vina, Colony 9ad832ac). A Lium row is the cheapest offer of its series, so when the cheapest node changes (`same_node` false) the series continues under a different `node_id`. Each change event now freezes the departed node's last price, so the old node's series can be followed by `node_id` after it leaves the cheapest slot. The fields are on `/api/v1/gpu-price-changes.json` `changes[]`, `/api/v1/gpu-prices/history.json` `changes[]` (including rekey events) and `get_price_changes` rows, with the same names on feed and MCP rows. Existing fields are unchanged.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -728,7 +728,7 @@ Only values that equal the stated one are left out. Row ids and order are unchan
 
 ### Brief size budget: `rows_omitted` and `strings_truncated` (Dec 15, 2026)
 
-The brief size is bounded by construction, not by what today's data happens to weigh. Per-row bytes come first: a fixed set of row fields, a maximum length per string, and a value left off a row when it equals the one `brief_trimmed` states once (`stock_read_state_when_absent` gives, per `stock_read_outcome`, the `stock_read_state` of every row lacking it, for example `never_attempted` is `never_read`; `stock_read_outcome_reason_when_absent` also gives, for an outcome with no fixed reason such as `attempt_failed`, the reason shared by two or more rows of that response). On the 15:10Z Scout generation this puts the worst case across every GPU at limits 1 to 8 at 2,358 bytes with every requested row kept. The row fields that carry the most bytes (`rent_url`, `rent_here`, the P81 identity quartet, `min_bill_usd_per_hour`, `min_bill_basis`, and the `stock_read_*` / `last_attempt_at` / `last_known_stock_stale` fields) are a fixed set. Each string in it has a maximum length (`rent_url` 160, `node_id` 64, `stock_read_outcome_reason` 96, the rest 24 to 32 characters). As a last-resort guard, brief keeps top-ranked rows only while the first 8 rows' fields add at most **2,500 bytes** to the response, which leaves 200 bytes under the 2,700-byte cap that `tests/test_p45_marketplace_query.py` enforces. The first row is always kept. The guard covers the first 8 rows, the scope the cap test pins (limit up to 8): if those fit, a request for more than 8 rows still returns every row asked for, and brief is not byte-bounded past row 8 (use `mode="full"` for long lists).
+The brief size is bounded by construction, not by what today's data happens to weigh. Per-row bytes come first: a fixed set of row fields, a maximum length per string, and a value left off a row when it equals the one `brief_trimmed` states once (`stock_read_state_when_absent` gives, per `stock_read_outcome`, the `stock_read_state` of every row lacking it, for example `never_attempted` is `never_read`; `stock_read_outcome_reason_when_absent` also gives, for an outcome with no fixed reason such as `attempt_failed`, the reason shared by two or more rows of that response). On the 15:10Z collector generation this puts the worst case across every GPU at limits 1 to 8 at 2,358 bytes with every requested row kept. The row fields that carry the most bytes (`rent_url`, `rent_here`, the P81 identity quartet, `min_bill_usd_per_hour`, `min_bill_basis`, and the `stock_read_*` / `last_attempt_at` / `last_known_stock_stale` fields) are a fixed set. Each string in it has a maximum length (`rent_url` 160, `node_id` 64, `stock_read_outcome_reason` 96, the rest 24 to 32 characters). As a last-resort guard, brief keeps top-ranked rows only while the first 8 rows' fields add at most **2,500 bytes** to the response, which leaves 200 bytes under the 2,700-byte cap that `tests/test_p45_marketplace_query.py` enforces. The first row is always kept. The guard covers the first 8 rows, the scope the cap test pins (limit up to 8): if those fit, a request for more than 8 rows still returns every row asked for, and brief is not byte-bounded past row 8 (use `mode="full"` for long lists).
 
 Brief never drops rows silently. When it returns fewer rows than were ranked, `brief_trimmed.rows_omitted` says so:
 
@@ -745,7 +745,7 @@ Brief never drops rows silently. When it returns fewer rows than were ranked, `b
 
 ## Node-id start per node across series (additive, P102, Dec 2026)
 
-P102 (requester vina, Colony 82d45513 comment b8226219; Brain #1855; extends P94 above). `node_id_start` is per series: a node that drops out and comes back under another series gets a later `node_id_start` there, although its id was recorded earlier elsewhere. `node_id_start` and every other P94 field keep their meaning. Two additions:
+P102 (requester vina, Colony 82d45513 comment b8226219; extends P94 above). `node_id_start` is per series: a node that drops out and comes back under another series gets a later `node_id_start` there, although its id was recorded earlier elsewhere. `node_id_start` and every other P94 field keep their meaning. Two additions:
 
 **1. `series[].node_id_start_per_node` (`history.json`).** One entry for each distinct `node_id` the series recorded, in order of first appearance in the series, with the node's start computed across all series (the earliest snapshot, over every series, whose row recorded that id; ties go to the lowest series key).
 

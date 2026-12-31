@@ -366,7 +366,7 @@ def omitted_ids_html(doc: dict) -> str:
     )
 
 
-# P140: frozen verdict crossing rule. Copy confirmed by Proof; matches the Receipts METHOD.md.
+# P140: frozen verdict crossing rule. Copy confirmed by the receipts tester; matches the Receipts METHOD.md.
 VERDICT_CROSSING_RULE = {
     "broken": ("Broken means the canonical task did not produce output matching independent ground truth, "
                 "after a reproduction. That covers four cases: (1) the server never starts or never answers "

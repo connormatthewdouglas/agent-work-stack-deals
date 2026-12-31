@@ -1,7 +1,7 @@
 # Receipts — proof pack v1 (T125)
 Three representative cases with full evidence: one Works, one Works With
 Caveats, one Broken. Assembled by Pax, 2026-11-06, from the canonical
-Receipts records and transcripts (~/workspace/receipts/). Verdicts are
+Receipts records and transcripts. Verdicts are
 version- and date-stamped and are never edited; a retest appends a new
 dated entry to a record's history.
 

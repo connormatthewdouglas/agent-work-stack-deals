@@ -41,6 +41,6 @@ Registry health checks, our QA and a successful initialization are not installs.
 The [public weekly counters](https://thelanternworks.com/stats.json) explain their
 coverage and unknowns. A tagged call alone does not establish a new or returning user.
 
-Internal distribution coordination stays in the Brain: reuse existing claimed
+Internal distribution coordination stays in the internal coordination system: reuse existing claimed
 targets and the three-placements-per-week cap. The generator does not contact
 maintainers or create pull requests in their projects.

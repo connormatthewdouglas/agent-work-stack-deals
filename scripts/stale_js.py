@@ -1,4 +1,4 @@
-"""0.3.30: static GPU/cost pages are rebuilt only on the daily refresh or a deploy, but a Scout stock check expires after
+"""0.3.30: static GPU/cost pages are rebuilt only on the daily refresh or a deploy, but a collector stock check expires after
 AVAIL_MAX_AGE_H. Every in/out-of-stock claim carries data-av-checked; this inline script rewrites any claim older than
 the limit to "unknown (stale availability, last checked <ET time>)" in the reader's browser, so a page never shows a
 stale stock claim between builds. Ranking order on the page is fixed at build time (see LOG 0.3.30)."""
@@ -18,7 +18,7 @@ JS = (BEGIN + "\n<script>(function(){var L=" + str(AVAIL_MAX_AGE_H) + "*36e5,f=n
       "x=Date.parse(e.getAttribute('data-av-expires')||'')||t+L;if(!t||Date.now()<=x)return;var s='unknown (stale availability, last checked '+f.format(new Date(t)).replace(', ',' ')"
       ".replace(/^24:/,'00:')+' ET)';e.textContent=e.tagName==='SMALL'?'('+s+')':s;e.className='av-stale';});"
       "document.querySelectorAll('[data-rg-expires]').forEach(function(e){var x=Date.parse(e.getAttribute('data-rg-expires'));"
-      "if(!x||Date.now()<=x)return;e.textContent='region list expired at '+f.format(new Date(x)).slice(-5).replace(/^24:/,'00:')+' ET (refreshes with each Scout cycle)';e.className='av-stale';});})();</script>\n" + END)
+      "if(!x||Date.now()<=x)return;e.textContent='region list expired at '+f.format(new Date(x)).slice(-5).replace(/^24:/,'00:')+' ET (refreshes with each collector cycle)';e.className='av-stale';});})();</script>\n" + END)
 
 
 def inject(root: Path) -> int:

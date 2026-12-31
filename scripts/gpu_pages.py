@@ -261,7 +261,7 @@ def stock_status_legend_html(base: str | None = None, rows: list[dict] | None = 
         '<li><span class="stock-status-swatch stock-status-swatch--stale" aria-hidden="true"></span>'
         f"<span><strong>Stale</strong> — the last good stock reading is older than the "
         f"freshness window. Static pages leave out claims within {horizon} minutes of "
-        "expiry (Scout cadence plus deploy); that cutoff is only for static output, "
+        "expiry (collector cadence plus deploy); that cutoff is only for static output, "
         "not a consumer-side grace.</span></li>"
         '<li><span class="stock-status-swatch stock-status-swatch--never-read" aria-hidden="true"></span>'
         "<span><strong>Never read</strong> — no stock check has been taken for this row. "
@@ -543,7 +543,8 @@ def _verified_cell(r: dict, esc) -> str:
     return esc(f"{(r['verified_at'] or '')[:10]} (daily)")
 
 
-from core.gpu_availability import STOCK_EXPLAINER, REGIONS_NOTE  # noqa: E402  (one wording: core NOTE == page explainer)
+from core.gpu_availability import STOCK_EXPLAINER, REGIONS_NOTE as _REGIONS_NOTE  # noqa: E402
+REGIONS_NOTE = _REGIONS_NOTE.replace("Scout cycle", "collector cycle")
 from core.stock_age import NEVER_READ, stock_age_fields, stock_read_absolute_phrase  # noqa: E402
 from core.deals import tie_label, out_of_stock, usd  # noqa: E402  (J3 tie rule shared with the MCP summary)
 
