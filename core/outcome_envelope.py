@@ -134,7 +134,9 @@ def _truncated(tool: str, out: dict) -> bool:
             t = out.get(total_k)
             if isinstance(t, int) and not isinstance(t, bool) and t > len(_rows(out, list_k)):
                 return True
-        return (out.get("unknown_rows_omitted") or 0) > 0
+        # Unknown rows left out by include_unknown=false or by the compact view are caller/view omissions,
+        # not rows cut by a limit or cap.
+        return False
     t = out.get("total")
     if isinstance(t, int) and not isinstance(t, bool):
         if tool == "compare_gpu_prices" and t > len(_rows(out, "results")):
@@ -441,9 +443,6 @@ def slim_compact(tool: str, res: dict, out: dict) -> dict:
             listed = len(_rows(out, list_k))
             if isinstance(t, int) and not isinstance(t, bool):
                 omitted += max(0, t - listed)
-        u = out.get("unknown_rows_omitted")
-        if isinstance(u, int) and not isinstance(u, bool):
-            omitted += max(0, u)
     else:
         t = out.get("total")
         if isinstance(t, int) and not isinstance(t, bool):
