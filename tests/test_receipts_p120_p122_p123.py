@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import receipts_page  # noqa: E402
 
-INDEX_SHA256 = "fe1e0966773284eac1f2c4f4a9d52c5264d57e1d217ea45158c28cf5843855bc"
-INDEX_BYTES = 129067
+INDEX_SHA256 = "0b2b2a97032d986d7b3a01032f1dc5f8527de5eaf3751f9ac585ad4d55e598f9"
+INDEX_BYTES = 157933
 
 LOCKED_METHOD = (
     'From Batch 2 onward, every Receipts test also runs three checks. <strong>Empty-result check:</strong> '
@@ -53,7 +53,7 @@ def test_index_is_the_verified_handoff_and_only_adds_classification_fields():
     assert hashlib.sha256(raw).hexdigest() == INDEX_SHA256
     assert receipts_page.SOURCE_SHA256 == INDEX_SHA256
     rows = _rows()
-    assert len(rows) == 96
+    assert len(rows) == 121
     for row in rows:
         keys = set(row)
         assert BASE_FIELDS <= keys, row["id"]
@@ -66,13 +66,13 @@ def test_index_is_the_verified_handoff_and_only_adds_classification_fields():
             assert "caveat_axis" not in row
         else:
             assert not (keys & ADDITIVE_FIELDS), row["id"]
-    assert sum(1 for r in rows if r["verdict"] == "works_with_caveats") == 26
-    assert sum(1 for r in rows if r["verdict"] == "broken") == 35
+    assert sum(1 for r in rows if r["verdict"] == "works_with_caveats") == 36
+    assert sum(1 for r in rows if r["verdict"] == "broken") == 39
 
 
 def test_p120_caveat_axis_counts_on_page_and_in_json():
     rows = _rows()
-    expected = {"functional_quirk": 18, "both": 8, "egress_or_residue": 0, "unverified": 0}
+    expected = {"functional_quirk": 26, "both": 10, "egress_or_residue": 0, "unverified": 0}
     computed = {k: sum(1 for r in rows if r["verdict"] == "works_with_caveats" and r.get("caveat_axis") == k)
                 for k in expected}
     assert computed == expected
@@ -92,7 +92,7 @@ def test_p120_caveat_axis_counts_on_page_and_in_json():
             assert f'data-caveat-axis="{row["caveat_axis"]}"' in card, row["id"]
         else:
             assert "data-caveat-axis=" not in card, row["id"]
-    assert page.count('<span class="receipt-badge" data-caveat-axis=') == 26
+    assert page.count('<span class="receipt-badge" data-caveat-axis=') == 36
 
 
 def test_p120_egress_and_residue_notes_render_where_recorded():
@@ -120,7 +120,7 @@ def test_p120_egress_and_residue_notes_render_where_recorded():
 
 def test_p122_failure_mode_counts_on_page_and_in_json():
     rows = _rows()
-    expected = {"never_started": 24, "silent_failure": 5, "honest_error": 3, "wrong_output": 2, "unverified": 1}
+    expected = {"never_started": 26, "silent_failure": 6, "honest_error": 4, "wrong_output": 2, "unverified": 1}
     computed = {k: sum(1 for r in rows if r["verdict"] == "broken" and r.get("failure_mode") == k) for k in expected}
     assert computed == expected
     api = _api()
@@ -143,7 +143,7 @@ def test_p122_failure_mode_counts_on_page_and_in_json():
                 assert "also:" in card, row["id"]
         else:
             assert "data-failure-mode=" not in card, row["id"]
-    assert page.count('<span class="receipt-badge" data-failure-mode=') == 35
+    assert page.count('<span class="receipt-badge" data-failure-mode=') == 39
     assert 'data-failure-mode="unverified"' in _card(page, "070")
 
 
@@ -159,7 +159,7 @@ def test_p123_locked_batch2_method_wording_is_verbatim():
 def test_limits_wording_credits_both_testers():
     limits = receipts_page.LIMITS
     assert "Pax-authored" not in limits
-    assert "Pax for #000–#087" in limits and "Proof for #088–#097" in limits
+    assert "Pax for #000–#087" in limits and "Proof for #088–#122" in limits
     rows = {r["id"]: r for r in _rows()}
     assert all(rows[i]["tester"] == "Proof" for i in rows if i >= "088")
     assert all(rows[i]["tester"] != "Proof" for i in rows if i < "088")

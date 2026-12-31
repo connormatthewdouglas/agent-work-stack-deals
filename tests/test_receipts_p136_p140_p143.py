@@ -64,7 +64,7 @@ def test_receipts_page_shows_omitted_ids_note():
     assert "Omitted IDs" in sec
     assert 'data-omitted-id="037"' in sec and "version-only re-check of #006" in sec
     assert 'data-omitted-id="078"' in sec and "held pending responsible disclosure" in sec
-    assert "000\u2013097" in sec
+    assert "000\u2013122" in sec
 
 
 def test_omitted_ids_follow_a_changed_index():
