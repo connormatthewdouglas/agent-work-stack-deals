@@ -322,8 +322,8 @@ def pid_alive(pid):
 
 
 def wait_dead(pid, secs=5):
-    end = time.time() + secs
-    while pid_alive(pid) and time.time() < end:
+    end = time.monotonic() + secs
+    while pid_alive(pid) and time.monotonic() < end:
         time.sleep(0.1)
     return not pid_alive(pid)
 
@@ -332,9 +332,9 @@ def test_timeout_kills_process_group_and_alerts(sched, env):
     cpf = env["scout"] / "child.pid"
     script = make_script(env, f"sleep 300 &\necho $! > {cpf}\nwait")
     last_ok(env).write_text("2026-12-20T00:00:00Z\n")
-    t0 = time.time()
+    t0 = time.monotonic()
     assert run(sched, env, script, timeout_s=2) == 124
-    assert time.time() - t0 < 60
+    assert time.monotonic() - t0 < 60
     assert last_ok(env).read_text() == "2026-12-20T00:00:00Z\n"
     a = alert(env).read_text()
     assert "timeout" in a and "exit_code=124" in a and str(logs(env)[0]) in a

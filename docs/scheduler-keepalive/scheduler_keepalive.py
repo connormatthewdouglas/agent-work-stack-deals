@@ -18,6 +18,8 @@ from datetime import datetime, timezone
 
 OPS = os.environ.get("LW_KEEPALIVE_OPS") or "/workspace/lanternworks/ops"
 STALE_S = 15 * 60          # heartbeat older than this while the process is alive = wedged
+RESUME_GRACE_S = 45        # >2 heartbeat periods (20s): tolerate >15 min VM freeze/resume before killing
+RESUME_POLL_S = 5
 TERM_WAIT_S = 15           # bounded grace after SIGTERM
 KILL_WAIT_S = 5            # bounded grace after SIGKILL
 BACKOFF_BASE_S = 60        # wait after the 1st restart before another is allowed; doubles each consecutive restart
@@ -34,7 +36,7 @@ def iso(t):
 
 
 def cmdline_is_scheduler(raw, ops=None):
-    """Same rule as ops/sched_guard.py: python interpreter running a script named exactly scheduler.py."""
+    """True only for the main scheduler.py daemon, never its --run-* job-runner subprocesses."""
     if not raw:
         return False
     parts = raw.split(b"\0")
@@ -42,10 +44,13 @@ def cmdline_is_scheduler(raw, ops=None):
         parts = parts[:-1]
     if not parts or not os.path.basename(parts[0].decode("utf-8", "replace")).startswith("python"):
         return False
-    for a in parts[1:]:
-        a = a.decode("utf-8", "replace")
+    decoded = [p.decode("utf-8", "replace") for p in parts[1:]]
+    for i, a in enumerate(decoded):
         if os.path.basename(a) != "scheduler.py":
             continue
+        # Exclude child job-runner subcommands (--run-scout-collect, --run-scout-multi-refresh, etc.)
+        if any(arg.startswith("--run-") for arg in decoded[i + 1:]):
+            return False
         d = os.path.dirname(a)
         if not d or ops is None:
             return True   # relative start (cwd unknown): count it, never risk a duplicate
@@ -176,7 +181,7 @@ def log(ops, line):
         f.write(line + "\n")
 
 
-def check(sys_, ops=None, stale=STALE_S):
+def check(sys_, ops=None, stale=STALE_S, grace=RESUME_GRACE_S):
     """One keep-alive check. Returns (status, detail). status in healthy | backoff | capped | restarted | restart-failed."""
     ops = ops or sys_.ops
     os.makedirs(f"{ops}/logs", exist_ok=True)
@@ -188,18 +193,36 @@ def check(sys_, ops=None, stale=STALE_S):
         os.close(cfd)
         return "busy", "another keep-alive check is running"
     try:
-        return _check(sys_, ops, stale)
+        return _check(sys_, ops, stale, grace)
     finally:
         os.close(cfd)
 
 
-def _check(sys_, ops, stale=STALE_S):
+def _check(sys_, ops, stale=STALE_S, grace=RESUME_GRACE_S):
     spath = f"{ops}/logs/scheduler-keepalive.state.json"
     st = load_state(spath)
     now = sys_.clock()
     pids = sys_.scheduler_pids()
     age = sys_.hb_age()
     fresh = age is not None and age <= stale
+
+    # VM-resume grace: a >15 min sandbox VM freeze jumps wall-clock hb_age across the threshold
+    # while scheduler.py is still alive and about to write its 20 s heartbeat. Wait up to
+    # RESUME_GRACE_S of awake time before declaring the daemon wedged and killing it.
+    if pids and not fresh and grace > 0:
+        waited = 0.0
+        while waited < grace:
+            step = min(RESUME_POLL_S, grace - waited)
+            sys_.sleep(step)
+            waited += step
+            now = sys_.clock()
+            age = sys_.hb_age()
+            if age is not None and age <= stale:
+                fresh = True
+                break
+            if not any(sys_.alive(p) for p in pids):
+                pids = sys_.scheduler_pids()
+                break
 
     if pids and fresh:
         since = st.get("healthy_since")
