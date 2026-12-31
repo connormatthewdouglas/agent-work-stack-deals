@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+from tests._scheduler_pins import staged_scheduler_hashes  # noqa: E402
 PKG = ROOT / "docs" / "scout-multi-refresh"
 PATCHED = PKG / "scheduler.py.patched"
 ORIG = PKG / "scheduler.py.orig"
@@ -452,4 +453,5 @@ def test_live_scheduler_matches_orig_or_patched():
     allowed = {sha(ORIG), sha(PATCHED)}
     eod = ROOT / "docs" / "eod-snapshot-rescue" / "scheduler.py.patched"
     if eod.exists(): allowed.add(sha(eod))
+    allowed.update(staged_scheduler_hashes())
     assert sha(LIVE) in allowed

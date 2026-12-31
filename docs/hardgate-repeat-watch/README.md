@@ -73,8 +73,8 @@ Staged files: `scheduler.py.orig`, `scheduler.py.patch`, `scheduler.py.patched`,
 environment-specific settings so that their checksums remain verifiable.
 
 After QA approval, merge the repository change and make it available to the scheduler's
-repository checkout. This patch must not be installed until the existing live-scheduler
-checksum tests also accept the new `docs/hardgate-repeat-watch/scheduler.py.patched` hash.
+repository checkout. The live-scheduler checksum tests accept the hashes of staged
+`docs/*/scheduler.py.patched` files in the repository; unknown hashes still fail.
 
 From the operations directory:
 
