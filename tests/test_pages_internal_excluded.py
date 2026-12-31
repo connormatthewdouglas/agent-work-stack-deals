@@ -30,6 +30,18 @@ STAGED = [
     "docs/eod-snapshot-rescue/scheduler.py.patch",
 ]
 
+REPO_WIDE_ARTIFACTS = [
+    prefix + suffix
+    for prefix in (
+        "staged",
+        "docs/hardgate-repeat-watch/scheduler.py",
+        "docs/a/b/c/scheduler.py",
+        "examples/one/two/snapshot.sh",
+        "api/v1/staged.json",
+    )
+    for suffix in (".orig", ".patched", ".patch")
+]
+
 FUTURE_ARTIFACTS = [
     f"{root}/{name}{suffix}"
     for root in ("docs", "docs/new-ops", "docs/new-ops/nested", "scripts", "scripts/nested")
@@ -125,7 +137,7 @@ def test_staged_scheduler_copies_remain_in_git_but_leave_site_output(tmp_path):
         if p.startswith("docs/") and p.endswith((".orig", ".patched", ".patch"))
     ]
     assert set(STAGED) <= set(staged_suffixes)
-    excluded = sorted(set(staged_suffixes + FUTURE_ARTIFACTS + OTHER_INTERNAL + [p for p in files if guard.is_internal(p)]))
+    excluded = sorted(set(staged_suffixes + REPO_WIDE_ARTIFACTS + FUTURE_ARTIFACTS + OTHER_INTERNAL + [p for p in files if guard.is_internal(p)]))
     for rel in excluded:
         assert guard.is_internal(rel), rel
         source = ROOT / rel
@@ -175,7 +187,8 @@ def test_all_tracked_public_api_install_and_skill_files_are_kept():
         ):
             assert not guard.is_internal(rel), rel
     assert not guard.is_internal("docs/eod-snapshot-rescue-public/index.html")
-    assert not guard.is_internal("api/v1/example.patch")
+    assert not guard.is_internal("api/v1/example.patch.json")
+    assert not guard.is_internal("docs/a/b/c/public.md")
 
 
 def test_public_pages_do_not_link_to_excluded_files():

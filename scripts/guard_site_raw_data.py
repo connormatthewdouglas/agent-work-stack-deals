@@ -103,7 +103,8 @@ INTERNAL_FILES = frozenset({
 def is_internal(rel: str) -> bool:
     rel = _norm(rel)
     return (
-        rel in INTERNAL_FILES
+        rel.endswith((".orig", ".patched", ".patch"))
+        or rel in INTERNAL_FILES
         or rel.startswith(INTERNAL_DIRS)
         or (rel.startswith(INTERNAL_ARTIFACT_ROOTS) and rel.endswith(INTERNAL_ARTIFACT_SUFFIXES))
     )
