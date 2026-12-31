@@ -50,7 +50,6 @@ _FIND_TOP = (
     "served_at", "served_at_basis", "feed_age_seconds", "feed_age_minutes", "feed_age_null_reason",
     "newest_row_checked_at", "feed_lag_minutes", "feed_lag_null_reason",
     "referral_disclosure", "retrieval", "monitor_hint", "empty_reason",
-    "outcome",
 )
 _CMP_TOP = (
     "ok", "mode", "gpu", "gpus", "summary", "scope", "count", "total", "results",
@@ -63,7 +62,6 @@ _CMP_TOP = (
     "data_checked_at", "served_at", "served_at_basis", "feed_age_seconds", "feed_age_minutes",
     "feed_age_null_reason", "newest_row_checked_at", "feed_lag_minutes", "feed_lag_null_reason",
     "referral_disclosure", "retrieval", "monitor_hint",
-    "outcome",
 )
 _FIND_LISTS = ("available", "sold_out", "unknown")
 _P126_COMPACT_ENTRY = (
@@ -116,6 +114,12 @@ def apply_compact(tool: str, out: dict) -> dict:
     """Return the compact decision view of a finalized find_available_gpus / compare_gpu_prices response."""
     if tool not in COMPACT_TOOLS or not isinstance(out, dict) or out.get("ok") is False or "error" in out:
         return out
+    if "outcome" in out:
+        # Build the compact view from the response without the additive annotations: a non-empty, non-truncated
+        # compact answer is byte-identical to the view before those annotations. Errors return above unchanged.
+        from . import outcome_envelope
+        res = apply_compact(tool, outcome_envelope.strip_for_compact(tool, out))
+        return outcome_envelope.slim_compact(tool, res, out)
     before = _bytes(out)
     omitted: dict = {}
     if tool == "find_available_gpus":
