@@ -1124,12 +1124,17 @@ def _brief_last_known(av) -> dict:
     return {}
 
 
-def _fill_last_known(o) -> None:
+def _fill_last_known(o, _seen: set | None = None) -> None:
     """P36 (additive, display only): give every availability dict in a tool result last_known_in_stock / last_known_at.
     A lapsed claim already carries them (core.gpu_availability.stale_guard); a current firm claim is its own last known
     value; anything else is null. Never invented, and ranking never reads them (it reads in_stock)."""
     from .gpu_availability import last_known, annotate_last_known_window
     if isinstance(o, dict):
+        if _seen is None:
+            _seen = set()
+        if id(o) in _seen:  # a row shared by results and rentable_now/unverified is filled once
+            return
+        _seen.add(id(o))
         av = o.get("availability")
         if isinstance(av, dict):
             v, t = last_known(av)
@@ -1137,10 +1142,15 @@ def _fill_last_known(o) -> None:
             av.update(annotate_last_known_window(av))
         for k, x in o.items():
             if k not in ("receipt", "error"):
-                _fill_last_known(x)
+                _fill_last_known(x, _seen)
     elif isinstance(o, list):
+        if _seen is None:
+            _seen = set()
+        if id(o) in _seen:
+            return
+        _seen.add(id(o))
         for x in o:
-            _fill_last_known(x)
+            _fill_last_known(x, _seen)
 
 
 def _brief_failure_reason(row) -> dict:
@@ -1157,12 +1167,17 @@ def _brief_failure_reason(row) -> dict:
     return out
 
 
-def _fill_failure_reason(o, parent: dict | None = None) -> None:
+def _fill_failure_reason(o, parent: dict | None = None, _seen: set | None = None) -> None:
     """P41 (additive, display only): give every availability dict failure_reason / failure_reason_detail.
     A lapsed out-of-stock claim keeps sold_out (or a source-stated region/quota) beside last_known_in_stock.
     Null when the source does not say. Never invented; ranking never reads these."""
     from .probe_reason import apply
     if isinstance(o, dict):
+        if _seen is None:
+            _seen = set()
+        if id(o) in _seen:  # shared row already filled on its first visit
+            return
+        _seen.add(id(o))
         av = o.get("availability")
         if isinstance(av, dict):
             apply(av, o if parent is None else {**parent, **o})
@@ -1170,10 +1185,15 @@ def _fill_failure_reason(o, parent: dict | None = None) -> None:
                 o[k] = av.get(k)
         for k, x in o.items():
             if k not in ("receipt", "error"):
-                _fill_failure_reason(x, o if "availability" in o or "advertiser" in o or "vendor" in o else parent)
+                _fill_failure_reason(x, o if "availability" in o or "advertiser" in o or "vendor" in o else parent, _seen)
     elif isinstance(o, list):
+        if _seen is None:
+            _seen = set()
+        if id(o) in _seen:
+            return
+        _seen.add(id(o))
         for x in o:
-            _fill_failure_reason(x, parent)
+            _fill_failure_reason(x, parent, _seen)
 
 
 def _brief_rate_dates(row: dict) -> dict:

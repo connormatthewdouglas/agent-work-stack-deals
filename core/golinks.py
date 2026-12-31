@@ -42,10 +42,14 @@ def go_link(row: dict) -> str | None:
 def annotate(out: dict) -> dict:
     """Add tracked_url to every provider-naming dict (in place, additive) and referral_disclosure once at the top."""
     found = False
+    seen = set()
 
     def walk(o):
         nonlocal found
         if isinstance(o, dict):
+            if id(o) in seen:  # shared row already annotated
+                return
+            seen.add(id(o))
             if any(isinstance(o.get(k), str) and o[k].strip() for k in PROVIDER_KEYS):
                 if not o.get("tracked_url") and (t := go_link(o)):
                     o["tracked_url"] = t
@@ -54,6 +58,9 @@ def annotate(out: dict) -> dict:
                 if k not in SKIP_KEYS and k not in NO_LINK_KEYS:
                     walk(v)
         elif isinstance(o, list):
+            if id(o) in seen:
+                return
+            seen.add(id(o))
             for v in o:
                 walk(v)
 
