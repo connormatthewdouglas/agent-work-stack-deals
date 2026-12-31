@@ -1,10 +1,13 @@
-"""Re-verify stack_pricing quotes on the vendor's visible page; bump checked_at only when every quoted price is shown.
+"""Re-verify stack_pricing quotes on the vendor's visible page; bump checked_at only for offers whose quoted price is shown.
 
 For each data/stack_pricing/*.json: fetch source_url, read the visible text (same reader as the GPU refresh and the
 live source check). Client-rendered pages (check_gpu_sources.CLIENT_RENDERED) are rendered in headless Chrome when the
 server HTML lacks a price. A quote passes when each of its $ prices appears as a displayed price ('$' + the same
-amount, plus the same '/unit' when the quote has one). All offers pass -> checked_at = fetch time. Any miss -> FLAG,
-nothing in the file changes: quotes and prices are never rewritten here (a person re-sources them)."""
+amount, plus the same '/unit' when the quote has one). All offers pass -> vendor checked_at = fetch time (as before).
+Some offers pass -> each passing offer gets its own checked_at = fetch time (offer-level checked_at, which the feed and
+the source check read before the vendor-level one); the vendor checked_at is not bumped. A missing offer keeps its old
+date: if it has no offer-level checked_at it is pinned to the vendor checked_at it inherited. Any miss -> FLAG.
+Quotes and prices are never rewritten here (a person re-sources them)."""
 from __future__ import annotations
 
 import argparse
@@ -67,10 +70,27 @@ def refresh(docs: list[tuple[Path, dict]], fetch=cgs.fetch, render=cgs.rendered_
         miss = [o for o, good, _ in res if not good]
         if miss:
             flags += [f"{doc['vendor']}: quoted price not shown on the visible page ({texts[0][0]}): {o['plan']} quote {o['quote']!r} "
-                      f"at {u}; checked_at kept {doc['checked_at']}, quote not rewritten" for o in miss]
+                      f"at {u}; checked_at kept {o.get('checked_at') or doc['checked_at']}, quote not rewritten" for o in miss]
+            matched = [(o, sn) for o, good, sn in res if good]
+            if matched:
+                # Per-offer verification: offers whose quoted price is shown are re-verified on their own.
+                # Missing offers are never rewritten; they keep the date they already had.
+                stamp = (now or datetime.now(timezone.utc)).replace(microsecond=0).isoformat()
+                for o in miss:
+                    o.setdefault("checked_at", doc["checked_at"])
+                for o, sn in matched:
+                    o["checked_at"] = stamp
+                    o["last_verification"] = {"checked_at": stamp, "basis": texts[0][0], "source_url": u,
+                                              "matched_text": sn}
+                path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+                ok += [f"{doc['vendor']}: {o['plan']} verified ({texts[0][0]}) -> offer checked_at {stamp}; matched: {' | '.join(sn)}"
+                       for o, sn in matched]
             continue
         stamp = (now or datetime.now(timezone.utc)).replace(microsecond=0).isoformat()
         doc["checked_at"] = stamp
+        for o in doc["offers"]:  # an earlier per-offer date must not shadow this full verification
+            if "checked_at" in o:
+                o["checked_at"] = stamp
         # evidence for the bump: where the prices were read and the visible text that matched (additive)
         doc["last_verification"] = {"checked_at": stamp, "basis": texts[0][0], "source_url": u,
                                     "matched_text": [s for _, _, sn in res for s in sn][:len(res)]}
