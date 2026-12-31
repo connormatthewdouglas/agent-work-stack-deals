@@ -313,7 +313,8 @@ def build(source: bytes) -> dict:
             P147_VERSIONS_KEY: record_check_versions(rows),
             P147_COVERAGE_KEY: newer_check_coverage(rows),
             "recheck_transitions": transitions,
-            "next_recheck_transition_at": next_transition}
+            "next_recheck_transition_at": next_transition,
+            "record_recheck_labels": record_recheck_labels(rows)}
 
 
 # P136 part (3): numbered IDs inside the published range that have no published record.
@@ -808,6 +809,79 @@ def recheck_transitions_html(doc: dict) -> str:
     )
 
 
+# P158: visible labels distinguish never-rerun records from records with an explicit retest.
+_P158_HEADLINE = re.compile(r"^\s*(?:Retest|Recheck) of #?(\d+)\b")
+
+
+def _p158_retest_target(row: dict, by_number: dict):
+    """retest_of, then recheck_of, then a Retest of/Recheck of headline; no inference from server names."""
+    target = None
+    for key in ("retest_of", "recheck_of"):
+        if row.get(key) is not None:
+            target = row[key]
+            break
+    if target is None:
+        headline = row.get("headline")
+        m = _P158_HEADLINE.match(headline) if isinstance(headline, str) else None
+        if m:
+            target = m.group(1)
+    if isinstance(target, bool) or not isinstance(target, (str, int)):
+        return None
+    target_n = _p147_number(str(target).strip().lstrip("#"))
+    own_n = _p147_number(row.get("id"))
+    if target_n is None or own_n is None or target_n >= own_n:
+        return None
+    return by_number.get(target_n)
+
+
+def record_recheck_labels(rows: list[dict], reference=None, rechecks: list[dict] | None = None) -> list[dict]:
+    """Derive one display label per published record without changing records or recheck states."""
+    entries = rechecks if rechecks is not None else record_rechecks(rows, reference)
+    by_number: dict = {}
+    for i, row in enumerate(rows):
+        n = _p147_number(row.get("id"))
+        if n is not None:
+            by_number.setdefault(n, i)
+    latest: dict[int, int] = {}
+
+    def order(i):
+        return (str(rows[i].get("tested_at") or "")[:10], _p147_number(rows[i].get("id")) or 0, i)
+
+    for i, row in enumerate(rows):
+        target = _p158_retest_target(row, by_number)
+        if target is None:
+            continue
+        if str(row.get("tested_at") or "")[:10] < str(rows[target].get("tested_at") or "")[:10]:
+            continue
+        if target not in latest or order(i) > order(latest[target]):
+            latest[target] = i
+
+    out = []
+    for i, entry in enumerate(entries):
+        if i in latest:
+            retest = rows[latest[i]]
+            day = str(retest.get("tested_at") or "")[:10]
+            label = f'rechecked {day} (via #{retest["id"]})'
+            via = retest["id"]
+        else:
+            day = None
+            via = None
+            label = f'untested since {entry["tested_at"]}'
+        label += f' · recheck due {entry["recheck_due_at"]}'
+        if entry["recheck_state"] in ("ageing", "overdue"):
+            label += f' · {entry["recheck_state"]}'
+        out.append({"id": entry["id"], "recheck_label": label,
+                    "rerun": i in latest, "rechecked_at": day, "recheck_via": via})
+    return out
+
+
+def recheck_label_summary(labels: list[dict], rechecks: list[dict]) -> str:
+    rerun = sum(1 for label in labels if label["rerun"])
+    c = recheck_state_counts(rechecks)
+    return (f'{len(labels) - rerun} untested since first run ({rerun} re-run) · '
+            f'{c["ageing"]} ageing · {c["overdue"]} overdue')
+
+
 def recheck_state_counts(entries: list[dict]) -> dict:
     return {state: sum(1 for e in entries if e["recheck_state"] == state) for state in RECHECK_STATES}
 
@@ -819,18 +893,25 @@ def recheck_state_rule_text() -> str:
             f"An upstream version change can make a recheck due before recheck_due_at.")
 
 
-def recheck_policy_html(stats: dict, rechecks: list[dict] | None = None, reference=None, coverage_html: str = "") -> str:
+def recheck_policy_html(stats: dict, rechecks: list[dict] | None = None, reference=None, coverage_html: str = "", labels: list[dict] | None = None) -> str:
     e = html.escape
     state_html = ""
     if rechecks is not None:
+        if labels is None:
+            raise ValueError("Receipts recheck labels are required")
         ref = reference if reference is not None else recheck_reference_date()
-        c = recheck_state_counts(rechecks)
         state_html = (
-            f'<p id="recheck-states"><strong>Recheck state as of {e(ref.isoformat())}:</strong> '
-            f'{c["current"]} current · {c["ageing"]} ageing · {c["overdue"]} overdue '
-            f'(of {len(rechecks)} records). {e(recheck_state_rule_text())} '
-            'Each record below shows its <code>recheck_due_at</code> and state; the same per-record values are in '
-            '<code>record_rechecks</code> in <code>/api/v1/receipts.json</code>.</p>\n'
+            f'<p id="recheck-states"><strong>Recheck status as of {e(ref.isoformat())}:</strong> '
+            f'{e(recheck_label_summary(labels, rechecks))} '
+            f'(of {len(rechecks)} records). '
+            f'Recheck timing is computed from the 90-day window against the build date (the UTC date of the feed\'s '
+            f'feed_updated_at): overdue when that date is on or after recheck_due_at; ageing when recheck_due_at is '
+            f'1 to {RECHECK_AGEING_DAYS} days away. An upstream version change can make a recheck due before recheck_due_at. '
+            'A record is untested since its own test date until a later published record explicitly retests or rechecks it; '
+            'being within the recheck window does not mean the record was re-run. '
+            'Each record below shows its <code>recheck_due_at</code>, based on that row\'s own <code>tested_at</code>, '
+            'and its label; the timing values are in <code>record_rechecks</code> and the labels are in '
+            '<code>record_recheck_labels</code> in <code>/api/v1/receipts.json</code>.</p>\n'
         )
     return (
         '<section id="recheck-policy" class="receipt-policy" aria-label="Recheck and correction policy">'
@@ -1330,13 +1411,11 @@ def write(g) -> list[str]:
     counts = " · ".join(f"{n} {LABELS[v].lower()}" for v, n in doc["counts"].items())
     case_by_id = {spec["id"]: spec for spec in all_case_specs(g.ROOT)}
     proof_ids = {spec["id"] for spec in PROOF_CASES}
-    recheck_by_id = {e_["id"]: e_ for e_ in doc["record_rechecks"]}
+    label_by_id = {l["id"]: l["recheck_label"] for l in doc["record_recheck_labels"]}
     version_by_id = {v["id"]: v[P147_CHECK_VERSION] for v in doc[P147_VERSIONS_KEY]}
     cards = []
     for row in doc["tests"]:
-        rc = recheck_by_id[row["id"]]
-        recheck_line = (f'<p class="receipt-recheck">Recheck: <strong>{e(rc["recheck_state"])}</strong> · '
-                        f'recheck due <time datetime="{e(rc["recheck_due_at"])}">{e(rc["recheck_due_at"])}</time> '
+        recheck_line = (f'<p class="receipt-recheck">Recheck: <strong>{e(label_by_id[row["id"]])}</strong> '
                         f'(<code>recheck_due_at</code>, {RECHECK_WINDOW_DAYS} days after tested)</p>\n')
         caveats = "".join(f"<li>{e(c)}</li>" for c in row["caveats"])
         house = ('<p><strong>House product: made by Lantern Works. This is not an independent endorsement.</strong></p>'
@@ -1385,7 +1464,7 @@ def write(g) -> list[str]:
         f'{verdict_crossing_rule_html()}'
         f'{classification_breakdown_html(doc)}'
         f'{omitted_ids_html(doc)}'
-        f'{recheck_policy_html(doc["retest_stats"], doc["record_rechecks"], coverage_html=newer_check_coverage_html(doc))}'
+        f'{recheck_policy_html(doc["retest_stats"], doc["record_rechecks"], coverage_html=newer_check_coverage_html(doc), labels=doc["record_recheck_labels"])}'
         f'{recheck_transitions_html(doc)}'
 
         f'{proof_pack_index_section(g)}\n'

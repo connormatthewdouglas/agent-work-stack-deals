@@ -66,14 +66,14 @@ def test_receipts_page_shows_state_and_due_date_on_every_record():
     assert page.count('class="receipt-recheck"') == len(entries)
     for e in entries:
         card = html.unescape(_card(page, e["id"]))
-        assert f'Recheck: <strong>{e["recheck_state"]}</strong>' in card, e["id"]
+        assert re.findall(r'<p class="receipt-recheck">Recheck: <strong>(.*?)</strong> \(<code>recheck_due_at</code>, 90 days after tested\)</p>', card) == __import__("test_p158_untested_since").expected_card(e["id"]), e["id"]
         assert e["recheck_due_at"] in card, e["id"]
     text = html.unescape(page)
     assert 'id="recheck-states"' in page
     assert "ageing when recheck_due_at is 1 to 14 days away" in text
     assert "overdue when that date is on or after recheck_due_at" in text
     counts = receipts_page.recheck_state_counts(entries)
-    assert f'{counts["current"]} current · {counts["ageing"]} ageing · {counts["overdue"]} overdue' in text
+    assert re.findall(r'<p id="recheck-states"><strong>Recheck status as of (.*?):</strong> (.*?)\. Recheck timing is', text) == [(receipts_page.recheck_reference_date().isoformat(), f'{__import__("test_p158_untested_since").live_summary()} (of {len(entries)} records)')]
 
 
 def test_retest_count_sits_right_beside_recheck_policy():
