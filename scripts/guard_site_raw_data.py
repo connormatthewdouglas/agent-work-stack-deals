@@ -62,10 +62,90 @@ def served_json(site):
             if f.endswith(".json") and not rel.startswith(SKIP_TOP):
                 yield rel
 
+
+# Internal operational files remain in git but are removed from the separate site output before upload.
+# The repo-root deployment copies dotfiles out, so a root .assetsignore would not reach the upload.
+INTERNAL_DIRS = (
+    "docs/eod-snapshot-rescue/",
+    "docs/gate-failed-snapshots/",
+    "docs/observation-preservation/",
+    "docs/scheduler-keepalive/",
+    "docs/scout-multi-refresh/",
+    "docs/scout-scheduler/",
+    "docs/vendor-isolation/",
+    "cron-dispatch/",
+)
+INTERNAL_ARTIFACT_ROOTS = ("docs/", "scripts/")
+INTERNAL_ARTIFACT_SUFFIXES = (".orig", ".patched", ".patch", ".bak", ".log")
+INTERNAL_FILES = frozenset({
+    "docs/BACKUP.md",
+    "docs/RELEASE-0.3.33.md",
+    "docs/RELEASE-GATE-T41-21-24.md",
+    "roadmap/LOG.md",
+    "hosted/demand-storage-design.md",
+    "scripts/append_private_availability_history.py",
+    "scripts/backup_price_history.py",
+    "scripts/check_publication_monitor.py",
+    "scripts/click_report.py",
+    "scripts/dispatch_deploy_after_push.sh",
+    "scripts/pipeline_issue.sh",
+    "scripts/push_scout_snapshot.sh",
+    "scripts/quarantine_gate_failed_observations.py",
+    "scripts/quarantine_gate_failed_snapshots.py",
+    "scripts/rebase_push_main.sh",
+    "scripts/rescue_eod_quarantined_snapshot.py",
+    "scripts/restore_price_history.py",
+    "scripts/restore_quarantined_snapshots.py",
+    "scripts/stage_vendor_observations.py",
+})
+
+
+def is_internal(rel: str) -> bool:
+    rel = _norm(rel)
+    return (
+        rel.endswith((".orig", ".patched", ".patch"))
+        or rel in INTERNAL_FILES
+        or rel.startswith(INTERNAL_DIRS)
+        or (rel.startswith(INTERNAL_ARTIFACT_ROOTS) and rel.endswith(INTERNAL_ARTIFACT_SUFFIXES))
+    )
+
+
+def internal_files(site):
+    for root, dirs, fs in os.walk(site):
+        # Do not follow directory symlinks; remove internal symlinks themselves.
+        for name in list(dirs):
+            full = os.path.join(root, name)
+            rel = _norm(os.path.relpath(full, site))
+            if os.path.islink(full) and (is_internal(rel) or is_internal(rel + "/")):
+                yield rel
+        for name in fs:
+            rel = _norm(os.path.relpath(os.path.join(root, name), site))
+            if is_internal(rel):
+                yield rel
+
+
 def main():
     check = "--check" in sys.argv
     site = [a for a in sys.argv[1:] if not a.startswith("-")][0] if len(sys.argv) > 1 else "_site"
     bad = []
+    internal = sorted(internal_files(site))
+    if not check and internal:
+        source = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+        target = os.path.realpath(site)
+        if target == source or os.path.commonpath([target, source]) == target:
+            sys.exit("Refusing to filter the source repository; pass a separate site output directory.")
+    for rel in internal:
+        if check:
+            bad.append(rel + " (internal file published)")
+        else:
+            os.remove(os.path.join(site, rel))
+    if not check:
+        for d in INTERNAL_DIRS:
+            base = os.path.join(site, d)
+            if os.path.isdir(base) and not os.path.islink(base):
+                for root, dirs, fs in sorted(os.walk(base), reverse=True):
+                    if not os.listdir(root):
+                        os.rmdir(root)
     for rel in sorted(files(site)):
         p = os.path.join(site, rel)
         if not is_allowed(rel):
