@@ -70,6 +70,7 @@ CAN_USE_NOW_REASONS = (
     "stock_read_expired",
     "stock_never_read",
     "stock_state_not_in_response",
+    "last_known_stock_stale",
 )
 
 UNKNOWN_CLASS = {
@@ -117,6 +118,12 @@ def _count_rows(tool: str, out: dict) -> int:
 
 
 def _truncated(tool: str, out: dict) -> bool:
+    if tool == "get_price_changes" and _count_rows(tool, out) == 0 and out.get("has_more") is not True:
+        # An empty change list cut nothing. Its next_cursor is the watcher's resume point (kept for the next poll),
+        # not a sign that rows were left off.
+        bt = out.get("brief_trimmed")
+        return isinstance(bt, dict) and isinstance(bt.get("rows_omitted"), dict) \
+            and (bt["rows_omitted"].get("count") or 0) > 0
     bt = out.get("brief_trimmed")
     if isinstance(bt, dict) and isinstance(bt.get("rows_omitted"), dict) and (bt["rows_omitted"].get("count") or 0) > 0:
         return True
@@ -146,24 +153,77 @@ def _query(tool: str, out: dict, full: dict) -> dict:
     return q
 
 
+def _server():
+    import sys
+    for name in ("mcp_server.server", "lantern_works_deals_mcp.mcp_server.server"):
+        mod = sys.modules.get(name)
+        if mod is not None:
+            return mod
+    return None
+
+
+def _positive_control(tool: str) -> dict:
+    """Real check: sentinel_n is the unfiltered tracked price list count from the feed this tool reads.
+
+    passed is true only when that count is above zero. When the count cannot be read, sentinel_n and passed are
+    null and reason says why; never a constant true.
+    """
+    check = "unfiltered tracked price list from the same feed"
+    srv = _server()
+    loader = None
+    if srv is not None:
+        loader = {"get_price_changes": "changes_loader", "get_price_moves": "history_loader",
+                  "get_price_trend": "history_loader"}.get(tool, "gpu_loader")
+        loader = getattr(srv, loader, None)
+    if loader is None:
+        return {"check": check, "sentinel_n": None, "passed": None, "reason": "feed_loader_unavailable"}
+    try:
+        feed = loader.load()
+    except Exception:  # noqa: BLE001  an unreadable feed is reported, never assumed
+        return {"check": check, "sentinel_n": None, "passed": None, "reason": "feed_unreadable"}
+    if not isinstance(feed, dict):
+        return {"check": check, "sentinel_n": None, "passed": None, "reason": "feed_unreadable"}
+    if tool in ("get_price_changes", "get_price_moves", "get_price_trend"):
+        # History and change feeds are checked against the tracked price list when it loads, else their own rows.
+        prices = getattr(srv, "gpu_loader", None)
+        try:
+            pf = prices.load() if prices is not None else None
+        except Exception:  # noqa: BLE001
+            pf = None
+        if isinstance(pf, dict) and isinstance(pf.get("rates"), list):
+            n = len(pf["rates"])
+        else:
+            key = "changes" if tool == "get_price_changes" else "series"
+            rows = feed.get(key)
+            if not isinstance(rows, list):
+                return {"check": check, "sentinel_n": None, "passed": None, "reason": "feed_unreadable"}
+            n = len(rows)
+    else:
+        rates = feed.get("rates")
+        if not isinstance(rates, list):
+            return {"check": check, "sentinel_n": None, "passed": None, "reason": "feed_unreadable"}
+        n = len(rates)
+    return {"check": check, "sentinel_n": n, "passed": n > 0}
+
+
 def build_outcome(tool: str, out: dict, full: dict, sentinel_n: int | None) -> dict:
     n = _count_rows(tool, out)
     reason = None
+    control = None
     if _truncated(tool, out):
         reason = "truncated"
     elif n == 0:
         retrieval = out.get("retrieval")
         degraded = isinstance(retrieval, dict) and retrieval.get("status") == "degraded"
-        # A successful answer was computed from a loaded feed, so the unfiltered tracked list is the positive control.
-        reason = "unknown_cause" if (degraded or sentinel_n == 0) else "complete_empty"
+        control = _positive_control(tool) if sentinel_n is None else {
+            "check": "unfiltered tracked price list from the same feed", "sentinel_n": sentinel_n,
+            "passed": sentinel_n > 0}
+        # complete_empty only when the positive control really passed.
+        reason = "complete_empty" if (control.get("passed") is True and not degraded) else "unknown_cause"
     outcome = {"ok": True, "source": {"tool": tool, "feed": _FEED.get(tool), "query": _query(tool, out, full)},
                "n": n, "reason": reason}
     if n == 0:
-        outcome["positive_control"] = {
-            "check": "unfiltered tracked price list from the same feed",
-            "sentinel_n": sentinel_n,
-            "passed": sentinel_n != 0,
-        }
+        outcome["positive_control"] = control
     return outcome
 
 
@@ -183,6 +243,12 @@ def can_use_now(row: dict, bucket: str | None = None) -> tuple:
     stock = row.get("in_stock")
     if stock is False or bucket == "sold_out":
         return False, "confirmed_sold_out"
+    stale_last = row.get("last_known_stock_stale")
+    if stale_last is None and isinstance(row.get("availability"), dict):
+        stale_last = row["availability"].get("last_known_stock_stale")
+    if stale_last is True and stock is True:
+        # A stale last-known stock value is history, not a current stock claim, even if in_stock reads true.
+        return False, "last_known_stock_stale"
     if row.get("stale") is True:
         return False, "price_stale"
     av = row.get("availability")
@@ -271,11 +337,21 @@ def annotate(tool: str, out: dict, full: dict | None = None, sentinel_n: int | N
             uc = unknown_class(src)
             if uc is not None and bucket in (None, "unknown"):
                 r["unknown_class"] = uc
+    _dedupe_row_keys(tool, out, full)
     if tool == "find_available_gpus":
         unk = full.get("unknown")
         if isinstance(unk, list):
-            out["unknown_row_keys"] = [r["rate_id"] for r in unk
-                                       if isinstance(r, dict) and isinstance(r.get("rate_id"), str)]
+            tiers: dict = {}
+            for r in list(unk) + [x for k in _ROW_LISTS["find_available_gpus"] for x in _rows(out, k)]:
+                if isinstance(r, dict) and isinstance(r.get("rate_id"), str):
+                    tiers.setdefault(r["rate_id"], set()).add(str(r.get("tier")))
+            keys = []
+            for r in unk:
+                if not (isinstance(r, dict) and isinstance(r.get("rate_id"), str)):
+                    continue
+                rid = r["rate_id"]
+                keys.append(f"{rid}:{_tier_suffix(r.get('tier'))}" if len(tiers.get(rid, ())) > 1 else rid)
+            out["unknown_row_keys"] = keys
     if tool == "get_price_trend" and isinstance(out.get("rate_id"), str):
         out["row_key"] = out["rate_id"]
     out["outcome"] = build_outcome(tool, out, full, sentinel_n)
@@ -299,3 +375,111 @@ def attach_error_outcome(tool: str, out):
     if oc["reason"] == "auth_error":
         oc["reason"] = "unknown_cause"
     return {**out, "outcome": oc}
+
+
+def _tier_suffix(tier) -> str:
+    s = "".join(c if c.isalnum() else "_" for c in str(tier or "").lower()).strip("_")
+    while "__" in s:
+        s = s.replace("__", "_")
+    return s or "tier"
+
+
+def _dedupe_row_keys(tool: str, out: dict, full: dict) -> None:
+    """row_key stays the rate_id unless two different offers in this response share it (e.g. B200 8x and 1x tiers
+    that hash to one rate_id). Then each gets rate_id plus a tier suffix. The same offer repeated in two lists
+    (estimate results and unverified) keeps one key."""
+    rows = []
+    for k in _ROW_LISTS.get(tool, ()):
+        rows += [r for r in _rows(out, k) if isinstance(r, dict) and isinstance(r.get("row_key"), str)]
+    if tool == "find_available_gpus":
+        for r in _rows(full, "unknown"):
+            if isinstance(r, dict) and isinstance(r.get("rate_id"), str):
+                rows.append(r)
+    by_id: dict = {}
+    for r in rows:
+        rid = r.get("rate_id")
+        if isinstance(rid, str):
+            by_id.setdefault(rid, set()).add(str(r.get("tier")))
+    for r in rows:
+        rid = r.get("rate_id")
+        if isinstance(rid, str) and len(by_id.get(rid, ())) > 1 and isinstance(r.get("row_key"), str):
+            r["row_key"] = f"{rid}:{_tier_suffix(r.get('tier'))}"
+
+
+def strip_for_compact(tool: str, out: dict) -> dict:
+    """Copy of a price-tool response without the additive annotations, so the compact view is built as before."""
+    base = {k: v for k, v in out.items() if k not in ("outcome", "unknown_row_keys")}
+    for k in _ROW_LISTS.get(tool, ()):
+        rows = base.get(k)
+        if isinstance(rows, list):
+            base[k] = [
+                {kk: vv for kk, vv in r.items()
+                 if kk not in ("row_key", "can_use_now", "can_use_now_reason", "unknown_class")}
+                if isinstance(r, dict) and isinstance(r.get("rate_id"), str) and r.get("rate_id") else r
+                for r in rows
+            ]
+    return base
+
+
+def slim_compact(tool: str, res: dict, out: dict) -> dict:
+    """Compact view carries an outcome only when the result is empty or really truncated.
+
+    Rows that compact omits on purpose (unknown rows) are not truncation. n counts the rows this compact response
+    lists; n_omitted counts rows that were really cut.
+    """
+    oc = out.get("outcome")
+    if not isinstance(oc, dict):
+        return res
+    truncated = oc.get("reason") == "truncated"
+    if not truncated and oc.get("n") != 0:
+        return res
+    n = _count_rows(tool, res)
+    omitted = 0
+    if tool == "find_available_gpus":
+        for total_k, list_k in (("available_total", "available"), ("sold_out_total", "sold_out")):
+            t = out.get(total_k)
+            listed = len(_rows(out, list_k))
+            if isinstance(t, int) and not isinstance(t, bool):
+                omitted += max(0, t - listed)
+        u = out.get("unknown_rows_omitted")
+        if isinstance(u, int) and not isinstance(u, bool):
+            omitted += max(0, u)
+    else:
+        t = out.get("total")
+        if isinstance(t, int) and not isinstance(t, bool):
+            omitted += max(0, t - len(_rows(out, "results")))
+    if truncated:
+        bt = out.get("brief_trimmed")
+        if isinstance(bt, dict) and isinstance(bt.get("rows_omitted"), dict):
+            cut = bt["rows_omitted"].get("count") or 0
+            if isinstance(cut, int):
+                omitted = max(omitted, cut)
+    small = {"ok": oc.get("ok", True), "n": n, "reason": oc.get("reason") or "unknown_cause"}
+    if omitted:
+        small["n_omitted"] = omitted
+    if oc.get("n") == 0:
+        pc = oc.get("positive_control")
+        if not isinstance(pc, dict):
+            pc = _positive_control(tool)
+        small["positive_control"] = {"sentinel_n": pc.get("sentinel_n"), "passed": pc.get("passed")}
+
+    # Keep the outcome where the original response had it, before the compact metadata.
+    from .compact_response import _bytes
+    if _bytes(res) > 12000:
+        return res
+    pos = list(res).index("compact") if "compact" in res else len(res)
+    items = list(res.items())
+    candidate = dict(items[:pos])
+    candidate["outcome"] = small
+    candidate.update(items[pos:])
+    if "compact_bytes" in candidate:
+        candidate["compact_bytes"] = 0
+        for _ in range(3):
+            b = _bytes(candidate)
+            if b == candidate["compact_bytes"]:
+                break
+            candidate["compact_bytes"] = b
+    # Leave the original compact response untouched when the outcome would exceed the cap.
+    if _bytes(candidate) > 12000:
+        return res
+    return candidate
