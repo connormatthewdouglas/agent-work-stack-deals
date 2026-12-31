@@ -280,3 +280,22 @@ def annotate(tool: str, out: dict, full: dict | None = None, sentinel_n: int | N
         out["row_key"] = out["rate_id"]
     out["outcome"] = build_outcome(tool, out, full, sentinel_n)
     return out
+
+
+def attach_error_outcome(tool: str, out):
+    """Add the typed outcome to a failed public price-tool response. Successes and other tools are unchanged.
+
+    Documented mapping table: not_found -> not_found; feed_unavailable, upstream_unavailable -> transport_error;
+    unauthorized, forbidden (hosted credential endpoints only) -> auth_error; everything else -> unknown_cause.
+    Public price tools need no credentials, so they never emit auth_error: any code other than not_found and the
+    transport codes is reported as unknown_cause.
+    """
+    if tool not in PRICE_TOOLS or not isinstance(out, dict) or out.get("ok") is not False:
+        return out
+    err = out.get("error")
+    if not isinstance(err, dict) or "outcome" in out:
+        return out
+    oc = error_outcome(tool, err.get("code"))
+    if oc["reason"] == "auth_error":
+        oc["reason"] = "unknown_cause"
+    return {**out, "outcome": oc}

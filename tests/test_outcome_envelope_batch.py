@@ -163,7 +163,7 @@ def test_unknown_model_is_not_found_error_with_typed_outcome(srv, mode):
                      ("find_available_gpus", {"gpu": "NoSuchGPU"}),
                      ("estimate_job_cost", {"gpu_family": "NoSuchGPU", "job_hours": 4})):
         out = getattr(srv, tool)(**kw, mode=mode)
-        assert out["ok"] is False and set(out) == {"ok", "error"}
+        assert out["ok"] is False and {"ok", "error"} <= set(out) <= {"ok", "error", "outcome"}
         assert out["error"]["code"] == "not_found"
         assert contract.is_error(out) is True
         oc = oe.error_outcome(tool, out["error"]["code"], kw)

@@ -114,7 +114,7 @@ ERROR_CASES = [
 @pytest.mark.parametrize("tool,kw,code", ERROR_CASES)
 def test_error_paths_are_typed(tool, kw, code):
     out = getattr(s, tool)(**kw)
-    assert out["ok"] is False and set(out) == {"ok", "error"}, out
+    assert out["ok"] is False and {"ok", "error"} <= set(out) <= {"ok", "error", "outcome"}, out
     assert out["error"]["code"] == code and out["error"]["code"] in contract.ERROR_CODES and out["error"]["message"]
     _validate(tool, out)
 
@@ -124,7 +124,7 @@ def test_unexpected_exception_becomes_internal_error(monkeypatch):
         raise RuntimeError("secret detail")
     monkeypatch.setattr(s.gpu_loader, "load", boom)
     out = s.compare_gpu_prices(gpu="H100")
-    assert out == {"ok": False, "error": {"code": "internal_error", "message": "RuntimeError"}}
+    assert {k: v for k, v in out.items() if k != "outcome"} == {"ok": False, "error": {"code": "internal_error", "message": "RuntimeError"}}
 
 
 def test_hosted_worker_tools_list_has_output_schema():

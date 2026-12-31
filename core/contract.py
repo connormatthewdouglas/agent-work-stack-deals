@@ -977,6 +977,14 @@ def coerce_object_arg(name: str, value):
 
 
 def check_args(fn, args) -> dict | None:
+    """Argument check shared by stdio and hosted; price-tool errors also carry the typed outcome."""
+    bad = _check_args(fn, args)
+    if bad is not None:
+        return with_error_outcome(getattr(fn, "__name__", ""), bad)
+    return None
+
+
+def _check_args(fn, args) -> dict | None:
     """T44/re26: one argument check for stdio and hosted, run before the tool. Returns the invalid_argument
     envelope for a non-object, a missing required argument, an unknown (extra) argument, or a wrong JSON type;
     None when the arguments are acceptable. Range checks stay in the tools."""
@@ -1304,10 +1312,10 @@ def _trim_brief_tail(b: dict) -> None:
 def finalize(tool: str, out, mode: str = "full") -> dict:
     """Wrap a raw tool result in the contract envelope."""
     if not isinstance(out, dict):
-        return error("internal_error", "tool returned a non-object result")
+        return with_error_outcome(tool, error("internal_error", "tool returned a non-object result"))
     if isinstance(out.get("error"), dict) and set(out) <= {"error", "ok"}:
         e = out["error"]
-        return error(e.get("code") or "internal_error", e.get("message") or "")
+        return with_error_outcome(tool, error(e.get("code") or "internal_error", e.get("message") or ""))
     _, list_key, _, brief_keys, brief_row = SPEC[tool]
     out = golinks.annotate(copy.deepcopy(out))
     # T136: tagged /go/ link per provider + one referral line (additive, both modes)
@@ -1374,3 +1382,9 @@ def _annotate_price_outcome(tool: str, result: dict, full: dict) -> dict:
         return outcome_envelope.annotate(tool, result, full)
     except Exception:  # noqa: BLE001  additive annotations never turn an answer into an error
         return result
+
+
+def with_error_outcome(tool: str, out):
+    """Additive outcome on public price-tool error responses; ok and error {code, message} stay as they are."""
+    from . import outcome_envelope
+    return outcome_envelope.attach_error_outcome(tool, out)
