@@ -229,13 +229,13 @@ def test_script_internal_scout_lock_busy_exit75_is_clean_skip(sched, env):
             'exit 0')
     script = make_script(env, body)
     fd = hold(scout_lock)
-    t0 = time.time()
+    t0 = time.monotonic()
     try:
         rc = run(sched, env, script, lock_wait_s=1)
     finally:
         os.close(fd)
     assert rc == 75
-    assert time.time() - t0 < 15
+    assert time.monotonic() - t0 < 15
     assert not last_ok(env).exists() and not alert(env).exists()
     text = logs(env)[-1].read_text()
     assert "LOCK_WAIT=1" in text and "clean skip" in text
@@ -298,9 +298,9 @@ def _alive(pid):
 def test_timeout_kills_process_group_and_alerts(sched, env):
     pidf = env["scout"] / "child.pid"
     script = make_script(env, f'sleep 60 &\necho $! > "{pidf}"\nwait')
-    t0 = time.time()
+    t0 = time.monotonic()
     assert run(sched, env, script, timeout_s=1) == 124
-    assert time.time() - t0 < 30
+    assert time.monotonic() - t0 < 30
     child = int(pidf.read_text().strip())
     for _ in range(50):
         if not _alive(child): break

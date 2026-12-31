@@ -110,8 +110,8 @@ def test_wedged_unkillable_never_starts_second_scheduler(ka, ops):
     status, detail = ka.check(s, str(ops))
     assert status == "restart-failed" and s.starts == 0
     assert "no second scheduler started" in alert(ops)
-    # bounded grace: SIGTERM wait + SIGKILL wait, not unbounded
-    assert s.now - T0 <= ka.TERM_WAIT_S + ka.KILL_WAIT_S + 1
+    # bounded grace: VM-resume grace + SIGTERM wait + SIGKILL wait, not unbounded
+    assert s.now - T0 <= ka.RESUME_GRACE_S + ka.TERM_WAIT_S + ka.KILL_WAIT_S + 1
 
 
 def test_missing_heartbeat_with_live_process_is_wedged(ka, ops):
@@ -256,3 +256,55 @@ def test_staged_scripts_are_valid_bash_and_do_not_touch_live_ops():
         subprocess.run(["bash", "-n", str(PKG / name)], check=True)
     start = (PKG / "start-keepalive.sh").read_text()
     assert "setsid nohup" in start and "scheduler_keepalive.py --loop" in start
+
+
+def test_cmdline_excludes_scout_runner_subprocesses(ka, tmp_path):
+    ops = str(tmp_path)
+    assert ka.cmdline_is_scheduler(f"python3\0{ops}/scheduler.py\0".encode(), ops)
+    assert not ka.cmdline_is_scheduler(
+        f"python3\0{ops}/scheduler.py\0--run-scout-collect\0catch-up\0".encode(), ops
+    )
+    assert not ka.cmdline_is_scheduler(
+        f"python3\0{ops}/scheduler.py\0--run-scout-multi-refresh\0scheduled\0".encode(), ops
+    )
+    # Real /proc scan must ignore a live --run-scout-collect child while still finding the daemon
+    (tmp_path / "logs").mkdir()
+    fake = tmp_path / "scheduler.py"
+    fake.write_text("import time\ntime.sleep(30)\n")
+    daemon = subprocess.Popen([sys.executable, str(fake)])
+    runner = subprocess.Popen([sys.executable, str(fake), "--run-scout-collect", "catch-up"])
+    try:
+        pids = ka.System(ops).scheduler_pids()
+        assert daemon.pid in pids
+        assert runner.pid not in pids
+    finally:
+        for p in (daemon, runner):
+            p.terminate()
+            p.wait(10)
+
+
+def test_vm_freeze_resume_recovers_within_grace_without_killing(ka, ops):
+    class ResumeSys(FakeSys):
+        def __init__(self):
+            super().__init__(ops, pids=[555], hb_age=1821.0)  # >30 min VM freeze
+            self.slept = 0.0
+
+        def sleep(self, s):
+            super().sleep(s)
+            self.slept += s
+            if self.slept >= 20.0:  # scheduler.py writes its 20 s heartbeat after VM resumes
+                self.age = 0.5
+
+    s = ResumeSys()
+    status, detail = ka.check(s, str(ops))
+    assert status == "healthy"
+    assert s.signals == [] and s.starts == 0 and alert(ops) is None
+    assert 20.0 <= s.slept <= ka.RESUME_GRACE_S
+
+
+def test_vm_freeze_truly_wedged_restarts_after_grace(ka, ops):
+    s = FakeSys(ops, pids=[666], hb_age=1821.0)
+    status, _ = ka.check(s, str(ops))
+    assert status == "restarted"
+    assert s.signals == [(666, signal.SIGTERM)] and s.starts == 1
+    assert s.now - T0 >= ka.RESUME_GRACE_S
