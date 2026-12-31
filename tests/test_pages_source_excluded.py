@@ -26,16 +26,17 @@ def run(site, *args):
 
 def test_source_directories_and_root_license_are_removed_only_from_site(tmp_path):
     tracked = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z"]).decode().split("\0")
-    excluded = ["LICENSE"] + [f"{d}/future/nested/file.txt" for d in SOURCE_DIRS]
+    excluded = ["LICENSE", "README.md"] + [f"{d}/future/nested/file.txt" for d in SOURCE_DIRS]
     for d in SOURCE_DIRS:
         actual = [p for p in tracked if p.startswith(d + "/")]
         assert actual, d
         excluded.extend(actual)
     assert "LICENSE" in tracked
+    assert "README.md" in tracked
 
     public = [
         "index.html", "404.html", "_headers", "llms.txt", "robots.txt", "sitemap.xml",
-        "LICENSE-DATA", "PRIVACY.md", "README.md", "SKILL.md", "SKILL.html",
+        "LICENSE-DATA", "PRIVACY.md", "mcp/README.md", "SKILL.md", "SKILL.html",
         "legal/LICENSE.txt", "legal/LICENSE-DATA.txt", "legal/PRIVACY.txt",
         "api/v1/gpu-prices.json", "api/v1/deals.json", "api/v1/receipts.json",
         "deals.json", "openapi.json", ".well-known/ai-catalog.json",
@@ -66,12 +67,13 @@ def test_source_directories_and_root_license_are_removed_only_from_site(tmp_path
     for rel in public:
         assert (tmp_path / rel).read_bytes() == b"{}", rel
 
-    for rel in ["LICENSE"] + ["hosted/deploy.sh", "collector/README.md", "mcp_server/README.md"] + ["core/__init__.py"]:
+    assert not (tmp_path / "README.md").exists()
+    for rel in ["LICENSE", "README.md"] + ["hosted/deploy.sh", "collector/README.md", "mcp_server/README.md"] + ["core/__init__.py"]:
         assert (ROOT / rel).is_file(), rel
     assert run(tmp_path, "--check").returncode == 0
 
     # Each independent category must fail the check if it reappears.
-    for rel in ["LICENSE"] + [d + "/__future__.py" for d in SOURCE_DIRS]:
+    for rel in ["LICENSE", "README.md"] + [d + "/__future__.py" for d in SOURCE_DIRS]:
         p = put(tmp_path, rel)
         result = run(tmp_path, "--check")
         assert result.returncode == 1, rel

@@ -125,6 +125,7 @@ INTERNAL_FILES = frozenset({
     "scripts/validate_feed.py",
     "scripts/vendor_sample_reports.py",
     "LICENSE",
+    "README.md",
     "docs/BACKUP.md",
     "docs/RELEASE-0.3.33.md",
     "docs/RELEASE-GATE-T41-21-24.md",

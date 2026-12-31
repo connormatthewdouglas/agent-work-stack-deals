@@ -1,6 +1,6 @@
 # Feed contract, MCP tools and API detail
 
-This page is the contract and API detail that previously lived in the [README](../README.md). The README keeps the quick start.
+This page is the contract and API detail that previously lived in the [README](https://github.com/connormatthewdouglas/agent-work-stack-deals#readme). The README keeps the quick start.
 
 ### Tools
 
