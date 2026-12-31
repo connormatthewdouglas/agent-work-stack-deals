@@ -318,7 +318,7 @@ def _views(feed_rows: list, data: dict) -> list:
             if k in r:
                 v[k] = r[k]
         views.append(v)
-    _attach_provider_outages({}, data, views)
+    _attach_provider_outages({}, data, views, include_history=False)
     return views
 
 

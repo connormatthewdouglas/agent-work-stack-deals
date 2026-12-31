@@ -61,6 +61,27 @@ def _sha(obj) -> str:
     return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")).hexdigest()
 
 
+# The GPU feed loader hands every call the same cached feed object until the feed refreshes, so the content hash of
+# its rates is the same on every call in between. Remember it per rates list (keyed by identity, holding the list so
+# the id cannot be reused) instead of re-serializing the whole feed on every quote. Callers treat the loaded feed as
+# read-only; the cache holds at most a few lists.
+_RATES_SHA_CACHE: dict[int, tuple[list, str]] = {}
+_RATES_SHA_CACHE_MAX = 4
+
+
+def _rates_sha(rates) -> str:
+    if not isinstance(rates, list):
+        return _sha(rates)
+    hit = _RATES_SHA_CACHE.get(id(rates))
+    if hit is not None and hit[0] is rates:
+        return hit[1]
+    val = _sha(rates)
+    if len(_RATES_SHA_CACHE) >= _RATES_SHA_CACHE_MAX:
+        _RATES_SHA_CACHE.pop(next(iter(_RATES_SHA_CACHE)))
+    _RATES_SHA_CACHE[id(rates)] = (rates, val)
+    return val
+
+
 def gpu_rate_index(gpu: dict | None) -> dict:
     """rate_id -> feed rate (ranked rows and held rows are both looked up; held rows are marked)."""
     out = {}
@@ -76,7 +97,7 @@ def feed_revision(gpu: dict | None, stack_data: dict | None = None) -> dict:
     fu = g.get("feed_updated_at")
     return {"gpu_prices_url": "https://thelanternworks.com/api/v1/gpu-prices.json",
             "gpu_prices_feed_updated_at": fu, "generation_id": g.get("generation_id"),
-            "gpu_rates_sha256": _sha(g.get("rates") or []) if g else None,
+            "gpu_rates_sha256": _rates_sha(g.get("rates") or []) if g else None,
             "daily_snapshot_url": snapshot_url(fu[:10]) if fu else None,
             "stack_pricing_feed_updated_at": (stack_data or {}).get("feed_updated_at")}
 

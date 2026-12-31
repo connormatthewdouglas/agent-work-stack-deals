@@ -119,17 +119,23 @@ def _record_value(src: dict | None, key: str):
     return _raw_inputs(src).get(key)
 
 
-def strip_raw_collector_fields(obj) -> None:
+def strip_raw_collector_fields(obj, _seen: set | None = None) -> None:
     """Remove the raw collector receipt fields (check_request_id, check_attempted_at, check_attempt_outcome) and the
     private inputs key from every dict in obj, recursively. Mutates obj. Call only after receipts are computed."""
+    if isinstance(obj, (dict, list)):
+        if _seen is None:
+            _seen = set()
+        if id(obj) in _seen:  # shared container already stripped
+            return
+        _seen.add(id(obj))
     if isinstance(obj, dict):
         for k in (*INPUT_KEYS, RAW_INPUTS_KEY, BAKED_RECEIPT_KEY):
             obj.pop(k, None)
         for v in obj.values():
-            strip_raw_collector_fields(v)
+            strip_raw_collector_fields(v, _seen)
     elif isinstance(obj, list):
         for v in obj:
-            strip_raw_collector_fields(v)
+            strip_raw_collector_fields(v, _seen)
 
 
 # Scout's id format (collect_v2.new_check_request_id): <vendor-slug>-<YYYYMMDDTHHMMSSZ>-<8 lowercase hex>. The slug is
