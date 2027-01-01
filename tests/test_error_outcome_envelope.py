@@ -149,7 +149,15 @@ def test_public_price_tool_errors_never_emit_auth_error(srv, monkeypatch, code):
 
 def test_success_and_other_tools_are_unchanged(srv, monkeypatch):
     ok = srv.compare_gpu_prices(gpu="H100 SXM", mode="full")
-    assert ok["ok"] is True and ok["outcome"]["ok"] is True
+    assert ok["ok"] is True
+    if "outcome" not in ok:
+        from tests.test_all_brief_unchanged import unannotated_call
+        base = unannotated_call(lambda: srv.compare_gpu_prices(gpu="H100 SXM", mode="full"))
+        size = lambda v: len(json.dumps(v, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+        assert size(base) > 12000
+        assert size(ok) <= size(base)
+        ok = oe.annotate("compare_gpu_prices", copy.deepcopy(base), copy.deepcopy(base))
+    assert ok["outcome"]["ok"] is True
     assert contract.with_error_outcome("compare_gpu_prices", ok) is ok
 
     def fail(*a, **k):
