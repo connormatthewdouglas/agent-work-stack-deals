@@ -118,7 +118,7 @@ def test_empty_query_retrieval_matches_main(name, mode):
     assert got["retrieval"] == {"status": "ok", "feeds": [[f, "ok"] for f in feeds]}
     assert got["loads"] == loads
     oc = got["outcome"]
-    if name == "compare" and mode == "brief":
+    if mode == "brief":
         assert oc is None
         return
     assert oc["n"] == 0

@@ -151,8 +151,12 @@ def test_non_empty_answers_carry_the_envelope(srv, mode):
                      ("get_price_moves", {})):
         out = getattr(srv, tool)(**kw, mode=mode)
         assert out["ok"] is True, (tool, out)
-        if mode == "brief" and tool == "compare_gpu_prices":
-            _assert_brief_compare_unchanged(out)
+        if mode == "brief":
+            if tool == "compare_gpu_prices":
+                _assert_brief_compare_unchanged(out)
+            else:
+                from tests.test_all_brief_unchanged import assert_brief_without_new_fields
+                assert_brief_without_new_fields(out)
             continue
         oc = _check_envelope(tool, out)
         if oc["n"] > 0 and oc["reason"] is None:
@@ -261,13 +265,8 @@ def _assert_brief_compare_unchanged(out):
 
 
 def _assert_brief_omission(out, *lists):
-    assert out["mode"] == "brief"
-    assert out["brief_fields_omitted"]["row_fields"] == ["row_key", "can_use_now", "can_use_now_reason"]
-    for k in lists:
-        for r in out.get(k) or []:
-            if isinstance(r, dict):
-                for field in ("row_key", "can_use_now", "can_use_now_reason"):
-                    assert field not in r, (k, field, r)
+    from tests.test_all_brief_unchanged import assert_brief_without_new_fields
+    assert_brief_without_new_fields(out)
 
 
 @pytest.mark.parametrize("mode", ["brief", "full"])
@@ -317,10 +316,7 @@ def test_can_use_now_on_rows_never_false_for_unknown(srv, mode):
 
 def test_estimate_brief_declares_omitted_row_fields(srv):
     b = srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, mode="brief")
-    om = b["brief_fields_omitted"]
-    assert om["row_fields"] == ["row_key", "can_use_now", "can_use_now_reason"]
-    assert om["see"].startswith("mode=full")
-    assert "outcome" in b
+    _assert_brief_omission(b, "results")
 
 
 # ---------------------------------------------------------------- unknown_class + row_key
@@ -336,6 +332,12 @@ def test_unknown_class_mapping():
 @pytest.mark.parametrize("mode", ["brief", "full"])
 def test_unknown_rows_keep_existing_labels_and_gain_alias(srv, mode):
     f = srv.find_available_gpus(gpu="A100 SXM", limit=25, mode=mode)
+    if mode == "brief":
+        assert f["unknown"]
+        _assert_brief_omission(f, "unknown")
+        for r in f["unknown"]:
+            assert "reason" in r and "unknown_recoverability" in r
+        return
     for r in f["unknown"]:
         assert "reason" in r and "unknown_recoverability" in r
         assert r["unknown_class"].startswith("observation_gap_")
@@ -384,7 +386,8 @@ def test_row_key_reconciles_across_tools_and_distinguishes_vendor_and_form_facto
         assert keys and all(keys.values())
         est_keys = {r["row_key"] for r in e["results"]}
         assert all(r["row_key"] == r["rate_id"] for r in e["results"])
-        assert set(f["unknown_row_keys"]) == {r["row_key"] for r in ff["unknown"]}
+        assert "unknown_row_keys" not in f
+        assert set(ff["unknown_row_keys"]) == {r["row_key"] for r in ff["unknown"]}
         b = srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, mode="brief")
         _assert_brief_omission(b, "results", "rentable_now", "unverified", "fresh_results", "stale_reference", "stale_prices")
         assert all(r["rate_id"] in est_keys | {x["rate_id"] for x in e["results"]} for r in b["results"])
