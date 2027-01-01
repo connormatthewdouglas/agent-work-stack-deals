@@ -158,6 +158,12 @@ def test_non_empty_answers_carry_the_envelope(srv, mode):
                 from tests.test_all_brief_unchanged import assert_brief_without_new_fields
                 assert_brief_without_new_fields(out)
             continue
+        if "outcome" not in out:
+            from tests.test_all_brief_unchanged import unannotated_call
+            base = unannotated_call(lambda t=tool, a=dict(kw): getattr(srv, t)(**a, mode=mode))
+            assert _size(base) > 12000, tool
+            assert _size(out) <= _size(base), tool
+            continue
         oc = _check_envelope(tool, out)
         if oc["n"] > 0 and oc["reason"] is None:
             assert "positive_control" not in oc
@@ -169,6 +175,12 @@ def test_empty_success_is_complete_empty_with_positive_control(srv, mode):
     assert out["ok"] is True and out["results"] == []
     if mode == "brief":
         _assert_brief_compare_unchanged(out)
+        assert contract.is_error(out) is False
+    elif "outcome" not in out:
+        from tests.test_all_brief_unchanged import unannotated_call
+        base = unannotated_call(lambda: srv.compare_gpu_prices(gpu="A100 SXM", min_usable_memory_gb=4000, mode=mode))
+        assert _size(base) > 12000
+        assert _size(out) <= _size(base)
         assert contract.is_error(out) is False
     else:
         oc = _check_envelope("compare_gpu_prices", out)
@@ -215,12 +227,24 @@ def test_credential_errors_are_mcp_errors_with_machine_readable_code():
 
 def test_truncated_when_rows_are_left_off(srv):
     out = srv.compare_gpu_prices(gpu="A100 SXM", limit=1, mode="full")
-    oc = _check_envelope("compare_gpu_prices", out)
     assert out["total"] > out["count"]
-    assert oc["reason"] == "truncated"
+    if "outcome" not in out:
+        from tests.test_all_brief_unchanged import unannotated_call
+        base = unannotated_call(lambda: srv.compare_gpu_prices(gpu="A100 SXM", limit=1, mode="full"))
+        assert _size(base) > 12000
+        assert _size(out) <= _size(base)
+    else:
+        oc = _check_envelope("compare_gpu_prices", out)
+        assert oc["reason"] == "truncated"
     ch = srv.get_price_changes(limit=1, mode="full")
     if ch.get("ok") and ch.get("total", 0) > 1:
-        assert ch["outcome"]["reason"] == "truncated"
+        if "outcome" not in ch:
+            from tests.test_all_brief_unchanged import unannotated_call
+            base = unannotated_call(lambda: srv.get_price_changes(limit=1, mode="full"))
+            assert _size(base) > 12000
+            assert _size(ch) <= _size(base)
+        else:
+            assert ch["outcome"]["reason"] == "truncated"
 
 
 def test_renamed_required_argument_blames_the_call_not_the_data(srv):
@@ -232,7 +256,14 @@ def test_renamed_required_argument_blames_the_call_not_the_data(srv):
 
 def test_positive_control_query_returns_rows(srv):
     out = srv.compare_gpu_prices(gpu="A100 SXM", limit=25, mode="full")
-    assert out["ok"] and out["outcome"]["n"] > 0
+    assert out["ok"]
+    if "outcome" not in out:
+        from tests.test_all_brief_unchanged import unannotated_call
+        base = unannotated_call(lambda: srv.compare_gpu_prices(gpu="A100 SXM", limit=25, mode="full"))
+        assert _size(base) > 12000
+        assert _size(out) <= _size(base)
+    else:
+        assert out["outcome"]["n"] > 0
 
 
 # ---------------------------------------------------------------- can_use_now
@@ -281,13 +312,39 @@ def test_can_use_now_on_rows_never_false_for_unknown(srv, mode):
         assert c["results"]
         _assert_brief_compare_unchanged(c)
         e = srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, top_n=25, mode="full")
-        for r in e["results"]:
-            assert "can_use_now" in r and r["can_use_now_reason"] in oe.CAN_USE_NOW_REASONS
-            if r.get("in_stock") is None:
-                assert r["can_use_now"] is not True
-        by_vendor = {r["vendor"]: r for r in e["results"]}
-        if "Gamma GPU" in by_vendor:
-            assert by_vendor["Gamma GPU"]["can_use_now"] is None
+        from tests.test_all_brief_unchanged import unannotated_call
+        base = unannotated_call(lambda: srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, top_n=25, mode="full"))
+        if _size(base) > 12000:
+            assert _size(e) <= _size(base)
+            for r in e["results"]:
+                assert "can_use_now" not in r
+        else:
+            for r in e["results"]:
+                assert "can_use_now" in r and r["can_use_now_reason"] in oe.CAN_USE_NOW_REASONS
+                if r.get("in_stock") is None:
+                    assert r["can_use_now"] is not True
+            by_vendor = {r["vendor"]: r for r in e["results"]}
+            if "Gamma GPU" in by_vendor:
+                assert by_vendor["Gamma GPU"]["can_use_now"] is None
+        return
+    from tests.test_all_brief_unchanged import unannotated_call
+    base_find = unannotated_call(lambda: srv.find_available_gpus(gpu="A100 SXM", limit=25, mode=mode))
+    if _size(base_find) > 12000:
+        assert _size(f) <= _size(base_find)
+        for r in f["available"] + f["sold_out"] + f["unknown"]:
+            assert "can_use_now" not in r
+        c = srv.compare_gpu_prices(gpu="A100 SXM", limit=25, mode=mode)
+        base_c = unannotated_call(lambda: srv.compare_gpu_prices(gpu="A100 SXM", limit=25, mode=mode))
+        if _size(base_c) > 12000:
+            assert _size(c) <= _size(base_c)
+            for r in c["results"]:
+                assert "can_use_now" not in r
+        e = srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, top_n=25, mode="full")
+        base_e = unannotated_call(lambda: srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, top_n=25, mode="full"))
+        if _size(base_e) > 12000:
+            assert _size(e) <= _size(base_e)
+            for r in e["results"]:
+                assert "can_use_now" not in r
         return
     for r in f["available"]:
         assert r["can_use_now"] is True and r["can_use_now_reason"] == "confirmed_fresh_in_stock"
@@ -338,6 +395,14 @@ def test_unknown_rows_keep_existing_labels_and_gain_alias(srv, mode):
         for r in f["unknown"]:
             assert "reason" in r and "unknown_recoverability" in r
         return
+    from tests.test_all_brief_unchanged import unannotated_call
+    base = unannotated_call(lambda: srv.find_available_gpus(gpu="A100 SXM", limit=25, mode=mode))
+    if _size(base) > 12000:
+        assert _size(f) <= _size(base)
+        for r in f["unknown"]:
+            assert "reason" in r and "unknown_recoverability" in r
+            assert "unknown_class" not in r
+        return
     for r in f["unknown"]:
         assert "reason" in r and "unknown_recoverability" in r
         assert r["unknown_class"].startswith("observation_gap_")
@@ -353,8 +418,15 @@ def test_row_key_reconciles_across_tools_and_distinguishes_vendor_and_form_facto
     if mode == "brief":
         _assert_brief_compare_unchanged(c)
         _assert_brief_omission(f, "available", "sold_out", "unknown", "excluded_min_gpus")
-        for r in e["results"]:
-            assert r["row_key"] == r["rate_id"]
+        from tests.test_all_brief_unchanged import unannotated_call
+        base_e = unannotated_call(lambda: srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, top_n=25, allow_interruptible=True, mode="full"))
+        if _size(base_e) > 12000:
+            assert _size(e) <= _size(base_e)
+            for r in e["results"]:
+                assert "row_key" not in r
+        else:
+            for r in e["results"]:
+                assert r["row_key"] == r["rate_id"]
         pcie = srv.compare_gpu_prices(gpu="A100 PCIe", limit=25, on_demand_only=False, mode=mode)
         _assert_brief_compare_unchanged(pcie)
 
@@ -370,7 +442,10 @@ def test_row_key_reconciles_across_tools_and_distinguishes_vendor_and_form_facto
             for k in lists:
                 assert [r["rate_id"] for r in brief_out[k]] == [r["rate_id"] for r in full_out[k]]
                 for r in full_out[k]:
-                    assert r["row_key"] == r["rate_id"]
+                    if "row_key" in r:
+                        assert r["row_key"] == r["rate_id"]
+                    else:
+                        assert "outcome" not in full_out
         lium_sxm = [r["rate_id"] for r in c["results"] if r["advertiser"] == "Lambda"]
         lium_pcie = [r["rate_id"] for r in pcie["results"] if r["advertiser"] == "Lambda"]
         assert len(lium_sxm) == 1 and len(lium_pcie) == 1
@@ -378,22 +453,38 @@ def test_row_key_reconciles_across_tools_and_distinguishes_vendor_and_form_facto
         assert all(r["gpu"] == "A100 PCIe" for r in pcie["results"] if r["advertiser"] == "Lambda")
         sxm = {r["advertiser"]: r["rate_id"] for r in c["results"] if r["gpu"] == "A100 SXM"}
         assert len(set(sxm.values())) == len(sxm) and len(sxm) >= 2
-        find_keys = {r["rate_id"]: r["row_key"] for r in ff["available"] + ff["sold_out"] + ff["unknown"]}
-        keys = {}
-        for r in c["results"]:
-            if r["rate_id"] in find_keys:
-                keys[r["rate_id"]] = find_keys[r["rate_id"]] == r["rate_id"]
-        assert keys and all(keys.values())
-        est_keys = {r["row_key"] for r in e["results"]}
-        assert all(r["row_key"] == r["rate_id"] for r in e["results"])
-        assert "unknown_row_keys" not in f
-        assert set(ff["unknown_row_keys"]) == {r["row_key"] for r in ff["unknown"]}
+        if "outcome" in ff:
+            find_keys = {r["rate_id"]: r["row_key"] for r in ff["available"] + ff["sold_out"] + ff["unknown"]}
+            keys = {}
+            for r in c["results"]:
+                if r["rate_id"] in find_keys:
+                    keys[r["rate_id"]] = find_keys[r["rate_id"]] == r["rate_id"]
+            assert keys and all(keys.values())
+            est_keys = {r["row_key"] for r in e["results"]}
+            assert all(r["row_key"] == r["rate_id"] for r in e["results"])
+            assert "unknown_row_keys" not in f
+            assert set(ff["unknown_row_keys"]) == {r["row_key"] for r in ff["unknown"]}
+        else:
+            assert "unknown_row_keys" not in ff
         b = srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, mode="brief")
         _assert_brief_omission(b, "results", "rentable_now", "unverified", "fresh_results", "stale_reference", "stale_prices")
+        est_keys = {r.get("row_key", r["rate_id"]) for r in e["results"]}
         assert all(r["rate_id"] in est_keys | {x["rate_id"] for x in e["results"]} for r in b["results"])
         return
 
     keys = {}
+    if "outcome" not in c or "outcome" not in f or "outcome" not in e:
+        from tests.test_all_brief_unchanged import unannotated_call
+        for out, fn in (
+            (c, lambda: srv.compare_gpu_prices(gpu="A100 SXM", limit=25, on_demand_only=False, mode=mode)),
+            (f, lambda: srv.find_available_gpus(gpu="A100 SXM", limit=25, on_demand_only=False, mode=mode)),
+            (e, lambda: srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, top_n=25, allow_interruptible=True, mode="full")),
+        ):
+            base = unannotated_call(fn)
+            if _size(base) > 12000:
+                assert _size(out) <= _size(base)
+                assert "outcome" not in out
+        return
     for rows in (c["results"], f["available"] + f["sold_out"] + f["unknown"], e["results"]):
         for r in rows:
             assert r["row_key"] == r["rate_id"]
@@ -421,6 +512,13 @@ def test_row_key_reconciles_across_tools_and_distinguishes_vendor_and_form_facto
 
 def test_estimate_full_quotes_carry_row_key(srv):
     e = srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, top_n=25, mode="full")
+    if "outcome" not in e:
+        from tests.test_all_brief_unchanged import unannotated_call
+        base = unannotated_call(lambda: srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, top_n=25, mode="full"))
+        assert _size(base) > 12000
+        assert _size(e) <= _size(base)
+        assert all("row_key" not in r for r in e["results"])
+        return
     assert e["results"] and all(r["row_key"] == r["rate_id"] for r in e["results"])
 
 

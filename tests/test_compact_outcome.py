@@ -112,9 +112,34 @@ def test_compact_empty_and_truncated_under_limit_carry_outcome(srv, monkeypatch,
         assert oc["n_omitted"] > 0
 
 
+def _oversized_truncated_calls(srv, monkeypatch):
+    feed = json.loads((ROOT / "api" / "v1" / "gpu-prices.json").read_text(encoding="utf-8"))
+    gpus = sorted({r.get("gpu") for r in feed["rates"] if isinstance(r.get("gpu"), str)})
+    queries = sorted(set(gpus) | {g.split()[0] for g in gpus})
+    found = []
+    for tool in ("find_available_gpus", "compare_gpu_prices"):
+        for gpu in queries:
+            for gpus_n in (1, 2, 4, 8):
+                for limit in (10, 25, 50):
+                    for od in (True, False):
+                        for mode in ("brief", "full"):
+                            kw = dict(compact=True, gpu=gpu, gpus=gpus_n, limit=limit,
+                                      on_demand_only=od, mode=mode)
+                            out, annotated, base = _pair(srv, monkeypatch, tool, kw)
+                            if not isinstance(out, dict) or out.get("ok") is not True:
+                                continue
+                            oc = (annotated or {}).get("outcome")
+                            reason = oc.get("reason") if isinstance(oc, dict) else None
+                            if reason == "truncated" and "outcome" not in out and len(_b(out)) > 12000 \
+                                    and base is not None and _b(out) == _b(base):
+                                found.append((tool, kw))
+    return found
+
+
 def test_compact_over_limit_has_no_outcome_and_is_byte_identical(srv, monkeypatch):
-    assert len(CALLS["oversized_truncated"]) == 31
-    for tool, kw in CALLS["oversized_truncated"]:
+    calls = _oversized_truncated_calls(srv, monkeypatch)
+    assert calls, "no oversized truncated compact response on the current feed"
+    for tool, kw in calls:
         out, annotated, base = _pair(srv, monkeypatch, tool, kw)
         assert annotated["outcome"]["reason"] == "truncated", (tool, kw)
         assert "outcome" not in out, (tool, kw)

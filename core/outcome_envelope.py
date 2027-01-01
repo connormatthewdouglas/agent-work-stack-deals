@@ -392,7 +392,8 @@ def _annotate(tool: str, out: dict, full: dict | None = None, sentinel_n: int | 
             rid = r.get("rate_id")
             if not (isinstance(rid, str) and rid):
                 continue
-            r["row_key"] = rid
+            if tool != "get_price_moves":
+                r["row_key"] = rid
             src = r
             if stock:
                 base = idx.get((k, rid)) or idx.get(("*", rid))
@@ -501,7 +502,13 @@ def guard_added_fields(candidate: dict, base, *, compact: bool = False) -> dict:
         return candidate
     if compact:
         return original if _bytes(candidate) > 12000 else candidate
-    if _bytes(original) > 12000 or not isinstance(candidate.get("outcome"), dict):
+    if not isinstance(candidate.get("outcome"), dict):
+        return candidate
+    if _bytes(original) > 12000:
+        # Already over before annotation: do not grow past the unannotated response.
+        if _bytes(candidate) > _bytes(original):
+            fallback = dict(original)
+            return fallback
         return candidate
 
     slim = dict(candidate)
@@ -520,7 +527,28 @@ def guard_added_fields(candidate: dict, base, *, compact: bool = False) -> dict:
 
     last = dict(minimal)
     last["outcome"] = {"ok": candidate["outcome"].get("ok", True)}
-    return last
+    if _bytes(last) <= 12000:
+        return last
+
+    # Backstop: row-level annotations can keep the smallest outcome tier over the cap.
+    # Fall back to the unannotated response, adding the largest outcome that still fits.
+    fallback = dict(original)
+    if _bytes(fallback) > 12000:
+        return last
+    outcomes = []
+    full_outcome = candidate.get("outcome")
+    if isinstance(full_outcome, dict):
+        outcomes.append(full_outcome)
+    outcomes.append(_slim_outcome(candidate))
+    outcomes.append({"ok": candidate["outcome"].get("ok", True),
+                     "reason": candidate["outcome"].get("reason")})
+    outcomes.append({"ok": candidate["outcome"].get("ok", True)})
+    for outcome in outcomes:
+        trial = dict(fallback)
+        trial["outcome"] = outcome
+        if _bytes(trial) <= 12000:
+            return trial
+    return fallback
 
 
 @_guard_contextmanager
@@ -540,9 +568,9 @@ def save_before_annotation(result: dict) -> None:
     if holder is not None:
         import copy
         from .compact_response import _bytes
-        # Retrieval only adds fields later, so an original already above the cap cannot fall below it.
-        if _bytes(result) <= 12000:
-            holder["original"] = copy.deepcopy(result)
+        # Keep the unannotated response even when it is already above the cap, so annotations
+        # cannot make an already-over response larger than it was before annotation.
+        holder["original"] = copy.deepcopy(result)
 
 
 def finish_size_guard(result, holder):

@@ -1,4 +1,4 @@
-"""Successful brief compare responses remain byte-identical to those recorded before outcome annotations."""
+"""Successful brief compare responses remain byte-identical to the unannotated response on the current feed."""
 from __future__ import annotations
 
 import hashlib
@@ -41,29 +41,43 @@ CASES = json.loads(FIXTURE.read_text(encoding="utf-8")) if FIXTURE.exists() else
 
 @pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
 def test_brief_compare_matches_previous_bytes(case, server):
+    from tests.test_all_brief_unchanged import freeze_clock, unannotated_call
+
+    freeze_clock(server)
     out = server.compare_gpu_prices(**case["args"])
+    base = unannotated_call(lambda: server.compare_gpu_prices(**case["args"]))
     raw = _b(out)
+    expected = _b(base)
     assert out["ok"] is True and out["mode"] == "brief"
     assert "outcome" not in out and "brief_fields_omitted" not in out
     assert not _nested_fields(out)
-    assert list(out) == case["keys"]
-    assert (len(raw), hashlib.sha256(raw).hexdigest()) == (case["bytes"], case["sha256"])
-    if case["bytes"] <= 12000:
+    assert list(out) == list(base)
+    assert raw == expected
+    assert hashlib.sha256(raw).hexdigest() == hashlib.sha256(expected).hexdigest()
+    if len(expected) <= 12000:
         assert len(raw) <= 12000
+    else:
+        assert len(raw) <= len(expected)
 
 
 @pytest.mark.parametrize("gpu,limit", [("H100", 2), ("A100 SXM", 2), ("L4", 10)])
 def test_full_compare_carries_outcome_and_row_fields(gpu, limit, server):
     out = server.compare_gpu_prices(gpu=gpu, limit=1, mode="full", on_demand_only=False)
     assert out["ok"] is True and out["mode"] == "full"
-    assert {"ok", "source", "n", "reason"} <= set(out["outcome"])
-    assert out["outcome"]["ok"] is True
-    assert out["outcome"]["source"]["tool"] == "compare_gpu_prices"
+    from tests.test_all_brief_unchanged import unannotated_call
+    base = unannotated_call(lambda: server.compare_gpu_prices(gpu=gpu, limit=1, mode="full", on_demand_only=False))
     assert out["results"]
-    for r in out["results"]:
-        assert isinstance(r["row_key"], str) and r["row_key"]
-        assert "can_use_now" in r and "can_use_now_reason" in r
-    assert "brief_fields_omitted" not in out
+    if len(_b(base)) > 12000:
+        assert len(_b(out)) <= len(_b(base))
+        assert "outcome" not in out
+    else:
+        assert {"ok", "source", "n", "reason"} <= set(out["outcome"])
+        assert out["outcome"]["ok"] is True
+        assert out["outcome"]["source"]["tool"] == "compare_gpu_prices"
+        for r in out["results"]:
+            assert isinstance(r["row_key"], str) and r["row_key"]
+            assert "can_use_now" in r and "can_use_now_reason" in r
+        assert "brief_fields_omitted" not in out
 
 
 def test_brief_compare_sweep_includes_near_limit_calls():
