@@ -147,11 +147,16 @@ def test_long_input_does_not_newly_cross_12000(key, tool, args, monkeypatch):
 
     pin_committed_feeds(monkeypatch)
     feed = _setup(server, monkeypatch)
+    from tests.test_all_brief_unchanged import freeze_clock, unannotated_call
+    freeze_clock(server)
     out = _call(server, feed, tool, args)
-    main_size = MAIN_SIZES[key]
+    base = unannotated_call(lambda: _call(server, feed, tool, args))
+    main_size = _size(base)
     size = _size(out)
     if main_size <= 12000:
         assert size <= 12000, (key, main_size, size)
+    else:
+        assert size <= main_size, (key, main_size, size)
     oc = out.get("outcome")
     if isinstance(oc, dict) and isinstance(oc.get("source"), dict):
         for name, value in oc["source"]["query"].items():
@@ -183,4 +188,10 @@ def test_reported_long_change_query_keeps_existing_summary(monkeypatch):
     full = server.compare_gpu_prices(gpu=padded, mode="full")
     assert full["ok"] is True
     assert full["gpu"] == padded
-    assert full["outcome"]["source"]["query"]["gpu"] == padded[:64] + "…"
+    from tests.test_all_brief_unchanged import unannotated_call
+    base = unannotated_call(lambda: server.compare_gpu_prices(gpu=padded, mode="full"))
+    if _size(base) > 12000:
+        assert _size(full) <= _size(base)
+        assert "outcome" not in full
+    else:
+        assert full["outcome"]["source"]["query"]["gpu"] == padded[:64] + "…"

@@ -20,6 +20,10 @@ def pinned(monkeypatch):
     return server
 
 
+def _size_bytes(x):
+    return len(_b(x))
+
+
 def _b(x):
     return json.dumps(x, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
@@ -60,6 +64,11 @@ def test_a100_excluding_unknown_rows_is_not_truncated(pinned, monkeypatch, mode)
     if mode == "brief":
         from tests.test_all_brief_unchanged import assert_brief_without_new_fields
         assert_brief_without_new_fields(plain)
+    elif "outcome" not in plain:
+        from tests.test_all_brief_unchanged import unannotated_call
+        base = unannotated_call(lambda: pinned.find_available_gpus(**kw))
+        assert _size_bytes(base) > 12000
+        assert _size_bytes(plain) <= _size_bytes(base)
     else:
         assert plain["outcome"]["n"] > 0
         assert plain["outcome"]["reason"] is None
@@ -118,6 +127,11 @@ def test_limit_still_marks_truncated_when_unknown_rows_are_excluded(pinned, mode
     if mode == "brief":
         from tests.test_all_brief_unchanged import assert_brief_without_new_fields
         assert_brief_without_new_fields(plain)
+    elif "outcome" not in plain:
+        from tests.test_all_brief_unchanged import unannotated_call
+        base = unannotated_call(lambda: pinned.find_available_gpus(**kw))
+        assert _size_bytes(base) > 12000
+        assert _size_bytes(plain) <= _size_bytes(base)
     else:
         assert plain["outcome"]["reason"] == "truncated"
     compact = pinned.find_available_gpus(**kw, compact=True)

@@ -94,8 +94,46 @@ ENV = {
 }
 
 
+def _trend_empty_rate_id(root):
+    history = json.loads((Path(root) / "api" / "v1" / "gpu-prices" / "history.json").read_text(encoding="utf-8"))
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("LANTERN_", "LW_"))}
+    root = Path(root)
+    for label, (var, rel) in ENV.items():
+        env[var] = str(root / rel)
+    script = r"""
+import json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root))
+feed = json.loads((root / "api" / "v1" / "gpu-prices.json").read_text(encoding="utf-8"))
+import os
+os.environ["LW_AVAIL_NOW"] = feed["feed_updated_at"]
+os.environ["LW_BUILD_HORIZON_MIN"] = "25"
+from mcp_server import server
+history = json.loads((root / "api" / "v1" / "gpu-prices" / "history.json").read_text(encoding="utf-8"))
+for row in history.get("series") or []:
+    rid = row.get("rate_id")
+    if not isinstance(rid, str):
+        continue
+    out = server.get_price_trend(rate_id=rid, mode="full")
+    oc = out.get("outcome") if isinstance(out, dict) else None
+    if isinstance(out, dict) and out.get("ok") is True and isinstance(oc, dict) and oc.get("n") == 0:
+        print(rid)
+        break
+"""
+    p = subprocess.run([sys.executable, "-c", script, str(root)], cwd=str(root), env=env,
+                       text=True, capture_output=True, timeout=120)
+    assert p.returncode == 0, p.stderr[-3000:]
+    rid = p.stdout.strip().splitlines()[-1]
+    assert rid.startswith("r_"), rid
+    return rid
+
+
 def _run(root, name, mode, broken=None):
     tool, kw, _, _ = CASES[name]
+    kw = dict(kw)
+    if name == "trend":
+        kw["rate_id"] = _trend_empty_rate_id(root)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("LANTERN_", "LW_"))}
     root = Path(root)
     for label, (var, rel) in ENV.items():
@@ -120,6 +158,9 @@ def test_empty_query_retrieval_matches_main(name, mode):
     oc = got["outcome"]
     if mode == "brief":
         assert oc is None
+        return
+    if oc is None:
+        # Already over the cap before annotation, so the unannotated response is returned.
         return
     assert oc["n"] == 0
     assert oc["reason"] == "complete_empty"

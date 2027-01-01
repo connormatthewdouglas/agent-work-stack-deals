@@ -1,6 +1,9 @@
 """Agent Stack Optimizer: cited prices only, unknown stays unknown, pulled/manual_only respected."""
 import json
+import os
+import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -29,9 +32,41 @@ def test_records_valid_and_published_matches_build():
     assert built["offers"] == PUB["offers"] and built["untracked"] == PUB["untracked"]
 
 
+# ISO 8601 extended date-time: T or space separator, optional seconds and fractional seconds,
+# optional Z or numeric UTC offset. A timestamp without an offset is read as UTC.
+_ISO_TIMESTAMP = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt ][0-9]{2}:[0-9]{2}"
+    r"(?::[0-9]{2}(?:[.,][0-9]+)?)?"
+    r"(?:[Zz]|[+-][0-9]{2}(?::?[0-9]{2})?)?"
+)
+
+
+def _valid_checked_at(value):
+    """True for a valid ISO timestamp from 2026-01-01 onward that is not after the test clock."""
+    if not isinstance(value, str) or not _ISO_TIMESTAMP.fullmatch(value):
+        return False
+    m = re.search(r"[+-]([0-9]{2}):?([0-9]{2})?$", value[10:])
+    if m and (int(m.group(1)) > 23 or int(m.group(2) or 0) > 59):
+        return False
+    try:
+        checked = datetime.fromisoformat(value.replace(",", ".").replace("z", "Z"))
+    except ValueError:
+        return False
+    if checked.tzinfo is None:
+        checked = checked.replace(tzinfo=timezone.utc)
+    raw_clock = os.environ.get("LW_AVAIL_NOW")
+    if raw_clock:
+        clock = datetime.fromisoformat(raw_clock.replace("Z", "+00:00"))
+        if clock.tzinfo is None:
+            clock = clock.replace(tzinfo=timezone.utc)
+    else:
+        clock = datetime.now(timezone.utc)
+    return datetime(2026, 1, 1, tzinfo=timezone.utc) <= checked <= clock
+
+
 def test_every_offer_cited():
     for o in PUB["offers"]:
-        assert o["source_url"].startswith("https://") and o["checked_at"][:4] == "2026" and o["quote"].strip()
+        assert o["source_url"].startswith("https://") and _valid_checked_at(o["checked_at"]) and o["quote"].strip()
         assert o["deal_id"] in {d["id"] for d in DEALS}
 
 

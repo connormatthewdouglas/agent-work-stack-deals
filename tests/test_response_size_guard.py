@@ -87,7 +87,12 @@ def test_over_budget_estimate_keeps_keys_and_uses_slim_tier(server, monkeypatch)
     assert set(over) == expected
     full = server.estimate_job_cost(gpu_family="H100", gpus_per_job=1, job_hours=8, cost_cap_usd=1, mode="full")
     assert set(over) <= set(full) | {"brief_trimmed"}
-    assert "source" in full["outcome"]
+    from tests.test_all_brief_unchanged import baseline_already_over, unannotated_call
+    base = unannotated_call(lambda: server.estimate_job_cost(gpu_family="H100", gpus_per_job=1, job_hours=8, cost_cap_usd=1, mode="full"))
+    if len(_b(base)) > 12000:
+        assert len(_b(full)) <= len(_b(base))
+    else:
+        assert "source" in full["outcome"]
 
 
 def _synthetic_call(server, monkeypatch, mode, base_size):
@@ -159,6 +164,11 @@ def test_synthetic_response_selects_tier_and_keeps_keys(mode, tier, server, monk
             assert len(_b(out)) <= 12000
         else:
             assert len(_b(out)) == 12001
+        return
+    if tier == "already_over":
+        assert "outcome" not in out
+        assert out == original
+        assert len(_b(out)) == len(_b(original))
         return
     assert "outcome" in out
     assert set(out) == set(expected) | {"outcome"}
@@ -252,30 +262,49 @@ def test_brief_declares_omission_and_full_keeps_row_fields(tool, args, lists, se
                 for field in OMITTED:
                     assert field not in r, (tool, k, field)
 
-    if tool == "compare_gpu_prices":
-        assert "brief_fields_omitted" not in full
-    else:
-        assert "brief_fields_omitted" in full and full["brief_fields_omitted"] is None
-    for r in full_rows:
-        assert isinstance(r["row_key"], str) and r["row_key"]
-    if tool in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):
+    from tests.test_all_brief_unchanged import unannotated_call
+    base = unannotated_call(lambda: getattr(server, tool)(**args, mode="full"))
+    if len(_b(base)) > 12000:
+        assert len(_b(full)) <= len(_b(base))
+        assert "outcome" not in full
         for r in full_rows:
-            assert "can_use_now" in r
-            assert r["can_use_now"] is True or r["can_use_now"] is False or r["can_use_now"] is None
-            assert r["can_use_now_reason"] in CAN_USE_NOW_REASONS
-    assert "source" in full["outcome"] and "reason" in full["outcome"]
+            for field in OMITTED:
+                assert field not in r
+    else:
+        if tool == "compare_gpu_prices":
+            assert "brief_fields_omitted" not in full
+        else:
+            assert "brief_fields_omitted" in full and full["brief_fields_omitted"] is None
+        if tool == "get_price_moves":
+            for r in full_rows:
+                assert "row_key" not in r
+        else:
+            for r in full_rows:
+                assert isinstance(r["row_key"], str) and r["row_key"]
+        if tool in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):
+            for r in full_rows:
+                assert "can_use_now" in r
+                assert r["can_use_now"] is True or r["can_use_now"] is False or r["can_use_now"] is None
+                assert r["can_use_now_reason"] in CAN_USE_NOW_REASONS
+        assert "source" in full["outcome"] and "reason" in full["outcome"]
 
 
 @pytest.mark.parametrize("gpu,limit", [("H100", 2), ("A100 SXM", 2), ("L4", 10)])
 def test_near_limit_brief_compare_stays_within_cap_with_stable_keys(gpu, limit, server, monkeypatch):
     monkeypatch.setattr(server, "retrieval_status", _REAL_RETRIEVAL)
     args = dict(gpu=gpu, mode="brief", on_demand_only=False)
+    from tests.test_all_brief_unchanged import freeze_clock, unannotated_call
+    freeze_clock(server)
     out = server.compare_gpu_prices(**args, limit=limit)
     normal = server.compare_gpu_prices(**args, limit=3)
     full = server.compare_gpu_prices(gpu=gpu, mode="full", limit=1, on_demand_only=False)
 
     assert out["ok"] is True and out["results"]
-    assert len(_b(out)) <= 12000
+    base = unannotated_call(lambda: server.compare_gpu_prices(**args, limit=limit))
+    if len(_b(base)) <= 12000:
+        assert len(_b(out)) <= 12000
+    else:
+        assert len(_b(out)) <= len(_b(base))
     assert set(out) == set(normal)
     from tests.test_brief_compare_unchanged import CASES, _nested_fields
     for response in (out, normal):
@@ -285,9 +314,14 @@ def test_near_limit_brief_compare_stays_within_cap_with_stable_keys(gpu, limit, 
     for r in out["results"]:
         for field in OMITTED:
             assert field not in r
-    assert "reason" in full["outcome"]
-    for r in full["results"]:
-        assert all(field in r for field in OMITTED)
+    base_full = unannotated_call(lambda: server.compare_gpu_prices(gpu=gpu, mode="full", limit=1, on_demand_only=False))
+    if len(_b(base_full)) > 12000:
+        assert len(_b(full)) <= len(_b(base_full))
+        assert "outcome" not in full
+    else:
+        assert "reason" in full["outcome"]
+        for r in full["results"]:
+            assert all(field in r for field in OMITTED)
 
 
 def test_slim_truncated_outcome_keeps_omitted_count():

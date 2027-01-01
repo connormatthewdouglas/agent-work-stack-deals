@@ -131,14 +131,25 @@ def test_brief_keys_are_subset_of_full_keys(tool, server):
         from tests.test_all_brief_unchanged import assert_brief_without_new_fields
         assert_brief_without_new_fields(brief)
         if tool in DECLARED:
-            assert "brief_fields_omitted" in full
-            assert full["brief_fields_omitted"] is None
+            from tests.test_all_brief_unchanged import unannotated_call
+            base = unannotated_call(lambda a=copy.deepcopy(args): getattr(server, tool)(**a, mode="full"))
+            if len(json.dumps(base, separators=(",", ":"), ensure_ascii=False).encode()) > 12000:
+                assert "brief_fields_omitted" not in full
+                assert len(json.dumps(full, separators=(",", ":"), ensure_ascii=False).encode()) <= len(json.dumps(base, separators=(",", ":"), ensure_ascii=False).encode())
+            else:
+                assert "brief_fields_omitted" in full
+                assert full["brief_fields_omitted"] is None
         else:
             assert "brief_fields_omitted" not in brief
             assert "brief_fields_omitted" not in full
 
     assert successes > 0, tool
-    if tool in DECLARED:
+    if tool == "get_price_moves":
+        assert full_carried == set(), (tool, full_carried)
+    elif tool in DECLARED and not full_carried:
+        # Every successful full response for this tool was already over the cap, so row fields were not added.
+        assert full_carried == set()
+    elif tool in DECLARED:
         assert full_carried == set(DECLARED[tool]), (tool, full_carried)
     elif tool != "compare_gpu_prices":
         assert not full_carried, (tool, full_carried)

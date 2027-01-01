@@ -486,6 +486,10 @@ def rental_price_title(fam: str, checked_short: str = "", claim: bool = True) ->
     return title
 
 
+_AGE_NOTE = "each price shows its age."
+_AGE_NOTE_SHORT = "prices show their age."  # same meaning, 4 characters shorter
+
+
 def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
     esc = gen.esc
     prices, changes, history = feeds["prices"], feeds["changes"], feeds["history"]
@@ -532,6 +536,13 @@ def write_gpu_page(gen, fam, rows, feeds, quals) -> str:
     desc_agents = desc + " Free MCP server and JSON API for agents."
     if len(desc_agents) <= 155:  # P12: keep the 155-char meta limit (tests/test_homepage_lead_key.py); drop the agent clause if a long model name would overflow
         desc = desc_agents
+    elif desc.endswith(_AGE_NOTE):
+        # A checked range that crosses a month ("Dec 31 \u2013 Jan 1") is 8 characters longer than a single day and can
+        # push the agent clause past 155 characters (H100 on Dec 31 to Jan 1: 156). Use the shorter age note before
+        # giving up the agent clause; the checked-date wording itself is unchanged.
+        short_agents = desc[: -len(_AGE_NOTE)] + _AGE_NOTE_SHORT + " Free MCP server and JSON API for agents."
+        if len(short_agents) <= 155:
+            desc = short_agents
     body = [f'<nav class="crumbs"><a href="{gen.BASE}/">Lantern Works</a> › <a href="{gen.BASE}/gpu/">GPU prices</a> › {esc(fam)}</nav>',
             (f"<h1>Cheapest {esc(fam)} rental among tracked providers ({esc(_checked)})</h1>" if claim
              else f"<h1>{esc(fam)} rental prices among tracked providers</h1>"),

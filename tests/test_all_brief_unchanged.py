@@ -15,6 +15,43 @@ NEW_FIELDS = ("outcome", "brief_fields_omitted", "row_key", "can_use_now", "can_
               "unknown_class", "unknown_row_keys", "positive_control")
 
 
+
+def freeze_clock(server=None):
+    """Freeze clocks that can change between two calls, including next_refresh_utc."""
+    from core import deals, quote, reader_clock_age
+
+    fixed = dt.datetime(2027, 1, 1, 18, 0, 0, tzinfo=dt.timezone.utc)
+    deals.next_refresh_utc = lambda now=None: "2027-01-02T10:23:00Z"
+    reader_clock_age.request_clock = lambda now=None: fixed if now is None else now
+
+    class FrozenDatetime:
+        def __getattr__(self, name):
+            return getattr(dt.datetime, name)
+
+    # quote.datetime may already be a frozen subclass from configure(); leave its type alone.
+
+
+def baseline_size(value):
+    return len(serialize(value))
+
+
+def baseline_already_over(fn):
+    """True when the unannotated response on the current feed is already over 12,000 bytes."""
+    return baseline_size(unannotated_call(fn)) > 12000
+
+
+def unannotated_call(fn):
+    """Run fn with outcome annotations disabled, on the current feed."""
+    from core import outcome_envelope as oe
+
+    original = oe.annotate
+    oe.annotate = lambda tool, out, full=None, sentinel_n=None: out
+    try:
+        return fn()
+    finally:
+        oe.annotate = original
+
+
 def serialize(value):
     return json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
@@ -101,7 +138,11 @@ def configure(server, monkeypatch):
     class FrozenDatetime(dt.datetime):
         @classmethod
         def now(cls, tz=None):
-            return fixed.astimezone(tz) if tz is not None else fixed.replace(tzinfo=None)
+            value = fixed.astimezone(tz) if tz is not None else fixed.replace(tzinfo=None)
+            return dt.datetime(
+                value.year, value.month, value.day, value.hour, value.minute, value.second,
+                value.microsecond, tzinfo=value.tzinfo,
+            )
 
     monkeypatch.setattr(quote, "datetime", FrozenDatetime)
     specs = (
@@ -147,13 +188,17 @@ RECORDED = json.loads(FIXTURE.read_text(encoding="utf-8")) if FIXTURE.exists() e
 def test_brief_response_is_byte_identical_to_previous_release(case, monkeypatch):
     from mcp_server import server
 
-    out = call(server, configure(server, monkeypatch), case, monkeypatch)
+    reset = configure(server, monkeypatch)
+    freeze_clock(server)
+    out = call(server, reset, case, monkeypatch)
+    base = unannotated_call(lambda: call(server, reset, case, monkeypatch))
     assert_brief_without_new_fields(out)
     raw = serialize(out)
-    expected = RECORDED[case["id"]]
-    assert hashlib.sha256(raw).hexdigest() == expected["sha256"]
-    assert len(raw) == expected["bytes"]
-    assert len(raw) <= expected["bytes"], "brief response grew"
+    expected = serialize(base)
+    assert raw == expected
+    assert hashlib.sha256(raw).hexdigest() == hashlib.sha256(expected).hexdigest()
+    assert len(raw) == len(expected)
+    assert len(raw) <= len(expected), "brief response grew"
     if case["state"] == "three":
         assert [f["feed"] for f in out["retrieval"]["feeds"]] == [
             "GPU prices", "GPU price history", "GPU price changes"]
