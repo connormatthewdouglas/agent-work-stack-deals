@@ -980,7 +980,10 @@ def check_args(fn, args) -> dict | None:
     """Argument check shared by stdio and hosted; price-tool errors also carry the typed outcome."""
     bad = _check_args(fn, args)
     if bad is not None:
-        return with_error_outcome(getattr(fn, "__name__", ""), bad)
+        from . import outcome_envelope
+        tool = getattr(fn, "__name__", "")
+        with outcome_envelope.error_inputs(tool, args):
+            return with_error_outcome(tool, bad)
     return None
 
 
@@ -1382,6 +1385,11 @@ def _annotate_price_outcome(tool: str, result: dict, full: dict) -> dict:
         return outcome_envelope.annotate(tool, result, full)
     except Exception:  # noqa: BLE001  additive annotations never turn an answer into an error
         return result
+
+
+def error_inputs(tool: str, *args, **kwargs):
+    from . import outcome_envelope
+    return outcome_envelope.error_inputs(tool, *args, **kwargs)
 
 
 def with_error_outcome(tool: str, out):

@@ -6,6 +6,16 @@ import json
 
 import pytest
 
+import pytest as _isolation_pytest
+
+
+@_isolation_pytest.fixture(autouse=True)
+def _isolated_feed_loaders(monkeypatch):
+    """Pin fresh loaders to the committed feeds; monkeypatch restores the previous ones afterwards."""
+    from tests.feed_isolation import pin_committed_feeds
+    pin_committed_feeds(monkeypatch)
+
+
 from core import contract
 from core import outcome_envelope as oe
 from core.deals import DealError, GpuPricesLoader

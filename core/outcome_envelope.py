@@ -29,6 +29,9 @@ quote math, receipts or any existing field.
 """
 from __future__ import annotations
 
+import json
+import re
+
 OUTCOME_REASONS = ("complete_empty", "not_found", "truncated", "transport_error", "auth_error", "unknown_cause")
 
 PRICE_TOOLS = ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost", "get_price_changes",
@@ -360,6 +363,88 @@ def annotate(tool: str, out: dict, full: dict | None = None, sentinel_n: int | N
     return out
 
 
+from contextvars import ContextVar as _ContextVar
+from contextlib import contextmanager as _contextmanager
+
+ECHO_LIMIT = 64
+_ERROR_INPUTS: _ContextVar = _ContextVar("price_tool_error_inputs", default=())
+
+
+def _short_echo(value: str) -> str:
+    return value[:ECHO_LIMIT] + "…" if len(value) > ECHO_LIMIT else value
+
+
+def _long_inputs(value, found: list, depth: int = 0) -> None:
+    if depth > 20:
+        return
+    if isinstance(value, str):
+        if len(value) > ECHO_LIMIT:
+            found.append(value)
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            _long_inputs(k, found, depth + 1)
+            _long_inputs(v, found, depth + 1)
+    elif isinstance(value, (list, tuple, set)):
+        for v in value:
+            _long_inputs(v, found, depth + 1)
+
+
+@_contextmanager
+def error_inputs(tool: str, *args, **kwargs):
+    """Remember long caller inputs of a price-tool call so an error can shorten what it echoes."""
+    if tool not in PRICE_TOOLS:
+        yield
+        return
+    found = list(_ERROR_INPUTS.get())
+    _long_inputs(list(args), found)
+    _long_inputs(kwargs, found)
+    token = _ERROR_INPUTS.set(tuple(dict.fromkeys(found)))
+    try:
+        yield
+    finally:
+        _ERROR_INPUTS.reset(token)
+
+
+def _cap_echo(value, inputs):
+    if isinstance(value, str):
+        return _short_echo(value)
+    return value
+
+
+def _shorten_error(out: dict) -> dict:
+    err = out.get("error")
+    if isinstance(err, dict) and isinstance(err.get("message"), str):
+        msg = err["message"]
+        changed = msg
+        inputs = _ERROR_INPUTS.get()
+        variants = {}
+        for v in inputs:
+            short = _short_echo(v)
+            # The message may echo the value itself or as Python/JSON repr inside quotes.
+            for form, cut in (
+                (v, short),
+                (repr(v)[1:-1], repr(short)[1:-1]),
+                (json.dumps(v)[1:-1], json.dumps(short)[1:-1]),
+                (json.dumps(v, ensure_ascii=False)[1:-1], json.dumps(short, ensure_ascii=False)[1:-1]),
+                (v.strip(), _short_echo(v.strip())),
+                (v.strip().lower(), _short_echo(v.strip().lower())),
+                (v.strip().upper(), _short_echo(v.strip().upper())),
+            ):
+                if len(form) > ECHO_LIMIT:
+                    variants[form] = cut
+        if variants:
+            pattern = re.compile("|".join(re.escape(x) for x in sorted(variants, key=len, reverse=True)))
+            changed = pattern.sub(lambda m: variants[m.group(0)], msg)
+        if changed != msg:
+            out = {**out, "error": {**err, "message": changed}}
+    oc = out.get("outcome")
+    if isinstance(oc, dict) and isinstance(oc.get("source"), dict) and isinstance(oc["source"].get("query"), dict):
+        q = oc["source"]["query"]
+        if any(isinstance(v, str) and len(v) > ECHO_LIMIT for v in q.values()):
+            out = {**out, "outcome": {**oc, "source": {**oc["source"], "query": {k: _cap_echo(v, ()) for k, v in q.items()}}}}
+    return out
+
+
 def attach_error_outcome(tool: str, out):
     """Add the typed outcome to a failed public price-tool response. Successes and other tools are unchanged.
 
@@ -371,12 +456,14 @@ def attach_error_outcome(tool: str, out):
     if tool not in PRICE_TOOLS or not isinstance(out, dict) or out.get("ok") is not False:
         return out
     err = out.get("error")
-    if not isinstance(err, dict) or "outcome" in out:
+    if not isinstance(err, dict):
         return out
+    if "outcome" in out:
+        return _shorten_error(out)
     oc = error_outcome(tool, err.get("code"))
     if oc["reason"] == "auth_error":
         oc["reason"] = "unknown_cause"
-    return {**out, "outcome": oc}
+    return _shorten_error({**out, "outcome": oc})
 
 
 def _tier_suffix(tier) -> str:

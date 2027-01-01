@@ -227,7 +227,18 @@ def _contract(fn):
     wrapper.__signature__ = sig.replace(parameters=params)
     wrapper.__annotations__ = {**getattr(fn, "__annotations__", {}), "mode": "str"}
     wrapper.output_schema = contract.output_schema(fn.__name__)
-    return wrapper
+    inner_wrapper = wrapper
+
+    # Record long caller inputs for the duration of a price-tool call; only error responses use them.
+    @functools.wraps(fn)
+    def recording(*a, **kw):
+        with contract.error_inputs(fn.__name__, *a, **kw):
+            return inner_wrapper(*a, **kw)
+
+    recording.__signature__ = wrapper.__signature__
+    recording.__annotations__ = wrapper.__annotations__
+    recording.output_schema = wrapper.output_schema
+    return recording
 
 
 def retrieval_status() -> dict:
@@ -1033,7 +1044,8 @@ def _install_is_error() -> None:
             try:
                 _js.validate(instance=out, schema=contract.output_schema(name))
             except _js.ValidationError as e:  # same guard the SDK applies on the non-passthrough path
-                out = contract.with_error_outcome(name, contract.error("internal_error", f"output validation error: {e.message}"))
+                with contract.error_inputs(name, arguments):
+                    out = contract.with_error_outcome(name, contract.error("internal_error", f"output validation error: {e.message}"))
         return _t.CallToolResult(content=[_t.TextContent(type="text", text=_json.dumps(out, indent=2))],
                                  structuredContent=out, isError=contract.is_error(out))
 
