@@ -90,7 +90,12 @@ def test_published_mcp_rows_pair_departed_price_with_last_seen():
     latest = json.loads((ROOT / "api/v1/gpu-price-changes.json").read_text(encoding="utf-8"))
     history = json.loads((ROOT / "api/v1/gpu-prices/history.json").read_text(encoding="utf-8"))
     if latest["changes"]:
-        _check_rows(deals.price_changes(latest, None)["changes"], "published latest")
+        # Whether the latest window holds a departure depends on live data (Dec 29: 67 changes, none departed).
+        # Every pairing assertion still runs on the latest rows; the must-contain-a-departure rule runs below on a
+        # synthetic latest window that does contain a departure.
+        _check_rows(deals.price_changes(latest, None)["changes"], "published latest", need_departure=False)
+    synthetic_latest, _ = _fixture()
+    _check_rows(deals.price_changes(synthetic_latest, None)["changes"], "synthetic latest")
     rows = deals.price_changes(None, history, since=history["first_snapshot"], limit=200)["changes"]
     _check_rows(rows, "published history")
     # cursor path (oldest first, lossless catch-up) returns the same paired rows

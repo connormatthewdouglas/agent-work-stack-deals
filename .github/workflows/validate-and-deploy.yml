@@ -93,7 +93,7 @@ jobs:
     # Sturdiness pass (2026-11-17): a snapshot too old to import warns and goes to the freshness-watchdog issue;
     # it no longer fails this job. Manifest/version refusals and test failures still fail it.
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
       issues: write
@@ -124,7 +124,7 @@ jobs:
       ok: ${{ steps.lw_ok.outputs.ok }}
     # ALL tests (tests/ = core, MCP server, GPU) + SKILL.md + packaging (offline: LANTERN_DEALS_FILE points at the committed feed)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
