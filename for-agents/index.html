@@ -226,7 +226,7 @@
 <div id="content">
   <nav class="crumbs"><a href="https://thelanternworks.com/">Lantern Works</a> › For agents</nav>
   <h1>For agents: GPU rental prices, with receipts</h1>
-  <p>Lantern Works tracks <strong>31 GPU models across 30 vendors</strong> (336 rates in the current feed, updated <code>2027-01-01T14:29:03Z</code>). Counted the same way as the homepage: 32 priced sources, 30 instance vendors (Koyeb and Modal are serverless-only). Held back: <code>held_stale[]</code> in <a href="https://thelanternworks.com/api/v1/gpu-prices.json">gpu-prices.json</a> counts entries, 83 entries right now (one per held vendor source or listing); those entries hold 92 price records from 21 vendors, which is the held-back price count on the homepage. Every rate is read from the vendor's own pricing page and carries its <code>source_url</code> and <code>checked_at</code>. Public, read-only, no API key.</p>
+  <p>Lantern Works tracks <strong>31 GPU models across 30 vendors</strong> (335 rates in the current feed, updated <code>2027-01-01T14:40:52Z</code>). Counted the same way as the homepage: 32 priced sources, 30 instance vendors (Koyeb and Modal are serverless-only). Held back: <code>held_stale[]</code> in <a href="https://thelanternworks.com/api/v1/gpu-prices.json">gpu-prices.json</a> counts entries, 83 entries right now (one per held vendor source or listing); those entries hold 92 price records from 21 vendors, which is the held-back price count on the homepage. Every rate is read from the vendor's own pricing page and carries its <code>source_url</code> and <code>checked_at</code>. Public, read-only, no API key.</p>
   <h2 id="first-call">Make your first useful call</h2>
   <details class="fa-ref"><summary>About the first call</summary>
   <p>One-line install, then one tool call. Free, read-only, no API key.</p>
@@ -279,7 +279,7 @@ curl -fsSL https://thelanternworks.com/SKILL.md -o ~/.claude/skills/lantern-work
   </ul>
 
   <h2 id="price-change-summary">Latest changes</h2>
-  <p class="change-split"><strong>35 unknown or unclassified, 16 new offers or listings, 11 replacements (different node), 1 same-node price up, 2 composition (not a price move), 12 mixed (not a price move), 2 resized, 8 no longer ranked (87 tracked changes in total)</strong></p><p class="meta">Snapshot 2026-12-31 to 2027-01-01, among tracked providers.</p><p class="meta">When the lowest-priced slot among tracked providers changes because a new node appears at the same price, that is a different, untested offer, not a reprice; the feed records a different node as same_node false and unknown node identity as null.</p>
+  <p class="change-split"><strong>35 unknown or unclassified, 16 new offers or listings, 14 replacements (different node), 1 same-node price up, 2 composition (not a price move), 12 mixed (not a price move), 1 resized, 9 no longer ranked (90 tracked changes in total)</strong></p><p class="meta">Snapshot 2026-12-31 to 2027-01-01, among tracked providers.</p><p class="meta">When the lowest-priced slot among tracked providers changes because a new node appears at the same price, that is a different, untested offer, not a reprice; the feed records a different node as same_node false and unknown node identity as null.</p>
 
   <h2 id="receipts">Receipts and methodology</h2>
   <ul>
