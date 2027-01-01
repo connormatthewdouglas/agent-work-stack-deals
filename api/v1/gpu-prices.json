@@ -37118,34 +37118,6 @@
       "market_note": null
     },
     {
-      "vendor": "Novita AI",
-      "deal_id": "deal-novita-001",
-      "source_url": "https://novita.ai/gpu-instance/gpu/rtx-4090",
-      "checked_at": "2026-11-24T20:42:14Z",
-      "billing_granularity": null,
-      "extras": {
-        "egress": {
-          "status": "unknown",
-          "text": "Not published on the pricing page.",
-          "source_url": "https://novita.ai/gpu-instance/gpu/rtx-4090",
-          "checked_at": "2026-10-29T13:21:55Z"
-        },
-        "storage": {
-          "status": "unknown",
-          "text": "Not published on the pricing page.",
-          "source_url": "https://novita.ai/gpu-instance/gpu/rtx-4090",
-          "checked_at": "2026-10-29T13:21:55Z"
-        },
-        "interruption": {
-          "status": "published",
-          "text": "On-Demand price; the vendor says it is subject to the computing power market. Spot pricing is not listed here (unreconciled 'from' headline).",
-          "source_url": "https://novita.ai/gpu-instance/gpu/rtx-4090",
-          "checked_at": "2026-10-29T13:21:55Z"
-        }
-      },
-      "market_note": null
-    },
-    {
       "vendor": "Oblivus",
       "deal_id": null,
       "source_url": "https://oblivus.com/pricing/",
@@ -37601,6 +37573,12 @@
     {
       "deal_id": "deal-gigagpu-001",
       "advertiser": "GigaGPU",
+      "reason": "no structured GPU pricing record",
+      "source_url": null
+    },
+    {
+      "deal_id": "deal-novita-001",
+      "advertiser": "Novita AI",
       "reason": "no structured GPU pricing record",
       "source_url": null
     }
@@ -38989,35 +38967,6 @@
             "checked_at": "2026-12-08T14:48:24Z"
           },
           "vram_note": "B200 is the one exception to the official-spec rule: 180GB (as vendors expose it) is used, not NVIDIA's 192GB",
-          "node_id": null,
-          "min_rentable_gpu_count": null,
-          "min_rentable_read_at": null,
-          "collection_presence": null
-        }
-      ],
-      "scope": "record",
-      "expired": true,
-      "expired_reason": "last successful check older than 72 h (hard ceiling); expired, not ranked; source evidence retained"
-    },
-    {
-      "vendor": "Novita AI",
-      "deal_id": "deal-novita-001",
-      "source_url": "https://novita.ai/gpu-instance/gpu/rtx-4090",
-      "checked_at": "2026-11-24T20:43:50Z",
-      "reason": "Cited price $0.67 is no longer uniquely listed on https://novita.ai/gpu-instance/gpu/rtx-4090 (no $ price figures in visible page text; parse: quoted context not found on page) at 2026-11-26T16:14:23+00:00; held, not shown or ranked, until a unique listed price can be re-cited.",
-      "page_last_updated": null,
-      "records": [
-        {
-          "gpu": "RTX 4090",
-          "vram_gb": 24,
-          "hourly_usd": 0.67,
-          "tier": "On-demand",
-          "quote": "RTX 4090 On-Demand The specific price is subject to the computing power market. $0.67/GPU/hr",
-          "evidence": {
-            "source_url": "https://novita.ai/gpu-instance/gpu/rtx-4090",
-            "quote": "RTX 4090 On-Demand The specific price is subject to the computing power market. $0.67/GPU/hr",
-            "checked_at": "2026-11-24T20:43:50Z"
-          },
           "node_id": null,
           "min_rentable_gpu_count": null,
           "min_rentable_read_at": null,
