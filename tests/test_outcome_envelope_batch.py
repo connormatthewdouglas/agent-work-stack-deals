@@ -151,6 +151,9 @@ def test_non_empty_answers_carry_the_envelope(srv, mode):
                      ("get_price_moves", {})):
         out = getattr(srv, tool)(**kw, mode=mode)
         assert out["ok"] is True, (tool, out)
+        if mode == "brief" and tool == "compare_gpu_prices":
+            _assert_brief_compare_unchanged(out)
+            continue
         oc = _check_envelope(tool, out)
         if oc["n"] > 0 and oc["reason"] is None:
             assert "positive_control" not in oc
@@ -160,11 +163,15 @@ def test_non_empty_answers_carry_the_envelope(srv, mode):
 def test_empty_success_is_complete_empty_with_positive_control(srv, mode):
     out = srv.compare_gpu_prices(gpu="A100 SXM", min_usable_memory_gb=4000, mode=mode)
     assert out["ok"] is True and out["results"] == []
-    oc = _check_envelope("compare_gpu_prices", out)
-    assert oc["n"] == 0 and oc["reason"] == "complete_empty"
-    assert oc["positive_control"]["passed"] is True
-    assert oc["source"]["query"]["gpu"] == "A100 SXM"
-    assert contract.is_error(out) is False
+    if mode == "brief":
+        _assert_brief_compare_unchanged(out)
+        assert contract.is_error(out) is False
+    else:
+        oc = _check_envelope("compare_gpu_prices", out)
+        assert oc["n"] == 0 and oc["reason"] == "complete_empty"
+        assert oc["positive_control"]["passed"] is True
+        assert oc["source"]["query"]["gpu"] == "A100 SXM"
+        assert contract.is_error(out) is False
 
 
 @pytest.mark.parametrize("mode", ["brief", "full"])
@@ -242,10 +249,47 @@ def test_can_use_now_rules():
     assert oe.can_use_now({})[0] is None
 
 
+def _assert_brief_compare_unchanged(out):
+    from tests.test_brief_compare_unchanged import CASES, _nested_fields
+
+    assert out["ok"] is True and out["mode"] == "brief"
+    assert "outcome" not in out and "brief_fields_omitted" not in out
+    assert not _nested_fields(out)
+    # The recorded previous brief compare key sets.
+    previous_key_sets = {tuple(c["keys"]) for c in CASES}
+    assert tuple(out) in previous_key_sets, list(out)
+
+
+def _assert_brief_omission(out, *lists):
+    assert out["mode"] == "brief"
+    assert out["brief_fields_omitted"]["row_fields"] == ["row_key", "can_use_now", "can_use_now_reason"]
+    for k in lists:
+        for r in out.get(k) or []:
+            if isinstance(r, dict):
+                for field in ("row_key", "can_use_now", "can_use_now_reason"):
+                    assert field not in r, (k, field, r)
+
+
 @pytest.mark.parametrize("mode", ["brief", "full"])
 def test_can_use_now_on_rows_never_false_for_unknown(srv, mode):
     f = srv.find_available_gpus(gpu="A100 SXM", limit=25, mode=mode)
     assert f["ok"]
+    if mode == "brief":
+        assert f["unknown"], "fixture should produce unknown rows"
+        assert f["available"] and f["sold_out"]
+        _assert_brief_omission(f, "available", "sold_out", "unknown", "excluded_min_gpus")
+        c = srv.compare_gpu_prices(gpu="A100 SXM", limit=25, mode=mode)
+        assert c["results"]
+        _assert_brief_compare_unchanged(c)
+        e = srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, top_n=25, mode="full")
+        for r in e["results"]:
+            assert "can_use_now" in r and r["can_use_now_reason"] in oe.CAN_USE_NOW_REASONS
+            if r.get("in_stock") is None:
+                assert r["can_use_now"] is not True
+        by_vendor = {r["vendor"]: r for r in e["results"]}
+        if "Gamma GPU" in by_vendor:
+            assert by_vendor["Gamma GPU"]["can_use_now"] is None
+        return
     for r in f["available"]:
         assert r["can_use_now"] is True and r["can_use_now_reason"] == "confirmed_fresh_in_stock"
     for r in f["sold_out"]:
@@ -304,6 +348,48 @@ def test_row_key_reconciles_across_tools_and_distinguishes_vendor_and_form_facto
     c = srv.compare_gpu_prices(gpu="A100 SXM", limit=25, on_demand_only=False, mode=mode)
     f = srv.find_available_gpus(gpu="A100 SXM", limit=25, on_demand_only=False, mode=mode)
     e = srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, top_n=25, allow_interruptible=True, mode="full")
+    if mode == "brief":
+        _assert_brief_compare_unchanged(c)
+        _assert_brief_omission(f, "available", "sold_out", "unknown", "excluded_min_gpus")
+        for r in e["results"]:
+            assert r["row_key"] == r["rate_id"]
+        pcie = srv.compare_gpu_prices(gpu="A100 PCIe", limit=25, on_demand_only=False, mode=mode)
+        _assert_brief_compare_unchanged(pcie)
+
+        # Brief rows reconcile with the full responses for the same queries.
+        fc = srv.compare_gpu_prices(gpu="A100 SXM", limit=25, on_demand_only=False, mode="full")
+        ff = srv.find_available_gpus(gpu="A100 SXM", limit=25, on_demand_only=False, mode="full")
+        fp = srv.compare_gpu_prices(gpu="A100 PCIe", limit=25, on_demand_only=False, mode="full")
+        for brief_out, full_out, lists in (
+            (c, fc, ("results",)),
+            (f, ff, ("available", "sold_out", "unknown")),
+            (pcie, fp, ("results",)),
+        ):
+            for k in lists:
+                assert [r["rate_id"] for r in brief_out[k]] == [r["rate_id"] for r in full_out[k]]
+                for r in full_out[k]:
+                    assert r["row_key"] == r["rate_id"]
+        lium_sxm = [r["rate_id"] for r in c["results"] if r["advertiser"] == "Lambda"]
+        lium_pcie = [r["rate_id"] for r in pcie["results"] if r["advertiser"] == "Lambda"]
+        assert len(lium_sxm) == 1 and len(lium_pcie) == 1
+        assert lium_sxm[0] != lium_pcie[0]
+        assert all(r["gpu"] == "A100 PCIe" for r in pcie["results"] if r["advertiser"] == "Lambda")
+        sxm = {r["advertiser"]: r["rate_id"] for r in c["results"] if r["gpu"] == "A100 SXM"}
+        assert len(set(sxm.values())) == len(sxm) and len(sxm) >= 2
+        find_keys = {r["rate_id"]: r["row_key"] for r in ff["available"] + ff["sold_out"] + ff["unknown"]}
+        keys = {}
+        for r in c["results"]:
+            if r["rate_id"] in find_keys:
+                keys[r["rate_id"]] = find_keys[r["rate_id"]] == r["rate_id"]
+        assert keys and all(keys.values())
+        est_keys = {r["row_key"] for r in e["results"]}
+        assert all(r["row_key"] == r["rate_id"] for r in e["results"])
+        assert set(f["unknown_row_keys"]) == {r["row_key"] for r in ff["unknown"]}
+        b = srv.estimate_job_cost(gpu_family="A100 SXM", job_hours=4, mode="brief")
+        _assert_brief_omission(b, "results", "rentable_now", "unverified", "fresh_results", "stale_reference", "stale_prices")
+        assert all(r["rate_id"] in est_keys | {x["rate_id"] for x in e["results"]} for r in b["results"])
+        return
+
     keys = {}
     for rows in (c["results"], f["available"] + f["sold_out"] + f["unknown"], e["results"]):
         for r in rows:

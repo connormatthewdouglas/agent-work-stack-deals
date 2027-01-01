@@ -149,12 +149,19 @@ def _truncated(tool: str, out: dict) -> bool:
     return False
 
 
+ECHO_LIMIT = 64
+
+
+def _short_echo(value: str) -> str:
+    return value[:ECHO_LIMIT] + "…" if len(value) > ECHO_LIMIT else value
+
+
 def _query(tool: str, out: dict, full: dict) -> dict:
     q = {}
     for k in _QUERY_KEYS:
         v = out.get(k, full.get(k))
         if v is not None and isinstance(v, (str, int, float, bool)):
-            q[k] = v
+            q[k] = _short_echo(v) if isinstance(v, str) else v
     return q
 
 
@@ -168,47 +175,45 @@ def _server():
 
 
 def _positive_control(tool: str) -> dict:
-    """Real check: sentinel_n is the unfiltered tracked price list count from the feed this tool reads.
+    """Real check: sentinel_n is the count in the tool's own feed that this query already loaded.
 
-    passed is true only when that count is above zero. When the count cannot be read, sentinel_n and passed are
-    null and reason says why; never a constant true.
+    passed is true only when that count is above zero. This never loads a feed. When the count cannot be read,
+    sentinel_n and passed are null and reason says why; never a constant true.
     """
     check = "unfiltered tracked price list from the same feed"
+    from . import deals
+    recorded = deals._QUERY_FEEDS.get()
     srv = _server()
-    loader = None
-    if srv is not None:
-        loader = {"get_price_changes": "changes_loader", "get_price_moves": "history_loader",
-                  "get_price_trend": "history_loader"}.get(tool, "gpu_loader")
-        loader = getattr(srv, loader, None)
-    if loader is None:
+    if srv is None:
         return {"check": check, "sentinel_n": None, "passed": None, "reason": "feed_loader_unavailable"}
-    try:
-        feed = loader.load()
-    except Exception:  # noqa: BLE001  an unreadable feed is reported, never assumed
-        return {"check": check, "sentinel_n": None, "passed": None, "reason": "feed_unreadable"}
-    if not isinstance(feed, dict):
-        return {"check": check, "sentinel_n": None, "passed": None, "reason": "feed_unreadable"}
-    if tool in ("get_price_changes", "get_price_moves", "get_price_trend"):
-        # History and change feeds are checked against the tracked price list when it loads, else their own rows.
-        prices = getattr(srv, "gpu_loader", None)
-        try:
-            pf = prices.load() if prices is not None else None
-        except Exception:  # noqa: BLE001
-            pf = None
-        if isinstance(pf, dict) and isinstance(pf.get("rates"), list):
-            n = len(pf["rates"])
-        else:
-            key = "changes" if tool == "get_price_changes" else "series"
-            rows = feed.get(key)
-            if not isinstance(rows, list):
-                return {"check": check, "sentinel_n": None, "passed": None, "reason": "feed_unreadable"}
-            n = len(rows)
+    if tool == "get_price_changes":
+        keys = ("changes", "series")
+    elif tool in ("get_price_moves", "get_price_trend"):
+        keys = ("series",)
     else:
-        rates = feed.get("rates")
-        if not isinstance(rates, list):
+        keys = ("rates",)
+
+    if recorded is None:
+        # Direct annotation outside a tool call: inspect only caches that already exist.
+        data = {}
+        for attr, key in (("gpu_loader", "rates"), ("history_loader", "series"), ("changes_loader", "changes")):
+            loader = getattr(srv, attr, None)
+            cache = getattr(loader, "_cache", None) if loader is not None else None
+            if cache:
+                data[key] = cache[1]
+    else:
+        data = recorded
+
+    for key in keys:
+        if key not in data:
+            continue
+        feed = data[key]
+        rows = feed.get(key) if isinstance(feed, dict) else None
+        if not isinstance(rows, list):
             return {"check": check, "sentinel_n": None, "passed": None, "reason": "feed_unreadable"}
-        n = len(rates)
-    return {"check": check, "sentinel_n": n, "passed": n > 0}
+        n = len(rows)
+        return {"check": check, "sentinel_n": n, "passed": n > 0}
+    return {"check": check, "sentinel_n": None, "passed": None, "reason": "feed_not_loaded_by_query"}
 
 
 def build_outcome(tool: str, out: dict, full: dict, sentinel_n: int | None) -> dict:
@@ -301,7 +306,67 @@ def _index_full(tool: str, full: dict) -> dict:
     return idx
 
 
+from contextvars import ContextVar as _AnnotationContextVar
+
+_PRESERVE_COMPACT_ANNOTATION = _AnnotationContextVar("preserve_compact_annotation", default=False)
+_BRIEF_OMITTED_ROW_FIELDS = ("row_key", "can_use_now", "can_use_now_reason")
+
+# Non-compact brief tools that leave out fields their full-mode rows carry.
+# find_available_gpus and estimate_job_cost full rows carry all three; changes and moves full rows carry row_key.
+_BRIEF_DECLARATIONS = {
+    "find_available_gpus": ("row_key", "can_use_now", "can_use_now_reason"),
+    "estimate_job_cost": ("row_key", "can_use_now", "can_use_now_reason"),
+    "get_price_changes": ("row_key",),
+    "get_price_moves": ("row_key",),
+}
+
+
 def annotate(tool: str, out: dict, full: dict | None = None, sentinel_n: int | None = None) -> dict:
+    """Add the requested fields; non-compact brief responses leave per-row detail to full mode."""
+    brief = tool in PRICE_TOOLS and isinstance(out, dict) and out.get("ok") is not False \
+        and not isinstance(out.get("error"), dict) and out.get("mode") == "brief" \
+        and not _PRESERVE_COMPACT_ANNOTATION.get()
+    if brief and tool == "compare_gpu_prices":
+        # Brief compare stays byte-identical to the previous response until a later release reduces its size.
+        return out
+    if not brief:
+        out = _annotate(tool, out, full, sentinel_n)
+        if tool in _BRIEF_DECLARATIONS and not _PRESERVE_COMPACT_ANNOTATION.get() \
+                and isinstance(out, dict) and out.get("ok") is not False \
+                and not isinstance(out.get("error"), dict) and out.get("mode") == "full" \
+                and "outcome" in out:
+            # Full mode keeps the per-row fields; null marks that nothing is omitted and keeps brief keys a subset.
+            outcome = out.pop("outcome")
+            out["brief_fields_omitted"] = None
+            out["outcome"] = outcome
+        return out
+
+    existing = {}
+    row_keys = _ROW_LISTS.get(tool, ())
+    for k in row_keys:
+        for r in _rows(out, k):
+            if isinstance(r, dict):
+                existing.setdefault(id(r), {f for f in _BRIEF_OMITTED_ROW_FIELDS if f in r})
+
+    out = _annotate(tool, out, full, sentinel_n)
+    for k in row_keys:
+        for r in _rows(out, k):
+            if isinstance(r, dict):
+                for f in _BRIEF_OMITTED_ROW_FIELDS:
+                    if f not in existing.get(id(r), set()):
+                        r.pop(f, None)
+    if tool in _BRIEF_DECLARATIONS and "brief_fields_omitted" not in out:
+        outcome = out.pop("outcome")
+        out["brief_fields_omitted"] = {
+            "row_fields": list(_BRIEF_DECLARATIONS[tool]),
+            "rows": ", ".join(row_keys),
+            "see": "mode=full (same arguments); a brief row's rate_id is its row_key",
+        }
+        out["outcome"] = outcome
+    return out
+
+
+def _annotate(tool: str, out: dict, full: dict | None = None, sentinel_n: int | None = None) -> dict:
     """Add outcome, row_key, can_use_now and unknown_class to a finalized successful price-tool response."""
     if tool not in PRICE_TOOLS or not isinstance(out, dict) or out.get("ok") is False \
             or isinstance(out.get("error"), dict):
@@ -358,7 +423,7 @@ def annotate(tool: str, out: dict, full: dict | None = None, sentinel_n: int | N
                 keys.append(f"{rid}:{_tier_suffix(r.get('tier'))}" if len(tiers.get(rid, ())) > 1 else rid)
             out["unknown_row_keys"] = keys
     if tool == "get_price_trend" and isinstance(out.get("rate_id"), str):
-        out["row_key"] = out["rate_id"]
+        out["row_key"] = _short_echo(out["rate_id"])
     out["outcome"] = build_outcome(tool, out, full, sentinel_n)
     return out
 
@@ -366,12 +431,7 @@ def annotate(tool: str, out: dict, full: dict | None = None, sentinel_n: int | N
 from contextvars import ContextVar as _ContextVar
 from contextlib import contextmanager as _contextmanager
 
-ECHO_LIMIT = 64
 _ERROR_INPUTS: _ContextVar = _ContextVar("price_tool_error_inputs", default=())
-
-
-def _short_echo(value: str) -> str:
-    return value[:ECHO_LIMIT] + "…" if len(value) > ECHO_LIMIT else value
 
 
 def _long_inputs(value, found: list, depth: int = 0) -> None:
@@ -495,6 +555,110 @@ def _dedupe_row_keys(tool: str, out: dict, full: dict) -> None:
             r["row_key"] = f"{rid}:{_tier_suffix(r.get('tier'))}"
 
 
+from contextlib import contextmanager as _guard_contextmanager
+from contextvars import ContextVar as _GuardContextVar
+
+_BEFORE_ANNOTATION = _GuardContextVar("price_response_before_annotation", default=None)
+
+
+def _slim_outcome(candidate: dict) -> dict:
+    oc = candidate["outcome"]
+    slim = {"ok": oc.get("ok", True), "n": oc.get("n", 0), "reason": oc.get("reason")}
+    if oc.get("reason") == "truncated":
+        source = oc.get("source") if isinstance(oc.get("source"), dict) else {}
+        tool = source.get("tool")
+        omitted = 0
+        if tool == "find_available_gpus":
+            for total_k, list_k in (("available_total", "available"), ("sold_out_total", "sold_out")):
+                t = candidate.get(total_k)
+                if isinstance(t, int) and not isinstance(t, bool):
+                    omitted += max(0, t - len(_rows(candidate, list_k)))
+        elif tool in ("compare_gpu_prices", "get_price_changes"):
+            t = candidate.get("total")
+            if isinstance(t, int) and not isinstance(t, bool):
+                key = "changes" if tool == "get_price_changes" else "results"
+                omitted += max(0, t - len(_rows(candidate, key)))
+        bt = candidate.get("brief_trimmed")
+        if isinstance(bt, dict) and isinstance(bt.get("rows_omitted"), dict):
+            cut = bt["rows_omitted"].get("count") or 0
+            if isinstance(cut, int):
+                omitted = max(omitted, cut)
+        if omitted:
+            slim["n_omitted"] = omitted
+    return slim
+
+
+def guard_added_fields(candidate: dict, base, *, compact: bool = False) -> dict:
+    """Fit additive fields under the byte cap. Non-compact responses shrink their contents and keep every key.
+
+    Sizes are measured on the compact UTF-8 JSON used for the server's byte caps. Compact responses keep their
+    existing behavior and drop an additive outcome when it would not fit.
+    """
+    from .compact_response import _bytes
+    if not compact and _bytes(candidate) <= 12000:
+        return candidate
+    original = base() if callable(base) else base
+    if not isinstance(original, dict):
+        return candidate
+    if compact:
+        return original if _bytes(candidate) > 12000 else candidate
+    if _bytes(original) > 12000 or not isinstance(candidate.get("outcome"), dict):
+        return candidate
+
+    slim = dict(candidate)
+    slim["outcome"] = _slim_outcome(candidate)
+    omitted = candidate.get("brief_fields_omitted")
+    if "brief_fields_omitted" not in original and isinstance(omitted, dict) and "row_fields" in omitted:
+        slim["brief_fields_omitted"] = {"row_fields": list(omitted["row_fields"])}
+    if _bytes(slim) <= 12000:
+        return slim
+
+    minimal = dict(slim)
+    minimal["outcome"] = {"ok": candidate["outcome"].get("ok", True),
+                          "reason": candidate["outcome"].get("reason")}
+    if _bytes(minimal) <= 12000:
+        return minimal
+
+    last = dict(minimal)
+    last["outcome"] = {"ok": candidate["outcome"].get("ok", True)}
+    return last
+
+
+@_guard_contextmanager
+def capture_before_annotation(enabled: bool, compact: bool = False):
+    holder = {} if enabled else None
+    token = _BEFORE_ANNOTATION.set(holder)
+    compact_token = _PRESERVE_COMPACT_ANNOTATION.set(bool(compact))
+    try:
+        yield holder
+    finally:
+        _PRESERVE_COMPACT_ANNOTATION.reset(compact_token)
+        _BEFORE_ANNOTATION.reset(token)
+
+
+def save_before_annotation(result: dict) -> None:
+    holder = _BEFORE_ANNOTATION.get()
+    if holder is not None:
+        import copy
+        from .compact_response import _bytes
+        # Retrieval only adds fields later, so an original already above the cap cannot fall below it.
+        if _bytes(result) <= 12000:
+            holder["original"] = copy.deepcopy(result)
+
+
+def finish_size_guard(result, holder):
+    if not isinstance(result, dict) or not holder or "original" not in holder or "outcome" not in result:
+        return result
+
+    def original():
+        base = holder["original"]
+        if "retrieval" in result:
+            base["retrieval"] = result["retrieval"]
+        return base
+
+    return guard_added_fields(result, original)
+
+
 def strip_for_compact(tool: str, out: dict) -> dict:
     """Copy of a price-tool response without the additive annotations, so the compact view is built as before."""
     base = {k: v for k, v in out.items() if k not in ("outcome", "unknown_row_keys")}
@@ -548,6 +712,8 @@ def slim_compact(tool: str, res: dict, out: dict) -> dict:
         if not isinstance(pc, dict):
             pc = _positive_control(tool)
         small["positive_control"] = {"sentinel_n": pc.get("sentinel_n"), "passed": pc.get("passed")}
+        if pc.get("sentinel_n") is None and pc.get("reason"):
+            small["positive_control"]["reason"] = pc["reason"]
 
     # Keep the outcome where the original response had it, before the compact metadata.
     from .compact_response import _bytes
@@ -566,6 +732,4 @@ def slim_compact(tool: str, res: dict, out: dict) -> dict:
                 break
             candidate["compact_bytes"] = b
     # Leave the original compact response untouched when the outcome would exceed the cap.
-    if _bytes(candidate) > 12000:
-        return res
-    return candidate
+    return guard_added_fields(candidate, res, compact=True)
