@@ -1371,6 +1371,17 @@ def _annotate_price_outcome(tool: str, result: dict, full: dict) -> dict:
     if tool not in outcome_envelope.PRICE_TOOLS:
         return result
     try:
+        outcome_envelope.save_before_annotation(result)
         return outcome_envelope.annotate(tool, result, full)
     except Exception:  # noqa: BLE001  additive annotations never turn an answer into an error
         return result
+
+
+def capture_before_annotation(tool: str, compact=False):
+    from . import outcome_envelope
+    return outcome_envelope.capture_before_annotation(tool in outcome_envelope.PRICE_TOOLS and not compact, compact=bool(compact))
+
+
+def finish_size_guard(result, holder):
+    from . import outcome_envelope
+    return outcome_envelope.finish_size_guard(result, holder)

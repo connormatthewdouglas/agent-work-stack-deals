@@ -204,12 +204,21 @@ def _contract(fn):
                 elif len(a) > names.index("compact"):
                     a = a[:names.index("compact")] + a[names.index("compact") + 1:]
                 kw["compact"] = False  # the tool body itself is unchanged; compact is a view applied below
-        res = _with_retrieval(_inner(*a, mode=mode, **kw))
-        if compact and isinstance(res, dict):
-            res = compact_response.apply_compact(fn.__name__, res)
+        with contract.capture_before_annotation(fn.__name__, compact) as before_annotation:
+            res = _with_retrieval(_inner(*a, mode=mode, **kw))
+            if compact and isinstance(res, dict):
+                res = compact_response.apply_compact(fn.__name__, res)
+            elif before_annotation is not None:
+                res = contract.finish_size_guard(res, before_annotation)
         return res
 
     def _inner(*a, mode: str = "full", **kw):
+        price_tool = fn.__name__ in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost",
+                                     "get_price_changes", "get_price_moves", "get_price_trend", "rebuild_quote")
+        with core.record_query_feeds(price_tool):
+            return _run_inner(*a, mode=mode, **kw)
+
+    def _run_inner(*a, mode: str = "full", **kw):
         try:
             out = fn(*a, **kw)
         except DealError as e:
