@@ -40,10 +40,10 @@ CASES = json.loads(FIXTURE.read_text(encoding="utf-8")) if FIXTURE.exists() else
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
-def test_brief_compare_matches_previous_bytes(case, server):
+def test_brief_compare_matches_previous_bytes(case, server, monkeypatch):
     from tests.test_all_brief_unchanged import freeze_clock, unannotated_call
 
-    freeze_clock(server)
+    freeze_clock(server, monkeypatch)
     out = server.compare_gpu_prices(**case["args"])
     base = unannotated_call(lambda: server.compare_gpu_prices(**case["args"]))
     raw = _b(out)

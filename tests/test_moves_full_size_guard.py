@@ -45,7 +45,7 @@ def test_full_moves_does_not_newly_cross_12000(name, args, state, monkeypatch):
 
     pin_committed_feeds(monkeypatch)
     _loaders(server, state)
-    freeze_clock(server)
+    freeze_clock(server, monkeypatch)
     out = server.get_price_moves(**args)
     _loaders(server, state)
     base = unannotated_call(lambda: server.get_price_moves(**args))

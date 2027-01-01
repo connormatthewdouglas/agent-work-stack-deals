@@ -294,7 +294,7 @@ def test_near_limit_brief_compare_stays_within_cap_with_stable_keys(gpu, limit, 
     monkeypatch.setattr(server, "retrieval_status", _REAL_RETRIEVAL)
     args = dict(gpu=gpu, mode="brief", on_demand_only=False)
     from tests.test_all_brief_unchanged import freeze_clock, unannotated_call
-    freeze_clock(server)
+    freeze_clock(server, monkeypatch)
     out = server.compare_gpu_prices(**args, limit=limit)
     normal = server.compare_gpu_prices(**args, limit=3)
     full = server.compare_gpu_prices(gpu=gpu, mode="full", limit=1, on_demand_only=False)
