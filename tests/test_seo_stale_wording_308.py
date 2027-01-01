@@ -14,7 +14,7 @@ import stale_feed_banner as sfb  # noqa: E402
 
 FEED = json.loads((ROOT / "api/v1/gpu-prices.json").read_text(encoding="utf-8"))
 RENTAL = sorted((ROOT / "gpu").glob("*-rental-price/index.html"))
-DATE = r"[A-Z][a-z]{2} \d{1,2}(?:\u2013\d{1,2}| \u2013 [A-Z][a-z]{2} \d{1,2})?"
+DATE = r"[A-Z][a-z]{2} \d{1,2}(?:\u2013\d{1,2}|, \d{4} \u2013 [A-Z][a-z]{2} \d{1,2}| \u2013 [A-Z][a-z]{2} \d{1,2})?"
 # Smallest rental-page set seen (Dec 15, 2026). The live set grows as models are added (21 on Dec 24), so the
 # exact set is derived from the generator below; this floor only stops the checks from passing on an empty set.
 MIN_RENTAL_PAGES = 19
