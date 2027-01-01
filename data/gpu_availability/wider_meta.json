@@ -1,12 +1,12 @@
 {
-  "wider_generation_id": "20270101T152348Z-53ede656",
-  "wider_collected_at": "2027-01-01T07:37:06Z",
-  "wider_records": 196,
+  "wider_generation_id": "20270101T154613Z-0bffe732",
+  "wider_collected_at": "2027-01-01T15:46:42Z",
+  "wider_records": 193,
   "node_id_coverage": {
     "rows_with_node_id": 0,
-    "rows_with_offer_id": 34,
-    "rows_with_lowest_offer_node_id": 40,
-    "total_rows": 196,
+    "rows_with_offer_id": 33,
+    "rows_with_lowest_offer_node_id": 37,
+    "total_rows": 193,
     "by_kind": {},
     "by_vendor": {
       "99Stack Cloud": {
@@ -23,9 +23,9 @@
       },
       "EverXCloud": {
         "rows_with_node_id": 0,
-        "rows_with_offer_id": 34,
+        "rows_with_offer_id": 33,
         "rows_with_lowest_offer_node_id": 0,
-        "total_rows": 34
+        "total_rows": 33
       },
       "Lambda": {
         "rows_with_node_id": 0,
@@ -49,13 +49,13 @@
         "rows_with_node_id": 0,
         "rows_with_offer_id": 0,
         "rows_with_lowest_offer_node_id": 0,
-        "total_rows": 81
+        "total_rows": 82
       },
       "Vast.ai": {
         "rows_with_node_id": 0,
         "rows_with_offer_id": 0,
-        "rows_with_lowest_offer_node_id": 38,
-        "total_rows": 38
+        "rows_with_lowest_offer_node_id": 35,
+        "total_rows": 35
       },
       "Verda": {
         "rows_with_node_id": 0,
@@ -80,14 +80,26 @@
     },
     {
       "vendor": "Vast.ai",
-      "gpu_model": "A10",
+      "gpu_model": "A40",
       "tier": "Marketplace on-demand (verified, 4x GPU)",
       "reason": "thin market: below the minimum offer count"
     },
     {
       "vendor": "Vast.ai",
-      "gpu_model": "H100 SXM",
+      "gpu_model": "H100 PCIe",
       "tier": "Marketplace on-demand (verified)",
+      "reason": "thin market: below the minimum offer count"
+    },
+    {
+      "vendor": "Vast.ai",
+      "gpu_model": "H100 PCIe",
+      "tier": "Marketplace on-demand (verified, 2x GPU)",
+      "reason": "thin market: below the minimum offer count"
+    },
+    {
+      "vendor": "Vast.ai",
+      "gpu_model": "H100 SXM",
+      "tier": "Marketplace on-demand (verified, 2x GPU)",
       "reason": "thin market: below the minimum offer count"
     },
     {
@@ -116,6 +128,12 @@
     },
     {
       "vendor": "Vast.ai",
+      "gpu_model": "RTX 5090",
+      "tier": "Marketplace on-demand (verified, 3x GPU)",
+      "reason": "thin market: below the minimum offer count"
+    },
+    {
+      "vendor": "Vast.ai",
       "gpu_model": "RTX 6000 Ada",
       "tier": "Marketplace on-demand (verified, 4x GPU)",
       "reason": "thin market: below the minimum offer count"
@@ -134,6 +152,12 @@
     },
     {
       "vendor": "Vast.ai",
+      "gpu_model": "RTX A4000",
+      "tier": "Marketplace on-demand (verified, 6x GPU)",
+      "reason": "thin market: below the minimum offer count"
+    },
+    {
+      "vendor": "Vast.ai",
       "gpu_model": "RTX PRO 4000",
       "tier": "Marketplace on-demand (verified, 6x GPU)",
       "reason": "thin market: below the minimum offer count"
@@ -141,7 +165,7 @@
     {
       "vendor": "Vast.ai",
       "gpu_model": "RTX PRO 4500",
-      "tier": "Marketplace on-demand (verified, 2x GPU)",
+      "tier": "Marketplace on-demand (verified)",
       "reason": "thin market: below the minimum offer count"
     },
     {
@@ -165,13 +189,13 @@
     {
       "vendor": "Vast.ai",
       "gpu_model": "T4",
-      "tier": "Marketplace on-demand (verified, 2x GPU)",
+      "tier": "Marketplace on-demand (verified)",
       "reason": "thin market: below the minimum offer count"
     },
     {
       "vendor": "Vast.ai",
       "gpu_model": "T4",
-      "tier": "Marketplace on-demand (verified, 4x GPU)",
+      "tier": "Marketplace on-demand (verified, 2x GPU)",
       "reason": "thin market: below the minimum offer count"
     },
     {
@@ -183,7 +207,7 @@
     {
       "vendor": "Vast.ai",
       "gpu_model": "V100",
-      "tier": "Marketplace on-demand (verified, 2x GPU)",
+      "tier": "Marketplace on-demand (verified, 3x GPU)",
       "reason": "thin market: below the minimum offer count"
     },
     {
@@ -195,7 +219,13 @@
     {
       "vendor": "Vast.ai",
       "gpu_model": "V100",
-      "tier": "Marketplace on-demand (verified, 8x GPU)",
+      "tier": "Marketplace on-demand (verified, 6x GPU)",
+      "reason": "thin market: below the minimum offer count"
+    },
+    {
+      "vendor": "Vast.ai",
+      "gpu_model": "V100",
+      "tier": "Marketplace on-demand (verified, 2x GPU)",
       "reason": "thin market: below the minimum offer count"
     },
     {
@@ -229,6 +259,12 @@
       "reason": "allocation missing: the source does not state the GPUs per price (gpu_count/min_gpus)"
     },
     {
+      "vendor": "Runcrate",
+      "gpu_model": "RTX 4000 Ada",
+      "tier": "On-demand instance (1x GPU)",
+      "reason": "unsupported GPU 'RTX 4000 Ada'"
+    },
+    {
       "vendor": "EverXCloud",
       "gpu_model": "RTX 3070",
       "tier": "On-demand (Premium)",
@@ -236,9 +272,9 @@
     },
     {
       "vendor": "EverXCloud",
-      "gpu_model": "RTX 3070 Ti",
+      "gpu_model": "RTX 4000 Ada",
       "tier": "On-demand (Premium)",
-      "reason": "unsupported GPU 'RTX 3070 Ti'"
+      "reason": "unsupported GPU 'RTX 4000 Ada'"
     },
     {
       "vendor": "EverXCloud",

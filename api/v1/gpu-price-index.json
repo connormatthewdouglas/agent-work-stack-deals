@@ -28529,20 +28529,20 @@
   {
    "date": "2027-01-01",
    "snapshot_file": "data/gpu_pricing/snapshots/2027-01-01.json",
-   "snapshot_sha256": "74e6c6c962df178216a5380bd46ec72b6991d4be26c6b26a94a827ccccacb142",
-   "feed_commit_for_listing_counts": "cfc9427f4a86ed0bfc843477f8779279fff8aca8",
+   "snapshot_sha256": "120267252dd91acdf402b6890090d225228f6088d01242dafc7b3af23e4cf350",
+   "feed_commit_for_listing_counts": "uncommitted",
    "series": {
     "H100": {
      "median_usd_per_gpu_hour": 3.5,
      "monthly_basis_usd": 2555.0,
-     "min_usd_per_gpu_hour": 2.5016,
+     "min_usd_per_gpu_hour": 2.4022,
      "vendors": 15,
      "vendor_prices": {
       "Civo": 2.99,
       "CoreWeave": 8.07,
       "DigitalOcean GPU Droplets": 4.41,
       "E2E Networks": 3.99,
-      "EverXCloud": 2.97,
+      "EverXCloud": 3.45,
       "Hyperstack": 2.7,
       "Lambda": 3.79,
       "Lyceum": 6.19,
@@ -28551,14 +28551,14 @@
       "Oblivus": 3.5,
       "Runcrate": 3.44,
       "Thunder Compute": 3.2,
-      "Vast.ai": 2.5016,
+      "Vast.ai": 2.4022,
       "Verda (formerly DataCrunch)": 5.675
      },
      "low_coverage": false
     },
     "A100": {
-     "median_usd_per_gpu_hour": 1.47,
-     "monthly_basis_usd": 1073.1,
+     "median_usd_per_gpu_hour": 1.49,
+     "monthly_basis_usd": 1087.7,
      "min_usd_per_gpu_hour": 1.09,
      "vendors": 11,
      "vendor_prices": {
@@ -28569,7 +28569,7 @@
       "Lyceum": 2.79,
       "Massed Compute": 1.39,
       "Oblivus": 1.47,
-      "Runcrate": 1.15,
+      "Runcrate": 1.58,
       "Thunder Compute": 1.09,
       "Vast.ai": 1.0913,
       "Verda (formerly DataCrunch)": 1.905
@@ -28577,8 +28577,8 @@
      "low_coverage": false
     },
     "H200": {
-     "median_usd_per_gpu_hour": 7.085,
-     "monthly_basis_usd": 5172.05,
+     "median_usd_per_gpu_hour": 6.005,
+     "monthly_basis_usd": 4383.65,
      "min_usd_per_gpu_hour": 4.47,
      "vendors": 8,
      "vendor_prices": {
@@ -28588,7 +28588,7 @@
       "Hyperstack": 5.0,
       "Lyceum": 7.99,
       "Nebius": 5.4,
-      "Runcrate": 7.56,
+      "Runcrate": 5.12,
       "Verda (formerly DataCrunch)": 7.976
      },
      "low_coverage": false
@@ -28614,31 +28614,31 @@
      "low_coverage": false
     },
     "RTX 4090": {
-     "median_usd_per_gpu_hour": 0.4345,
-     "monthly_basis_usd": 317.19,
+     "median_usd_per_gpu_hour": 0.4558,
+     "monthly_basis_usd": 332.73,
      "min_usd_per_gpu_hour": 0.42,
      "vendors": 7,
      "vendor_prices": {
-      "Clore.ai": 0.4363,
-      "EverXCloud": 0.46,
+      "Clore.ai": 0.4558,
+      "EverXCloud": 0.66,
       "Nova Cloud": 0.42,
       "Oblivus": 0.64,
       "RunC.AI": 0.42,
-      "Runcrate": 0.43,
+      "Runcrate": 0.63,
       "Vast.ai": 0.4345
      },
      "low_coverage": false
     },
     "RTX 5090": {
-     "median_usd_per_gpu_hour": 0.6386,
-     "monthly_basis_usd": 466.18,
-     "min_usd_per_gpu_hour": 0.625,
+     "median_usd_per_gpu_hour": 0.6488,
+     "monthly_basis_usd": 473.62,
+     "min_usd_per_gpu_hour": 0.6404,
      "vendors": 4,
      "vendor_prices": {
-      "Clore.ai": 0.625,
+      "Clore.ai": 0.6404,
       "CloudRift": 0.65,
-      "Runcrate": 0.72,
-      "Vast.ai": 0.6272
+      "Runcrate": 0.86,
+      "Vast.ai": 0.6476
      },
      "low_coverage": false
     }
@@ -28703,10 +28703,8 @@
     "Runcrate|A100 SXM|On-demand instance (8x GPU)|80|8",
     "Runcrate|A100|On-demand instance (1x GPU)|80|1",
     "Runcrate|A100|On-demand instance (2x GPU)|80|2",
-    "Runcrate|A100|On-demand instance (4x GPU)|80|4",
     "Runcrate|H100 PCIe|On-demand instance (1x GPU)|80|1",
     "Runcrate|H100 PCIe|On-demand instance (2x GPU)|80|2",
-    "Runcrate|H100 PCIe|On-demand instance (4x GPU)|80|4",
     "Runcrate|H100 SXM|On-demand instance (1x GPU)|80|1",
     "Runcrate|H100 SXM|On-demand instance (2x GPU)|80|2",
     "Runcrate|H100 SXM|On-demand instance (4x GPU)|80|4",
@@ -28733,7 +28731,6 @@
     "Thunder Compute|H100 SXM|On-demand|80|1",
     "Vast.ai|A100 SXM|Marketplace on-demand (verified; median per GPU)|80|1",
     "Vast.ai|H100 SXM|Marketplace on-demand (verified)|80|1",
-    "Vast.ai|H100 SXM|Marketplace on-demand (verified, 2x GPU)|80|2",
     "Vast.ai|RTX 4090|Marketplace on-demand (verified; median per GPU)|24|1",
     "Vast.ai|RTX 5090|Marketplace on-demand (verified)|32|1",
     "Vast.ai|RTX 5090|Marketplace on-demand (verified, 2x GPU)|32|2",
@@ -28813,15 +28810,15 @@
      "excluded_because": "spot/interruptible"
     },
     {
+     "key": "EverXCloud|H100 PCIe|Spot (Premium)|80|1",
+     "excluded_because": "spot/interruptible"
+    },
+    {
      "key": "EverXCloud|H100 SXM|Spot (Premium)|80|1",
      "excluded_because": "spot/interruptible"
     },
     {
      "key": "EverXCloud|H200|Spot (Premium)|141|1",
-     "excluded_because": "spot/interruptible"
-    },
-    {
-     "key": "EverXCloud|L40S|Spot (Premium)|48|1",
      "excluded_because": "spot/interruptible"
     },
     {
@@ -29109,16 +29106,16 @@
     "A100": {
      "matched_vendors": 11,
      "matched_median_prev": 1.49,
-     "matched_median_cur": 1.47,
-     "matched_change_pct": -1.34,
+     "matched_median_cur": 1.49,
+     "matched_change_pct": 0.0,
      "vendors_added": [],
      "vendors_dropped": []
     },
     "H200": {
      "matched_vendors": 8,
      "matched_median_prev": 7.085,
-     "matched_median_cur": 7.085,
-     "matched_change_pct": 0.0,
+     "matched_median_cur": 6.005,
+     "matched_change_pct": -15.24,
      "vendors_added": [],
      "vendors_dropped": []
     },
@@ -29133,16 +29130,16 @@
     "RTX 4090": {
      "matched_vendors": 7,
      "matched_median_prev": 0.4289,
-     "matched_median_cur": 0.4345,
-     "matched_change_pct": 1.31,
+     "matched_median_cur": 0.4558,
+     "matched_change_pct": 6.27,
      "vendors_added": [],
      "vendors_dropped": []
     },
     "RTX 5090": {
      "matched_vendors": 4,
      "matched_median_prev": 0.6395,
-     "matched_median_cur": 0.6386,
-     "matched_change_pct": -0.13,
+     "matched_median_cur": 0.6488,
+     "matched_change_pct": 1.46,
      "vendors_added": [],
      "vendors_dropped": []
     }
