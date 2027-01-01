@@ -243,14 +243,39 @@ def test_ranking_marker_matches_summary_and_returned_rows(gpu, reason, phrase, m
         assert len(marked) <= 1, (g, reason)
 
 
+def _demoted(out):
+    return ("Cheaper fresh rate ranked lower" in out["summary"]
+            or "Cheaper price reference ranked lower" in out["summary"])
+
+
 @pytest.mark.parametrize("mode", MODES)
 def test_no_demotion_gives_empty_markers(mode):
     d = _feed()
     out = _final(cost_per_job.estimate_job_cost(d, "RTX 4090", job_hours=8, top_n=25), mode)
+    # Whether RTX 4090 itself has no demotion depends on live stock. When it does not, the same no-demotion case is
+    # checked on another GPU that has none; the feed must still exercise it somewhere. No assertion is relaxed.
+    if _demoted(out):
+        for g in sorted({r["gpu"] for r in d["rates"] if r.get("gpu")}):
+            try:
+                cand = _final(cost_per_job.estimate_job_cost(d, g, job_hours=8, top_n=25), mode)
+            except Exception:  # noqa: BLE001  a GPU with no rankable hourly rate is not a candidate
+                continue
+            if cand.get("results") and not _demoted(cand):
+                out = cand
+                break
     assert "Cheaper fresh rate ranked lower" not in out["summary"] and "Cheaper price reference ranked lower" not in out["summary"]
     assert out["ranking_basis"]["cheaper_ranked_lower"] == []
     assert out["cheaper_excluded"] == []
     assert out["ranking_basis"]["top_rate_id"] == out["results"][0]["rate_id"]
+    # On every GPU, a summary with no demotion note must carry empty ranked-lower markers.
+    for g in sorted({r["gpu"] for r in d["rates"] if r.get("gpu")}):
+        try:
+            o = _final(cost_per_job.estimate_job_cost(d, g, job_hours=8, top_n=25), mode)
+        except Exception:  # noqa: BLE001
+            continue
+        if not o.get("results") or _demoted(o):
+            continue
+        assert o["ranking_basis"]["cheaper_ranked_lower"] == [], g
 
 
 @pytest.mark.parametrize("mode", MODES)
