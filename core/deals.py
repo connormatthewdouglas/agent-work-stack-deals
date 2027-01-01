@@ -98,6 +98,33 @@ def _iso(ts: float | None) -> str | None:
     return datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z") if ts else None
 
 
+from contextvars import ContextVar as _ContextVar
+from contextlib import contextmanager as _contextmanager
+
+_QUERY_FEEDS = _ContextVar("price_query_loaded_feeds", default=None)
+
+
+@_contextmanager
+def record_query_feeds(enabled: bool = True):
+    """Remember feeds a query already read; recording never loads or refreshes a feed."""
+    if not enabled:
+        token = _QUERY_FEEDS.set(_QUERY_FEEDS.get())
+        try:
+            yield
+        finally:
+            _QUERY_FEEDS.reset(token)
+        return
+    parent = _QUERY_FEEDS.get()
+    recorded = {}
+    token = _QUERY_FEEDS.set(recorded)
+    try:
+        yield
+    finally:
+        _QUERY_FEEDS.reset(token)
+        if parent is not None:
+            parent.update(recorded)
+
+
 class FeedLoader:
     """Fetch the public feed with a short in-memory cache. LANTERN_DEALS_FILE overrides (tests/offline).
 
@@ -135,6 +162,18 @@ class FeedLoader:
                 "last_refresh_outcome": self._outcome, "stale_cache": bool(degraded and ok_at), "cache_age_s": age}
 
     def load(self) -> dict:
+        recorded = _QUERY_FEEDS.get()
+        if recorded is None:
+            return self._load()
+        try:
+            feed = self._load()
+        except Exception:
+            recorded[self.LIST_KEY] = None
+            raise
+        recorded[self.LIST_KEY] = feed
+        return feed
+
+    def _load(self) -> dict:
         now = self.clock()
         if self._cache and self._outcome == "ok" and now - self._cache[0] < self.ttl:
             return self._cache[1]
