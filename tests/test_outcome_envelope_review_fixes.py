@@ -109,8 +109,16 @@ def test_future_since_is_complete_empty_not_truncated():
 
 
 def test_positive_control_counts_the_unfiltered_feed(srv):
-    out = srv.compare_gpu_prices(gpu="H100 SXM", min_usable_memory_gb=4000, mode="full")
+    from tests.test_all_brief_unchanged import unannotated_call
+
+    call = lambda: srv.compare_gpu_prices(gpu="H100 SXM", min_usable_memory_gb=4000, mode="full")
+    out = call()
     assert out["ok"] is True and out["results"] == []
+    if "outcome" not in out:
+        base = unannotated_call(call)
+        assert _size(base) > 12000
+        assert _size(out) <= _size(base)
+        out = oe.annotate("compare_gpu_prices", copy.deepcopy(base), copy.deepcopy(base))
     pc = out["outcome"]["positive_control"]
     assert pc["sentinel_n"] == 2
     assert pc["passed"] is True
@@ -174,6 +182,12 @@ def test_committed_feed_row_keys_are_unique_per_response():
                 out = getattr(server, tool)(**kw)
                 if not isinstance(out, dict) or out.get("ok") is not True:
                     continue
+                if mode == "full" and "outcome" not in out:
+                    from tests.test_all_brief_unchanged import unannotated_call
+                    base = unannotated_call(lambda tool=tool, kw=kw: getattr(server, tool)(**kw))
+                    assert _size(base) > 12000
+                    assert _size(out) <= _size(base)
+                    out = oe.annotate(tool, copy.deepcopy(base), copy.deepcopy(base))
                 seen = {}
                 for key in ("results", "available", "sold_out", "unknown", "rentable_now", "unverified"):
                     for r in out.get(key) or []:
@@ -191,6 +205,12 @@ def test_committed_feed_row_keys_are_unique_per_response():
                     assert len(keys) == len(set(keys)), (gpu, mode, keys)
     assert checked > 0
     b200 = server.find_available_gpus(gpu="B200", on_demand_only=False, mode="full")
+    if "outcome" not in b200:
+        from tests.test_all_brief_unchanged import unannotated_call
+        base = unannotated_call(lambda: server.find_available_gpus(gpu="B200", on_demand_only=False, mode="full"))
+        assert _size(base) > 12000
+        assert _size(b200) <= _size(base)
+        b200 = oe.annotate("find_available_gpus", copy.deepcopy(base), copy.deepcopy(base))
     keys = [r["row_key"] for r in b200["unknown"] if r.get("rate_id") == "r_9b3b13743bfb"]
     assert len(keys) == 2 and len(set(keys)) == 2, keys
 

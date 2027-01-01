@@ -148,7 +148,7 @@ def test_long_input_does_not_newly_cross_12000(key, tool, args, monkeypatch):
     pin_committed_feeds(monkeypatch)
     feed = _setup(server, monkeypatch)
     from tests.test_all_brief_unchanged import freeze_clock, unannotated_call
-    freeze_clock(server)
+    freeze_clock(server, monkeypatch)
     out = _call(server, feed, tool, args)
     base = unannotated_call(lambda: _call(server, feed, tool, args))
     main_size = _size(base)

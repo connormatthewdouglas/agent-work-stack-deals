@@ -16,13 +16,25 @@ NEW_FIELDS = ("outcome", "brief_fields_omitted", "row_key", "can_use_now", "can_
 
 
 
-def freeze_clock(server=None):
-    """Freeze clocks that can change between two calls, including next_refresh_utc."""
+def freeze_clock(server=None, monkeypatch=None):
+    """Freeze clocks that can change between two calls, including next_refresh_utc.
+
+    Patches are restored by monkeypatch after the test, so later tests see the real clocks.
+    """
     from core import deals, quote, reader_clock_age
 
     fixed = dt.datetime(2027, 1, 1, 18, 0, 0, tzinfo=dt.timezone.utc)
-    deals.next_refresh_utc = lambda now=None: "2027-01-02T10:23:00Z"
-    reader_clock_age.request_clock = lambda now=None: fixed if now is None else now
+    original_clock = reader_clock_age.request_clock
+
+    def frozen_clock(now=None):
+        if now is None:
+            return fixed
+        return original_clock(now)
+
+    if monkeypatch is None:
+        raise AssertionError("freeze_clock needs monkeypatch so the clock is restored")
+    monkeypatch.setattr(deals, "next_refresh_utc", lambda now=None: "2027-01-02T10:23:00Z")
+    monkeypatch.setattr(reader_clock_age, "request_clock", frozen_clock)
 
     class FrozenDatetime:
         def __getattr__(self, name):
@@ -189,7 +201,7 @@ def test_brief_response_is_byte_identical_to_previous_release(case, monkeypatch)
     from mcp_server import server
 
     reset = configure(server, monkeypatch)
-    freeze_clock(server)
+    freeze_clock(server, monkeypatch)
     out = call(server, reset, case, monkeypatch)
     base = unannotated_call(lambda: call(server, reset, case, monkeypatch))
     assert_brief_without_new_fields(out)
