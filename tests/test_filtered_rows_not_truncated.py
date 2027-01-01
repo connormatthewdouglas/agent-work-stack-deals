@@ -57,8 +57,12 @@ def test_a100_excluding_unknown_rows_is_not_truncated(pinned, monkeypatch, mode)
     assert plain["ok"] is True
     assert plain["unknown"] == [] and plain["unknown_rows_omitted"] > 0
     assert plain["available_total"] == len(plain["available"])
-    assert plain["outcome"]["n"] > 0
-    assert plain["outcome"]["reason"] is None
+    if mode == "brief":
+        from tests.test_all_brief_unchanged import assert_brief_without_new_fields
+        assert_brief_without_new_fields(plain)
+    else:
+        assert plain["outcome"]["n"] > 0
+        assert plain["outcome"]["reason"] is None
 
     compact, _, base = _with_base(pinned, monkeypatch, "find_available_gpus", dict(kw, compact=True))
     assert "outcome" not in compact
@@ -111,7 +115,11 @@ def test_limit_still_marks_truncated_when_unknown_rows_are_excluded(pinned, mode
     plain = pinned.find_available_gpus(**kw)
     cut = plain["available_total"] - len(plain["available"])
     assert cut > 0
-    assert plain["outcome"]["reason"] == "truncated"
+    if mode == "brief":
+        from tests.test_all_brief_unchanged import assert_brief_without_new_fields
+        assert_brief_without_new_fields(plain)
+    else:
+        assert plain["outcome"]["reason"] == "truncated"
     compact = pinned.find_available_gpus(**kw, compact=True)
     assert compact["outcome"]["reason"] == "truncated"
     assert compact["outcome"]["n_omitted"] == cut

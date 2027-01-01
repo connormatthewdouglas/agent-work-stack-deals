@@ -326,8 +326,8 @@ def annotate(tool: str, out: dict, full: dict | None = None, sentinel_n: int | N
     brief = tool in PRICE_TOOLS and isinstance(out, dict) and out.get("ok") is not False \
         and not isinstance(out.get("error"), dict) and out.get("mode") == "brief" \
         and not _PRESERVE_COMPACT_ANNOTATION.get()
-    if brief and tool == "compare_gpu_prices":
-        # Brief compare stays byte-identical to the previous response until a later release reduces its size.
+    if brief:
+        # Successful non-compact brief responses stay byte-identical to the previous response.
         return out
     if not brief:
         out = _annotate(tool, out, full, sentinel_n)

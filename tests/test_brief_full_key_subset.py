@@ -57,7 +57,7 @@ def _calls(server, tool):
         "get_price_changes": [
             {}, {"since": "2020-01-01", "limit": 5},
             {"since": "2030-01-01", "gpu": "NoSuchGPU"},
-            {"since": "2030-01-01", "gpu": "Z" * 11214},
+            {"since": "2030-01-01", "gpu": "Z" * 1000},
         ],
         "get_price_moves": [
             {}, {"limit": 5}, {"period": "weekly"}, {"gpu": "NoSuchGPU"}, {"period": "bad"},
@@ -128,8 +128,9 @@ def test_brief_keys_are_subset_of_full_keys(tool, server):
                         for f in FIELDS:
                             assert f not in row, (tool, k, f)
 
+        from tests.test_all_brief_unchanged import assert_brief_without_new_fields
+        assert_brief_without_new_fields(brief)
         if tool in DECLARED:
-            assert brief["brief_fields_omitted"]["row_fields"] == DECLARED[tool]
             assert "brief_fields_omitted" in full
             assert full["brief_fields_omitted"] is None
         else:

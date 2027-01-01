@@ -1,4 +1,4 @@
-"""Brief and full responses shrink additive fields, without dropping keys, to stay within 12,000 bytes."""
+"""Full responses shrink additive fields, without dropping keys, to stay within 12,000 bytes; brief responses are unchanged."""
 from __future__ import annotations
 
 import copy
@@ -13,14 +13,10 @@ def _b(x):
     return json.dumps(x, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
-# Existing text recorded on main; the brief response now also declares omitted row fields.
+# Existing text recorded on main.
 MAIN_TEXT = {
     "rebuild_success/10800/full/default": {
         "quote_id": "Z" * 10800,
-    },
-    "changes_since/11214/brief/default": {
-        "summary": "0 unknown or unclassified (0 tracked GPU change(s) for '" + "Z" * 11214
-                   + "' between 2030-01-01 and 2026-12-31 in total).",
     },
 }
 
@@ -78,18 +74,20 @@ def test_guarded_long_response_keeps_keys_and_existing_text(key, server):
 
 
 def test_over_budget_estimate_keeps_keys_and_uses_slim_tier(server, monkeypatch):
+    from tests.test_all_brief_unchanged import assert_brief_without_new_fields
+
     monkeypatch.setattr(server, "retrieval_status", _REAL_RETRIEVAL)
     over = server.estimate_job_cost(gpu_family="H100", gpus_per_job=1, job_hours=8, cost_cap_usd=1, mode="brief")
     plain = server.estimate_job_cost(gpu_family="H100", gpus_per_job=1, job_hours=8, cost_cap_usd=10**6, mode="brief")
+    assert_brief_without_new_fields(over)
+    assert_brief_without_new_fields(plain)
     assert over["budget_verdict"] == "over"
+    assert len(_b(over)) <= 12000
     expected = set(plain) - ({"budget_verdict_null_reason"} if plain.get("budget_verdict") is None else set())
     assert set(over) == expected
-    assert len(_b(over)) <= 12000
-    assert "source" in plain["outcome"]
-    assert set(over["outcome"]) <= {"ok", "n", "reason", "n_omitted"}
-    assert over["outcome"]["ok"] is True
-    assert over["outcome"]["n"] >= len(over["results"])
-    assert over["brief_fields_omitted"] == {"row_fields": ["row_key", "can_use_now", "can_use_now_reason"]}
+    full = server.estimate_job_cost(gpu_family="H100", gpus_per_job=1, job_hours=8, cost_cap_usd=1, mode="full")
+    assert set(over) <= set(full) | {"brief_trimmed"}
+    assert "source" in full["outcome"]
 
 
 def _synthetic_call(server, monkeypatch, mode, base_size):
@@ -108,7 +106,7 @@ def _synthetic_call(server, monkeypatch, mode, base_size):
     out = server.get_price_changes(since="2030-01-01", mode=mode)
     expected = copy.deepcopy(base)
     expected["summary"] = synthetic["summary"]
-    return out, expected, final["outcome"]
+    return out, expected, (None if mode == "brief" else final["outcome"])
 
 
 OMITTED = ["row_key", "can_use_now", "can_use_now_reason"]
@@ -153,6 +151,15 @@ def test_synthetic_response_selects_tier_and_keeps_keys(mode, tier, server, monk
     out, expected, full = _synthetic_call(server, monkeypatch, mode, base_size)
     original = {k: v for k, v in expected.items() if k != "brief_fields_omitted"}
     assert len(_b(original)) == base_size
+    if mode == "brief":
+        from tests.test_all_brief_unchanged import assert_brief_without_new_fields
+        assert_brief_without_new_fields(out)
+        assert out == original
+        if tier != "already_over":
+            assert len(_b(out)) <= 12000
+        else:
+            assert len(_b(out)) == 12001
+        return
     assert "outcome" in out
     assert set(out) == set(expected) | {"outcome"}
     assert [k for k in out if k != "outcome"] == list(expected)
@@ -236,9 +243,9 @@ def test_brief_declares_omission_and_full_keeps_row_fields(tool, args, lists, se
             assert not _nested_fields(out)
             assert list(out) in [c["keys"] for c in CASES]
     else:
-        declared = ["row_key"] if tool in ("get_price_changes", "get_price_moves") else OMITTED
-        assert brief["brief_fields_omitted"]["row_fields"] == declared
-        assert small["brief_fields_omitted"]["row_fields"] == declared
+        from tests.test_all_brief_unchanged import assert_brief_without_new_fields
+        for out in (brief, small):
+            assert_brief_without_new_fields(out)
     for out in (brief, small):
         for k in lists:
             for r in out.get(k, []):
