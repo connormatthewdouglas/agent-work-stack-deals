@@ -114,6 +114,12 @@ def apply_compact(tool: str, out: dict) -> dict:
     """Return the compact decision view of a finalized find_available_gpus / compare_gpu_prices response."""
     if tool not in COMPACT_TOOLS or not isinstance(out, dict) or out.get("ok") is False or "error" in out:
         return out
+    if "outcome" in out:
+        # Build the compact view from the response without the additive annotations: a non-empty, non-truncated
+        # compact answer is byte-identical to the view before those annotations. Errors return above unchanged.
+        from . import outcome_envelope
+        res = apply_compact(tool, outcome_envelope.strip_for_compact(tool, out))
+        return outcome_envelope.slim_compact(tool, res, out)
     before = _bytes(out)
     omitted: dict = {}
     if tool == "find_available_gpus":

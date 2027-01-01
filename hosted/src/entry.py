@@ -321,6 +321,8 @@ async def _handle(msg, env, ref, bearer=None, cls=("other", "other"), ip="", cli
             out = server.contract.error("invalid_argument", str(e))
         except core_deals.DealError as e:
             out = {"ok": False, "error": {"code": e.code, "message": e.message}}
+        with server.contract.error_inputs(name, args):
+            out = server.contract.with_error_outcome(name, out)
         await _count(env, name, ref)
         await _hit(env, "tool", name, ref, *cls)
         await demand.record(env.DB, name, args, out, ref, *cls, client_info=info)  # P8: bucketed aggregate only, never the raw arguments

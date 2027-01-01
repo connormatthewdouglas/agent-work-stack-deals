@@ -185,9 +185,9 @@ def _contract(fn):
     def wrapper(*a, mode: str | None = None, **kw):
         mode = dm if mode is None else mode
         if mode not in contract.MODES:
-            return contract.error("invalid_argument", arg_hints.bad_enum(
+            return contract.with_error_outcome(fn.__name__, contract.error("invalid_argument", arg_hints.bad_enum(
                 f"mode must be one of {list(contract.MODES)}", mode, list(contract.MODES),
-                'compare_gpu_prices(gpu="H100", mode="brief")'))
+                'compare_gpu_prices(gpu="H100", mode="brief")')))
         compact = False
         if fn.__name__ in compact_response.COMPACT_TOOLS:
             try:
@@ -197,29 +197,38 @@ def _contract(fn):
             if bound is not None and "compact" in bound.arguments:
                 compact = bound.arguments["compact"]
                 if not isinstance(compact, bool):
-                    return contract.error("invalid_argument", "compact must be true or false")
+                    return contract.with_error_outcome(fn.__name__, contract.error("invalid_argument", "compact must be true or false"))
                 names = list(inspect.signature(fn).parameters)
                 if "compact" in kw:
                     kw = {k: v for k, v in kw.items() if k != "compact"}
                 elif len(a) > names.index("compact"):
                     a = a[:names.index("compact")] + a[names.index("compact") + 1:]
                 kw["compact"] = False  # the tool body itself is unchanged; compact is a view applied below
-        res = _with_retrieval(_inner(*a, mode=mode, **kw))
-        if compact and isinstance(res, dict):
-            res = compact_response.apply_compact(fn.__name__, res)
-        return res
+        with contract.capture_before_annotation(fn.__name__, compact) as before_annotation:
+            res = _with_retrieval(_inner(*a, mode=mode, **kw))
+            if compact and isinstance(res, dict):
+                res = compact_response.apply_compact(fn.__name__, res)
+            elif before_annotation is not None:
+                res = contract.finish_size_guard(res, before_annotation)
+        return contract.with_error_outcome(fn.__name__, res)
 
     def _inner(*a, mode: str = "full", **kw):
+        price_tool = fn.__name__ in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost",
+                                     "get_price_changes", "get_price_moves", "get_price_trend", "rebuild_quote")
+        with core.record_query_feeds(price_tool):
+            return _run_inner(*a, mode=mode, **kw)
+
+    def _run_inner(*a, mode: str = "full", **kw):
         try:
             out = fn(*a, **kw)
         except DealError as e:
-            return contract.error(e.code, e.message)
+            return contract.with_error_outcome(fn.__name__, contract.error(e.code, e.message))
         except stack.StackError as e:
-            return contract.error("invalid_argument", str(e))
+            return contract.with_error_outcome(fn.__name__, contract.error("invalid_argument", str(e)))
         except (TypeError, ValueError) as e:
-            return contract.error("invalid_argument", str(e))
+            return contract.with_error_outcome(fn.__name__, contract.error("invalid_argument", str(e)))
         except Exception as e:  # noqa: BLE001
-            return contract.error("internal_error", f"{type(e).__name__}")
+            return contract.with_error_outcome(fn.__name__, contract.error("internal_error", f"{type(e).__name__}"))
         return contract.finalize(fn.__name__, out, mode)
 
     sig = inspect.signature(fn)
@@ -227,7 +236,18 @@ def _contract(fn):
     wrapper.__signature__ = sig.replace(parameters=params)
     wrapper.__annotations__ = {**getattr(fn, "__annotations__", {}), "mode": "str"}
     wrapper.output_schema = contract.output_schema(fn.__name__)
-    return wrapper
+    inner_wrapper = wrapper
+
+    # Record long caller inputs for the duration of a price-tool call; only error responses use them.
+    @functools.wraps(fn)
+    def recording(*a, **kw):
+        with contract.error_inputs(fn.__name__, *a, **kw):
+            return inner_wrapper(*a, **kw)
+
+    recording.__signature__ = wrapper.__signature__
+    recording.__annotations__ = wrapper.__annotations__
+    recording.output_schema = wrapper.output_schema
+    return recording
 
 
 def retrieval_status() -> dict:
@@ -240,6 +260,10 @@ def retrieval_status() -> dict:
 def _with_retrieval(out):
     if isinstance(out, dict) and out.get("ok") is True:  # the error envelope stays exactly {ok, error}
         out["retrieval"] = retrieval_status()
+        oc = out.get("outcome")
+        if isinstance(oc, dict) and oc.get("n") == 0 and oc.get("reason") == "complete_empty" and out["retrieval"].get("status") == "degraded":
+            # An empty answer read from a degraded (stale-cache) retrieval is not a confirmed complete_empty.
+            oc["reason"] = "unknown_cause"
     return out
 
 
@@ -1019,6 +1043,7 @@ def _install_is_error() -> None:
             except Exception as e:  # noqa: BLE001  SDK argument validation (pydantic) -> the same envelope as hosted
                 bad = contract.error("invalid_argument", str(e).split("\n")[0][:300])
         if bad is not None:
+            bad = contract.with_error_outcome(name, bad)
             return _t.CallToolResult(content=[_t.TextContent(type="text", text=_json.dumps(bad, indent=2))],
                                      structuredContent=bad, isError=True)
         out = res[1] if isinstance(res, tuple) and len(res) == 2 else res
@@ -1028,7 +1053,8 @@ def _install_is_error() -> None:
             try:
                 _js.validate(instance=out, schema=contract.output_schema(name))
             except _js.ValidationError as e:  # same guard the SDK applies on the non-passthrough path
-                out = contract.error("internal_error", f"output validation error: {e.message}")
+                with contract.error_inputs(name, arguments):
+                    out = contract.with_error_outcome(name, contract.error("internal_error", f"output validation error: {e.message}"))
         return _t.CallToolResult(content=[_t.TextContent(type="text", text=_json.dumps(out, indent=2))],
                                  structuredContent=out, isError=contract.is_error(out))
 

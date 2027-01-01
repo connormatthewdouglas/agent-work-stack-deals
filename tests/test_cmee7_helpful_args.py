@@ -103,7 +103,7 @@ def test_unknown_and_typo_gpu_names_stay_not_found_with_close_match_and_example(
 def test_missing_required_args_via_check_args_keep_code_and_add_example():
     out = contract.check_args(server.compare_gpu_prices, {})
     assert out["ok"] is False and out["error"]["code"] == "invalid_argument"
-    assert set(out) == {"ok", "error"}
+    assert {"ok", "error"} <= set(out) <= {"ok", "error", "outcome"}
     assert set(out["error"]) == {"code", "message"}
     assert out["error"]["message"].startswith("missing required argument(s): gpu")
     assert 'Example: compare_gpu_prices(gpu="H100")' in out["error"]["message"]
@@ -117,7 +117,7 @@ def test_missing_required_args_via_check_args_keep_code_and_add_example():
 def test_bad_enums_stay_invalid_argument_with_close_match_and_example():
     out = server.compare_gpu_prices(gpu="H100", mode="brieff")
     assert out["ok"] is False and out["error"]["code"] == "invalid_argument"
-    assert set(out) == {"ok", "error"}
+    assert {"ok", "error"} <= set(out) <= {"ok", "error", "outcome"}
     assert "mode must be one of" in out["error"]["message"]
     assert "Did you mean 'brief'" in out["error"]["message"]
     assert "Example:" in out["error"]["message"]

@@ -977,6 +977,17 @@ def coerce_object_arg(name: str, value):
 
 
 def check_args(fn, args) -> dict | None:
+    """Argument check shared by stdio and hosted; price-tool errors also carry the typed outcome."""
+    bad = _check_args(fn, args)
+    if bad is not None:
+        from . import outcome_envelope
+        tool = getattr(fn, "__name__", "")
+        with outcome_envelope.error_inputs(tool, args):
+            return with_error_outcome(tool, bad)
+    return None
+
+
+def _check_args(fn, args) -> dict | None:
     """T44/re26: one argument check for stdio and hosted, run before the tool. Returns the invalid_argument
     envelope for a non-object, a missing required argument, an unknown (extra) argument, or a wrong JSON type;
     None when the arguments are acceptable. Range checks stay in the tools."""
@@ -1304,10 +1315,10 @@ def _trim_brief_tail(b: dict) -> None:
 def finalize(tool: str, out, mode: str = "full") -> dict:
     """Wrap a raw tool result in the contract envelope."""
     if not isinstance(out, dict):
-        return error("internal_error", "tool returned a non-object result")
+        return with_error_outcome(tool, error("internal_error", "tool returned a non-object result"))
     if isinstance(out.get("error"), dict) and set(out) <= {"error", "ok"}:
         e = out["error"]
-        return error(e.get("code") or "internal_error", e.get("message") or "")
+        return with_error_outcome(tool, error(e.get("code") or "internal_error", e.get("message") or ""))
     _, list_key, _, brief_keys, brief_row = SPEC[tool]
     out = golinks.annotate(copy.deepcopy(out))
     # T136: tagged /go/ link per provider + one referral line (additive, both modes)
@@ -1319,7 +1330,7 @@ def finalize(tool: str, out, mode: str = "full") -> dict:
             out["brief_trimmed"] = None  # full rows are never trimmed; same key set as brief (brief is a subset of full)
         full = {"ok": True, "mode": "full", **out}
         strip_raw_collector_fields(full)  # P95 B1: raw collector receipt fields are inputs only, never published
-        return full
+        return _annotate_price_outcome(tool, full, out)
     b = {k: copy.deepcopy(out[k]) for k in brief_keys if k in out}
     if tool in ("compare_gpu_prices", "find_available_gpus", "estimate_job_cost"):  # P110: estimate brief outage lists too
         _strip_brief_receipts(b)  # P95 F1: brief mode never carries check receipts
@@ -1339,7 +1350,7 @@ def finalize(tool: str, out, mode: str = "full") -> dict:
         stale_planning.brief_estimate(brief, out)
     if tool in _STALE_POINTER_TOOLS:
         _brief_stale_pointer(tool, brief, out)
-    return brief
+    return _annotate_price_outcome(tool, brief, out)
 
 
 # Trial live dogfood (Dec 24): brief compare/estimate said the stale rows "are in stale_prices" / "See stale_prices",
@@ -1363,3 +1374,36 @@ def _brief_stale_pointer(tool: str, brief: dict, full: dict) -> None:
             f"See stale_prices with mode=full (brief omits them), or pass")
     brief["stale_prices_in"] = "full"
     brief.setdefault("excluded_stale", n)
+
+
+def _annotate_price_outcome(tool: str, result: dict, full: dict) -> dict:
+    """Additive outcome envelope, row_key, can_use_now and unknown_class on price tools (brief and full)."""
+    from . import outcome_envelope
+    if tool not in outcome_envelope.PRICE_TOOLS:
+        return result
+    try:
+        outcome_envelope.save_before_annotation(result)
+        return outcome_envelope.annotate(tool, result, full)
+    except Exception:  # noqa: BLE001  additive annotations never turn an answer into an error
+        return result
+
+
+def error_inputs(tool: str, *args, **kwargs):
+    from . import outcome_envelope
+    return outcome_envelope.error_inputs(tool, *args, **kwargs)
+
+
+def with_error_outcome(tool: str, out):
+    """Additive outcome on public price-tool error responses; ok and error {code, message} stay as they are."""
+    from . import outcome_envelope
+    return outcome_envelope.attach_error_outcome(tool, out)
+
+
+def capture_before_annotation(tool: str, compact=False):
+    from . import outcome_envelope
+    return outcome_envelope.capture_before_annotation(tool in outcome_envelope.PRICE_TOOLS and not compact, compact=bool(compact))
+
+
+def finish_size_guard(result, holder):
+    from . import outcome_envelope
+    return outcome_envelope.finish_size_guard(result, holder)
