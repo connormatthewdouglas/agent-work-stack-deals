@@ -281,6 +281,7 @@ def test_compare_gpu_prices_embedded_trend_matches_get_price_trend(gpu):
     rows = res.get("results") or []
     assert rows
     seen = 0
+    loaded = server.history_loader.load()  # the history both tools read
     for r in rows:
         tr = r.get("trend")
         if not isinstance(tr, dict):
@@ -290,9 +291,9 @@ def test_compare_gpu_prices_embedded_trend_matches_get_price_trend(gpu):
             continue
         seen += 1
         assert tr["as_of"] == direct["trend"]["as_of"] == direct["as_of"], r["rate_id"]
-        s = H.series_for_rate(HIST, r["rate_id"])
+        s = H.series_for_rate(loaded, r["rate_id"])
         if s is not None:
-            assert tr["as_of"] == _expected_as_of(s), r["rate_id"]
+            assert tr["as_of"] == _expected_as_of(s, loaded), r["rate_id"]
     assert seen >= 1
 
 
