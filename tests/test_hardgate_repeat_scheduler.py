@@ -15,6 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts import run_hardgate_repeat_watch as runner  # noqa: E402
+from tests._scheduler_pins import staged_scheduler_hashes  # noqa: E402
 
 DOCS = ROOT / "docs" / "hardgate-repeat-watch"
 def _live_scheduler():
@@ -85,7 +86,7 @@ def test_staged_original_matches_live_and_patch_applies(tmp_path):
     assert sums == [sha(original), "scheduler.py"]
     if LIVE.is_file():
         # Before installation live equals .orig; afterward it equals .patched.
-        assert sha(LIVE) in {sha(original), sha(DOCS / "scheduler.py.patched")}
+        assert sha(LIVE) in {sha(original), sha(DOCS / "scheduler.py.patched")} | staged_scheduler_hashes()
     work = tmp_path / "scheduler.py"
     shutil.copy2(original, work)
     for flags in (["--dry-run"], []):

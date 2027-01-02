@@ -1,0 +1,198 @@
+--- a/scheduler.py
++++ b/scheduler.py
+@@ -165,6 +165,13 @@
+     """One scheduler iteration; returns the new last_key. Scheduled slots first (unchanged behaviour), then catch-up."""
+     for p in list(running.values()): p.poll()          # reap finished children (no zombies)
+     key = now.strftime("%Y%m%d%H%M")
++    collect_started = []
++    launch = spawn
++    def tracked_spawn(cmd):
++        p = launch(cmd)
++        if is_scout(cmd): collect_started.append(True)
++        return p
++    spawn = tracked_spawn
+     if key != last_key:
+         last_key = key
+         for name, cmd, mi, hr, dw in J:
+@@ -175,6 +182,12 @@
+                 if is_multi(cmd) and (multi_running(running, scan) or multi_lock_held(ops)):
+                     if log: log(f"{iso(now)} skipped {name}: a scout-multi-refresh run is still active")
+                     continue
++                if is_multi(cmd):
++                    try: run_scout_catchup(now, ops, running, spawn, scan, log)
++                    except Exception as e:
++                        if log: log(f"{iso(now)} scout-collect catch-up error: {type(e).__name__}: {e}")
++                    if multi_yields_to_scout(now, ops, running, scan, log, "scheduled", bool(collect_started)):
++                        continue
+                 if is_scout(cmd) and (scout_running(running, scan) or scout_lock_held(ops)):
+                     if log: log(f"{iso(now)} skipped {name}: a scout-collect run is still active")
+                     continue  # another slot/catch-up/manual runner still active; its own lock would refuse anyway
+@@ -191,7 +204,9 @@
+     try: run_scout_catchup(now, ops, running, spawn, scan, log)
+     except Exception as e:                              # scout catch-up must never take the scheduler down
+         if log: log(f"{iso(now)} scout-collect catch-up error: {type(e).__name__}: {e}")
+-    try: run_multi_catchup(now, ops, running, spawn, scan, log)
++    try:
++        if collect_started: run_multi_catchup(now, ops, running, spawn, scan, log, collect_started=True)
++        else: run_multi_catchup(now, ops, running, spawn, scan, log)
+     except Exception as e:                              # multi-refresh catch-up must never take the scheduler down
+         if log: log(f"{iso(now)} scout-multi-refresh catch-up error: {type(e).__name__}: {e}")
+     return last_key
+@@ -263,6 +278,71 @@
+     try: proc.wait(timeout=grace)
+     except subprocess.TimeoutExpired: pass
+ 
++# ---------------------------------------------------------------- scout-collect priority over multi-refresh
++SCOUT_PRIORITY_MAX_FAILURES = 3          # consecutive catch-up failures other than lock skips
++SCOUT_PRIORITY_MAX_DEFER_MIN = 120      # maximum continuous deferral, even without recorded failures
++
++def _priority_path(ops):
++    return f"{ops}/logs/scout-collect-priority.json"
++
++def _read_priority(ops):
++    try:
++        with open(_priority_path(ops)) as f: d = json.load(f)
++        if not isinstance(d, dict): return {}
++        if not isinstance(d.get("failures", 0), int): return {}
++        return d
++    except (OSError, ValueError): return {}
++
++def _write_priority(ops, d):
++    try:
++        p = _priority_path(ops)
++        if not d:
++            try: os.unlink(p)
++            except FileNotFoundError: pass
++            return
++        os.makedirs(f"{ops}/logs", exist_ok=True)
++        with open(p + ".tmp", "w") as f: json.dump(d, f)
++        os.replace(p + ".tmp", p)
++    except OSError: pass              # advisory priority state must not fail a job
++
++def multi_yields_to_scout(now, ops, running, scan=proc_scan_default, log=None, why="scheduled", collect_started=False):
++    """Defer multi-refresh to an overdue, running or starting full collection. Never records a multi-refresh attempt.
++    Bound: 3 consecutive non-lock catch-up failures suspend priority until the next successful collection.
++    Independently, after 120 minutes of deferral, the next eligible multi-refresh is allowed and a new window starts."""
++    state = _read_priority(ops)
++    lo = read_last_ok(ops, SCOUT_JOB)
++    overdue = lo is None or now - lo > timedelta(hours=SCOUT_CATCHUP_H)
++    active = collect_started or scout_running(running, scan) or scout_lock_held(ops)
++    if not overdue and not active:
++        if state.get("deferred_since") or state.get("last_skip_log"):
++            state.pop("deferred_since", None); state.pop("last_skip_log", None)
++            _write_priority(ops, state)
++        return False
++    if state.get("failures", 0) >= SCOUT_PRIORITY_MAX_FAILURES:
++        return False
++    reason = (f"{SCOUT_JOB} is running or starting in this tick" if active else
++              f"{SCOUT_JOB} catch-up is due")
++    since = parse_ts(state.get("deferred_since") or "")
++    if since is not None and now - since >= timedelta(minutes=SCOUT_PRIORITY_MAX_DEFER_MIN):
++        state.pop("deferred_since", None); state.pop("last_skip_log", None)
++        _write_priority(ops, state)
++        if log: log(f"{iso(now)} allowing {MULTI_JOB} ({why}): deferred for {SCOUT_PRIORITY_MAX_DEFER_MIN} min; {reason}")
++        return False
++    changed = False
++    if since is None:
++        state["deferred_since"] = iso(now); changed = True
++    last_log = parse_ts(state.get("last_skip_log") or "")
++    should_log = last_log is None or (
++        last_log.strftime("%Y%m%d%H%M") != now.strftime("%Y%m%d%H%M")
++        and (why == "scheduled" or now - last_log >= timedelta(minutes=RETRY_MIN) or now < last_log)
++    )
++    if should_log:
++        state["last_skip_log"] = iso(now); changed = True
++        if log: log(f"{iso(now)} skipped {MULTI_JOB} ({why}): giving priority to {SCOUT_JOB}; {reason}; no attempt recorded")
++    if changed: _write_priority(ops, state)
++    return True
++
++
+ def run_scout_collect(ops=None, script=None, timeout_s=None, why="manual", log_dir=None, now_fn=None):
+     """Run Scout's cron_run_cycle.sh once, isolated. Returns exit code (0 ok or skipped, 1 failed/missing, 124 timeout, 75 lock busy)."""
+     ops = ops or OPS; script = script or SCOUT_CYCLE; log_dir = log_dir or SCOUT_LOG_DIR
+@@ -271,6 +351,7 @@
+     now = now_fn()
+     os.makedirs(f"{ops}/logs", exist_ok=True); os.makedirs(f"{ops}/locks", exist_ok=True)
+     P = scout_paths(ops)
++    priority_outcome = None
+     stamp = now.strftime("%Y%m%dT%H%M%SZ")
+     log_path = f"{ops}/logs/{SCOUT_JOB}-{stamp}.log"
+     if os.path.exists(log_path): log_path = f"{ops}/logs/{SCOUT_JOB}-{stamp}-{os.getpid()}.log"
+@@ -288,6 +369,7 @@
+             reason = "missing" if not os.path.exists(script) else "not executable"
+             w(f"FAILED: collector script {script} is {reason}")
+             _scout_alert(ops, now_fn(), f"collector script {script} is {reason}", None, log_path)
++            priority_outcome = "failed"
+             return 1
+         started = time.time()
+         env = dict(os.environ)
+@@ -303,10 +385,12 @@
+         if timed_out:
+             w("END timeout rc=124; last_ok not advanced")
+             _scout_alert(ops, now_fn(), f"timeout after {timeout_s}s (process group killed)", 124, log_path)
++            priority_outcome = "failed"
+             return 124
+         if rc != 0:
+             w(f"END rc={rc}; last_ok not advanced")
+             _scout_alert(ops, now_fn(), f"collector exited {rc}", rc, log_path)
++            priority_outcome = "lock" if rc == 75 else "failed"
+             return rc
+         lines = _scout_wrapper_lines_since(log_dir, started)
+         # only lines written by this invocation: after the last START
+@@ -315,6 +399,10 @@
+         skipped = [l for l in mine if "SKIP:" in l]
+         if skipped:
+             w(f"SKIPPED by wrapper (exit 0 but no cycle ran): {skipped[-1].strip()}; last_ok/alert unchanged")
++            if ".scout.lock is held" in skipped[-1] or ".cron_run_cycle.lock" in skipped[-1]:
++                priority_outcome = "lock"
++            else:
++                priority_outcome = "failed"
+             return 0
+         if mine and not any("END cron wrapper rc=0" in l for l in mine):
+             w("NOTE: wrapper END rc=0 line not found in its daily log; trusting exit code 0")
+@@ -323,14 +411,25 @@
+         os.replace(tmp, P["last_ok"])
+         try: os.unlink(P["alert"])
+         except FileNotFoundError: pass
++        priority_outcome = "success"
+         w("END rc=0 OK; last_ok updated, alert cleared")
+         return 0
+     except Exception as e:                                   # never raise into a caller; record the failure
+         w(f"ERROR {type(e).__name__}: {e}")
+         try: _scout_alert(ops, now_fn(), f"runner error {type(e).__name__}: {e}", None, log_path)
+         except Exception: pass
++        priority_outcome = "failed"
+         return 1
+     finally:
++        if priority_outcome == "success":
++            _write_priority(ops, {})
++        elif priority_outcome == "failed" and why == "catch-up":
++            state = _read_priority(ops)
++            state["failures"] = state.get("failures", 0) + 1
++            _write_priority(ops, state)
++            if state["failures"] == SCOUT_PRIORITY_MAX_FAILURES:
++                w(f"PRIORITY released: {SCOUT_PRIORITY_MAX_FAILURES} consecutive non-lock catch-up failures; "
++                  f"{MULTI_JOB} may run until the next successful {SCOUT_JOB}")
+         try: fcntl.flock(lock_fd, fcntl.LOCK_UN)
+         except OSError: pass
+         os.close(lock_fd); lf.close()
+@@ -458,9 +557,9 @@
+         except OSError: pass
+         os.close(lock_fd); lf.close()
+ 
+-def run_multi_catchup(now, ops, running, spawn, scan=proc_scan_default, log=None):
++def run_multi_catchup(now, ops, running, spawn, scan=proc_scan_default, log=None, collect_started=False):
+     # Start one scout-multi-refresh catch-up if last_ok is missing or older than MULTI_CATCHUP_MIN, with persisted backoff.
+-    # Independent of pipeline.lock and of scout-collect: only the multi-refresh lock and runner processes matter.
++    # Independent of pipeline.lock. Defers to an overdue, running or starting scout-collect, within the documented bound.
+     lo = read_last_ok(ops, MULTI_JOB)
+     if lo is not None and now - lo <= timedelta(minutes=MULTI_CATCHUP_MIN): return False
+     alert = os.path.exists(multi_paths(ops)["alert"])
+@@ -468,6 +567,7 @@
+     last = parse_ts(read_catchup(ops, MULTI_JOB).get("last_attempt", ""))
+     if last is not None and now - last < gap: return False
+     if multi_running(running, scan) or multi_lock_held(ops): return False
++    if multi_yields_to_scout(now, ops, running, scan, log, "catch-up", collect_started): return False
+     age = "never" if lo is None else f"{(now - lo).total_seconds() / 60:.0f}m"
+     record_attempt(ops, MULTI_JOB, now, f"catch-up: last_ok age {age}" + (" (alert open)" if alert else ""))
+     running[f"catchup:{MULTI_JOB}"] = spawn([sys.executable or "python3", os.path.abspath(__file__), MULTI_RUNNER_FLAG, "catch-up"])
