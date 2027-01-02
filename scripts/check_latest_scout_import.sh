@@ -94,5 +94,11 @@ python3 scripts/gpu_index.py . api/v1 > /dev/null && python3 scripts/generate_se
 # Commit the index pin before pytest so dest pages-match tests (which worktree HEAD) see
 # the same tree the generator just wrote. A dirty pin only was enough to mismatch dest.
 if [ -n "$(git status --porcelain)" ]; then git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm "ci: pin GPU index to the feed commit"; fi
-LANTERN_DEALS_FILE=api/v1/deals.json python3 -m pytest -q tests
+# Release-only opt-in. With LW_RELEASE_TEST_WORKERS unset, or LW_RELEASE_PARALLEL=0,
+# the original serial command below runs unchanged.
+if [ "${LW_RELEASE_PARALLEL:-}" != 0 ] && [ -n "${LW_RELEASE_TEST_WORKERS:-}" ]; then
+  LANTERN_DEALS_FILE=api/v1/deals.json python3 scripts/run_release_pytest.py -q tests
+else
+  LANTERN_DEALS_FILE=api/v1/deals.json python3 -m pytest -q tests
+fi
 echo LATEST_SCOUT_IMPORT_OK
