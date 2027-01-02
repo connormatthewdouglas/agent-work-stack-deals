@@ -89,6 +89,11 @@ def serial_files() -> list[str]:
 
 def child_env(report: Path, phase: str, tmp: Path) -> dict[str, str]:
     env = os.environ.copy()
+    # A nested run started from inside an xdist worker must act as its own
+    # controller, otherwise the report plugin stays silent and collection looks empty.
+    for key in list(env):
+        if key.startswith("PYTEST_XDIST_"):
+            env.pop(key, None)
     env["LW_RELEASE_REPORT"] = str(report)
     env["LW_RELEASE_PHASE"] = phase
     env["TMPDIR"] = str(tmp)
