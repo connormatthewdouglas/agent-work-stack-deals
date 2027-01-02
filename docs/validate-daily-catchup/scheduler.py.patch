@@ -1,0 +1,10 @@
+--- a/scheduler.py
++++ b/scheduler.py
+@@ -71,6 +71,7 @@
+  "lium-collect": (3, ["lium-collect"]),
+  "backup": (26, ["backup"]),
+  "verda-recite": (26, ["verda-recite"]),
++ "validate-daily": (26, ["validate-daily"]),
+ }
+ RETRY_MIN = 30      # minutes between any two starts (scheduled or catch-up) before another catch-up
+ ALERT_RETRY_MIN = 60  # same, while ALERT-<job>.txt is open (a deterministic gate failure must not be hammered)
