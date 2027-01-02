@@ -47,12 +47,7 @@ available full collection before multi-refresh.
 
 ## Installation
 
-Before installing, resolve the checksum check in
-`tests/test_hardgate_repeat_scheduler.py::test_staged_original_matches_live_and_patch_applies`
-(line 88). It currently passes, but it accepts only its own original and patched files and
-will fail after this scheduler is installed. Any change to that test requires approval
-from the chief of staff. The four generic scheduler checksum tests accept both the current
-and the new scheduler automatically.
+The five scheduler checksum tests accept both the current and the new scheduler, and they reject unknown hashes.
 
 After QA approval and merging, make the repository change available to the scheduler's
 repository checkout. Install between scheduled runs, when no collection is running.
