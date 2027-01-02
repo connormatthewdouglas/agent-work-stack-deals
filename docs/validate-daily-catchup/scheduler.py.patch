@@ -1,0 +1,68 @@
+--- a/scheduler.py
++++ b/scheduler.py
+@@ -71,7 +71,10 @@
+  "lium-collect": (3, ["lium-collect"]),
+  "backup": (26, ["backup"]),
+  "verda-recite": (26, ["verda-recite"]),
++ "validate-daily": (26, ["validate-daily"]),
+ }
++# Optional cap on catch-up starts per episode (from one 11:17 UTC daily slot to the next). Other jobs keep unlimited retries.
++CATCHUP_MAX_ATTEMPTS = {"validate-daily": 3}
+ RETRY_MIN = 30      # minutes between any two starts (scheduled or catch-up) before another catch-up
+ ALERT_RETRY_MIN = 60  # same, while ALERT-<job>.txt is open (a deterministic gate failure must not be hammered)
+ 
+@@ -109,9 +112,45 @@
+     n = d.get("attempts", 0) if (prev and not (lo and lo > prev)) else 0   # a success since the last attempt resets the counter
+     p = f"{ops}/logs/{job}.catchup"; tmp = p + ".tmp"
+     os.makedirs(f"{ops}/logs", exist_ok=True)
+-    with open(tmp, "w") as f: json.dump({"last_attempt": iso(now), "attempts": n + 1, "why": why}, f)
++    state = {"last_attempt": iso(now), "attempts": n + 1, "why": why}
++    if job in CATCHUP_MAX_ATTEMPTS and why.startswith("catch-up:"):
++        state.update(catchup_episode=catchup_episode(now), catchup_attempts=capped_catchup_count(d, now, lo) + 1)
++    with open(tmp, "w") as f: json.dump(state, f)
+     os.replace(tmp, p)
+ 
++def catchup_episode(now):
++    """Most recent 11:17 UTC daily slot, even if that slot was missed."""
++    slot = now.astimezone(timezone.utc).replace(hour=11, minute=17, second=0, microsecond=0)
++    if now < slot: slot -= timedelta(days=1)
++    return iso(slot)
++
++def capped_catchup_count(d, now, lo):
++    if d.get("catchup_episode") != catchup_episode(now): return 0
++    last = parse_ts(d.get("last_attempt", ""))
++    if lo is not None and last is not None and lo >= last: return 0
++    return d.get("catchup_attempts", 0)
++
++def catchup_cap_reached(now, ops, job, lo, running, scan, log):
++    """Persistent cap and one notification per exhausted episode."""
++    limit = CATCHUP_MAX_ATTEMPTS[job]
++    cap_alert = f"{ops}/logs/ALERT-{job}-catchup.txt"
++    if os.path.exists(cap_alert):
++        with open(cap_alert) as f: marked = parse_ts(f.readline().split(" ", 1)[0])
++        if lo is not None and marked is not None and lo >= marked: os.unlink(cap_alert)
++    d = read_catchup(ops, job)
++    if capped_catchup_count(d, now, lo) < limit: return False
++    if lo is not None and now - lo <= timedelta(hours=CATCHUP[job][0]): return True
++    if not d.get("cap_notified") and not job_running(job, running, scan):
++        msg = f"{iso(now)} {job} catch-up stopped after {limit} attempts; waiting for the next 11:17 UTC slot or a success"
++        with open(cap_alert + ".tmp", "w") as f: f.write(msg + "\n")
++        os.replace(cap_alert + ".tmp", cap_alert)
++        d["cap_notified"] = True
++        p = f"{ops}/logs/{job}.catchup"
++        with open(p + ".tmp", "w") as f: json.dump(d, f)
++        os.replace(p + ".tmp", p)
++        if log: log(msg)
++    return True
++
+ def proc_scan_default():
+     """argv lists of every live process (zombies have empty cmdline and are skipped)."""
+     out = []
+@@ -146,6 +185,7 @@
+     started = []
+     for job, (max_h, args) in CATCHUP.items():
+         lo = read_last_ok(ops, job)
++        if job in CATCHUP_MAX_ATTEMPTS and catchup_cap_reached(now, ops, job, lo, running, scan, log): continue
+         if lo is not None and now - lo <= timedelta(hours=max_h): continue          # fresh (or last_ok in the future): nothing to do
+         alert = os.path.exists(f"{ops}/logs/ALERT-{job}.txt")
+         gap = timedelta(minutes=ALERT_RETRY_MIN if alert else RETRY_MIN)
