@@ -24,7 +24,7 @@
     "window_start": "2027-01-01",
     "window_end": "2027-01-02",
     "count": 10,
-    "considered": 33,
+    "considered": 53,
     "moves": [
       {
         "rank": 1,
@@ -161,6 +161,25 @@
       },
       {
         "rank": 8,
+        "rate_id": "r_fb1ee6ad8b94",
+        "key": "Lium|RTX PRO 6000 Server|Marketplace spot node (interruptible)|96|8",
+        "vendor": "Lium",
+        "gpu": "RTX PRO 6000 Server",
+        "tier": "Marketplace spot node (interruptible)",
+        "vram_gb": 96,
+        "gpu_count": 8,
+        "change": "down",
+        "direction": "down",
+        "start_usd": 1.5,
+        "end_usd": 1.0,
+        "pct": -33.3,
+        "source_url": "https://lium.io/api/public/v1/nodes",
+        "verified_at": "2027-01-02T05:10:22+00:00",
+        "last_verified_before": "2027-01-01T22:33:08+00:00",
+        "gap_days": 0.28
+      },
+      {
+        "rank": 9,
         "rate_id": "r_3c713572cb33",
         "key": "EverXCloud|RTX 4090|On-demand (Premium)|24|1",
         "vendor": "EverXCloud",
@@ -179,7 +198,7 @@
         "gap_days": 0.4
       },
       {
-        "rank": 9,
+        "rank": 10,
         "rate_id": "r_a88033cf156c",
         "key": "Runcrate|H100 SXM|On-demand instance (1x GPU)|80|1",
         "vendor": "Runcrate",
@@ -196,25 +215,6 @@
         "verified_at": "2027-01-02T01:17:40Z",
         "last_verified_before": "2027-01-01T15:40:07Z",
         "gap_days": 0.4
-      },
-      {
-        "rank": 10,
-        "rate_id": "r_ec46c880c5ee",
-        "key": "Runcrate|A100 PCIe|On-demand instance (4x GPU)|80|4",
-        "vendor": "Runcrate",
-        "gpu": "A100 PCIe",
-        "tier": "On-demand instance (4x GPU)",
-        "vram_gb": 80,
-        "gpu_count": 4,
-        "change": "up",
-        "direction": "up",
-        "start_usd": 2.34,
-        "end_usd": 2.86,
-        "pct": 22.2,
-        "source_url": "https://www.runcrate.ai/api/gpu-pricing",
-        "verified_at": "2027-01-02T01:17:40Z",
-        "last_verified_before": "2027-01-01T15:40:07Z",
-        "gap_days": 0.4
       }
     ]
   },
@@ -225,7 +225,7 @@
     "first_snapshot": "2026-10-27",
     "last_snapshot": "2027-01-02",
     "count": 10,
-    "considered": 91,
+    "considered": 92,
     "moves": [
       {
         "rank": 1,
@@ -269,6 +269,26 @@
       },
       {
         "rank": 3,
+        "rate_id": "r_654d0d82c847",
+        "key": "Lium|B300|Marketplace spot node (interruptible)|288|8",
+        "vendor": "Lium",
+        "gpu": "B300",
+        "tier": "Marketplace spot node (interruptible)",
+        "vram_gb": 288,
+        "gpu_count": 8,
+        "change": "up",
+        "direction": "up",
+        "start_usd": 5.99,
+        "end_usd": 9.5,
+        "pct": 58.6,
+        "ranked_days": 7,
+        "start_at": "2026-12-27T22:46:19Z",
+        "end_at": "2027-01-02T05:10:22Z",
+        "source_url": null,
+        "verified_at": "2027-01-02T05:10:22Z"
+      },
+      {
+        "rank": 4,
         "rate_id": "r_4e1f4217c9f0",
         "key": "Runcrate|RTX PRO 6000|On-demand instance (8x GPU)|96|8",
         "vendor": "Runcrate",
@@ -288,7 +308,7 @@
         "verified_at": "2027-01-02T01:17:40Z"
       },
       {
-        "rank": 4,
+        "rank": 5,
         "rate_id": "r_63f562e30290",
         "key": "Runcrate|H100 SXM|On-demand instance (4x GPU)|80|4",
         "vendor": "Runcrate",
@@ -308,7 +328,7 @@
         "verified_at": "2027-01-02T01:17:40Z"
       },
       {
-        "rank": 5,
+        "rank": 6,
         "rate_id": "r_87bf941b78b7",
         "key": "EverXCloud|RTX PRO 4500 Blackwell|On-demand (Premium)|32|1",
         "vendor": "EverXCloud",
@@ -328,7 +348,7 @@
         "verified_at": "2027-01-01T15:46:02Z"
       },
       {
-        "rank": 6,
+        "rank": 7,
         "rate_id": "r_037678fedf9d",
         "key": "Runcrate|H100 SXM|On-demand instance (8x GPU)|80|8",
         "vendor": "Runcrate",
@@ -346,26 +366,6 @@
         "end_at": "2027-01-01T15:40:07Z",
         "source_url": null,
         "verified_at": "2027-01-01T15:40:07Z"
-      },
-      {
-        "rank": 7,
-        "rate_id": "r_654d0d82c847",
-        "key": "Lium|B300|Marketplace spot node (interruptible)|288|8",
-        "vendor": "Lium",
-        "gpu": "B300",
-        "tier": "Marketplace spot node (interruptible)",
-        "vram_gb": 288,
-        "gpu_count": 8,
-        "change": "up",
-        "direction": "up",
-        "start_usd": 5.99,
-        "end_usd": 8.29,
-        "pct": 38.4,
-        "ranked_days": 7,
-        "start_at": "2026-12-27T22:46:19Z",
-        "end_at": "2027-01-01T22:33:08Z",
-        "source_url": null,
-        "verified_at": "2027-01-01T22:33:08Z"
       },
       {
         "rank": 8,
