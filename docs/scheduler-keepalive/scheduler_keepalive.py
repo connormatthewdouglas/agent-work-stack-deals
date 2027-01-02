@@ -20,6 +20,7 @@ OPS = os.environ.get("LW_KEEPALIVE_OPS") or "/workspace/lanternworks/ops"
 STALE_S = 15 * 60          # heartbeat older than this while the process is alive = wedged
 RESUME_GRACE_S = 45        # >2 heartbeat periods (20s): tolerate >15 min VM freeze/resume before killing
 RESUME_POLL_S = 5
+MAX_REPLACEMENT_WINDOWS = 2   # extra grace windows per check for replacement schedulers
 TERM_WAIT_S = 15           # bounded grace after SIGTERM
 KILL_WAIT_S = 5            # bounded grace after SIGKILL
 BACKOFF_BASE_S = 60        # wait after the 1st restart before another is allowed; doubles each consecutive restart
@@ -104,6 +105,27 @@ class System:
         except (OSError, IndexError):
             return False
 
+    def scheduler_identity(self, pid):
+        """(start time from /proc/<pid>/stat field 22, is scheduler), or None if gone or not the scheduler."""
+        def start_time():
+            with open(f"/proc/{pid}/stat", "rb") as f:
+                raw = f.read()
+            fields = raw.rsplit(b")", 1)[1].split()   # fields[0] is field 3 (state)
+            if fields[0] in (b"Z", b"X"):
+                return None
+            return int(fields[22 - 3])
+        try:
+            before = start_time()
+            if before is None:
+                return None
+            is_scheduler = self._is_sched(pid)
+            after = start_time()
+            if not is_scheduler or after != before:
+                return None
+            return (before, is_scheduler)
+        except (OSError, IndexError, ValueError):
+            return None
+
     def signal(self, pid, sig):
         try:
             os.kill(pid, sig)
@@ -113,6 +135,115 @@ class System:
     def start_scheduler(self):
         p = subprocess.run(["bash", f"{self.ops}/start-scheduler.sh"], capture_output=True, text=True, timeout=180)
         return p.returncode, (p.stdout + p.stderr).strip()[-400:]
+
+
+def _identity(sys_, pid):
+    getter = getattr(sys_, "scheduler_identity", None)
+    if getter is not None:
+        return getter(pid)
+    # Compatibility with adapters that implement the original System interface.
+    if sys_.alive(pid) and pid in sys_.scheduler_pids():
+        return (None, True)
+    return None
+
+
+def _capture(sys_, pids):
+    out = {}
+    for p in pids:
+        ident = _identity(sys_, p)
+        if ident is not None and ident[1]:
+            out[p] = ident
+    return out
+
+
+def _remaining(sys_, identities):
+    return {p: ident for p, ident in identities.items()
+            if ident is not None and ident[1] and _identity(sys_, p) == ident}
+
+
+def _terminate_identified(sys_, identities, term_wait, kill_wait):
+    def same(p):
+        ident = identities.get(p)
+        return ident is not None and ident[1] and _identity(sys_, p) == ident
+
+    def wait(timeout):
+        waited = 0.0
+        while True:
+            if not any(same(p) for p in identities):
+                return True
+            if waited >= timeout:
+                return False
+            sys_.sleep(0.5)
+            waited += 0.5
+
+    for p in identities:
+        if same(p):
+            sys_.signal(p, signal.SIGTERM)
+    if wait(term_wait):
+        return True
+    for p in identities:
+        if same(p):
+            sys_.signal(p, signal.SIGKILL)
+    return wait(kill_wait)
+
+
+def _resume_grace(sys_, ops, identities, stale, grace, budget, pending_replacement=False):
+    """Wait for the captured scheduler(s). Returns (identities, fresh, age, deferred).
+
+    budget[0] limits how many replacement windows one check may grant.
+    """
+    age = sys_.hb_age() if pending_replacement else None
+
+    def defer(current, current_age):
+        budget[0] = 0
+        log(ops, f"{iso(sys_.clock())} replacement grace limit reached; leaving pid(s) {sorted(current)} for the next check")
+        return current, False, current_age, True
+
+    def grant(current):
+        budget[0] -= 1
+        log(ops, f"{iso(sys_.clock())} replacement scheduler pid(s) {sorted(current)}; granting a fresh grace window")
+
+    if pending_replacement:
+        if budget[0] <= 0:
+            return defer(identities, age)
+        grant(identities)
+
+    while True:
+        waited = 0.0
+        found = {}
+        while waited < grace:
+            step = min(RESUME_POLL_S, grace - waited)
+            sys_.sleep(step)
+            waited += step
+            age = sys_.hb_age()
+            identities = _remaining(sys_, identities)
+            if age is not None and age <= stale:
+                if not identities:
+                    identities = _capture(sys_, sys_.scheduler_pids())
+                return identities, True, age, False
+            if not identities:
+                found = _capture(sys_, sys_.scheduler_pids())
+                break
+
+        if not found:
+            # Final identity check before declaring the scheduler alive or sending a signal.
+            remaining = _remaining(sys_, identities)
+            if not remaining:
+                found = _capture(sys_, sys_.scheduler_pids())
+            identities = remaining
+
+        if not found:
+            if age is None:
+                age = sys_.hb_age()
+            return identities, False, age, False
+
+        age = sys_.hb_age()
+        if age is not None and age <= stale:
+            return _remaining(sys_, found), True, age, False
+        if budget[0] <= 0:
+            return defer(found, age)
+        grant(found)
+        identities = found
 
 
 def _wait_gone(sys_, pids, timeout):
@@ -126,8 +257,10 @@ def _wait_gone(sys_, pids, timeout):
         waited += 0.5
 
 
-def terminate(sys_, pids, term_wait=TERM_WAIT_S, kill_wait=KILL_WAIT_S):
+def terminate(sys_, pids, term_wait=TERM_WAIT_S, kill_wait=KILL_WAIT_S, identities=None):
     """SIGTERM then (if needed) SIGKILL, each with bounded grace. True only if every pid is gone."""
+    if identities is not None:
+        return _terminate_identified(sys_, {p: identities[p] for p in pids if p in identities}, term_wait, kill_wait)
     for p in pids:
         sys_.signal(p, signal.SIGTERM)
     if _wait_gone(sys_, pids, term_wait):
@@ -182,7 +315,7 @@ def log(ops, line):
 
 
 def check(sys_, ops=None, stale=STALE_S, grace=RESUME_GRACE_S):
-    """One keep-alive check. Returns (status, detail). status in healthy | backoff | capped | restarted | restart-failed."""
+    """One keep-alive check. Returns (status, detail). status in healthy | deferred | backoff | capped | restarted | restart-failed."""
     ops = ops or sys_.ops
     os.makedirs(f"{ops}/logs", exist_ok=True)
     os.makedirs(f"{ops}/locks", exist_ok=True)
@@ -209,22 +342,18 @@ def _check(sys_, ops, stale=STALE_S, grace=RESUME_GRACE_S):
     # VM-resume grace: a >15 min sandbox VM freeze jumps wall-clock hb_age across the threshold
     # while scheduler.py is still alive and about to write its 20 s heartbeat. Wait up to
     # RESUME_GRACE_S of awake time before declaring the daemon wedged and killing it.
-    if pids and not fresh and grace > 0:
-        waited = 0.0
-        while waited < grace:
-            step = min(RESUME_POLL_S, grace - waited)
-            sys_.sleep(step)
-            waited += step
-            now = sys_.clock()
-            age = sys_.hb_age()
-            if age is not None and age <= stale:
-                fresh = True
-                break
-            if not any(sys_.alive(p) for p in pids):
-                pids = sys_.scheduler_pids()
-                break
+    identities = None
+    budget = [MAX_REPLACEMENT_WINDOWS]
+    if pids and not fresh:
+        identities = _capture(sys_, pids)
+        identities, fresh, grace_age, deferred = _resume_grace(sys_, ops, identities, stale, grace, budget)
+        if deferred:
+            return "deferred", f"replacement scheduler pid(s) {sorted(identities)}; next check will verify its heartbeat"
+        age = grace_age
+        now = sys_.clock()
+        pids = sorted(identities)
 
-    if pids and fresh:
+    def healthy():
         since = st.get("healthy_since")
         if since is None:
             st["healthy_since"] = now
@@ -236,6 +365,13 @@ def _check(sys_, ops, stale=STALE_S, grace=RESUME_GRACE_S):
         if archived:
             log(ops, f"{iso(now)} healthy again; archived ALERT-scheduler-keepalive.txt")
         return "healthy", f"scheduler alive pid {pids[0]}, heartbeat age {age:.0f}s"
+
+    if identities is not None:
+        identities = _remaining(sys_, identities)
+        pids = sorted(identities)
+
+    if pids and fresh:
+        return healthy()
 
     st["healthy_since"] = None
     reason = "dead" if not pids else f"stale-heartbeat ({age:.0f}s > {stale}s, wedged)" if age is not None \
@@ -262,13 +398,53 @@ def _check(sys_, ops, stale=STALE_S, grace=RESUME_GRACE_S):
         return limited("backoff", f"last restart {now - last:.0f}s ago; next allowed after {wait}s")
 
     detail = ""
+    if identities is not None:
+        # A replacement may start between the end of grace and termination.
+        identities = _remaining(sys_, identities)
+        if not identities:
+            found = _capture(sys_, sys_.scheduler_pids())
+            if found and grace > 0:
+                identities, fresh, age, deferred = _resume_grace(
+                    sys_, ops, found, stale, grace, budget, pending_replacement=True)
+                identities = _remaining(sys_, identities)
+                if deferred:
+                    return "deferred", f"replacement scheduler pid(s) {sorted(identities)}; next check will verify its heartbeat"
+                pids = sorted(identities)
+                now = sys_.clock()
+                if pids and fresh:
+                    return healthy()
+        pids = sorted(identities)
+
     if pids:
-        if not terminate(sys_, pids):
+        if not terminate(sys_, pids, identities=identities):
             st["last_restart"] = now
             st["consecutive"] = consecutive + 1
             st["restarts"] = restarts + [now]
             return limited("restart-failed", f"wedged pid(s) {pids} still alive after SIGTERM/SIGKILL; no second scheduler started")
         detail = f"terminated wedged pid(s) {pids}; "
+        # The original may have exited and another scheduler may have started during termination.
+        found = _capture(sys_, sys_.scheduler_pids()) if grace > 0 else {}
+        if found:
+            identities, fresh, age, deferred = _resume_grace(
+                sys_, ops, found, stale, grace, budget, pending_replacement=True)
+            identities = _remaining(sys_, identities)
+            if deferred:
+                return "deferred", f"replacement scheduler pid(s) {sorted(identities)}; next check will verify its heartbeat"
+            pids = sorted(identities)
+            now = sys_.clock()
+            if pids and fresh:
+                return healthy()
+            if pids:
+                if not terminate(sys_, pids, identities=identities):
+                    st["last_restart"] = now
+                    st["consecutive"] = consecutive + 1
+                    st["restarts"] = restarts + [now]
+                    return limited("restart-failed", f"wedged pid(s) {pids} still alive after SIGTERM/SIGKILL; no second scheduler started")
+                detail += f"terminated wedged pid(s) {pids}; "
+                found = _capture(sys_, sys_.scheduler_pids())
+                if found:
+                    # Another replacement appeared; leave it for the next check rather than counting a restart.
+                    return "deferred", f"replacement scheduler pid(s) {sorted(found)}; next check will verify its heartbeat"
     try:
         rc, out = sys_.start_scheduler()
     except Exception as e:  # timeout or missing script
@@ -336,7 +512,7 @@ def main(argv=None):
         return loop(s, a.ops, a.interval)
     status, detail = check(s, a.ops)
     print(f"{status}: {detail}")
-    return 0 if status in ("healthy", "restarted", "busy") else 1
+    return 0 if status in ("healthy", "restarted", "busy", "deferred") else 1
 
 
 if __name__ == "__main__":
